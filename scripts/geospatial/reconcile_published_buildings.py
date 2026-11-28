@@ -24,6 +24,71 @@ from pathlib import Path
 from typing import Any
 
 ID_KEYS = ("igioObjectId", "sourceObjectId", "OBJECTID", "objectid", "source_object_id")
+HEIGHT_PROVENANCE_KEYS = ("heightProvenance", "height_provenance", "heightSourceClass", "height_source_class")
+HEIGHT_PROVENANCE_ALIASES = {
+    "observed": "OBSERVED", "lidar_observed": "OBSERVED", "lidar-observed": "OBSERVED",
+    "measured": "OBSERVED", "measured_lidar": "OBSERVED",
+    "derived": "DERIVED", "dem_derived": "DERIVED", "dem-derived": "DERIVED",
+    "ndhm_derived": "DERIVED", "interpolated": "DERIVED",
+    "estimated": "ESTIMATED",
+    "overture": "OVERTURE", "overture_derived": "OVERTURE", "overture-derived": "OVERTURE",
+    "default": "DEFAULT", "fallback": "DEFAULT", "default_height": "DEFAULT",
+    "simulated": "SIMULATED", "synthetic": "SIMULATED",
+    "unavailable": "UNAVAILABLE", "missing": "UNAVAILABLE",
+}
+SOURCE_SHA_KEYS = ("heightSourceSha256", "height_source_sha256", "sourceSha256", "source_sha256", "lidarSourceSha256")
+HEIGHT_DATUM_KEYS = ("heightDatum", "height_datum", "verticalDatum", "vertical_datum", "lidarHeightDatum")
+
+
+def _height_provenance(props: dict[str, Any]) -> str:
+    for key in HEIGHT_PROVENANCE_KEYS:
+        value = props.get(key)
+        if isinstance(value, str) and value.strip():
+            return HEIGHT_PROVENANCE_ALIASES.get(value.strip().casefold(), "UNCLASSIFIED")
+    return "UNCLASSIFIED"
+
+
+def _height_inventory(features: list[Any]) -> dict[str, Any]:
+    value_count = missing_count = invalid_count = unavailable_count = 0
+    classes: Counter[str] = Counter()
+    observed_with_declared_source_and_datum = 0
+    for feature in features:
+        props = feature.get("properties") if isinstance(feature, dict) else None
+        props = props if isinstance(props, dict) else {}
+        raw = props.get("height_m")
+        provenance = _height_provenance(props)
+        if raw is None:
+            missing_count += 1
+            if provenance == "UNAVAILABLE":
+                unavailable_count += 1
+            continue
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(float(raw)) or float(raw) <= 0:
+            invalid_count += 1
+            continue
+        value_count += 1
+        classes[provenance] += 1
+        if provenance == "OBSERVED":
+            source_hash = next((props.get(key) for key in SOURCE_SHA_KEYS if isinstance(props.get(key), str)), "")
+            datum = next((props.get(key) for key in HEIGHT_DATUM_KEYS if isinstance(props.get(key), str) and props.get(key).strip()), "")
+            if isinstance(source_hash, str) and len(source_hash) == 64 and all(ch in "0123456789abcdefABCDEF" for ch in source_hash) and datum:
+                observed_with_declared_source_and_datum += 1
+    return {
+        "validHeightValueCount": value_count,
+        "missingHeightValueCount": missing_count,
+        "invalidHeightValueCount": invalid_count,
+        "unavailableHeightCount": unavailable_count,
+        "heightProvenanceCounts": dict(sorted(classes.items())),
+        "observedHeightClaimCount": classes.get("OBSERVED", 0),
+        "derivedHeightClaimCount": classes.get("DERIVED", 0),
+        "estimatedHeightClaimCount": classes.get("ESTIMATED", 0),
+        "overtureHeightClaimCount": classes.get("OVERTURE", 0),
+        "defaultHeightClaimCount": classes.get("DEFAULT", 0),
+        "simulatedHeightClaimCount": classes.get("SIMULATED", 0),
+        "unclassifiedHeightClaimCount": classes.get("UNCLASSIFIED", 0),
+        "observedClaimsWithDeclaredSourceHashAndDatum": observed_with_declared_source_and_datum,
+        "sourceHashVerification": "NOT_PERFORMED_BY_THIS_AUDIT",
+        "engineeringAcceptance": False,
+    }
 
 
 def _sha256(path: Path) -> str:
@@ -72,6 +137,7 @@ def _inventory(path: Path, *, file_bytes: bytes | None = None) -> dict[str, Any]
     ids: list[int] = []
     no_id = 0
     invalid = 0
+    height_inventory = _height_inventory(features)
     for feature in features:
         if not isinstance(feature, dict) or feature.get("type") != "Feature":
             invalid += 1
@@ -91,6 +157,7 @@ def _inventory(path: Path, *, file_bytes: bytes | None = None) -> dict[str, Any]
         "without_id": no_id,
         "invalid_features": invalid,
         "duplicate_ids": sorted(k for k, n in counts.items() if n > 1),
+        "height_inventory": height_inventory,
         "sorted_identity_multiset_sha256": hashlib.sha256(
             json.dumps(sorted(ids), separators=(",", ":")).encode("utf-8")
         ).hexdigest(),
@@ -132,6 +199,7 @@ def reconcile(published: Path, authoritative: Path | None, expected_count: int |
             "invalidFeatureCount": inventory["invalid_features"],
             "duplicateSourceObjectIds": inventory["duplicate_ids"],
             "sortedIdentityMultisetSha256": inventory["sorted_identity_multiset_sha256"],
+            "heightInventory": inventory["height_inventory"],
         }
 
     return {
