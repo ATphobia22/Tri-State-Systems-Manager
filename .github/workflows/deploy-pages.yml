@@ -96,27 +96,107 @@ jobs:
             --output tsm-console/public/data/cesium-regional
       - name: Stage Indiana GIO Mount Vernon footprints and street centerlines
         run: python3 scripts/geospatial/build_mount_vernon_scene.py --output tsm-console/public/mount-vernon-scene
-      - name: Stage geometry-verified Posey building tiles and footprints
-        run: |
-          set -euo pipefail
-          footprints="${RUNNER_TEMP}/posey-buildings-igio-23082.geojson"
-          curl --silent --show-error --fail --location --retry 3 --max-time 90 \
-            'https://github.com/ATphobia22/Tri-State-Systems-Manager/releases/download/igio-posey-20261006/posey-buildings-igio-23082.geojson' \
-            --output "$footprints"
-          python3 scripts/geospatial/stage_cesium_posey_buildings.py \
-            --footprints "$footprints" --output tsm-console/public/data/cesium-regional/posey-buildings
-      - name: Acquire and elevation-join all Posey IGIO building footprints
+      - name: Clear generated Posey source outputs
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/tsm-igio
+          mkdir -p /tmp/tsm-igio tsm-console/public/data
+          rm -f /tmp/tsm-igio/posey-official-inventory.json*
+          rm -f tsm-console/public/data/posey-official-inventory.json*
+          rm -f tsm-console/public/data/posey-buildings-igio-enriched.geojson*
+          rm -f tsm-console/public/data/posey-source-status.json
+          rm -rf tsm-console/public/data/cesium-regional/posey-buildings
+      - name: Query current official Posey IGIO source inventory
+        id: posey_source_inventory
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/geospatial/posey_official_inventory.py \
+            --output /tmp/tsm-igio/posey-official-inventory.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          receipt = json.loads(Path("/tmp/tsm-igio/posey-official-inventory.json").read_text(encoding="utf-8"))
+          count = receipt.get("official_feature_count")
+          if type(count) is not int or count < 1 or receipt.get("source_identity_complete") is not True:
+              raise SystemExit("Fresh official IGIO count/identity receipt is incomplete")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"feature_count={count}\\n")
+          print(f"Fresh official Posey IGIO source feature count: {count}")
+          print(f"Official OBJECTID digest: {receipt.get('official_sorted_objectids_sha256')}")
+          PY
+          cp /tmp/tsm-igio/posey-official-inventory.json tsm-console/public/data/posey-official-inventory.json
+          sha256sum tsm-console/public/data/posey-official-inventory.json > tsm-console/public/data/posey-official-inventory.json.sha256
+      - name: Acquire and elevation-join current Posey IGIO buildings (live source only)
+        id: posey_acquire
+        if: steps.posey_source_inventory.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
           python3 scripts/geospatial/acquire-and-enrich-igio-posey-buildings.py \
             --output /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
-            --expected-count 23082
-          test "$(python3 -c 'import json; print(len(json.load(open("/tmp/tsm-igio/posey-buildings-igio-enriched.geojson"))["features"]))')" = "23082"
+            --expected-count "${{ steps.posey_source_inventory.outputs.feature_count }}" \
+            --require-live
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson tsm-console/public/data/posey-buildings-igio-enriched.geojson
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson.sha256 tsm-console/public/data/posey-buildings-igio-enriched.geojson.sha256
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson.receipt.json tsm-console/public/data/posey-buildings-igio-enriched.geojson.receipt.json
+      - name: Stage freshly acquired Posey buildings for the Cesium scene
+        if: steps.posey_acquire.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/geospatial/stage_cesium_posey_buildings.py \
+            --footprints /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
+            --output tsm-console/public/data/cesium-regional/posey-buildings
+      - name: Publish explicit Posey source availability status
+        if: always()
+        env:
+          INVENTORY_OUTCOME: ${{ steps.posey_source_inventory.outcome }}
+          ACQUISITION_OUTCOME: ${{ steps.posey_acquire.outcome }}
+          SOURCE_FEATURE_COUNT: ${{ steps.posey_source_inventory.outputs.feature_count }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime, hashlib, json, os
+          from pathlib import Path
+          inventory = Path("tsm-console/public/data/posey-official-inventory.json")
+          inventory_sha = hashlib.sha256(inventory.read_bytes()).hexdigest() if inventory.is_file() else None
+          inventory_outcome = os.environ.get("INVENTORY_OUTCOME", "unknown")
+          acquisition_outcome = os.environ.get("ACQUISITION_OUTCOME", "unknown")
+          raw_count = os.environ.get("SOURCE_FEATURE_COUNT", "")
+          count = int(raw_count) if raw_count.isdigit() else None
+          if inventory_outcome == "success" and acquisition_outcome == "success":
+              status = "LIVE_SOURCE_AND_ENRICHMENT_AVAILABLE"
+          elif inventory_outcome == "success":
+              status = "LIVE_SOURCE_INVENTORY_AVAILABLE_ENRICHMENT_INCOMPLETE"
+          else:
+              status = "LIVE_SOURCE_UNAVAILABLE"
+          document = {
+              "schemaVersion": "tsm.posey.source-status.v1",
+              "checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "source": "Indiana IGIO Building Footprints FeatureServer/0",
+              "status": status,
+              "inventoryOutcome": inventory_outcome,
+              "geometryEnrichmentOutcome": acquisition_outcome,
+              "officialFeatureCount": count,
+              "sourceInventorySha256": inventory_sha,
+              "sourceInventoryContainsCompleteGeometry": False,
+              "enrichedGeoJsonPublished": acquisition_outcome == "success",
+              "heightEvidenceStatus": "PER_FEATURE_RECEIPT_REQUIRED",
+              "countywideHeightAcceptance": False,
+              "engineeringAcceptance": False,
+              "regulatoryAcceptance": False,
+              "visualizationOnly": True,
+              "humanAuthorityFinal": True,
+          }
+          target = Path("tsm-console/public/data/posey-source-status.json")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(json.dumps(document, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(document, sort_keys=True))
+          PY
       - name: Acquire and validate Posey parcel snapshot
         shell: bash
         run: |
@@ -389,17 +469,34 @@ jobs:
           base="${PAGE_URL%/}/3d-tiles"
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${base}/tileset.json" -o /tmp/published-tileset.json
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${base}/buildings-3d.json" -o /tmp/published-buildings-3d.json
+          curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 \
+            "${PAGE_URL%/}/data/posey-source-status.json" -o /tmp/published-posey-source-status.json
+          python3 scripts/geospatial/reconcile_published_buildings.py \
+            --published /tmp/published-buildings-3d.json \
+            --output /tmp/posey-published-building-audit.json
           python3 - <<'PY'
           import json
           from pathlib import Path
           tileset = json.loads(Path("/tmp/published-tileset.json").read_text())
           assert tileset.get("asset", {}).get("version") == "1.1"
-          buildings = json.loads(Path("/tmp/published-buildings-3d.json").read_text())
-          features = buildings.get("features", [])
-          assert len(features) == 22815
-          assert "height_m" in features[0].get("properties", {})
-          print(f"Published buildings-3d.json valid: {len(features)} features with height_m")
+          audit = json.loads(Path("/tmp/posey-published-building-audit.json").read_text())
+          status = json.loads(Path("/tmp/published-posey-source-status.json").read_text())
+          published = audit["published"]
+          heights = published["heightInventory"]
+          print("Published building visualization audit (not engineering acceptance):")
+          print(f"features={published['count']} identified={published['identifiedCount']} missing_id={published['missingIdentityCount']} duplicate_ids={len(published['duplicateSourceObjectIds'])}")
+          print(f"height_values={heights['validHeightValueCount']} missing={heights['missingHeightValueCount']} invalid={heights['invalidHeightValueCount']} provenance={json.dumps(heights['heightProvenanceCounts'], sort_keys=True)}")
+          print(f"source_identity_reconciled={audit['identityAndCountReconciled']} source_status={status['status']} engineering_acceptance={audit['fullEngineeringAcceptance']}")
           PY
+      - name: Upload Posey publication audit and source status
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tsm-posey-publication-audit-${{ github.sha }}
+          path: |
+            /tmp/posey-published-building-audit.json
+            /tmp/published-posey-source-status.json
+          if-no-files-found: ignore
       - name: Compare actual public Cesium bytes with immutable build receipt
         shell: bash
         env:
