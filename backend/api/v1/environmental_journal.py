@@ -133,6 +133,7 @@ def normalize_environmental_record(record: EnvironmentalRecordInput) -> dict[str
         "evidenceClass": record.evidence_class,
         "sourceUri": source_uri,
         "sourceSha256": source_sha256,
+        "sourceHashVerification": "operator-declared-not-fetched" if source_sha256 is not None else "not-applicable",
         "sourceLicense": source_license,
         "visibility": record.visibility,
         "values": values,
@@ -170,15 +171,15 @@ class PostgresEnvironmentalJournal:
                     cursor.execute(
                         """INSERT INTO tsm.environmental_cell_journal
                         (record_id, cell_id, recorded_at, kind, evidence_class,
-                         source_uri, source_sha256, source_license, visibility,
+                         source_uri, source_sha256, source_hash_verification, source_license, visibility,
                          values_json, payload_sha256, recorded_by)
-                        VALUES (%s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s)
+                        VALUES (%s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s)
                         ON CONFLICT (record_id) DO NOTHING
                         RETURNING record_id, ingested_at""",
                         (
                             record["recordId"], record["cellId"], record["recordedAt"],
                             record["kind"], record["evidenceClass"], record["sourceUri"],
-                            record["sourceSha256"], record["sourceLicense"], record["visibility"],
+                            record["sourceSha256"], record["sourceHashVerification"], record["sourceLicense"], record["visibility"],
                             values_json, record["payloadSha256"], recorded_by,
                         ),
                     )
@@ -215,7 +216,7 @@ class PostgresEnvironmentalJournal:
             params.extend([before_recorded_at, before_record_id])
         params.append(limit)
         query = f"""SELECT record_id, cell_id, recorded_at, kind, evidence_class,
-                           source_uri, source_sha256, source_license, values_json,
+                           source_uri, source_sha256, source_hash_verification, source_license, values_json,
                            payload_sha256, ingested_at
                     FROM tsm.environmental_cell_journal
                     WHERE {" AND ".join(clauses)}
@@ -238,10 +239,11 @@ class PostgresEnvironmentalJournal:
                     "evidenceClass": row[4],
                     "sourceUri": row[5],
                     "sourceSha256": row[6].strip() if row[6] else None,
-                    "sourceLicense": row[7],
+                    "sourceHashVerification": row[7],
+                    "sourceLicense": row[8],
                     "values": values,
-                    "payloadSha256": row[9].strip(),
-                    "ingestedAt": _iso_utc(row[10]),
+                    "payloadSha256": row[10].strip(),
+                    "ingestedAt": _iso_utc(row[11]),
                 })
             return result
         except Exception as exc:
