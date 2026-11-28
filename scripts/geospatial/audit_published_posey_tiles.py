@@ -187,6 +187,7 @@ def verify_checksum_manifest(folder: Path) -> dict[str, Any]:
     if not manifest.is_file():
         raise AuditError("3D Tiles SHA256SUMS manifest missing")
     entries = 0
+    verified = 0
     failures: list[str] = []
     seen: set[str] = set()
     for line in manifest.read_text(encoding="utf-8").splitlines():
@@ -206,6 +207,8 @@ def verify_checksum_manifest(folder: Path) -> dict[str, Any]:
             failures.append(f"missing manifest file: {relative}")
         elif hashlib.sha256(path.read_bytes()).hexdigest() != expected.lower():
             failures.append(f"checksum mismatch: {relative}")
+        else:
+            verified += 1
         entries += 1
     actual = {
         p.relative_to(folder).as_posix()
@@ -214,7 +217,7 @@ def verify_checksum_manifest(folder: Path) -> dict[str, Any]:
     }
     for relative in sorted(actual - seen):
         failures.append(f"unmanifested file: {relative}")
-    return {"entries": entries, "verified": entries - len(failures), "failures": failures}
+    return {"entries": entries, "verified": verified, "failures": failures}
 
 
 def audit(
