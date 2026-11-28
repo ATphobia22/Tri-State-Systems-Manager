@@ -153,7 +153,7 @@ describe('persistent H3 environmental scheduler policy', () => {
     await enqueueEnvironmentalEvent(repository, dueEvent('b-failure', 1), now);
     const summary = await runEnvironmentalScheduler(repository, async (event) => {
       if (event.eventId === 'b-failure') throw new Error('upstream unavailable');
-    }, { workerId: 'worker', now, maxEvents: 2 });
+    }, { workerId: 'worker', now, maxEvents: 2, nowProvider: () => now });
     expect(summary).toEqual({ claimed: 2, completed: 1, retried: 0, deadLettered: 1, cancelled: 0, leaseLost: 0 });
   });
 
@@ -162,7 +162,7 @@ describe('persistent H3 environmental scheduler policy', () => {
     const summary = await runEnvironmentalScheduler(repository, async (event, context) => {
       await cancelEnvironmentalEvent(repository, event.eventId, now);
       expect(await context.isCancellationRequested()).toBe(true);
-    }, { workerId: 'worker', now });
+    }, { workerId: 'worker', now, nowProvider: () => now });
     expect(summary.cancelled).toBe(1);
     expect((await repository.get('cancel-aware'))?.status).toBe('cancelled');
   });
@@ -174,6 +174,30 @@ describe('persistent H3 environmental scheduler policy', () => {
       completeEnvironmentalEvent(repository, claim.eventId, claim.leaseToken!, '2026-11-28T12:00:02'),
     ).rejects.toThrow(/timezone-qualified ISO-8601/);
     expect((await repository.get(claim.eventId))?.status).toBe('leased');
+  });
+
+  it('rejects completion and failure after lease expiry before another worker reclaims the event', async () => {
+    await enqueueEnvironmentalEvent(repository, dueEvent('expired-lease'), now);
+    const [claim] = await claimDueEnvironmentalEvents(repository, { workerId: 'worker-a', now, leaseMs: 1000 });
+    const expiredNow = '2026-11-28T12:00:02Z';
+    expect(await completeEnvironmentalEvent(repository, claim.eventId, claim.leaseToken!, expiredNow)).toBe('lease-lost');
+    expect(await failEnvironmentalEvent(repository, claim.eventId, claim.leaseToken!, new Error('late failure'), expiredNow)).toBe('lease-lost');
+    const [reclaimed] = await claimDueEnvironmentalEvents(repository, { workerId: 'worker-b', now: expiredNow, leaseMs: 1000 });
+    expect(reclaimed.leaseToken).not.toBe(claim.leaseToken);
+    expect(reclaimed.attempts).toBe(2);
+  });
+
+  it('uses the current clock after handler work and refuses an expired lease', async () => {
+    await enqueueEnvironmentalEvent(repository, dueEvent('long-running-handler'), now);
+    const clockValues = [now, '2026-11-28T12:00:02Z'];
+    const summary = await runEnvironmentalScheduler(repository, async () => undefined, {
+      workerId: 'worker',
+      now,
+      leaseMs: 1000,
+      nowProvider: () => clockValues.shift() ?? '2026-11-28T12:00:02Z',
+    });
+    expect(summary).toEqual({ claimed: 1, completed: 0, retried: 0, deadLettered: 0, cancelled: 0, leaseLost: 1 });
+    expect((await repository.get('long-running-handler'))?.status).toBe('leased');
   });
 
   it('rejects invalid timestamps, payload values, H3 identities and scheduler limits', async () => {

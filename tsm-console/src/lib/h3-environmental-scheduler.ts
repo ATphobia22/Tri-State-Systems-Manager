@@ -297,10 +297,10 @@ export async function completeEnvironmentalEvent(
   leaseToken: string,
   now: string,
 ): Promise<CompletionResult> {
-  // Match fail/cancel/renew: never persist an unqualified or malformed event time.
-  environmentalInstantEpochMilliseconds(now);
+  const nowEpochMs = environmentalInstantEpochMilliseconds(now);
   const updated = await repository.update(eventId, (current) => {
-    if (current.status !== 'leased' || current.leaseToken !== leaseToken) return null;
+    if (current.status !== 'leased' || current.leaseToken !== leaseToken ||
+        typeof current.leaseExpiresAtEpochMs !== 'number' || current.leaseExpiresAtEpochMs <= nowEpochMs) return null;
     if (current.cancelRequested) {
       return { ...withoutLease(current), status: 'cancelled', updatedAt: now, cancelledAt: now };
     }
@@ -341,7 +341,8 @@ export async function failEnvironmentalEvent(
   requireInteger(maxDelayMs, 'maxDelayMs', baseDelayMs, 86_400_000);
   const summary = safeErrorSummary(error);
   const updated = await repository.update(eventId, (current) => {
-    if (current.status !== 'leased' || current.leaseToken !== leaseToken) return null;
+    if (current.status !== 'leased' || current.leaseToken !== leaseToken ||
+        typeof current.leaseExpiresAtEpochMs !== 'number' || current.leaseExpiresAtEpochMs <= nowEpochMs) return null;
     if (current.cancelRequested) {
       return { ...withoutLease(current), status: 'cancelled', updatedAt: now, cancelledAt: now, lastError: summary };
     }
@@ -419,6 +420,8 @@ export type EnvironmentalEventHandler = (
 
 export interface SchedulerRunOptions extends ClaimOptions {
   readonly retry?: RetryOptions;
+  /** Injectable clock for deterministic tests; defaults to the current wall clock. */
+  readonly nowProvider?: () => string;
 }
 
 export interface SchedulerRunSummary {
@@ -441,6 +444,11 @@ export async function runEnvironmentalScheduler(
   options: SchedulerRunOptions,
 ): Promise<SchedulerRunSummary> {
   const claimed = await claimDueEnvironmentalEvents(repository, options);
+  const currentTime = (): string => {
+    const value = options.nowProvider?.() ?? new Date().toISOString();
+    environmentalInstantEpochMilliseconds(value);
+    return value;
+  };
   const summary = { claimed: claimed.length, completed: 0, retried: 0, deadLettered: 0, cancelled: 0, leaseLost: 0 };
 
   for (const event of claimed) {
@@ -448,19 +456,23 @@ export async function runEnvironmentalScheduler(
     const context: EnvironmentalEventHandlerContext = {
       async isCancellationRequested() {
         const current = await repository.get(event.eventId);
-        return !current || current.status !== 'leased' || current.leaseToken !== leaseToken || current.cancelRequested === true;
+        if (!current || current.status !== 'leased' || current.leaseToken !== leaseToken || current.cancelRequested === true) {
+          return true;
+        }
+        return typeof current.leaseExpiresAtEpochMs !== 'number' ||
+          current.leaseExpiresAtEpochMs <= environmentalInstantEpochMilliseconds(currentTime());
       },
     };
     try {
       if (await context.isCancellationRequested()) {
-        const outcome = await completeEnvironmentalEvent(repository, event.eventId, leaseToken, options.now);
+        const outcome = await completeEnvironmentalEvent(repository, event.eventId, leaseToken, currentTime());
         if (outcome === 'cancelled') summary.cancelled++;
         else if (outcome === 'lease-lost') summary.leaseLost++;
         else summary.completed++;
         continue;
       }
       await handler(event, context);
-      const outcome = await completeEnvironmentalEvent(repository, event.eventId, leaseToken, options.now);
+      const outcome = await completeEnvironmentalEvent(repository, event.eventId, leaseToken, currentTime());
       if (outcome === 'cancelled') summary.cancelled++;
       else if (outcome === 'lease-lost') summary.leaseLost++;
       else summary.completed++;
