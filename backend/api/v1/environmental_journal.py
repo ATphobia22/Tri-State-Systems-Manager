@@ -191,6 +191,7 @@ class PostgresEnvironmentalJournal:
                         "payloadSha256": record["payloadSha256"],
                         "ingestedAt": _iso_utc(row[1]),
                         "visibility": record["visibility"],
+                        "sourceHashVerification": record["sourceHashVerification"],
                     }
         except DuplicateEnvironmentalRecord:
             raise
@@ -230,7 +231,7 @@ class PostgresEnvironmentalJournal:
                     rows = cursor.fetchall()
             result = []
             for row in rows:
-                values = row[8] if isinstance(row[8], dict) else json.loads(row[8])
+                values = row[9] if isinstance(row[9], dict) else json.loads(row[9])
                 result.append({
                     "recordId": row[0],
                     "cellId": row[1],
