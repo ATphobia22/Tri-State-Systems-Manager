@@ -127,7 +127,7 @@ cd tsm-console
 npx vitest run tests/h3-environmental-journal.test.ts tests/h3-environmental-scheduler.test.ts
 ```
 
-At PR head `66ad52f38f5b90756b1eb3cf43eebb1f70fb5f5e`, GitHub TSM Parse Gate reported 77 Vitest files / 490 tests passing, including 10 H3 journal tests. This is software-test evidence only; it does not certify environmental acquisition, datum accuracy, engineering outputs, offline IndexedDB migration or regulatory acceptance. The scheduler tests and database-v3 migration are added in this PR update; their exact-head CI is pending and must pass before merge. No browser IndexedDB migration, native Windows synchronization or regulatory acceptance is claimed.
+Run the focused Vitest command above on the current PR head and require the headed IndexedDB migration/Cypress workflow before merge. CI results are software-test evidence only; they do not certify environmental acquisition, datum accuracy, engineering outputs, offline IndexedDB migration or regulatory acceptance. Browser-local persistence does not establish native Windows synchronization or a global multi-user server journal.
 
 ---
 
@@ -136,3 +136,12 @@ At PR head `66ad52f38f5b90756b1eb3cf43eebb1f70fb5f5e`, GitHub TSM Parse Gate rep
 H3 does not replace NAVD88/gage datum or FEMA SFHA. H3 cells are not survey boundaries, parcels, hydraulic mesh cells, or proof of source coverage. Any aggregation that crosses cell boundaries must retain source-feature IDs and document the spatial assignment rule and resolution.
 
 Human authority remains final.
+
+
+## 7. Local user-reported cell history UI
+
+The River Watch route includes a browser-local entry panel for visitation, weather, season, and environment notes. Users enter WGS84 coordinates explicitly; the existing H3 runtime derives the persistent cell ID. The UI does not read device geolocation.
+
+Each entry is marked observed with reportingMode=user-reported, locationMethod=user-entered-coordinates, and verificationStatus=not-independently-verified. Its urn:tsm:user-reported source URI identifies the local entry, and its SHA-256 is computed over the canonical entry payload. That digest is an integrity fingerprint of the user entry, not an external government source checksum.
+
+Records append to IndexedDB and are readable by H3 cell. No server synchronization, official weather acquisition, multi-user global journal, animal telemetry, or engineering observation is implied. The official USGS reader remains separate and source-linked. User-reported notes must not be promoted to independently verified measurements or used to satisfy civil/hydraulic release gates.
