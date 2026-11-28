@@ -21,7 +21,7 @@ describe('H3 persistent environmental journal contracts', () => {
       '2026-02-30T12:00:00Z',
       '2026-11-28T24:00:00Z',
       '2026-11-28T12:00:00+25:00',
-      '2026-11-28T12:00:00Z\\n',
+      '2026-11-28T12:00:00Z\n',
     ]) {
       expect(() => validateEnvironmentalRecord({ ...base, recordedAt })).toThrow(/ISO-8601/);
     }
