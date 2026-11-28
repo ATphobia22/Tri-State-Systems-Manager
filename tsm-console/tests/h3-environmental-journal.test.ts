@@ -27,10 +27,15 @@ describe('H3 persistent environmental journal contracts', () => {
     }
     expect(() => validateEnvironmentalRecord({ ...base, recordedAt: '2026-11-28T12:00:00.123456789-06:00' })).not.toThrow();
   });
-  it('rejects RFC 3339 unknown local offsets instead of treating them as UTC', () => {
-    const base = { recordId: 'unknown-offset', cellId, kind: 'weather', evidenceClass: 'observed', sourceUri: 'https://agency.example/data', sourceSha256: 'a'.repeat(64), values: {} } as const;
-    expect(() => validateEnvironmentalRecord({ ...base, recordedAt: '2026-11-28T12:00:00-00:00' })).toThrow(/ISO-8601/);
-    expect(() => dueEnvironmentalEvents([{ eventId: 'unknown-offset', dueAt: '2026-11-28T12:00:00-00:00' }], '2026-11-28T12:00:00Z')).toThrow(/invalid dueAt/);
+  it('preserves RFC 3339 -00:00 as a known UTC instant with an unknown local offset', () => {
+    const record = { recordId: 'unknown-local-offset', cellId, recordedAt: '2026-11-28T12:00:00-00:00', kind: 'weather', evidenceClass: 'observed', sourceUri: 'https://agency.example/data', sourceSha256: 'a'.repeat(64), values: {} } as const;
+    expect(() => validateEnvironmentalRecord(record)).not.toThrow();
+    expect(dueEnvironmentalEvents([{ eventId: 'known-utc', dueAt: '2026-11-28T12:00:00-00:00' }], '2026-11-28T12:00:00Z').map(event => event.eventId)).toEqual(['known-utc']);
+  });
+  it('rejects malformed runtime record IDs and source URIs', () => {
+    const record = { recordId: 'valid-id', cellId, recordedAt: '2026-11-28T12:00:00Z', kind: 'weather', evidenceClass: 'observed', sourceUri: 'https://agency.example/data', sourceSha256: 'a'.repeat(64), values: {} } as const;
+    expect(() => validateEnvironmentalRecord({ ...record, recordId: 42 as unknown as string })).toThrow(/recordId/);
+    expect(() => validateEnvironmentalRecord({ ...record, sourceUri: 42 as unknown as string })).toThrow(/source URI/);
   });
   it('migrates legacy cell history without inventing a spatial identity', () => {
     const migrated = migrateLegacySave({ visited: true, cellHistory: [{ legacyId: 'old-4', season: 'winter' }] });
