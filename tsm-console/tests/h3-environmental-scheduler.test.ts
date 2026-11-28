@@ -167,6 +167,15 @@ describe('persistent H3 environmental scheduler policy', () => {
     expect((await repository.get('cancel-aware'))?.status).toBe('cancelled');
   });
 
+  it('rejects invalid completion timestamps without changing the active lease', async () => {
+    await enqueueEnvironmentalEvent(repository, dueEvent('invalid-completion-time'), now);
+    const [claim] = await claimDueEnvironmentalEvents(repository, { workerId: 'worker', now });
+    await expect(
+      completeEnvironmentalEvent(repository, claim.eventId, claim.leaseToken!, '2026-11-28T12:00:02'),
+    ).rejects.toThrow(/timezone-qualified ISO-8601/);
+    expect((await repository.get(claim.eventId))?.status).toBe('leased');
+  });
+
   it('rejects invalid timestamps, payload values, H3 identities and scheduler limits', async () => {
     await expect(enqueueEnvironmentalEvent(repository, { ...dueEvent('bad-time'), dueAt: '2026-11-28T12:00:00' }, now)).rejects.toThrow(/ISO-8601/);
     await expect(enqueueEnvironmentalEvent(repository, { ...dueEvent('bad-payload'), payload: { temperature: Number.NaN } }, now)).rejects.toThrow(/payload/);
