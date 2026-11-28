@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS tsm.environmental_cell_journal (
   CHECK (source_uri IS NULL OR length(source_uri) BETWEEN 1 AND 2048),
   CHECK (source_license IS NULL OR length(source_license) BETWEEN 1 AND 256),
   CHECK (evidence_class <> 'observed' OR (source_uri IS NOT NULL AND source_sha256 IS NOT NULL)),
+  CHECK ((source_sha256 IS NULL AND source_hash_verification = 'not-applicable') OR (source_sha256 IS NOT NULL AND source_hash_verification = 'operator-declared-not-fetched')),
   CHECK (visibility <> 'public' OR (source_uri LIKE 'https://%' AND source_license IS NOT NULL))
 );
 
