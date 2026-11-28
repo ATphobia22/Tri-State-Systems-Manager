@@ -1,6 +1,6 @@
 export const ENVIRONMENTAL_SCHEDULED_EVENT_STORE = 'scheduledEvents';
 
-const ISO_INSTANT = /^(\\d{4})-(\\d{2})-(\\d{2})[Tt](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?([Zz]|([+-])(\\d{2}):(\\d{2}))$/;
+const ISO_INSTANT = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?([Zz]|([+-])(\d{2}):(\d{2}))$/;
 
 /**
  * Parse a timezone-qualified ISO-8601 instant without Date.parse's permissive
