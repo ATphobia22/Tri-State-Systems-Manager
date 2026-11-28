@@ -18,11 +18,13 @@ from typing import Any, Literal
 from urllib.parse import urlsplit
 
 import h3
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 
 router = APIRouter(tags=["Environmental journal"])
+journal_bearer = HTTPBearer(auto_error=False)
 
 _RECORD_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
@@ -261,14 +263,14 @@ def get_journal_store() -> PostgresEnvironmentalJournal:
 
 
 def require_journal_operator(
-    authorization: str | None = Header(default=None, alias="Authorization"),
+    credentials: HTTPAuthorizationCredentials | None = Depends(journal_bearer),
 ) -> str:
     expected = os.environ.get("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_TOKEN", "")
     subject = os.environ.get("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT", "").strip()
     if len(expected) < 32 or not subject:
         raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_AUTH_NOT_CONFIGURED"})
-    scheme, _, supplied = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not supplied or not hmac.compare_digest(supplied, expected):
+    supplied = credentials.credentials if credentials is not None and credentials.scheme.lower() == "bearer" else ""
+    if not supplied or not hmac.compare_digest(supplied, expected):
         raise HTTPException(status_code=401, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_AUTH_REQUIRED"})
     if len(subject) > 128:
         raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT_INVALID"})
