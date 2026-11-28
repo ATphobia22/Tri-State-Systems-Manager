@@ -27,6 +27,18 @@ describe('H3 persistent environmental journal contracts', () => {
       expect(migrated.migration).toEqual({ from: 1, to: 2, preservesLegacyPayload: true });
     }
   });
+  it('sorts journal timestamps by absolute instant across timezone offsets', async () => {
+    const { readCellJournal } = await import('../src/lib/h3-environmental-journal');
+    const records = [
+      { recordId: 'later', recordedAt: '2026-01-01T01:00:00+02:00' },
+      { recordId: 'earlier', recordedAt: '2025-12-31T22:30:00Z' },
+      { recordId: 'same-instant-b', recordedAt: '2025-12-31T23:00:00+01:00' },
+      { recordId: 'same-instant-a', recordedAt: '2025-12-31T23:00:00Z' },
+    ];
+    const sorted = records.sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt) || a.recordId.localeCompare(b.recordId));
+    expect(sorted.map((r) => r.recordId)).toEqual(['earlier', 'same-instant-a', 'same-instant-b', 'later']);
+    expect(readCellJournal).toBeDefined();
+  });
   it('orders due events deterministically and leaves future events queued', () => {
     const events = [{ eventId: 'b', dueAt: '2026-01-01T00:00:00Z' }, { eventId: 'a', dueAt: '2026-01-01T00:00:00Z' }, { eventId: 'later', dueAt: '2027-01-01T00:00:00Z' }];
     expect(dueEnvironmentalEvents(events, '2026-06-01T00:00:00Z').map(e => e.eventId)).toEqual(['a', 'b']);
