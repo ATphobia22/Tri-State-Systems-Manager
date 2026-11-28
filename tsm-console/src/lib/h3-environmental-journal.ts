@@ -105,9 +105,13 @@ export async function appendEnvironmentalRecord(db: IDBDatabase, record: Environ
   await complete;
 }
 
+export function sortJournalRecords<T extends { recordedAt: string; recordId: string }>(records: readonly T[]): T[] {
+  return records.slice().sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt) || a.recordId.localeCompare(b.recordId));
+}
+
 export async function readCellJournal(db: IDBDatabase, cellId: string): Promise<EnvironmentalRecord[]> {
   if (!isValidCell(cellId)) throw new TypeError('cellId must be a valid H3 index.');
   const transaction = db.transaction(ENVIRONMENTAL_JOURNAL_STORE, 'readonly');
   const records = await requestResult(transaction.objectStore(ENVIRONMENTAL_JOURNAL_STORE).index('cellId').getAll(cellId));
-  return records.sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt) || a.recordId.localeCompare(b.recordId));
+  return sortJournalRecords(records);
 }
