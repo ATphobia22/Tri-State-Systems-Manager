@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/production-verification-watch.yml'
       - 'scripts/release/test_production_watch_workflow.py'
+      - 'scripts/release/production_watch_gate.py'
 permissions:
   contents: read
   actions: read
@@ -66,9 +67,11 @@ jobs:
           out="$RUNNER_TEMP/tsm-watch"
           test "$(git rev-parse HEAD)" = "$MAIN_SHA"
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?branch=main&head_sha=$MAIN_SHA&per_page=100" |
-            jq -s '[.[].workflow_runs[] | select(.name != "TSM Production Verification Watch" and (.event == "push" or .event == "workflow_dispatch"))] | group_by(.workflow_id) | map(max_by([.created_at,.run_attempt])) | map({id,name,head_sha,status,conclusion,event,html_url})' > "$out/main-workflows.json"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$MAIN_SHA/check-runs?filter=latest&per_page=100" |
-            jq -s '[.[].check_runs[] | select(.name != "verify") | {name,status,conclusion,details_url}]' > "$out/main-checks.json"
+            jq -s '[.[].workflow_runs[] | select(.name != "TSM Production Verification Watch" and (.event == "push" or .event == "workflow_dispatch"))] | group_by(.workflow_id) | map(max_by([.created_at,.run_attempt])) | map({id,name,head_sha,status,conclusion,event,check_suite_id,run_started_at,html_url})' > "$out/main-workflows.json"
+          # filter=all is required: filter=latest can return a PR check that shares this SHA
+          # and hide the successful push check. Correlate every check to the selected main run ID.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$MAIN_SHA/check-runs?filter=all&per_page=100" |
+            jq -s --arg sha "$MAIN_SHA" '[.[].check_runs[] | select(.head_sha == $sha) | {name,head_sha,status,conclusion,check_suite_id:.check_suite.id,run_id:(try ((.details_url // "") | capture("/actions/runs/(?<id>[0-9]+)/job/").id | tonumber) catch null),started_at,details_url}]' > "$out/main-checks.json"
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" |
             jq -s '[.[][] | {number,head_sha:.head.sha,base_sha:.base.sha,draft,html_url}]' > "$out/open-prs.json"
           jq -n --arg sha "$MAIN_SHA" --arg time "$(date -u +%FT%TZ)" '{mainSha:$sha,checkedAtUtc:$time}' > "$out/snapshot.json"
@@ -152,6 +155,27 @@ jobs:
             echo '|---|---|---|---|'
             awk -F '\t' '{print "| "$1" | "$2" | UNVERIFIED | "$3" |"}' "$out/release-gates.tsv"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Surface incomplete exact-main CI or publication evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/tsm-watch"
+          if python3 scripts/release/production_watch_gate.py \
+            --snapshot "$out/snapshot.json" \
+            --workflows "$out/main-workflows.json" \
+            --checks "$out/main-checks.json" \
+            --public-probe "$out/public-probe.txt" \
+            --publication-status "$out/publication-status.txt" \
+            --publication-proof "$out/publication-proof.json" \
+            --output "$out/gate-evaluation.json"; then
+            cat "$out/gate-evaluation.json" >> "$GITHUB_STEP_SUMMARY"
+          else
+            result=$?
+            if test -s "$out/gate-evaluation.json"; then
+              cat "$out/gate-evaluation.json" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit "$result"
+          fi
       - name: Preserve verification receipt
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -160,22 +184,3 @@ jobs:
           path: ${{ runner.temp }}/tsm-watch/
           retention-days: 3
           if-no-files-found: error
-      - name: Surface confirmed failures without changing code
-        shell: bash
-        run: |
-          set -euo pipefail
-          out="$RUNNER_TEMP/tsm-watch"
-          test -s "$out/main-workflows.json"
-          test -s "$out/public-probe.txt"
-          test -s "$out/publication-status.txt"
-          failed="$(jq 'any(.[]; .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")' "$out/main-workflows.json")"
-          if [[ "$failed" == true ]] || grep -q HTTP_PROBE_FAILED "$out/public-probe.txt" || grep -q PUBLICATION_VERIFICATION_FAILED "$out/publication-status.txt"; then
-            {
-              echo '### Confirmed CI or publication failures'
-              jq -r '.[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required") | [.name,.conclusion,.html_url] | @tsv' "$out/main-workflows.json"
-              cat "$out/public-probe.txt" "$out/publication-status.txt"
-            } | tee -a "$GITHUB_STEP_SUMMARY" >&2
-            echo 'Confirmed CI or publication failure; inspect preserved receipts.' >&2
-            exit 1
-          fi
-          echo 'Watch completed; inspect the ledger for unproven gates.'
