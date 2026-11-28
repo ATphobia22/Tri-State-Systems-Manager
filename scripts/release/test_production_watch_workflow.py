@@ -57,33 +57,37 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
     def test_all_22_release_and_cec_gates_remain_unverified_until_reviewed(self):
         steps = {step.get('name'): step for step in self.jobs['verify']['steps']}
         gate_step = steps['Record all 22 release and CE-C DoD gates']['run']
+        ledger = gate_step.split("<<'EOF'\\n", 1)[1].split("\\nEOF", 1)[0]
+        rows = [line for line in ledger.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 22)
+        self.assertEqual([line[:2] for line in rows], [f'{index:02d}' for index in range(1, 23)])
         expected = [
-            '01\\tAuthoritative acquisition and checksums',
-            '02\\tCross-state CRS and vertical datum',
-            '03\\tTerrain and bathymetry',
-            '04\\tBuilding inventory and geometry',
-            '05\\tSemantic identities and relationships',
-            '06\\tHistorical and live observations',
-            '07\\tNon-destructive earthwork',
-            '08\\tHydraulic and geotechnical benchmarks',
-            '09\\tInfrastructure topology and uncertainty',
-            '10\\t3D Tiles and GLB integrity',
-            '11\\tHeaded cinematic navigation',
-            '12\\tAnonymous public access',
-            '13\\tWindows 11 offline Shipping',
-            '14\\tIndependent CI and deployment',
-            '15\\tHuman engineering review and regulatory screening',
-            '16\\tGeodetic and datum lock',
-            '17\\t3D photorealism and LoD',
-            '18\\t4D continuity',
-            '19\\tHydraulic and civil accuracy',
-            '20\\tCryptographic provenance',
-            '21\\tReview-ready reporting',
-            '22\\tAir-gap portability',
+            'Authoritative acquisition and checksums',
+            'Cross-state CRS and vertical datum',
+            'Terrain and bathymetry',
+            'Building inventory and geometry',
+            'Semantic identities and relationships',
+            'Historical and live observations',
+            'Non-destructive earthwork',
+            'Hydraulic and geotechnical benchmarks',
+            'Infrastructure topology and uncertainty',
+            '3D Tiles and GLB integrity',
+            'Headed cinematic navigation',
+            'Anonymous public access',
+            'Windows 11 offline Shipping',
+            'Independent CI and deployment',
+            'Human engineering review and regulatory screening',
+            'Geodetic and datum lock',
+            '3D photorealism and LoD',
+            '4D continuity',
+            'Hydraulic and civil accuracy',
+            'Cryptographic provenance',
+            'Review-ready reporting',
+            'Air-gap portability',
         ]
         for gate in expected:
             with self.subTest(gate=gate):
-                self.assertIn(gate, gate_step)
+                self.assertTrue(any(gate in row for row in rows))
         self.assertIn('Every row is UNVERIFIED', gate_step)
         self.assertIn('never certifies engineering or regulatory acceptance', gate_step)
 
