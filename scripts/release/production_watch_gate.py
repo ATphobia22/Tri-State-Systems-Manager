@@ -179,17 +179,33 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        result = evaluate_production_watch(
-            _read_json(args.snapshot),
-            _read_json(args.workflows),
-            _read_json(args.checks),
-            Path(args.public_probe).read_text(encoding="utf-8").splitlines(),
-            Path(args.publication_status).read_text(encoding="utf-8"),
-            _read_json(args.publication_proof),
-        )
+        snapshot = _read_json(args.snapshot)
+        workflows = _read_json(args.workflows)
+        checks = _read_json(args.checks)
     except (OSError, json.JSONDecodeError, TypeError) as error:
-        print(f"Production watch evidence could not be evaluated: {error}", file=sys.stderr)
+        print(f"Required production watch snapshot could not be read: {error}", file=sys.stderr)
         return 2
+    try:
+        public_probe_lines = Path(args.public_probe).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        public_probe_lines = []
+    try:
+        publication_status = Path(args.publication_status).read_text(encoding="utf-8")
+    except OSError:
+        publication_status = ""
+    try:
+        publication_proof = _read_json(args.publication_proof)
+    except (OSError, json.JSONDecodeError):
+        publication_proof = None
+
+    result = evaluate_production_watch(
+        snapshot,
+        workflows,
+        checks,
+        public_probe_lines,
+        publication_status,
+        publication_proof,
+    )
 
     Path(args.output).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, sort_keys=True))
