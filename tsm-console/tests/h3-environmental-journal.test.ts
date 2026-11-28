@@ -27,6 +27,11 @@ describe('H3 persistent environmental journal contracts', () => {
     }
     expect(() => validateEnvironmentalRecord({ ...base, recordedAt: '2026-11-28T12:00:00.123456789-06:00' })).not.toThrow();
   });
+  it('rejects RFC 3339 unknown local offsets instead of treating them as UTC', () => {
+    const base = { recordId: 'unknown-offset', cellId, kind: 'weather', evidenceClass: 'observed', sourceUri: 'https://agency.example/data', sourceSha256: 'a'.repeat(64), values: {} } as const;
+    expect(() => validateEnvironmentalRecord({ ...base, recordedAt: '2026-11-28T12:00:00-00:00' })).toThrow(/ISO-8601/);
+    expect(() => dueEnvironmentalEvents([{ eventId: 'unknown-offset', dueAt: '2026-11-28T12:00:00-00:00' }], '2026-11-28T12:00:00Z')).toThrow(/invalid dueAt/);
+  });
   it('migrates legacy cell history without inventing a spatial identity', () => {
     const migrated = migrateLegacySave({ visited: true, cellHistory: [{ legacyId: 'old-4', season: 'winter' }] });
     expect(migrated.schemaVersion).toBe(2);
