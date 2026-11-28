@@ -38,6 +38,39 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
         self.assertIn('.github/workflows/production-verification-watch.yml', paths)
         self.assertIn('scripts/release/test_production_watch_workflow.py', paths)
 
+    def test_all_22_release_and_cec_gates_remain_unverified_until_reviewed(self):
+        steps = {step.get('name'): step for step in self.jobs['verify']['steps']}
+        gate_step = steps['Record all 22 release and CE-C DoD gates']['run']
+        expected = [
+            '01\tAuthoritative acquisition and checksums',
+            '02\tCross-state CRS and vertical datum',
+            '03\tTerrain and bathymetry',
+            '04\tBuilding inventory and geometry',
+            '05\tSemantic identities and relationships',
+            '06\tHistorical and live observations',
+            '07\tNon-destructive earthwork',
+            '08\tHydraulic and geotechnical benchmarks',
+            '09\tInfrastructure topology and uncertainty',
+            '10\t3D Tiles and GLB integrity',
+            '11\tHeaded cinematic navigation',
+            '12\tAnonymous public access',
+            '13\tWindows 11 offline Shipping',
+            '14\tIndependent CI and deployment',
+            '15\tHuman engineering review and regulatory screening',
+            '16\tGeodetic and datum lock',
+            '17\t3D photorealism and LoD',
+            '18\t4D continuity',
+            '19\tHydraulic and civil accuracy',
+            '20\tCryptographic provenance',
+            '21\tReview-ready reporting',
+            '22\tAir-gap portability',
+        ]
+        for gate in expected:
+            with self.subTest(gate=gate):
+                self.assertIn(gate, gate_step)
+        self.assertIn('Every row is UNVERIFIED', gate_step)
+        self.assertIn('never certifies engineering or regulatory acceptance', gate_step)
+
     def test_inline_shell_programs_parse(self):
         for name, job in self.jobs.items():
             for step in job['steps']:
