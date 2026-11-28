@@ -1,13 +1,12 @@
 """Append-only, source-linked H3 environmental journal API.
 
 Anonymous clients can read only explicitly published records. Appends require
-a service-operator bearer token and are stored in the migration-managed
-PostgreSQL table. This module does not poll agencies, infer datums, or promote
-user reports to authoritative observations.
+a service-operator bearer token and are stored in migration-managed PostgreSQL.
+This module does not poll agencies, infer datums, or promote user reports to
+authoritative observations.
 """
 from __future__ import annotations
 
-from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -27,6 +26,7 @@ router = APIRouter(tags=["Environmental journal"])
 
 _RECORD_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
+_ISO_INSTANT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$")
 _PRIVATE_PUBLIC_KEYS = {
     "address", "comment", "comments", "device_id", "email", "name",
     "note", "notes", "person", "person_name", "phone", "reporter", "user_id",
@@ -57,12 +57,12 @@ class EnvironmentalJournalStorageError(RuntimeError):
 
 
 def _parse_instant(raw: str, field: str) -> datetime:
-    if not isinstance(raw, str) or "T" not in raw:
-        raise ValueError(f"{field} must be a timezone-qualified ISO-8601 instant.")
+    if not isinstance(raw, str) or not _ISO_INSTANT.fullmatch(raw):
+        raise ValueError(f"{field} must be an ISO-8601 instant with an explicit offset and at most microsecond precision.")
     try:
         parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
     except ValueError as exc:
-        raise ValueError(f"{field} must be a timezone-qualified ISO-8601 instant.") from exc
+        raise ValueError(f"{field} is not a valid calendar instant.") from exc
     if parsed.utcoffset() is None:
         raise ValueError(f"{field} must include a UTC offset.")
     return parsed.astimezone(timezone.utc)
@@ -73,8 +73,10 @@ def _iso_utc(value: datetime) -> str:
 
 
 def _validate_source_uri(value: str) -> str:
+    value = value.strip()
     try:
         parsed = urlsplit(value)
+        _ = parsed.port
     except ValueError as exc:
         raise ValueError("sourceUri is invalid.") from exc
     if parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password and not parsed.fragment:
@@ -102,8 +104,11 @@ def normalize_environmental_record(record: EnvironmentalRecordInput) -> dict[str
         raise ValueError("sourceSha256 must be a 64-character SHA-256 digest.")
     if record.evidence_class == "observed" and (source_uri is None or source_sha256 is None):
         raise ValueError("Observed records require sourceUri and sourceSha256.")
+    source_license = record.source_license.strip() if record.source_license is not None else None
+    if source_license == "":
+        raise ValueError("sourceLicense cannot be empty.")
     if record.visibility == "public":
-        if source_uri is None or not source_uri.startswith("https://") or not record.source_license:
+        if source_uri is None or not source_uri.startswith("https://") or not source_license:
             raise ValueError("Public records require an HTTPS sourceUri and an operator-attested sourceLicense.")
 
     values: dict[str, str | int | float | bool | None] = {}
@@ -128,7 +133,7 @@ def normalize_environmental_record(record: EnvironmentalRecordInput) -> dict[str
         "evidenceClass": record.evidence_class,
         "sourceUri": source_uri,
         "sourceSha256": source_sha256,
-        "sourceLicense": record.source_license,
+        "sourceLicense": source_license,
         "visibility": record.visibility,
         "values": values,
     }
@@ -140,24 +145,25 @@ def normalize_environmental_record(record: EnvironmentalRecordInput) -> dict[str
 
 
 class PostgresEnvironmentalJournal:
-    """Small parameterized adapter; migrations are always applied separately."""
+    """Separate read and write DSNs so anonymous reads never use insert rights."""
 
-    def __init__(self, dsn: str) -> None:
-        if not isinstance(dsn, str) or not dsn.strip():
-            raise EnvironmentalJournalStorageError("TSM_POSTGRES_DSN is required.")
-        self._dsn = dsn
+    def __init__(self, read_dsn: str, write_dsn: str) -> None:
+        self._read_dsn = read_dsn.strip() if isinstance(read_dsn, str) else ""
+        self._write_dsn = write_dsn.strip() if isinstance(write_dsn, str) else ""
 
     @staticmethod
     def _connect(dsn: str):
+        if not dsn:
+            raise EnvironmentalJournalStorageError("Journal database role is not configured.")
         try:
             import psycopg2
             return psycopg2.connect(dsn)
-        except (ImportError, Exception) as exc:
+        except Exception as exc:
             raise EnvironmentalJournalStorageError("PostgreSQL journal storage is unavailable.") from exc
 
     def append(self, record: dict[str, Any], recorded_by: str) -> dict[str, str]:
         values_json = json.dumps(record["values"], sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-        connection = self._connect(self._dsn)
+        connection = self._connect(self._write_dsn)
         try:
             with connection:
                 with connection.cursor() as cursor:
@@ -215,7 +221,7 @@ class PostgresEnvironmentalJournal:
                     WHERE {" AND ".join(clauses)}
                     ORDER BY recorded_at DESC, record_id DESC
                     LIMIT %s"""
-        connection = self._connect(self._dsn)
+        connection = self._connect(self._read_dsn)
         try:
             with connection:
                 with connection.cursor() as cursor:
@@ -245,10 +251,10 @@ class PostgresEnvironmentalJournal:
 
 
 def get_journal_store() -> PostgresEnvironmentalJournal:
-    dsn = os.environ.get("TSM_POSTGRES_DSN", "").strip()
-    if not dsn:
-        raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_STORAGE_NOT_CONFIGURED"})
-    return PostgresEnvironmentalJournal(dsn)
+    return PostgresEnvironmentalJournal(
+        os.environ.get("TSM_ENVIRONMENTAL_JOURNAL_READ_DSN", ""),
+        os.environ.get("TSM_ENVIRONMENTAL_JOURNAL_WRITE_DSN", ""),
+    )
 
 
 def require_journal_operator(
@@ -281,7 +287,7 @@ def append_environmental_record(
         raise HTTPException(status_code=422, detail={"code": "ENVIRONMENTAL_RECORD_INVALID", "message": str(exc)}) from exc
     except EnvironmentalJournalStorageError as exc:
         raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_STORAGE_UNAVAILABLE"}) from exc
-    return {"ok": True, "status": "APPENDED", **receipt, "humanAuthorityFinal": True}
+    return {"ok": True, "status": "APPENDED", **receipt, "humanAuthorityRemainsFinal": True}
 
 
 @router.get("/api/environmental/journal")
