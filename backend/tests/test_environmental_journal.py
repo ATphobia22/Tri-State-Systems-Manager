@@ -34,7 +34,7 @@ class FakeJournalStore:
         records = [r for r in self.records.values() if r["visibility"] == "public"]
         if cell_id:
             records = [r for r in records if r["cellId"] == cell_id]
-        return records[:limit]
+        return [{key: value for key, value in record.items() if key != "recordedBy"} for record in records[:limit]]
 
 
 @pytest.fixture
@@ -172,6 +172,25 @@ def test_duplicate_record_id_never_overwrites(journal_client):
     duplicate = client.post("/api/environmental/journal", json=payload, headers=headers)
     assert duplicate.status_code == 409
     assert len(store.records) == 1
+
+
+def test_database_roles_fail_closed_when_read_dsn_is_missing(monkeypatch):
+    app.dependency_overrides.pop(get_journal_store, None)
+    monkeypatch.setenv("TSM_ENVIRONMENTAL_JOURNAL_READ_DSN", "")
+    with TestClient(app) as client:
+        response = client.get("/api/environmental/journal")
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "ENVIRONMENTAL_JOURNAL_STORAGE_UNAVAILABLE"
+
+
+def test_migration_declares_append_only_and_revokes_public_access():
+    from pathlib import Path
+    migration = Path(__file__).resolve().parents[2] / "database" / "migrations" / "20261128_environmental_cell_journal.sql"
+    sql = migration.read_text(encoding="utf-8")
+    assert "BEFORE UPDATE OR DELETE" in sql
+    assert "REVOKE ALL ON TABLE tsm.environmental_cell_journal FROM PUBLIC" in sql
+    assert "payload_sha256" in sql
+    assert "cell_id" in sql
 
 
 def test_operator_configuration_fails_closed(monkeypatch):
