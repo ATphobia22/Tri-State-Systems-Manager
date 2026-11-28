@@ -314,8 +314,8 @@ function safeErrorSummary(error: unknown): string {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` :
     typeof error === 'string' ? error : 'Unknown environmental event processing failure.';
   return raw
-    .replace(/([?&](?:token|key|signature|password|secret)=)[^&\\s]+/gi, '$1[redacted]')
-    .replace(/[\\r\\n\\t]+/g, ' ')
+    .replace(/([?&](?:token|key|signature|password|secret)=)[^&\s]+/gi, '$1[redacted]')
+    .replace(/[\r\n\t]+/g, ' ')
     .slice(0, 300);
 }
 
