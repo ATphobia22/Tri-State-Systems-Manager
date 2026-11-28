@@ -1,0 +1,66 @@
+# H3 Environmental Cell Journal API
+
+The companion FastAPI service now has a bounded server-side journal in the
+migration-managed PostgreSQL database. It complements browser-local
+IndexedDB history; it does not silently synchronize local notes or poll
+agencies.
+
+## Routes
+
+| Method | Path | Access | Behavior |
+|---|---|---|---|
+| POST | `/api/environmental/journal` | Bearer-token operator only | Append one H3 cell record; duplicate IDs return 409 and never overwrite |
+| GET | `/api/environmental/journal` | Anonymous, read-only | Return explicitly public records only; optional `cellId` filter and stable keyset cursor |
+
+The public read is capped at 200 records per request. A cursor must include
+both `beforeRecordedAt` and `beforeRecordId`. Restricted user reports are
+never returned by the anonymous endpoint. Public records require an HTTPS
+source URI and an operator-attested source-license string; this is not an
+independent license determination. Public records also reject common
+free-text/private fields such as note, email, phone, address and reporter.
+
+Observed records require both `sourceUri` and a 64-character SHA-256 of the
+source bytes. The server computes a separate canonical `payloadSha256`.
+H3 cell IDs are validated with h3-py and stored as stable 15-character
+lowercase indexes. Timestamps require an explicit UTC offset and are
+normalized to UTC.
+
+## Required deployment configuration
+
+- `TSM_POSTGRES_DSN`: DSN for a PostgreSQL role with SELECT and INSERT on
+  `tsm.environmental_cell_journal`; no UPDATE, DELETE or TRUNCATE privilege.
+- `TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_TOKEN`: rotated service-to-service
+  bearer secret, minimum 32 characters. Never put it in browser code or a
+  public build.
+- `TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT`: configured operator/service
+  subject recorded with each append.
+
+After applying `database/migrations/20261128_environmental_cell_journal.sql`,
+a DBA can grant the dedicated application login access with:
+
+```sql
+GRANT USAGE ON SCHEMA tsm TO tsm_environmental_journal_runtime;
+GRANT SELECT, INSERT ON TABLE tsm.environmental_cell_journal
+  TO tsm_environmental_journal_runtime;
+REVOKE UPDATE, DELETE, TRUNCATE ON TABLE tsm.environmental_cell_journal
+  FROM tsm_environmental_journal_runtime;
+```
+
+Replace the example role with the actual login role used by
+`TSM_POSTGRES_DSN`. The migration revokes table privileges from PUBLIC and
+installs a trigger that rejects UPDATE and DELETE. The service does not apply
+migrations at request time.
+
+## Evidence boundary
+
+- No background weather polling or hidden scheduler is started.
+- The local H3 scheduler in the TSM console remains a separate browser-local
+  queue; this API is the shared append/read journal.
+- Gage stage retains the source station datum. The journal does not convert
+  stage to NAVD88, infer WSE, generate flood forecasts, or certify engineering.
+- Simulated records remain explicitly `simulated`; user reports remain
+  `restricted` unless separately reviewed for publication.
+- Anonymous readers cannot enumerate restricted records or operator subjects.
+- The operator token is a deployment credential, not proof of an individual
+  licensed engineer's authority. Human engineering and regulatory review
+  remain separate.
