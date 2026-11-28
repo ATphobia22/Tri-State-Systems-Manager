@@ -48,7 +48,7 @@ export function migrateLegacySave(input: unknown): Record<string, unknown> {
   // Opaque/non-array payloads may belong to an older producer; preserve them byte-for-value
   // rather than silently replacing them with [] and falsely claiming a lossless migration.
   const hasArrayHistory = Array.isArray(save.cellHistory);
-  const migratedHistory = hasArrayHistory ? save.cellHistory.map((item) => {
+  const migratedHistory = hasArrayHistory ? (save.cellHistory as unknown[]).map((item: unknown) => {
     const entry: Record<string, unknown> = item && typeof item === 'object' ? item as Record<string, unknown> : { legacyValue: item };
     const h3Cell = typeof entry.cellId === 'string' && isValidCell(entry.cellId) ? entry.cellId : null;
     return { ...entry, h3Cell, spatialStatus: h3Cell ? 'identified' : 'requires-source-remap' };
