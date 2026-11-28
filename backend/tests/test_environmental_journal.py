@@ -1,0 +1,182 @@
+from __future__ import annotations
+
+import h3
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.api.v1.environmental_journal import (
+    DuplicateEnvironmentalRecord,
+    EnvironmentalRecordInput,
+    get_journal_store,
+    normalize_environmental_record,
+)
+from backend.app.main import app
+
+
+class FakeJournalStore:
+    def __init__(self):
+        self.records = {}
+        self.read_calls = []
+
+    def append(self, record, recorded_by):
+        if record["recordId"] in self.records:
+            raise DuplicateEnvironmentalRecord("duplicate")
+        self.records[record["recordId"]] = {**record, "recordedBy": recorded_by, "ingestedAt": "2026-11-28T00:00:00Z"}
+        return {
+            "recordId": record["recordId"],
+            "payloadSha256": record["payloadSha256"],
+            "ingestedAt": "2026-11-28T00:00:00Z",
+            "visibility": record["visibility"],
+        }
+
+    def read_public(self, cell_id, before_recorded_at, before_record_id, limit):
+        self.read_calls.append((cell_id, before_recorded_at, before_record_id, limit))
+        records = [r for r in self.records.values() if r["visibility"] == "public"]
+        if cell_id:
+            records = [r for r in records if r["cellId"] == cell_id]
+        return records[:limit]
+
+
+@pytest.fixture
+def journal_client(monkeypatch):
+    store = FakeJournalStore()
+    app.dependency_overrides[get_journal_store] = lambda: store
+    monkeypatch.setenv("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_TOKEN", "x" * 48)
+    monkeypatch.setenv("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT", "ci-operator")
+    with TestClient(app) as client:
+        yield client, store
+    app.dependency_overrides.pop(get_journal_store, None)
+
+
+def record_payload(**overrides):
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    payload = {
+        "recordId": "usgs-stage-03378500-20261128T120000Z",
+        "cellId": cell,
+        "recordedAt": "2026-11-28T12:00:00-06:00",
+        "kind": "weather",
+        "evidenceClass": "observed",
+        "sourceUri": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items",
+        "sourceSha256": "a" * 64,
+        "sourceLicense": "USGS public domain",
+        "visibility": "public",
+        "values": {"stage_ft": 8.25, "approval_status": "Provisional"},
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_public_write_requires_operator_bearer_token(journal_client):
+    client, _ = journal_client
+    payload = record_payload()
+    assert client.post("/api/environmental/journal", json=payload).status_code == 201
+    assert client.post(
+        "/api/environmental/journal",
+        json=record_payload(recordId="bad-auth"),
+        headers={"Authorization": "Bearer wrong"},
+    ).status_code == 401
+
+
+def test_public_read_is_anonymous_and_returns_only_public_records(journal_client):
+    client, store = journal_client
+    payload = record_payload()
+    response = client.post(
+        "/api/environmental/journal",
+        json=payload,
+        headers={"Authorization": "Bearer " + "x" * 48},
+    )
+    assert response.status_code == 201
+    receipt = response.json()
+    assert receipt["status"] == "APPENDED"
+    assert len(receipt["payloadSha256"]) == 64
+    assert receipt["humanAuthorityFinal"] is True
+
+    read = client.get("/api/environmental/journal", params={"cellId": payload["cellId"]})
+    assert read.status_code == 200
+    body = read.json()
+    assert body["visibilityScope"] == "public-only"
+    assert body["count"] == 1
+    assert body["items"][0]["cellId"] == payload["cellId"]
+    assert "recordedBy" not in body["items"][0]
+    assert store.read_calls[-1][0] == payload["cellId"]
+
+
+def test_restricted_user_report_is_not_returned_by_public_journal(journal_client):
+    client, _ = journal_client
+    payload = record_payload(
+        recordId="user-visit-0001",
+        kind="visitation",
+        sourceUri="urn:tsm:user-reported:visitation:user-visit-0001",
+        sourceLicense=None,
+        visibility="restricted",
+        values={"reportingMode": "user-reported", "verificationStatus": "not-independently-verified", "note": "Private field note"},
+    )
+    response = client.post(
+        "/api/environmental/journal",
+        json=payload,
+        headers={"Authorization": "Bearer " + "x" * 48},
+    )
+    assert response.status_code == 201
+    assert client.get("/api/environmental/journal").json()["count"] == 0
+
+
+def test_observed_records_require_source_receipt_and_public_records_require_license():
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    base = {
+        "recordId": "record-1",
+        "cellId": cell,
+        "recordedAt": "2026-11-28T12:00:00Z",
+        "kind": "environment",
+        "evidenceClass": "observed",
+        "values": {},
+    }
+    with pytest.raises(ValueError, match="sourceUri and sourceSha256"):
+        normalize_environmental_record(EnvironmentalRecordInput.model_validate(base))
+    with pytest.raises(ValueError, match="sourceLicense"):
+        normalize_environmental_record(EnvironmentalRecordInput.model_validate({
+            **base,
+            "sourceUri": "https://agency.example/data",
+            "sourceSha256": "b" * 64,
+            "visibility": "public",
+        }))
+
+
+def test_rejects_invalid_h3_time_nested_values_and_public_notes():
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    base = record_payload()
+    for invalid in [
+        {**base, "cellId": "not-an-h3-cell"},
+        {**base, "recordedAt": "2026-11-28T12:00:00"},
+        {**base, "values": {"nested": {"unsafe": True}}},
+        {**base, "values": {"temperature": float("nan")}},
+        {**base, "values": {"note": "private"}},
+    ]:
+        with pytest.raises(ValueError):
+            normalize_environmental_record(EnvironmentalRecordInput.model_validate(invalid))
+
+
+def test_public_cursor_requires_both_components(journal_client):
+    client, _ = journal_client
+    response = client.get("/api/environmental/journal", params={"beforeRecordedAt": "2026-11-28T00:00:00Z"})
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "ENVIRONMENTAL_CURSOR_INCOMPLETE"
+
+
+def test_duplicate_record_id_never_overwrites(journal_client):
+    client, store = journal_client
+    payload = record_payload()
+    headers = {"Authorization": "Bearer " + "x" * 48}
+    assert client.post("/api/environmental/journal", json=payload, headers=headers).status_code == 201
+    duplicate = client.post("/api/environmental/journal", json=payload, headers=headers)
+    assert duplicate.status_code == 409
+    assert len(store.records) == 1
+
+
+def test_operator_configuration_fails_closed(monkeypatch):
+    app.dependency_overrides.pop(get_journal_store, None)
+    monkeypatch.delenv("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_TOKEN", raising=False)
+    monkeypatch.delenv("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT", raising=False)
+    with TestClient(app) as client:
+        response = client.post("/api/environmental/journal", json=record_payload())
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "ENVIRONMENTAL_JOURNAL_OPERATOR_AUTH_NOT_CONFIGURED"
