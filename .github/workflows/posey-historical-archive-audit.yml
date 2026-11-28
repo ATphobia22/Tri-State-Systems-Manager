@@ -3,7 +3,9 @@ on:
   pull_request:
     paths:
       - 'scripts/geospatial/audit_posey_archive.py'
+      - 'scripts/geospatial/audit_published_posey_tiles.py'
       - 'tests/test_audit_posey_archive.py'
+      - 'tests/test_audit_published_posey_tiles.py'
       - '.github/workflows/posey-historical-archive-audit.yml'
   push:
     branches: [main]
@@ -26,8 +28,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile scripts/geospatial/audit_posey_archive.py
-          python3 -m unittest discover -s tests -p 'test_audit_posey_archive.py' -v
+          python3 -m py_compile scripts/geospatial/audit_posey_archive.py scripts/geospatial/audit_published_posey_tiles.py
+          python3 -m unittest discover -s tests -p 'test_audit_*.py' -v
       - name: State scientific acceptance boundary
         shell: bash
         run: |
@@ -36,4 +38,5 @@ jobs:
             echo 'These deterministic tests validate the archive auditor, not the real Posey archive.'
             echo 'The real source ZIP and historical tar.zst must be independently supplied, hashed and reconciled.'
             echo 'No height, facade, datum, survey or regulatory approval is inferred from this CI.'
+            echo 'Published tile fixtures validate structural IDs and checksums only; they do not validate real-world survey accuracy or photorealistic LOD3.'
           } >> "$GITHUB_STEP_SUMMARY"
