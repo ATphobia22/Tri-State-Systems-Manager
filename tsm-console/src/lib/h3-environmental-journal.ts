@@ -113,12 +113,30 @@ export function openEnvironmentalJournal(factory: IDBFactory = indexedDB, databa
         scheduled.createIndex('nextRunAtEpochMs', 'nextRunAtEpochMs', { unique: false });
       }
     };
+    // A blocked open request may still succeed after the older tab closes. Rejecting
+    // immediately is useful to the caller, but a later success must close its connection
+    // because the rejected promise can no longer transfer ownership to a consumer.
+    let settled = false;
     request.onsuccess = () => {
-      request.result.onversionchange = () => request.result.close();
-      resolve(request.result);
-    }
-    request.onerror = () => reject(request.error ?? new Error('Unable to open environmental journal.'));
-    request.onblocked = () => reject(new Error('Environmental journal upgrade is blocked by another open tab.'));
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      if (settled) {
+        db.close();
+        return;
+      }
+      settled = true;
+      resolve(db);
+    };
+    request.onerror = () => {
+      if (settled) return;
+      settled = true;
+      reject(request.error ?? new Error('Unable to open environmental journal.'));
+    };
+    request.onblocked = () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('Environmental journal upgrade is blocked by another open tab.'));
+    };
   });
 }
 
