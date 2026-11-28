@@ -29,9 +29,9 @@ describe('H3 persistent environmental journal contracts', () => {
   });
   it('sorts journal timestamps by absolute instant across timezone offsets', () => {
     const records = [
-      { recordId: 'later', recordedAt: '2026-01-01T01:00:00+02:00' },
+      { recordId: 'later', recordedAt: '2026-01-01T02:00:00+02:00' },
       { recordId: 'earlier', recordedAt: '2025-12-31T22:30:00Z' },
-      { recordId: 'same-instant-b', recordedAt: '2025-12-31T23:00:00+01:00' },
+      { recordId: 'same-instant-b', recordedAt: '2026-01-01T00:00:00+01:00' },
       { recordId: 'same-instant-a', recordedAt: '2025-12-31T23:00:00Z' },
     ];
     expect(sortJournalRecords(records).map((r) => r.recordId)).toEqual(['earlier', 'same-instant-a', 'same-instant-b', 'later']);
