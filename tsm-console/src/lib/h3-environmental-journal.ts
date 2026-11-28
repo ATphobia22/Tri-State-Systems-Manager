@@ -64,15 +64,21 @@ function compareCodeUnits(a: string, b: string): number {
 
 export function validateEnvironmentalRecord(record: EnvironmentalRecord): void {
   if (!record || typeof record !== 'object') throw new TypeError('Record must be an object.');
-  if (!isValidCell(record.cellId)) throw new TypeError('cellId must be a valid persistent H3 index.');
-  if (!record.recordId || record.recordId.length > 160) throw new TypeError('recordId is required and bounded.');
+  if (typeof record.cellId !== 'string' || !isValidCell(record.cellId)) {
+    throw new TypeError('cellId must be a valid persistent H3 index.');
+  }
+  if (typeof record.recordId !== 'string' || !record.recordId.trim() || record.recordId.length > 160) {
+    throw new TypeError('recordId must be a non-empty string of at most 160 characters.');
+  }
   if (parseIsoInstantNanoseconds(record.recordedAt) === null) {
     throw new TypeError('recordedAt must be a timezone-qualified ISO-8601 timestamp.');
   }
   if (!['weather', 'season', 'visitation', 'environment'].includes(record.kind)) throw new TypeError('Unsupported journal kind.');
   if (!['observed', 'derived', 'simulated'].includes(record.evidenceClass)) throw new TypeError('Evidence class is required.');
-  if (record.evidenceClass === 'observed' && (!record.sourceUri || !/^[a-f0-9]{64}$/i.test(record.sourceSha256 ?? ''))) {
-    throw new TypeError('Observed records require source URI and SHA-256 provenance.');
+  if (record.evidenceClass === 'observed' &&
+      (typeof record.sourceUri !== 'string' || !record.sourceUri.trim() ||
+       !/^[a-f0-9]{64}$/i.test(record.sourceSha256 ?? ''))) {
+    throw new TypeError('Observed records require a non-empty source URI and SHA-256 provenance.');
   }
   if (!record.values || typeof record.values !== 'object' || Array.isArray(record.values)) throw new TypeError('values must be a key-value object.');
   for (const [key, value] of Object.entries(record.values)) {
