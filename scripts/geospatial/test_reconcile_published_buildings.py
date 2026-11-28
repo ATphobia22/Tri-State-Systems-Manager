@@ -193,6 +193,11 @@ class BuildingIdentityAuditTests(unittest.TestCase):
         self.assertNotIn("--expected-count 23082", text)
         self.assertNotIn("assert len(features) == 22815", text)
         self.assertNotIn('assert "height_m" in features[0].get("properties", {})', text)
+        self.assertIn("posey_official_inventory.py", text)
+        self.assertIn("--require-live", text)
+        self.assertIn("steps.posey_source_inventory.outputs.feature_count", text)
+        self.assertIn("posey-source-status.json", text)
+        self.assertNotIn("releases/download/igio-posey-20261006", text)
 
 
 if __name__ == "__main__":
