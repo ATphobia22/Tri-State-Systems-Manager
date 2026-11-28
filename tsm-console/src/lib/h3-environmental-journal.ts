@@ -16,11 +16,59 @@ export interface EnvironmentalRecord {
   readonly values: Readonly<Record<string, string | number | boolean | null>>;
 }
 
+const ISO_INSTANT = /^(\\d{4})-(\\d{2})-(\\d{2})[Tt](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?([Zz]|([+-])(\\d{2}):(\\d{2}))$/;
+
+/**
+ * Parse a timezone-qualified ISO-8601 instant without Date.parse's permissive
+ * locale parsing or millisecond-only precision. Invalid calendar dates,
+ * missing offsets and invalid offset fields fail closed.
+ */
+function parseIsoInstantNanoseconds(value: string): bigint | null {
+  if (typeof value !== 'string') return null;
+  const match = ISO_INSTANT.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  const fraction = (match[7] ?? '').padEnd(9, '0');
+  const offsetSign = match[9] === '-' ? -1 : 1;
+  const offsetHour = Number(match[10] ?? '0');
+  const offsetMinute = Number(match[11] ?? '0');
+
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59 ||
+      offsetHour > 23 || offsetMinute > 59) return null;
+
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, second, 0);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day || date.getUTCHours() !== hour ||
+      date.getUTCMinutes() !== minute || date.getUTCSeconds() !== second) return null;
+
+  const fractionalNanoseconds = BigInt(fraction || '0');
+  date.setUTCMilliseconds(Number(fractionalNanoseconds / 1_000_000n));
+  const localInstant = BigInt(date.getTime()) * 1_000_000n +
+    (fractionalNanoseconds % 1_000_000n);
+  const offsetNanoseconds = BigInt(offsetSign * (offsetHour * 60 + offsetMinute)) *
+    60_000_000_000n;
+  return localInstant - offsetNanoseconds;
+}
+
+function compareCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function validateEnvironmentalRecord(record: EnvironmentalRecord): void {
   if (!record || typeof record !== 'object') throw new TypeError('Record must be an object.');
   if (!isValidCell(record.cellId)) throw new TypeError('cellId must be a valid persistent H3 index.');
   if (!record.recordId || record.recordId.length > 160) throw new TypeError('recordId is required and bounded.');
-  if (!Number.isFinite(Date.parse(record.recordedAt))) throw new TypeError('recordedAt must be an ISO-compatible timestamp.');
+  if (parseIsoInstantNanoseconds(record.recordedAt) === null) {
+    throw new TypeError('recordedAt must be a timezone-qualified ISO-8601 timestamp.');
+  }
   if (!['weather', 'season', 'visitation', 'environment'].includes(record.kind)) throw new TypeError('Unsupported journal kind.');
   if (!['observed', 'derived', 'simulated'].includes(record.evidenceClass)) throw new TypeError('Evidence class is required.');
   if (record.evidenceClass === 'observed' && (!record.sourceUri || !/^[a-f0-9]{64}$/i.test(record.sourceSha256 ?? ''))) {
@@ -62,10 +110,16 @@ export function migrateLegacySave(input: unknown): Record<string, unknown> {
 }
 
 export function dueEnvironmentalEvents<T extends { eventId: string; dueAt: string }>(events: readonly T[], now: string): T[] {
-  const instant = Date.parse(now);
-  if (!Number.isFinite(instant)) throw new TypeError('Scheduler clock must be a valid timestamp.');
-  return events.filter((event) => Number.isFinite(Date.parse(event.dueAt)) && Date.parse(event.dueAt) <= instant)
-    .slice().sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt) || a.eventId.localeCompare(b.eventId));
+  const instant = parseIsoInstantNanoseconds(now);
+  if (instant === null) throw new TypeError('Scheduler clock must be a timezone-qualified ISO-8601 timestamp.');
+  const scheduled = events.map((event) => {
+    const dueAt = parseIsoInstantNanoseconds(event.dueAt);
+    if (dueAt === null) throw new TypeError(`Event ${event.eventId} has an invalid dueAt timestamp.`);
+    return { event, dueAt };
+  });
+  return scheduled.filter(({ dueAt }) => dueAt <= instant)
+    .sort((a, b) => a.dueAt < b.dueAt ? -1 : a.dueAt > b.dueAt ? 1 : compareCodeUnits(a.event.eventId, b.event.eventId))
+    .map(({ event }) => event);
 }
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -106,7 +160,13 @@ export async function appendEnvironmentalRecord(db: IDBDatabase, record: Environ
 }
 
 export function sortJournalRecords<T extends { recordedAt: string; recordId: string }>(records: readonly T[]): T[] {
-  return records.slice().sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt) || a.recordId.localeCompare(b.recordId));
+  const dated = records.map((record) => {
+    const instant = parseIsoInstantNanoseconds(record.recordedAt);
+    if (instant === null) throw new TypeError(`Journal record ${record.recordId} has an invalid recordedAt timestamp.`);
+    return { record, instant };
+  });
+  return dated.sort((a, b) => a.instant < b.instant ? -1 : a.instant > b.instant ? 1 : compareCodeUnits(a.record.recordId, b.record.recordId))
+    .map(({ record }) => record);
 }
 
 export async function readCellJournal(db: IDBDatabase, cellId: string): Promise<EnvironmentalRecord[]> {
