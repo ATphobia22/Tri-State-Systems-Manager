@@ -1,10 +1,11 @@
 # H3 Hexagonal Grid — Benefits, Coordinate Systems, and TSM Engineering
 
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 **Date:** 2026-11-28  
 **Spec:** [H3](https://h3geo.org) / [uber/h3](https://github.com/uber/h3)  
 **Runtime code:** `tsm-console/src/lib/h3-spatial-fabric.ts`  
-**Persistent journal:** `tsm-console/src/lib/h3-environmental-journal.ts`
+**Persistent journal:** `tsm-console/src/lib/h3-environmental-journal.ts`  
+**Persistent scheduler:** `tsm-console/src/lib/h3-environmental-scheduler.ts`
 
 ---
 
@@ -89,29 +90,44 @@ The journal implementation is `tsm-console/src/lib/h3-environmental-journal.ts` 
 | Observed provenance | Require non-empty string source URI and 64-character SHA-256 |
 | Timestamp | Timezone-qualified ISO-8601/RFC 3339 parsing; preserve nanosecond fractional ordering |
 | Ordering | Absolute-instant ordering; stable record-ID tie-break |
-| Storage | IndexedDB database `tsm-environmental-journal`, object store `records`, indexes on `cellId` and `recordedAt` |
+| Storage | IndexedDB database `tsm-environmental-journal` (database version 3), `records` store with `cellId` / `recordedAt` indexes; legacy save schema remains version 2 |
 | Append behavior | IndexedDB `add`; duplicate record IDs reject rather than overwrite |
 | Legacy save | Schema 0/1 → 2; unlocated records remain `requires-source-remap`; opaque non-array legacy history is preserved |
 | Due-event helper | Pure deterministic due-event selection; no hidden timers, network calls or side effects |
 
 ### Explicit implementation boundary
 
-This increment does **not** yet implement a connected government weather/season acquisition pipeline, a durable scheduled-event queue, a background scheduler, a UI visitation workflow, wildlife behavior, or a global multi-user server journal. The pure `dueEnvironmentalEvents` helper orders caller-supplied events; it is not a persistent scheduler. IndexedDB is browser-local and does not by itself synchronize browser, server and native Windows histories.
+### Persistent scheduler (IndexedDB database version 3)
 
-A future scheduler must add explicit event persistence, idempotent processing/claim semantics, bounded retry/dead-letter behavior, clock policy, cancellation, and cross-tab concurrency tests before it is treated as production scheduling. Observed weather or hydrology must retain station/source timestamps, units, datum and checksums. Wildlife records must be marked `simulated`; no real animal telemetry is implied.
+The scheduler implementation is `tsm-console/src/lib/h3-environmental-scheduler.ts`. It uses the separate `scheduledEvents` object store and an indexed `nextRunAtEpochMs` key; the legacy-save schema version remains 2.
+
+| Contract | Implementation |
+|---|---|
+| Event scope | `weather-refresh`, `season-transition`, `visitation-rollup`, `environmental-snapshot`; optional validated H3 `cellId` for per-cell work |
+| Durable enqueue | IndexedDB `add`; duplicate event IDs reject rather than overwrite |
+| Cross-tab claim | One read-write transaction claims due records and moves their indexed next-run time to a lease expiry |
+| Recovery | Expired leases may be reclaimed with a new lease token; stale workers cannot complete a reclaimed event |
+| Retry policy | Bounded attempts and exponential retry delay; exhausted events move to `dead-letter` |
+| Cancellation | Queued events cancel immediately; leased events set a cooperative cancellation request |
+| Long jobs | Lease renewal is explicit; handlers should renew before expiry and check cancellation before costly side effects |
+| Execution | `runEnvironmentalScheduler` processes a bounded sequential batch; callers decide when to invoke it |
+
+Delivery is **at-least-once**, not exactly-once. A worker can crash after an external side effect and before its completion transaction commits, so handlers must be idempotent by `eventId`. The scheduler contains no hidden timer, network request, weather acquisition, or wildlife simulation. Scheduling uses millisecond precision; environmental journal ordering retains nanosecond precision.
+
+This remains browser-local IndexedDB. It does not synchronize browser, server and native Windows histories, implement a multi-user global server journal, or itself acquire official weather/season observations. A caller must supply a real handler and an explicit run trigger. Observed weather or hydrology must retain station/source timestamps, units, datum and checksums. Wildlife records must be marked `simulated`; no real animal telemetry is implied.
 
 ### Regression suite
 
-`tsm-console/tests/h3-environmental-journal.test.ts` covers H3 identity, observed provenance, non-finite values, timezone/calendar parsing, RFC 3339 offset semantics, nanosecond ordering, deterministic due events, and non-fabricating legacy migration.
+`tsm-console/tests/h3-environmental-journal.test.ts` covers H3 identity, observed provenance, non-finite values, timezone/calendar parsing, RFC 3339 offset semantics, nanosecond ordering, deterministic due events, and non-fabricating legacy migration. `tsm-console/tests/h3-environmental-scheduler.test.ts` covers duplicate rejection, concurrent claims, lease recovery/renewal, stale-token rejection, retry/dead-letter, cancellation and input validation.
 
 Focused command:
 
 ```sh
 cd tsm-console
-npx vitest run tests/h3-environmental-journal.test.ts
+npx vitest run tests/h3-environmental-journal.test.ts tests/h3-environmental-scheduler.test.ts
 ```
 
-At PR head `66ad52f38f5b90756b1eb3cf43eebb1f70fb5f5e`, GitHub TSM Parse Gate reported 77 Vitest files / 490 tests passing, including 10 H3 journal tests. This is software-test evidence only; it does not certify environmental acquisition, datum accuracy, engineering outputs, offline IndexedDB migration or regulatory acceptance. Recheck exact-head CI after any subsequent commit.
+At PR head `66ad52f38f5b90756b1eb3cf43eebb1f70fb5f5e`, GitHub TSM Parse Gate reported 77 Vitest files / 490 tests passing, including 10 H3 journal tests. This is software-test evidence only; it does not certify environmental acquisition, datum accuracy, engineering outputs, offline IndexedDB migration or regulatory acceptance. The scheduler tests and database-v3 migration are added in this PR update; their exact-head CI is pending and must pass before merge. No browser IndexedDB migration, native Windows synchronization or regulatory acceptance is claimed.
 
 ---
 
