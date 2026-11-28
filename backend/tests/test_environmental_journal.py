@@ -91,6 +91,7 @@ def test_public_read_is_anonymous_and_returns_only_public_records(journal_client
     receipt = response.json()
     assert receipt["status"] == "APPENDED"
     assert len(receipt["payloadSha256"]) == 64
+    assert receipt["sourceHashVerification"] == "OPERATOR_DECLARED_NOT_FETCHED"
     assert receipt["humanAuthorityRemainsFinal"] is True
 
     read = client.get("/api/environmental/journal", params={"cellId": payload["cellId"]})
@@ -190,6 +191,7 @@ def test_migration_declares_append_only_and_revokes_public_access():
     assert "BEFORE UPDATE OR DELETE" in sql
     assert "REVOKE ALL ON TABLE tsm.environmental_cell_journal FROM PUBLIC" in sql
     assert "payload_sha256" in sql
+    assert "source_hash_verification" in sql
     assert "cell_id" in sql
 
 
