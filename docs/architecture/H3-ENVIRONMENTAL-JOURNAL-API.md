@@ -19,8 +19,11 @@ source URI and an operator-attested source-license string; this is not an
 independent license determination. Public records also reject common
 free-text/private fields such as note, email, phone, address and reporter.
 
-Observed records require both `sourceUri` and a 64-character SHA-256 of the
-source bytes. The server computes a separate canonical `payloadSha256`.
+Observed records require both `sourceUri` and a 64-character operator-supplied
+`sourceSha256`. The API does **not** fetch source URLs or verify that declared
+source hash against source bytes; it stores `sourceHashVerification` as
+`operator-declared-not-fetched`. The server separately computes a canonical
+`payloadSha256` over the submitted record.
 H3 cell IDs are validated with h3-py and stored as stable 15-character
 lowercase indexes. Timestamps require an explicit UTC offset and are
 normalized to UTC at microsecond precision; higher precision is rejected,
