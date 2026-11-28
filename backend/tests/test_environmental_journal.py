@@ -27,6 +27,7 @@ class FakeJournalStore:
             "payloadSha256": record["payloadSha256"],
             "ingestedAt": "2026-11-28T00:00:00Z",
             "visibility": record["visibility"],
+            "sourceHashVerification": record["sourceHashVerification"],
         }
 
     def read_public(self, cell_id, before_recorded_at, before_record_id, limit):
