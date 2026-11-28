@@ -477,7 +477,7 @@ export async function runEnvironmentalScheduler(
       else if (outcome === 'lease-lost') summary.leaseLost++;
       else summary.completed++;
     } catch (error) {
-      const outcome = await failEnvironmentalEvent(repository, event.eventId, leaseToken, error, options.now, options.retry);
+      const outcome = await failEnvironmentalEvent(repository, event.eventId, leaseToken, error, currentTime(), options.retry);
       if (outcome === 'scheduled') summary.retried++;
       else if (outcome === 'dead-letter') summary.deadLettered++;
       else if (outcome === 'cancelled') summary.cancelled++;

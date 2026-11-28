@@ -200,6 +200,21 @@ describe('persistent H3 environmental scheduler policy', () => {
     expect((await repository.get('long-running-handler'))?.status).toBe('leased');
   });
 
+  it('does not retry a handler failure after its lease expires', async () => {
+    await enqueueEnvironmentalEvent(repository, dueEvent('expired-handler-failure'), now);
+    const clockValues = [now, '2026-11-28T12:00:02Z'];
+    const summary = await runEnvironmentalScheduler(repository, async () => {
+      throw new Error('late handler failure');
+    }, {
+      workerId: 'worker',
+      now,
+      leaseMs: 1000,
+      nowProvider: () => clockValues.shift() ?? '2026-11-28T12:00:02Z',
+    });
+    expect(summary).toEqual({ claimed: 1, completed: 0, retried: 0, deadLettered: 0, cancelled: 0, leaseLost: 1 });
+    expect((await repository.get('expired-handler-failure'))?.status).toBe('leased');
+  });
+
   it('rejects invalid timestamps, payload values, H3 identities and scheduler limits', async () => {
     await expect(enqueueEnvironmentalEvent(repository, { ...dueEvent('bad-time'), dueAt: '2026-11-28T12:00:00' }, now)).rejects.toThrow(/ISO-8601/);
     await expect(enqueueEnvironmentalEvent(repository, { ...dueEvent('bad-payload'), payload: { temperature: Number.NaN } }, now)).rejects.toThrow(/payload/);
