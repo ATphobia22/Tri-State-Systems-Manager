@@ -106,6 +106,16 @@ jobs:
           rm -f tsm-console/public/data/posey-buildings-igio-enriched.geojson*
           rm -f tsm-console/public/data/posey-source-status.json
           rm -rf tsm-console/public/data/cesium-regional/posey-buildings
+      - name: Stage pinned Posey visualization preview (not engineering acceptance)
+        shell: bash
+        run: |
+          set -euo pipefail
+          footprints="${RUNNER_TEMP}/posey-buildings-igio-23082.geojson"
+          curl --silent --show-error --fail --location --retry 3 --max-time 90 \
+            'https://github.com/ATphobia22/Tri-State-Systems-Manager/releases/download/igio-posey-20261006/posey-buildings-igio-23082.geojson' \
+            --output "$footprints"
+          python3 scripts/geospatial/stage_cesium_posey_buildings.py \
+            --footprints "$footprints" --output tsm-console/public/data/cesium-regional/posey-buildings
       - name: Query current official Posey IGIO source inventory
         id: posey_source_inventory
         continue-on-error: true
@@ -142,6 +152,22 @@ jobs:
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson tsm-console/public/data/posey-buildings-igio-enriched.geojson
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson.sha256 tsm-console/public/data/posey-buildings-igio-enriched.geojson.sha256
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson.receipt.json tsm-console/public/data/posey-buildings-igio-enriched.geojson.receipt.json
+      - name: Validate live Posey identity and per-building height dispositions
+        id: posey_renderable
+        if: steps.posey_acquire.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/geospatial/posey_renderable_receipt.py \
+            --source-receipt /tmp/tsm-igio/posey-official-inventory.json \
+            --enriched-geojson /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
+            --receipt-out /tmp/tsm-igio/posey-renderable-receipt.json \
+            --provisional-subset-out /tmp/tsm-igio/posey-3d-visualization-eligible.geojson
+          cp /tmp/tsm-igio/posey-renderable-receipt.json tsm-console/public/data/posey-renderable-receipt.json
+          cp /tmp/tsm-igio/posey-renderable-receipt.json.sha256 tsm-console/public/data/posey-renderable-receipt.json.sha256
+          cp /tmp/tsm-igio/posey-3d-visualization-eligible.geojson tsm-console/public/data/posey-3d-visualization-eligible.geojson
+          cp /tmp/tsm-igio/posey-3d-visualization-eligible.geojson.sha256 tsm-console/public/data/posey-3d-visualization-eligible.geojson.sha256
       - name: Stage freshly acquired Posey buildings for the Cesium scene
         if: steps.posey_acquire.outcome == 'success'
         shell: bash
@@ -155,6 +181,7 @@ jobs:
         env:
           INVENTORY_OUTCOME: ${{ steps.posey_source_inventory.outcome }}
           ACQUISITION_OUTCOME: ${{ steps.posey_acquire.outcome }}
+          RENDERABLE_OUTCOME: ${{ steps.posey_renderable.outcome }}
           SOURCE_FEATURE_COUNT: ${{ steps.posey_source_inventory.outputs.feature_count }}
         shell: bash
         run: |
@@ -169,11 +196,19 @@ jobs:
           raw_count = os.environ.get("SOURCE_FEATURE_COUNT", "")
           count = int(raw_count) if raw_count.isdigit() else None
           if inventory_outcome == "success" and acquisition_outcome == "success":
-              status = "LIVE_SOURCE_AND_ENRICHMENT_AVAILABLE"
+              renderable_outcome = os.environ.get("RENDERABLE_OUTCOME", "skipped")
+          if inventory_outcome == "success" and acquisition_outcome == "success" and renderable_outcome == "success":
+              status = "LIVE_SOURCE_IDENTITY_AND_HEIGHT_DISPOSITIONS_RECONCILED"
+          elif inventory_outcome == "success" and acquisition_outcome == "success":
+              status = "LIVE_SOURCE_AND_ENRICHMENT_AVAILABLE_DISPOSITION_VALIDATION_INCOMPLETE"
           elif inventory_outcome == "success":
               status = "LIVE_SOURCE_INVENTORY_AVAILABLE_ENRICHMENT_INCOMPLETE"
           else:
               status = "LIVE_SOURCE_UNAVAILABLE"
+          renderable_path = Path("tsm-console/public/data/posey-renderable-receipt.json")
+          renderable = json.loads(renderable_path.read_text(encoding="utf-8")) if renderable_path.is_file() else None
+          preview_path = Path("tsm-console/public/data/cesium-regional/posey-buildings/sources.json")
+          preview = json.loads(preview_path.read_text(encoding="utf-8")) if preview_path.is_file() else None
           document = {
               "schemaVersion": "tsm.posey.source-status.v1",
               "checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -181,10 +216,16 @@ jobs:
               "status": status,
               "inventoryOutcome": inventory_outcome,
               "geometryEnrichmentOutcome": acquisition_outcome,
+              "perBuildingDispositionOutcome": renderable_outcome,
               "officialFeatureCount": count,
+              "renderable3DCount": renderable.get("provisional_3d_visualization_eligible") if renderable else None,
+              "heightUnavailableOrUnaccepted": renderable.get("height_unavailable_or_unaccepted") if renderable else None,
+              "renderableClassificationCounts": renderable.get("classification_counts") if renderable else None,
+              "pinnedPreview": preview,
               "sourceInventorySha256": inventory_sha,
               "sourceInventoryContainsCompleteGeometry": False,
               "enrichedGeoJsonPublished": acquisition_outcome == "success",
+              "allOfficial2DIdsPreserved": renderable.get("all_official_2d_ids_preserved") if renderable else False,
               "heightEvidenceStatus": "PER_FEATURE_RECEIPT_REQUIRED",
               "countywideHeightAcceptance": False,
               "engineeringAcceptance": False,
