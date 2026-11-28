@@ -159,6 +159,13 @@ def test_rejects_invalid_h3_time_nested_values_nonfinite_and_public_notes():
             normalize_environmental_record(EnvironmentalRecordInput.model_validate(invalid))
 
 
+def test_openapi_marks_operator_write_as_bearer_authenticated():
+    schema = app.openapi()
+    operation = schema["paths"]["/api/environmental/journal"]["post"]
+    assert {"HTTPBearer": []} in operation["security"]
+    assert "HTTPBearer" in schema["components"]["securitySchemes"]
+
+
 def test_public_cursor_requires_both_components(journal_client):
     client, _ = journal_client
     response = client.get("/api/environmental/journal", params={"beforeRecordedAt": "2026-11-28T00:00:00Z"})
