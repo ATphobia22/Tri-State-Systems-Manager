@@ -91,7 +91,7 @@ def test_public_read_is_anonymous_and_returns_only_public_records(journal_client
     receipt = response.json()
     assert receipt["status"] == "APPENDED"
     assert len(receipt["payloadSha256"]) == 64
-    assert receipt["sourceHashVerification"] == "OPERATOR_DECLARED_NOT_FETCHED"
+    assert receipt["sourceHashVerification"] == "operator-declared-not-fetched"
     assert receipt["humanAuthorityRemainsFinal"] is True
 
     read = client.get("/api/environmental/journal", params={"cellId": payload["cellId"]})
