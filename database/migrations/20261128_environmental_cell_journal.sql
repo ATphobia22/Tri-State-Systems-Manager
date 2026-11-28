@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS tsm.environmental_cell_journal (
   evidence_class text NOT NULL CHECK (evidence_class IN ('observed','derived','simulated')),
   source_uri text,
   source_sha256 char(64) CHECK (source_sha256 IS NULL OR source_sha256 ~ '^[0-9a-f]{64}$'),
+  source_hash_verification text NOT NULL CHECK (source_hash_verification IN ('not-applicable','operator-declared-not-fetched')),
   source_license text,
   visibility text NOT NULL DEFAULT 'restricted' CHECK (visibility IN ('restricted','public')),
   values_json jsonb NOT NULL CHECK (jsonb_typeof(values_json) = 'object'),
@@ -45,6 +46,12 @@ DROP TRIGGER IF EXISTS environmental_cell_journal_no_update_delete
 CREATE TRIGGER environmental_cell_journal_no_update_delete
   BEFORE UPDATE OR DELETE ON tsm.environmental_cell_journal
   FOR EACH ROW EXECUTE FUNCTION tsm.prevent_environmental_cell_journal_mutation();
+
+DROP TRIGGER IF EXISTS environmental_cell_journal_no_truncate
+  ON tsm.environmental_cell_journal;
+CREATE TRIGGER environmental_cell_journal_no_truncate
+  BEFORE TRUNCATE ON tsm.environmental_cell_journal
+  FOR EACH STATEMENT EXECUTE FUNCTION tsm.prevent_environmental_cell_journal_mutation();
 
 REVOKE ALL ON TABLE tsm.environmental_cell_journal FROM PUBLIC;
 REVOKE ALL ON FUNCTION tsm.prevent_environmental_cell_journal_mutation() FROM PUBLIC;
