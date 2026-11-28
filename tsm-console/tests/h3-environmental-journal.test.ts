@@ -1,8 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { toH3Cell } from '../src/lib/h3-spatial-fabric';
-import { dueEnvironmentalEvents, migrateLegacySave, sortJournalRecords, validateEnvironmentalRecord } from '../src/lib/h3-environmental-journal';
+import { dueEnvironmentalEvents, migrateLegacySave, openEnvironmentalJournal, sortJournalRecords, validateEnvironmentalRecord } from '../src/lib/h3-environmental-journal';
 
 describe('H3 persistent environmental journal contracts', () => {
+  it('closes a late IndexedDB connection after a blocked open has already rejected', async () => {
+    let closed = false;
+    const db = {
+      onversionchange: null,
+      close() { closed = true; },
+    } as unknown as IDBDatabase;
+    const request = {
+      result: db,
+      onblocked: null,
+      onsuccess: null,
+      onerror: null,
+      onupgradeneeded: null,
+    } as unknown as IDBOpenDBRequest;
+    const factory = { open: () => request } as unknown as IDBFactory;
+
+    const opening = openEnvironmentalJournal(factory, 'tsm-blocked-open-regression');
+    (request.onblocked as (() => void) | null)?.();
+    await expect(opening).rejects.toThrow(/blocked/);
+
+    (request.onsuccess as (() => void) | null)?.();
+    expect(closed).toBe(true);
+  });
+
+
   const cellId = toH3Cell(38.130891, -87.941415, 9);
   it('requires provenance for observed environmental values', () => {
     const record = { recordId: 'obs-1', cellId, recordedAt: '2026-11-28T12:00:00Z', kind: 'weather', evidenceClass: 'observed', values: { temperatureC: 12 } } as const;
