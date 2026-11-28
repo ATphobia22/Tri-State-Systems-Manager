@@ -297,6 +297,8 @@ export async function completeEnvironmentalEvent(
   leaseToken: string,
   now: string,
 ): Promise<CompletionResult> {
+  // Match fail/cancel/renew: never persist an unqualified or malformed event time.
+  environmentalInstantEpochMilliseconds(now);
   const updated = await repository.update(eventId, (current) => {
     if (current.status !== 'leased' || current.leaseToken !== leaseToken) return null;
     if (current.cancelRequested) {
