@@ -197,7 +197,8 @@ class BuildingIdentityAuditTests(unittest.TestCase):
         self.assertIn("--require-live", text)
         self.assertIn("steps.posey_source_inventory.outputs.feature_count", text)
         self.assertIn("posey-source-status.json", text)
-        self.assertNotIn("releases/download/igio-posey-20261006", text)
+        self.assertIn("Stage pinned Posey visualization preview (not engineering acceptance)", text)
+        self.assertIn("posey_renderable_receipt.py", text)
 
 
 if __name__ == "__main__":
