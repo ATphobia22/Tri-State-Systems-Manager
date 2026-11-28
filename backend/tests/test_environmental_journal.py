@@ -197,6 +197,8 @@ def test_migration_declares_append_only_and_revokes_public_access():
     migration = Path(__file__).resolve().parents[2] / "database" / "migrations" / "20261128_environmental_cell_journal.sql"
     sql = migration.read_text(encoding="utf-8")
     assert "BEFORE UPDATE OR DELETE" in sql
+    assert "source_hash_verification text NOT NULL" in sql
+    assert "BEFORE TRUNCATE" in sql
     assert "REVOKE ALL ON TABLE tsm.environmental_cell_journal FROM PUBLIC" in sql
     assert "payload_sha256" in sql
     assert "source_hash_verification" in sql
