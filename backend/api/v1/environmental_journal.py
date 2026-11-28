@@ -1,0 +1,328 @@
+"""Append-only, source-linked H3 environmental journal API.
+
+Anonymous clients can read only explicitly published records. Appends require
+a service-operator bearer token and are stored in the migration-managed
+PostgreSQL table. This module does not poll agencies, infer datums, or promote
+user reports to authoritative observations.
+"""
+from __future__ import annotations
+
+from contextlib import closing
+from datetime import datetime, timezone
+import hashlib
+import hmac
+import json
+import math
+import os
+import re
+from typing import Any, Literal
+from urllib.parse import urlsplit
+
+import h3
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+
+router = APIRouter(tags=["Environmental journal"])
+
+_RECORD_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$")
+_SHA256 = re.compile(r"^[a-f0-9]{64}$")
+_PRIVATE_PUBLIC_KEYS = {
+    "address", "comment", "comments", "device_id", "email", "name",
+    "note", "notes", "person", "person_name", "phone", "reporter", "user_id",
+}
+
+
+class EnvironmentalRecordInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    record_id: str = Field(alias="recordId", min_length=1, max_length=160)
+    cell_id: str = Field(alias="cellId", min_length=15, max_length=15)
+    recorded_at: str = Field(alias="recordedAt", min_length=20, max_length=40)
+    kind: Literal["weather", "season", "visitation", "environment"]
+    evidence_class: Literal["observed", "derived", "simulated"] = Field(alias="evidenceClass")
+    source_uri: str | None = Field(default=None, alias="sourceUri", max_length=2048)
+    source_sha256: str | None = Field(default=None, alias="sourceSha256", min_length=64, max_length=64)
+    source_license: str | None = Field(default=None, alias="sourceLicense", max_length=256)
+    visibility: Literal["restricted", "public"] = "restricted"
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
+class DuplicateEnvironmentalRecord(ValueError):
+    """A stable record ID already exists; append never overwrites."""
+
+
+class EnvironmentalJournalStorageError(RuntimeError):
+    """Database storage is unavailable or not configured."""
+
+
+def _parse_instant(raw: str, field: str) -> datetime:
+    if not isinstance(raw, str) or "T" not in raw:
+        raise ValueError(f"{field} must be a timezone-qualified ISO-8601 instant.")
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field} must be a timezone-qualified ISO-8601 instant.") from exc
+    if parsed.utcoffset() is None:
+        raise ValueError(f"{field} must include a UTC offset.")
+    return parsed.astimezone(timezone.utc)
+
+
+def _iso_utc(value: datetime) -> str:
+    return value.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def _validate_source_uri(value: str) -> str:
+    try:
+        parsed = urlsplit(value)
+    except ValueError as exc:
+        raise ValueError("sourceUri is invalid.") from exc
+    if parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password and not parsed.fragment:
+        return value
+    if parsed.scheme == "urn" and parsed.path and not parsed.netloc and not parsed.fragment:
+        return value
+    raise ValueError("sourceUri must be an HTTPS URL or URN; it is stored, never fetched.")
+
+
+def normalize_environmental_record(record: EnvironmentalRecordInput) -> dict[str, Any]:
+    if not _RECORD_ID.fullmatch(record.record_id):
+        raise ValueError("recordId contains unsupported characters.")
+    cell_id = record.cell_id.lower()
+    try:
+        valid_cell = h3.is_valid_cell(cell_id)
+    except (TypeError, ValueError):
+        valid_cell = False
+    if not valid_cell:
+        raise ValueError("cellId must be a valid H3 cell index.")
+
+    recorded_at = _iso_utc(_parse_instant(record.recorded_at, "recordedAt"))
+    source_uri = _validate_source_uri(record.source_uri) if record.source_uri is not None else None
+    source_sha256 = record.source_sha256.lower() if record.source_sha256 is not None else None
+    if source_sha256 is not None and not _SHA256.fullmatch(source_sha256):
+        raise ValueError("sourceSha256 must be a 64-character SHA-256 digest.")
+    if record.evidence_class == "observed" and (source_uri is None or source_sha256 is None):
+        raise ValueError("Observed records require sourceUri and sourceSha256.")
+    if record.visibility == "public":
+        if source_uri is None or not source_uri.startswith("https://") or not record.source_license:
+            raise ValueError("Public records require an HTTPS sourceUri and an operator-attested sourceLicense.")
+
+    values: dict[str, str | int | float | bool | None] = {}
+    for key, value in record.values.items():
+        if not isinstance(key, str) or not key or len(key) > 128:
+            raise ValueError("values keys must be non-empty strings of at most 128 characters.")
+        if not (value is None or isinstance(value, (str, int, float, bool))):
+            raise ValueError("values must contain only scalar JSON values.")
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("values cannot contain NaN or infinite numbers.")
+        if isinstance(value, str) and len(value) > 4096:
+            raise ValueError("values strings cannot exceed 4096 characters.")
+        if record.visibility == "public" and key.casefold() in _PRIVATE_PUBLIC_KEYS:
+            raise ValueError(f"Public records cannot expose the private field '{key}'.")
+        values[key] = value
+
+    normalized = {
+        "recordId": record.record_id,
+        "cellId": cell_id,
+        "recordedAt": recorded_at,
+        "kind": record.kind,
+        "evidenceClass": record.evidence_class,
+        "sourceUri": source_uri,
+        "sourceSha256": source_sha256,
+        "sourceLicense": record.source_license,
+        "visibility": record.visibility,
+        "values": values,
+    }
+    encoded = json.dumps(normalized, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    if len(encoded) > 32 * 1024:
+        raise ValueError("Environmental journal record exceeds the 32 KiB canonical payload limit.")
+    normalized["payloadSha256"] = hashlib.sha256(encoded).hexdigest()
+    return normalized
+
+
+class PostgresEnvironmentalJournal:
+    """Small parameterized adapter; migrations are always applied separately."""
+
+    def __init__(self, dsn: str) -> None:
+        if not isinstance(dsn, str) or not dsn.strip():
+            raise EnvironmentalJournalStorageError("TSM_POSTGRES_DSN is required.")
+        self._dsn = dsn
+
+    @staticmethod
+    def _connect(dsn: str):
+        try:
+            import psycopg2
+            return psycopg2.connect(dsn)
+        except (ImportError, Exception) as exc:
+            raise EnvironmentalJournalStorageError("PostgreSQL journal storage is unavailable.") from exc
+
+    def append(self, record: dict[str, Any], recorded_by: str) -> dict[str, str]:
+        values_json = json.dumps(record["values"], sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        connection = self._connect(self._dsn)
+        try:
+            with connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """INSERT INTO tsm.environmental_cell_journal
+                        (record_id, cell_id, recorded_at, kind, evidence_class,
+                         source_uri, source_sha256, source_license, visibility,
+                         values_json, payload_sha256, recorded_by)
+                        VALUES (%s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s)
+                        ON CONFLICT (record_id) DO NOTHING
+                        RETURNING record_id, ingested_at""",
+                        (
+                            record["recordId"], record["cellId"], record["recordedAt"],
+                            record["kind"], record["evidenceClass"], record["sourceUri"],
+                            record["sourceSha256"], record["sourceLicense"], record["visibility"],
+                            values_json, record["payloadSha256"], recorded_by,
+                        ),
+                    )
+                    row = cursor.fetchone()
+                    if row is None:
+                        raise DuplicateEnvironmentalRecord("recordId already exists; journal entries are never overwritten.")
+                    return {
+                        "recordId": row[0],
+                        "payloadSha256": record["payloadSha256"],
+                        "ingestedAt": _iso_utc(row[1]),
+                        "visibility": record["visibility"],
+                    }
+        except DuplicateEnvironmentalRecord:
+            raise
+        except Exception as exc:
+            raise EnvironmentalJournalStorageError("PostgreSQL journal append failed.") from exc
+        finally:
+            connection.close()
+
+    def read_public(
+        self,
+        cell_id: str | None,
+        before_recorded_at: str | None,
+        before_record_id: str | None,
+        limit: int,
+    ) -> list[dict[str, Any]]:
+        clauses = ["visibility = 'public'"]
+        params: list[Any] = []
+        if cell_id is not None:
+            clauses.append("cell_id = %s")
+            params.append(cell_id)
+        if before_recorded_at is not None and before_record_id is not None:
+            clauses.append("(recorded_at, record_id) < (%s::timestamptz, %s)")
+            params.extend([before_recorded_at, before_record_id])
+        params.append(limit)
+        query = f"""SELECT record_id, cell_id, recorded_at, kind, evidence_class,
+                           source_uri, source_sha256, source_license, values_json,
+                           payload_sha256, ingested_at
+                    FROM tsm.environmental_cell_journal
+                    WHERE {" AND ".join(clauses)}
+                    ORDER BY recorded_at DESC, record_id DESC
+                    LIMIT %s"""
+        connection = self._connect(self._dsn)
+        try:
+            with connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(query, tuple(params))
+                    rows = cursor.fetchall()
+            result = []
+            for row in rows:
+                values = row[8] if isinstance(row[8], dict) else json.loads(row[8])
+                result.append({
+                    "recordId": row[0],
+                    "cellId": row[1],
+                    "recordedAt": _iso_utc(row[2]),
+                    "kind": row[3],
+                    "evidenceClass": row[4],
+                    "sourceUri": row[5],
+                    "sourceSha256": row[6].strip() if row[6] else None,
+                    "sourceLicense": row[7],
+                    "values": values,
+                    "payloadSha256": row[9].strip(),
+                    "ingestedAt": _iso_utc(row[10]),
+                })
+            return result
+        except Exception as exc:
+            raise EnvironmentalJournalStorageError("PostgreSQL journal read failed.") from exc
+        finally:
+            connection.close()
+
+
+def get_journal_store() -> PostgresEnvironmentalJournal:
+    dsn = os.environ.get("TSM_POSTGRES_DSN", "").strip()
+    if not dsn:
+        raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_STORAGE_NOT_CONFIGURED"})
+    return PostgresEnvironmentalJournal(dsn)
+
+
+def require_journal_operator(
+    authorization: str | None = Header(default=None, alias="Authorization"),
+) -> str:
+    expected = os.environ.get("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_TOKEN", "")
+    subject = os.environ.get("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT", "").strip()
+    if len(expected) < 32 or not subject:
+        raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_AUTH_NOT_CONFIGURED"})
+    scheme, _, supplied = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not supplied or not hmac.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_AUTH_REQUIRED"})
+    if len(subject) > 128:
+        raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT_INVALID"})
+    return subject
+
+
+@router.post("/api/environmental/journal", status_code=201)
+def append_environmental_record(
+    request: EnvironmentalRecordInput,
+    recorded_by: str = Depends(require_journal_operator),
+    store: PostgresEnvironmentalJournal = Depends(get_journal_store),
+) -> dict[str, Any]:
+    try:
+        record = normalize_environmental_record(request)
+        receipt = store.append(record, recorded_by)
+    except DuplicateEnvironmentalRecord as exc:
+        raise HTTPException(status_code=409, detail={"code": "ENVIRONMENTAL_RECORD_ALREADY_EXISTS"}) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"code": "ENVIRONMENTAL_RECORD_INVALID", "message": str(exc)}) from exc
+    except EnvironmentalJournalStorageError as exc:
+        raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_STORAGE_UNAVAILABLE"}) from exc
+    return {"ok": True, "status": "APPENDED", **receipt, "humanAuthorityFinal": True}
+
+
+@router.get("/api/environmental/journal")
+def read_environmental_records(
+    cell_id: str | None = Query(default=None, alias="cellId", min_length=15, max_length=15),
+    before_recorded_at: str | None = Query(default=None, alias="beforeRecordedAt", min_length=20, max_length=40),
+    before_record_id: str | None = Query(default=None, alias="beforeRecordId", min_length=1, max_length=160),
+    limit: int = Query(default=100, ge=1, le=200),
+    store: PostgresEnvironmentalJournal = Depends(get_journal_store),
+) -> dict[str, Any]:
+    if (before_recorded_at is None) != (before_record_id is None):
+        raise HTTPException(status_code=422, detail={"code": "ENVIRONMENTAL_CURSOR_INCOMPLETE"})
+    normalized_cell = None
+    if cell_id is not None:
+        normalized_cell = cell_id.lower()
+        try:
+            if not h3.is_valid_cell(normalized_cell):
+                raise ValueError
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail={"code": "ENVIRONMENTAL_CELL_ID_INVALID"})
+    cursor_time = None
+    if before_recorded_at is not None:
+        try:
+            cursor_time = _iso_utc(_parse_instant(before_recorded_at, "beforeRecordedAt"))
+            if not _RECORD_ID.fullmatch(before_record_id or ""):
+                raise ValueError("beforeRecordId is invalid.")
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail={"code": "ENVIRONMENTAL_CURSOR_INVALID"}) from exc
+    try:
+        rows = store.read_public(normalized_cell, cursor_time, before_record_id, limit + 1)
+    except EnvironmentalJournalStorageError as exc:
+        raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_STORAGE_UNAVAILABLE"}) from exc
+    has_more = len(rows) > limit
+    items = rows[:limit]
+    next_cursor = None
+    if has_more and items:
+        next_cursor = {"beforeRecordedAt": items[-1]["recordedAt"], "beforeRecordId": items[-1]["recordId"]}
+    return {
+        "items": items,
+        "count": len(items),
+        "hasMore": has_more,
+        "nextCursor": next_cursor,
+        "visibilityScope": "public-only",
+    }
