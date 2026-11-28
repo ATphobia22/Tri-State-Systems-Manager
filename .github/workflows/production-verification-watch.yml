@@ -176,6 +176,45 @@ jobs:
             fi
             exit "$result"
           fi
+      - name: Capture failed exact-main job logs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/tsm-watch"
+          mkdir -p "$out"
+          if [[ ! -s "$out/main-workflows.json" || ! -s "$out/main-checks.json" ]]; then
+            echo "Exact-main snapshots unavailable; no failed-job log collection was possible." > "$out/failed-job-log-index.txt"
+            exit 0
+          fi
+          # Restrict collection to selected exact-main push/workflow_dispatch run IDs.
+          # PR runs that happen to share the main SHA are intentionally excluded.
+          jq -n --slurpfile workflows "$out/main-workflows.json" --slurpfile checks "$out/main-checks.json" '
+            ($workflows[0] | map(.id)) as $main_run_ids |
+            (
+              ($workflows[0] | map(select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required") | .id)) +
+              ($checks[0] | map(select(.run_id != null and ($main_run_ids | index(.run_id)) != null and (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")) | .run_id))
+            ) | unique | .[]
+          ' > "$out/failed-main-run-ids.txt"
+          if [[ ! -s "$out/failed-main-run-ids.txt" ]]; then
+            echo "No failed exact-main workflow runs or check runs were captured." > "$out/failed-job-log-index.txt"
+            exit 0
+          fi
+          : > "$out/failed-job-log-index.txt"
+          while IFS= read -r run_id; do
+            [[ "$run_id" =~ ^[0-9]+$ ]] || continue
+            log_path="$out/failed-run-$run_id.log"
+            printf 'run_id=%s url=https://github.com/%s/actions/runs/%s log=%s\\n' "$run_id" "$GITHUB_REPOSITORY" "$run_id" "$(basename "$log_path")" >> "$out/failed-job-log-index.txt"
+            set +e
+            timeout 60s gh run view "$run_id" --log-failed --repo "$GITHUB_REPOSITORY" | head -c 1048576 > "$log_path"
+            pipeline_status=("${PIPESTATUS[@]}")
+            set -e
+            if [[ ! -s "$log_path" ]]; then
+              printf 'No failed-job log bytes returned (gh status %s).\\n' "${pipeline_status[0]:-unknown}" > "$log_path"
+            elif [[ $(wc -c < "$log_path") -ge 1048576 ]]; then
+              printf '\\n[truncated at 1 MiB]\\n' >> "$log_path"
+            fi
+          done < "$out/failed-main-run-ids.txt"
       - name: Preserve verification receipt
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
