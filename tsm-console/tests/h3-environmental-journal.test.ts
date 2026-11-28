@@ -11,7 +11,20 @@ describe('H3 persistent environmental journal contracts', () => {
   });
   it('rejects invalid H3 IDs and non-finite values', () => {
     expect(() => validateEnvironmentalRecord({ recordId: 'x', cellId: 'not-h3', recordedAt: '2026-01-01', kind: 'weather', evidenceClass: 'simulated', values: {} })).toThrow(/H3/);
-    expect(() => validateEnvironmentalRecord({ recordId: 'x', cellId, recordedAt: '2026-01-01', kind: 'weather', evidenceClass: 'simulated', values: { stage: NaN } })).toThrow(/invalid/);
+    expect(() => validateEnvironmentalRecord({ recordId: 'x', cellId, recordedAt: '2026-01-01T00:00:00Z', kind: 'weather', evidenceClass: 'simulated', values: { stage: NaN } })).toThrow(/invalid/);
+  });
+  it('requires an explicit timezone and rejects normalized or locale-dependent dates', () => {
+    const base = { recordId: 'time-1', cellId, kind: 'weather', evidenceClass: 'simulated', values: {} } as const;
+    for (const recordedAt of [
+      '2026-11-28T12:00:00',
+      '11/28/2026 12:00:00',
+      '2026-02-30T12:00:00Z',
+      '2026-11-28T24:00:00Z',
+      '2026-11-28T12:00:00+25:00',
+    ]) {
+      expect(() => validateEnvironmentalRecord({ ...base, recordedAt })).toThrow(/ISO-8601/);
+    }
+    expect(() => validateEnvironmentalRecord({ ...base, recordedAt: '2026-11-28T12:00:00.123456789-06:00' })).not.toThrow();
   });
   it('migrates legacy cell history without inventing a spatial identity', () => {
     const migrated = migrateLegacySave({ visited: true, cellHistory: [{ legacyId: 'old-4', season: 'winter' }] });
@@ -37,8 +50,16 @@ describe('H3 persistent environmental journal contracts', () => {
     expect(sortJournalRecords(records).map((r) => r.recordId)).toEqual(['earlier', 'same-instant-a', 'same-instant-b', 'later']);
     expect(records[0].recordId).toBe('later'); // input remains immutable
   });
+  it('preserves sub-millisecond chronology when sorting journal records', () => {
+    const records = [
+      { recordId: 'a-later', recordedAt: '2026-01-01T00:00:00.0000009Z' },
+      { recordId: 'z-earlier', recordedAt: '2026-01-01T00:00:00.0000001Z' },
+    ];
+    expect(sortJournalRecords(records).map((r) => r.recordId)).toEqual(['z-earlier', 'a-later']);
+  });
   it('orders due events deterministically and leaves future events queued', () => {
     const events = [{ eventId: 'b', dueAt: '2026-01-01T00:00:00Z' }, { eventId: 'a', dueAt: '2026-01-01T00:00:00Z' }, { eventId: 'later', dueAt: '2027-01-01T00:00:00Z' }];
     expect(dueEnvironmentalEvents(events, '2026-06-01T00:00:00Z').map(e => e.eventId)).toEqual(['a', 'b']);
+    expect(() => dueEnvironmentalEvents([{ eventId: 'bad', dueAt: '2026-01-01' }], '2026-06-01T00:00:00Z')).toThrow(/invalid dueAt/);
   });
 });
