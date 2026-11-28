@@ -59,7 +59,8 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
                        'GITHUB_REPOSITORY', '1048576'):
             self.assertIn(marker, script)
         self.assertIn('main_run_ids', script)
-        self.assertIn('index(.run_id)', script)
+        self.assertIn('as $check', script)
+        self.assertIn('index($check.run_id)', script)
 
     def test_pr_checks_are_triggered_by_all_monitor_contract_files(self):
         paths = self.workflow['on']['pull_request']['paths']

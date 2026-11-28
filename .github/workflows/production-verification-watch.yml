@@ -193,7 +193,7 @@ jobs:
             ($workflows[0] | map(.id)) as $main_run_ids |
             (
               ($workflows[0] | map(select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required") | .id)) +
-              ($checks[0] | map(select(.run_id != null and ($main_run_ids | index(.run_id)) != null and (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")) | .run_id))
+              ($checks[0] | map(. as $check | select($check.run_id != null and ($main_run_ids | index($check.run_id)) != null and ($check.conclusion == "failure" or $check.conclusion == "timed_out" or $check.conclusion == "action_required")) | $check.run_id))
             ) | unique | .[]
           ' > "$out/failed-main-run-ids.txt"
           if [[ ! -s "$out/failed-main-run-ids.txt" ]]; then
