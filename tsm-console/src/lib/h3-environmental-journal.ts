@@ -26,7 +26,7 @@ const ISO_INSTANT = /^(\\d{4})-(\\d{2})-(\\d{2})[Tt](\\d{2}):(\\d{2}):(\\d{2})(?
 function parseIsoInstantNanoseconds(value: string): bigint | null {
   if (typeof value !== 'string') return null;
   const match = ISO_INSTANT.exec(value);
-  if (!match) return null;
+  if (!match || match[0] !== value) return null;
 
   const year = Number(match[1]);
   const month = Number(match[2]);
