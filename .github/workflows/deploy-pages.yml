@@ -107,6 +107,8 @@ jobs:
           rm -f tsm-console/public/data/posey-source-status.json
           rm -rf tsm-console/public/data/cesium-regional/posey-buildings
       - name: Stage pinned Posey visualization preview (not engineering acceptance)
+        id: posey_preview
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -168,20 +170,13 @@ jobs:
           cp /tmp/tsm-igio/posey-renderable-receipt.json.sha256 tsm-console/public/data/posey-renderable-receipt.json.sha256
           cp /tmp/tsm-igio/posey-3d-visualization-eligible.geojson tsm-console/public/data/posey-3d-visualization-eligible.geojson
           cp /tmp/tsm-igio/posey-3d-visualization-eligible.geojson.sha256 tsm-console/public/data/posey-3d-visualization-eligible.geojson.sha256
-      - name: Stage freshly acquired Posey buildings for the Cesium scene
-        if: steps.posey_acquire.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/geospatial/stage_cesium_posey_buildings.py \
-            --footprints /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
-            --output tsm-console/public/data/cesium-regional/posey-buildings
       - name: Publish explicit Posey source availability status
         if: always()
         env:
           INVENTORY_OUTCOME: ${{ steps.posey_source_inventory.outcome }}
           ACQUISITION_OUTCOME: ${{ steps.posey_acquire.outcome }}
           RENDERABLE_OUTCOME: ${{ steps.posey_renderable.outcome }}
+          PREVIEW_OUTCOME: ${{ steps.posey_preview.outcome }}
           SOURCE_FEATURE_COUNT: ${{ steps.posey_source_inventory.outputs.feature_count }}
         shell: bash
         run: |
@@ -195,8 +190,8 @@ jobs:
           acquisition_outcome = os.environ.get("ACQUISITION_OUTCOME", "unknown")
           raw_count = os.environ.get("SOURCE_FEATURE_COUNT", "")
           count = int(raw_count) if raw_count.isdigit() else None
-          if inventory_outcome == "success" and acquisition_outcome == "success":
-              renderable_outcome = os.environ.get("RENDERABLE_OUTCOME", "skipped")
+          renderable_outcome = os.environ.get("RENDERABLE_OUTCOME", "skipped")
+          preview_outcome = os.environ.get("PREVIEW_OUTCOME", "unknown")
           if inventory_outcome == "success" and acquisition_outcome == "success" and renderable_outcome == "success":
               status = "LIVE_SOURCE_IDENTITY_AND_HEIGHT_DISPOSITIONS_RECONCILED"
           elif inventory_outcome == "success" and acquisition_outcome == "success":
@@ -217,6 +212,7 @@ jobs:
               "inventoryOutcome": inventory_outcome,
               "geometryEnrichmentOutcome": acquisition_outcome,
               "perBuildingDispositionOutcome": renderable_outcome,
+              "pinnedPreviewOutcome": preview_outcome,
               "officialFeatureCount": count,
               "renderable3DCount": renderable.get("provisional_3d_visualization_eligible") if renderable else None,
               "heightUnavailableOrUnaccepted": renderable.get("height_unavailable_or_unaccepted") if renderable else None,
@@ -226,7 +222,7 @@ jobs:
               "sourceInventoryContainsCompleteGeometry": False,
               "enrichedGeoJsonPublished": acquisition_outcome == "success",
               "allOfficial2DIdsPreserved": renderable.get("all_official_2d_ids_preserved") if renderable else False,
-              "heightEvidenceStatus": "PER_FEATURE_RECEIPT_REQUIRED",
+              "heightEvidenceStatus": "PER_FEATURE_RECEIPT_AVAILABLE" if renderable else "NOT_AVAILABLE",
               "countywideHeightAcceptance": False,
               "engineeringAcceptance": False,
               "regulatoryAcceptance": False,
