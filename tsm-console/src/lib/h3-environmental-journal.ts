@@ -109,5 +109,5 @@ export async function readCellJournal(db: IDBDatabase, cellId: string): Promise<
   if (!isValidCell(cellId)) throw new TypeError('cellId must be a valid H3 index.');
   const transaction = db.transaction(ENVIRONMENTAL_JOURNAL_STORE, 'readonly');
   const records = await requestResult(transaction.objectStore(ENVIRONMENTAL_JOURNAL_STORE).index('cellId').getAll(cellId));
-  return records.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+  return records.sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt) || a.recordId.localeCompare(b.recordId));
 }
