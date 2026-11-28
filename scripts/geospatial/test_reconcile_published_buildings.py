@@ -154,6 +154,46 @@ class BuildingIdentityAuditTests(unittest.TestCase):
             self.assertFalse(result["identityAndCountReconciled"])
             self.assertEqual(result["authoritative"]["duplicateSourceObjectIds"], [5])
 
+    def test_height_inventory_separates_observed_derived_default_and_unclassified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "published.json"
+            features = [
+                {"type": "Feature", "properties": {"igioObjectId": 1, "height_m": 8.5, "heightProvenance": "OBSERVED", "heightSourceSha256": "a" * 64, "heightDatum": "NAVD88"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+                {"type": "Feature", "properties": {"igioObjectId": 2, "height_m": 7.0, "heightProvenance": "DEFAULT"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+                {"type": "Feature", "properties": {"igioObjectId": 3, "height_m": 6.0}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+                {"type": "Feature", "properties": {"igioObjectId": 4, "heightProvenance": "UNAVAILABLE"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+                {"type": "Feature", "properties": {"igioObjectId": 5, "height_m": "not-numeric", "heightProvenance": "OVERTURE"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+            ]
+            path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
+            height = reconcile(path, None)["published"]["heightInventory"]
+            self.assertEqual(height["validHeightValueCount"], 3)
+            self.assertEqual(height["missingHeightValueCount"], 1)
+            self.assertEqual(height["invalidHeightValueCount"], 1)
+            self.assertEqual(height["unavailableHeightCount"], 1)
+            self.assertEqual(height["observedHeightClaimCount"], 1)
+            self.assertEqual(height["defaultHeightClaimCount"], 1)
+            self.assertEqual(height["unclassifiedHeightClaimCount"], 1)
+            self.assertEqual(height["overtureHeightClaimCount"], 0)
+            self.assertEqual(height["observedClaimsWithDeclaredSourceHashAndDatum"], 1)
+            self.assertEqual(height["sourceHashVerification"], "NOT_PERFORMED_BY_THIS_AUDIT")
+            self.assertFalse(height["engineeringAcceptance"])
+
+    def test_height_without_provenance_is_never_counted_as_observed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "unclassified.json"
+            features = [{"type": "Feature", "properties": {"igioObjectId": 1, "height_m": 12.0}, "geometry": {"type": "Point", "coordinates": [0, 0]}}]
+            path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
+            height = reconcile(path, None)["published"]["heightInventory"]
+            self.assertEqual(height["observedHeightClaimCount"], 0)
+            self.assertEqual(height["unclassifiedHeightClaimCount"], 1)
+
+    def test_deploy_pages_no_longer_uses_hardcoded_posey_count_or_first_feature_height_check(self):
+        workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "deploy-pages.yml"
+        text = workflow.read_text(encoding="utf-8")
+        self.assertNotIn("--expected-count 23082", text)
+        self.assertNotIn("assert len(features) == 22815", text)
+        self.assertNotIn('assert "height_m" in features[0].get("properties", {})', text)
+
 
 if __name__ == "__main__":
     unittest.main()
