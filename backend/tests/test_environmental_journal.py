@@ -69,7 +69,9 @@ def record_payload(**overrides):
 def test_public_write_requires_operator_bearer_token(journal_client):
     client, _ = journal_client
     payload = record_payload()
-    assert client.post("/api/environmental/journal", json=payload).status_code == 201
+    assert client.post("/api/environmental/journal", json=payload).status_code == 401
+    headers = {"Authorization": "Bearer " + "x" * 48}
+    assert client.post("/api/environmental/journal", json=payload, headers=headers).status_code == 201
     assert client.post(
         "/api/environmental/journal",
         json=record_payload(recordId="bad-auth"),
@@ -89,7 +91,7 @@ def test_public_read_is_anonymous_and_returns_only_public_records(journal_client
     receipt = response.json()
     assert receipt["status"] == "APPENDED"
     assert len(receipt["payloadSha256"]) == 64
-    assert receipt["humanAuthorityFinal"] is True
+    assert receipt["humanAuthorityRemainsFinal"] is True
 
     read = client.get("/api/environmental/journal", params={"cellId": payload["cellId"]})
     assert read.status_code == 200
@@ -141,12 +143,12 @@ def test_observed_records_require_source_receipt_and_public_records_require_lice
         }))
 
 
-def test_rejects_invalid_h3_time_nested_values_and_public_notes():
-    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+def test_rejects_invalid_h3_time_nested_values_nonfinite_and_public_notes():
     base = record_payload()
     for invalid in [
         {**base, "cellId": "not-an-h3-cell"},
         {**base, "recordedAt": "2026-11-28T12:00:00"},
+        {**base, "recordedAt": "2026-11-28T12:00:00.123456789Z"},
         {**base, "values": {"nested": {"unsafe": True}}},
         {**base, "values": {"temperature": float("nan")}},
         {**base, "values": {"note": "private"}},
