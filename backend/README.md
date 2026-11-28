@@ -99,7 +99,7 @@ station **locations**, not telemetry):
 
 Unknown station IDs return 404; missing, malformed or unsafe source snapshots
 return 503 with `ASSET_SOURCE_UNAVAILABLE`. There is **no** MQTT broker,
-scheduled polling, public write API, inferred NAVD88 elevation, or fake
+scheduled polling, anonymous write API, inferred NAVD88 elevation, or fake
 predictive-maintenance health score in these routes.
 
 Produce an offline snapshot for a local GIS/Unreal or other consumer:
@@ -121,4 +121,4 @@ for the broader BIM/GIS/IoT/AI/Unreal deployment map and unresolved gates.
 
 ## Shared H3 environmental journal
 
-See [`docs/architecture/H3-ENVIRONMENTAL-JOURNAL-API.md`](../docs/architecture/H3-ENVIRONMENTAL-JOURNAL-API.md) for the PostgreSQL-backed append-only journal, operator bearer configuration, anonymous public-read boundary, migration, and source-provenance rules. The API does not poll agencies, convert station gage datum, or expose restricted user reports. The runtime DSN must have only SELECT/INSERT on the journal table; apply migrations separately.
+See [`docs/architecture/H3-ENVIRONMENTAL-JOURNAL-API.md`](../docs/architecture/H3-ENVIRONMENTAL-JOURNAL-API.md) for the PostgreSQL-backed append-only journal, operator bearer configuration, anonymous public-read boundary, migration, and source-provenance rules. The API does not poll agencies, convert station gage datum, or expose restricted user reports. Configure separate `TSM_ENVIRONMENTAL_JOURNAL_READ_DSN` (SELECT-only) and `TSM_ENVIRONMENTAL_JOURNAL_WRITE_DSN` (INSERT-only) roles plus the operator bearer settings; apply migrations separately.
