@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toH3Cell } from '../src/lib/h3-spatial-fabric';
-import { dueEnvironmentalEvents, migrateLegacySave, validateEnvironmentalRecord } from '../src/lib/h3-environmental-journal';
+import { dueEnvironmentalEvents, migrateLegacySave, sortJournalRecords, validateEnvironmentalRecord } from '../src/lib/h3-environmental-journal';
 
 describe('H3 persistent environmental journal contracts', () => {
   const cellId = toH3Cell(38.130891, -87.941415, 9);
@@ -27,17 +27,15 @@ describe('H3 persistent environmental journal contracts', () => {
       expect(migrated.migration).toEqual({ from: 1, to: 2, preservesLegacyPayload: true });
     }
   });
-  it('sorts journal timestamps by absolute instant across timezone offsets', async () => {
-    const { readCellJournal } = await import('../src/lib/h3-environmental-journal');
+  it('sorts journal timestamps by absolute instant across timezone offsets', () => {
     const records = [
       { recordId: 'later', recordedAt: '2026-01-01T01:00:00+02:00' },
       { recordId: 'earlier', recordedAt: '2025-12-31T22:30:00Z' },
       { recordId: 'same-instant-b', recordedAt: '2025-12-31T23:00:00+01:00' },
       { recordId: 'same-instant-a', recordedAt: '2025-12-31T23:00:00Z' },
     ];
-    const sorted = records.sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt) || a.recordId.localeCompare(b.recordId));
-    expect(sorted.map((r) => r.recordId)).toEqual(['earlier', 'same-instant-a', 'same-instant-b', 'later']);
-    expect(readCellJournal).toBeDefined();
+    expect(sortJournalRecords(records).map((r) => r.recordId)).toEqual(['earlier', 'same-instant-a', 'same-instant-b', 'later']);
+    expect(records[0].recordId).toBe('later'); // input remains immutable
   });
   it('orders due events deterministically and leaves future events queued', () => {
     const events = [{ eventId: 'b', dueAt: '2026-01-01T00:00:00Z' }, { eventId: 'a', dueAt: '2026-01-01T00:00:00Z' }, { eventId: 'later', dueAt: '2027-01-01T00:00:00Z' }];
