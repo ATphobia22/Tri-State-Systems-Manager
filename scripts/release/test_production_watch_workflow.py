@@ -57,7 +57,7 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
     def test_all_22_release_and_cec_gates_remain_unverified_until_reviewed(self):
         steps = {step.get('name'): step for step in self.jobs['verify']['steps']}
         gate_step = steps['Record all 22 release and CE-C DoD gates']['run']
-        ledger = gate_step.split("<<'EOF'\\n", 1)[1].split("\\nEOF", 1)[0]
+        ledger = gate_step.split("<<'EOF'\n", 1)[1].split("\nEOF", 1)[0]
         rows = [line for line in ledger.splitlines() if line.strip()]
         self.assertEqual(len(rows), 22)
         self.assertEqual([line[:2] for line in rows], [f'{index:02d}' for index in range(1, 23)])
