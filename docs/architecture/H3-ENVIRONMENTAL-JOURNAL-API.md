@@ -1,6 +1,6 @@
 # H3 Environmental Cell Journal API
 
-The companion FastAPI service now has a bounded server-side journal in the
+The companion FastAPI service has a bounded server-side journal in the
 migration-managed PostgreSQL database. It complements browser-local
 IndexedDB history; it does not silently synchronize local notes or poll
 agencies.
@@ -23,12 +23,15 @@ Observed records require both `sourceUri` and a 64-character SHA-256 of the
 source bytes. The server computes a separate canonical `payloadSha256`.
 H3 cell IDs are validated with h3-py and stored as stable 15-character
 lowercase indexes. Timestamps require an explicit UTC offset and are
-normalized to UTC.
+normalized to UTC at microsecond precision; higher precision is rejected,
+not silently truncated.
 
 ## Required deployment configuration
 
-- `TSM_POSTGRES_DSN`: DSN for a PostgreSQL role with SELECT and INSERT on
-  `tsm.environmental_cell_journal`; no UPDATE, DELETE or TRUNCATE privilege.
+- `TSM_ENVIRONMENTAL_JOURNAL_READ_DSN`: PostgreSQL role with SELECT only on
+  `tsm.environmental_cell_journal`.
+- `TSM_ENVIRONMENTAL_JOURNAL_WRITE_DSN`: separate PostgreSQL role with
+  INSERT only on the journal table. Never reuse a migration-owner credential.
 - `TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_TOKEN`: rotated service-to-service
   bearer secret, minimum 32 characters. Never put it in browser code or a
   public build.
@@ -36,20 +39,25 @@ normalized to UTC.
   subject recorded with each append.
 
 After applying `database/migrations/20261128_environmental_cell_journal.sql`,
-a DBA can grant the dedicated application login access with:
+a DBA can create non-login group roles and grant the minimum permissions:
 
 ```sql
-GRANT USAGE ON SCHEMA tsm TO tsm_environmental_journal_runtime;
-GRANT SELECT, INSERT ON TABLE tsm.environmental_cell_journal
-  TO tsm_environmental_journal_runtime;
-REVOKE UPDATE, DELETE, TRUNCATE ON TABLE tsm.environmental_cell_journal
-  FROM tsm_environmental_journal_runtime;
+CREATE ROLE tsm_environmental_journal_reader NOLOGIN;
+CREATE ROLE tsm_environmental_journal_writer NOLOGIN;
+GRANT USAGE ON SCHEMA tsm TO tsm_environmental_journal_reader;
+GRANT USAGE ON SCHEMA tsm TO tsm_environmental_journal_writer;
+GRANT SELECT ON TABLE tsm.environmental_cell_journal
+  TO tsm_environmental_journal_reader;
+GRANT INSERT ON TABLE tsm.environmental_cell_journal
+  TO tsm_environmental_journal_writer;
 ```
 
-Replace the example role with the actual login role used by
-`TSM_POSTGRES_DSN`. The migration revokes table privileges from PUBLIC and
-installs a trigger that rejects UPDATE and DELETE. The service does not apply
-migrations at request time.
+Grant each group role to its separately managed login role and inject those
+login DSNs into the matching environment variables. The migration revokes
+table privileges from PUBLIC and installs a trigger that rejects UPDATE and
+DELETE. The service does not apply migrations at request time. The writer
+role has no SELECT, UPDATE, DELETE or TRUNCATE privilege; the reader role has
+no mutation privilege.
 
 ## Evidence boundary
 
