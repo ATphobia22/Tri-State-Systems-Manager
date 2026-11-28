@@ -159,6 +159,7 @@ class PublishedPoseyTileAuditTests(unittest.TestCase):
             result = audit(*args[:4])
             self.assertFalse(result["coverage_complete"])
             self.assertTrue(any("unmanifested file" in x for x in result["tiles"]["checksum_failures"]))
+            self.assertEqual(result["tiles"]["checksum_manifest_verified"], result["tiles"]["checksum_manifest_entries"])
 
     def test_screening_id_outside_source_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
