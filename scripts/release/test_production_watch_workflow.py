@@ -48,6 +48,19 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
         upload = self.jobs['verify']['steps'][names.index('Preserve verification receipt')]
         self.assertEqual(upload.get('if'), 'always()')
 
+    def test_failed_exact_main_job_logs_are_captured_after_gate_evaluation(self):
+        steps = {step.get('name'): step for step in self.jobs['verify']['steps']}
+        names = [step.get('name') for step in self.jobs['verify']['steps']]
+        capture = steps['Capture failed exact-main job logs']
+        self.assertEqual(capture.get('if'), 'always()')
+        self.assertLess(names.index('Capture failed exact-main job logs'), names.index('Preserve verification receipt'))
+        script = capture['run']
+        for marker in ('main-workflows.json', 'main-checks.json', 'gh run view', '--log-failed',
+                       'GITHUB_REPOSITORY', '1048576'):
+            self.assertIn(marker, script)
+        self.assertIn('main_run_ids', script)
+        self.assertIn('index(.run_id)', script)
+
     def test_pr_checks_are_triggered_by_all_monitor_contract_files(self):
         paths = self.workflow['on']['pull_request']['paths']
         self.assertIn('.github/workflows/production-verification-watch.yml', paths)
