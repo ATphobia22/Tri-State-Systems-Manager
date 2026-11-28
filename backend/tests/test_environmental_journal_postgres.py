@@ -49,12 +49,12 @@ def test_postgres_journal_rejects_update_and_delete(journal_db):
         cursor.execute(
             """INSERT INTO tsm.environmental_cell_journal
             (record_id, cell_id, recorded_at, kind, evidence_class, source_uri,
-             source_sha256, source_license, visibility, values_json, payload_sha256, recorded_by)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s)""",
+             source_sha256, source_hash_verification, source_license, visibility, values_json, payload_sha256, recorded_by)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s)""",
             (
                 "integration-record-1", cell, "2026-11-28T18:00:00Z", "environment",
                 "observed", "https://agency.example/observation", "a" * 64,
-                "test-license", "public", '{"stage_ft": 1.25}', "b" * 64, "test-operator",
+                "operator-declared-not-fetched", "test-license", "public", '{"stage_ft": 1.25}', "b" * 64, "test-operator",
             ),
         )
     journal_db.commit()
@@ -73,6 +73,11 @@ def test_postgres_journal_rejects_update_and_delete(journal_db):
                 "DELETE FROM tsm.environmental_cell_journal WHERE record_id=%s",
                 ("integration-record-1",),
             )
+    journal_db.rollback()
+
+    with journal_db.cursor() as cursor:
+        with pytest.raises(psycopg2.Error, match="ENVIRONMENTAL_CELL_JOURNAL_APPEND_ONLY"):
+            cursor.execute("TRUNCATE TABLE tsm.environmental_cell_journal")
     journal_db.rollback()
 
     with journal_db.cursor() as cursor:
