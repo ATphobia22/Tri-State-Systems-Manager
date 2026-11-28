@@ -16,7 +16,7 @@ export interface EnvironmentalRecord {
   readonly values: Readonly<Record<string, string | number | boolean | null>>;
 }
 
-const ISO_INSTANT = /^(\\d{4})-(\\d{2})-(\\d{2})[Tt](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?([Zz]|([+-])(\\d{2}):(\\d{2}))$/;
+const ISO_INSTANT = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?([Zz]|([+-])(\d{2}):(\d{2}))$/;
 
 /**
  * Parse a timezone-qualified ISO-8601 instant without Date.parse's permissive
@@ -114,7 +114,7 @@ export function dueEnvironmentalEvents<T extends { eventId: string; dueAt: strin
   if (instant === null) throw new TypeError('Scheduler clock must be a timezone-qualified ISO-8601 timestamp.');
   const scheduled = events.map((event) => {
     const dueAt = parseIsoInstantNanoseconds(event.dueAt);
-    if (dueAt === null) throw new TypeError(`Event ${event.eventId} has an invalid dueAt timestamp.`);
+    if (dueAt === null) throw new TypeError('Event ' + event.eventId + ' has an invalid dueAt timestamp.');
     return { event, dueAt };
   });
   return scheduled.filter(({ dueAt }) => dueAt <= instant)
@@ -162,7 +162,7 @@ export async function appendEnvironmentalRecord(db: IDBDatabase, record: Environ
 export function sortJournalRecords<T extends { recordedAt: string; recordId: string }>(records: readonly T[]): T[] {
   const dated = records.map((record) => {
     const instant = parseIsoInstantNanoseconds(record.recordedAt);
-    if (instant === null) throw new TypeError(`Journal record ${record.recordId} has an invalid recordedAt timestamp.`);
+    if (instant === null) throw new TypeError('Journal record ' + record.recordId + ' has an invalid recordedAt timestamp.');
     return { record, instant };
   });
   return dated.sort((a, b) => a.instant < b.instant ? -1 : a.instant > b.instant ? 1 : compareCodeUnits(a.record.recordId, b.record.recordId))
