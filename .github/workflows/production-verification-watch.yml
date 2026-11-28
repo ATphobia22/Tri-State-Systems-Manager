@@ -204,15 +204,15 @@ jobs:
           while IFS= read -r run_id; do
             [[ "$run_id" =~ ^[0-9]+$ ]] || continue
             log_path="$out/failed-run-$run_id.log"
-            printf 'run_id=%s url=https://github.com/%s/actions/runs/%s log=%s\\n' "$run_id" "$GITHUB_REPOSITORY" "$run_id" "$(basename "$log_path")" >> "$out/failed-job-log-index.txt"
+            printf 'run_id=%s url=https://github.com/%s/actions/runs/%s log=%s\n' "$run_id" "$GITHUB_REPOSITORY" "$run_id" "$(basename "$log_path")" >> "$out/failed-job-log-index.txt"
             set +e
             timeout 60s gh run view "$run_id" --log-failed --repo "$GITHUB_REPOSITORY" | head -c 1048576 > "$log_path"
             pipeline_status=("${PIPESTATUS[@]}")
             set -e
             if [[ ! -s "$log_path" ]]; then
-              printf 'No failed-job log bytes returned (gh status %s).\\n' "${pipeline_status[0]:-unknown}" > "$log_path"
+              printf 'No failed-job log bytes returned (gh status %s).\n' "${pipeline_status[0]:-unknown}" > "$log_path"
             elif [[ $(wc -c < "$log_path") -ge 1048576 ]]; then
-              printf '\\n[truncated at 1 MiB]\\n' >> "$log_path"
+              printf '\n[truncated at 1 MiB]\n' >> "$log_path"
             fi
           done < "$out/failed-main-run-ids.txt"
       - name: Preserve verification receipt
