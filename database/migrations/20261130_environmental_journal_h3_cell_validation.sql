@@ -65,6 +65,9 @@ BEGIN
     END IF;
   END LOOP;
 
+  RAISE NOTICE 'H3_DEBUG mode=% reserved=% resolution=% base=% pentagon=% first_nonzero=%',
+    v_mode, v_reserved, v_resolution, v_base_cell, v_is_pentagon, v_first_nonzero_digit;
+
   IF v_is_pentagon AND v_first_nonzero_digit = 1 THEN
     RETURN false;
   END IF;
