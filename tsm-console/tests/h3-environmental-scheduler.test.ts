@@ -240,4 +240,25 @@ describe('persistent H3 environmental scheduler policy', () => {
     await expect(enqueueEnvironmentalEvent(repository, { ...dueEvent('bad-cell'), cellId: 'not-h3' }, now)).rejects.toThrow(/H3/);
     await expect(claimDueEnvironmentalEvents(repository, { workerId: 'worker', now, maxEvents: 0 })).rejects.toThrow(/maxEvents/);
   });
+  it('redacts credential-bearing URL parameters and bearer values before persisting scheduler errors', async () => {
+    await enqueueEnvironmentalEvent(repository, dueEvent('redact-secrets'), now);
+    const [claim] = await claimDueEnvironmentalEvents(repository, { workerId: 'worker', now });
+    const message = [
+      'request failed https://example.invalid/feed?access_token=secret-access',
+      '&api_key=secret-api&client-secret=secret-client&X-Amz-Signature=secret-aws',
+      '&aws_secret_access_key=secret-aws-key&session_id=secret-session&jwt=secret-jwt',
+      '&key=secret-key&station=USGS-03378500',
+      'Authorization: Bearer secret-bearer',
+    ].join('');
+    await failEnvironmentalEvent(repository, claim.eventId, claim.leaseToken!, new Error(message), now);
+    const stored = (await repository.get(claim.eventId))?.lastError ?? '';
+    for (const secret of [
+      'secret-access', 'secret-api', 'secret-client', 'secret-aws', 'secret-aws-key',
+      'secret-session', 'secret-jwt', 'secret-key', 'secret-bearer',
+    ]) {
+      expect(stored).not.toContain(secret);
+    }
+    expect(stored).toContain('station=USGS-03378500');
+  });
+
 });
