@@ -277,8 +277,10 @@ export async function readCellJournalPage(
 
   await complete;
   const hasMore = eligibleCount > limit;
-  const items = retained.slice(-limit).map(({ record }) => record);
-  const oldest = items[0];
+  // Public pages are newest-first; the cursor always points at the oldest
+  // returned record so the next page contains strictly older history.
+  const items = retained.slice(-limit).map(({ record }) => record).reverse();
+  const oldest = items[items.length - 1];
   return {
     items,
     hasMore,
