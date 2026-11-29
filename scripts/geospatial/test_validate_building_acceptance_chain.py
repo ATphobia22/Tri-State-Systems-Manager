@@ -92,6 +92,15 @@ class BuildingAcceptanceRegressionTests(unittest.TestCase):
         feature["properties"]["sourceObjectId"] = 123.0
         self.assertEqual(self.validate(feature), [])
 
+    def test_tree_margin_derived_height_requires_low_confidence(self):
+        feature = valid_feature()
+        feature["properties"]["heightProvenance"] = "DERIVED"
+        feature["properties"]["heightQuality"] = "DERIVED_TREE_MARGIN"
+        feature["properties"]["lidarHeightConfidence"] = "MEDIUM"
+        self.assertTrue(any("DERIVED_TREE_MARGIN requires LOW confidence" in msg for msg in self.validate(feature)))
+        feature["properties"]["lidarHeightConfidence"] = "LOW"
+        self.assertFalse(any("DERIVED_TREE_MARGIN requires LOW confidence" in msg for msg in self.validate(feature)))
+
     def test_boolean_lidar_point_counts_are_rejected(self):
         for field in ("lidarRoofPoints", "lidarGroundPoints"):
             with self.subTest(field=field):
