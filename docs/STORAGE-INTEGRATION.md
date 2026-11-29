@@ -10,7 +10,7 @@ TSM's storage manager is a local/operator-controlled interface over rclone. It s
 - **Google Drive:** each rclone remote of type `drive` is a separate account/drive configuration. TSM displays its configured remote name and quota when the backend reports quota.
 - **S3-compatible:** each rclone remote of type `s3` is a separately configured bucket/account/endpoint. Configure Cloudflare R2 using rclone's S3 backend and its Cloudflare endpoint.
 - **Transfer engine:** TSM launches rclone with an argument array (never a shell command). Provider configuration, OAuth refresh tokens and S3 credentials remain in the operator-managed rclone configuration/environment.
-- **Audit receipt:** successful and verification-failed transfers append a JSONL receipt under `.tsm-storage-audit/operations.jsonl` in the local root. Receipts contain provider IDs, relative paths, byte count, timestamps and SHA-256 digests, never provider credentials.
+- **Audit receipt:** successful and verification-failed transfers append a JSONL receipt under `.tsm-storage-audit/operations.jsonl` in the local root. Receipts contain provider IDs, relative paths, byte count, timestamps and SHA-256 digests, never provider credentials. The JSONL file is opened with no-follow semantics where supported, checked against its opened inode and canonical in-root path, permission-restricted, appended through the verified file handle, and fsynced.
 
 The management page is available at `/storage` and is linked from Operations. API access requires the TSM operator role. Storage management is loopback-only by default; remote hosting requires an explicit opt-in and OIDC authentication.
 
