@@ -25,16 +25,62 @@ export interface EnvironmentalSourceBridgeInput {
   readonly cryptoProvider?: Pick<Crypto, 'subtle'>;
 }
 
+/**
+ * Canonicalize JSON-compatible data only. Reject runtime objects that JSON
+ * would silently erase (Date, Map, Set, typed arrays), sparse arrays, accessors,
+ * symbols and non-enumerable properties so distinct inputs cannot share a digest
+ * merely because their non-JSON state was omitted.
+ */
 function canonicalJson(value: unknown): string {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value) ?? 'null';
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') {
+    return JSON.stringify(value) ?? 'null';
+  }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new TypeError('Source record contains a non-finite number.');
     return JSON.stringify(value);
   }
-  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
-  if (!value || typeof value !== 'object') throw new TypeError('Source record must contain JSON-compatible values.');
-  const object = value as Record<string, unknown>;
-  return '{' + Object.keys(object).sort().map((key) => JSON.stringify(key) + ':' + canonicalJson(object[key])).join(',') + '}';
+  if (Array.isArray(value)) {
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some((key) => typeof key !== 'string')) {
+      throw new TypeError('Source record arrays cannot contain symbol properties.');
+    }
+    const stringKeys = ownKeys as string[];
+    if (stringKeys.some((key) => key !== 'length' &&
+        (!/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length))) {
+      throw new TypeError('Source record arrays cannot contain extra properties.');
+    }
+    const parts: string[] = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !descriptor.enumerable || !('value' in descriptor)) {
+        throw new TypeError('Source record arrays must be dense and contain data properties only.');
+      }
+      parts.push(canonicalJson(descriptor.value));
+    }
+    return '[' + parts.join(',') + ']';
+  }
+  if (!value || typeof value !== 'object') {
+    throw new TypeError('Source record must contain JSON-compatible values.');
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError('Source record objects must be plain JSON objects.');
+  }
+  const ownKeys = Reflect.ownKeys(value);
+  if (ownKeys.some((key) => typeof key !== 'string')) {
+    throw new TypeError('Source record objects cannot contain symbol properties.');
+  }
+  const entries = (ownKeys as string[]).map((key) => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !descriptor.enumerable || !('value' in descriptor)) {
+      throw new TypeError('Source record objects must use enumerable data properties.');
+    }
+    return { key, value: descriptor.value };
+  });
+  entries.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  return '{' + entries.map(({ key, value: entryValue }) =>
+    JSON.stringify(key) + ':' + canonicalJson(entryValue)).join(',') + '}';
 }
 
 function toHex(bytes: Uint8Array): string {
