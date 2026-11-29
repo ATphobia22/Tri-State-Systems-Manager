@@ -50,6 +50,29 @@ def journal_db(tmp_path: Path):
         admin.close()
 
 
+def test_writer_role_cannot_append_non_h3_cell_index(journal_db):
+    """The database writer capability must reject mode-0 IDs even when hex-shaped."""
+    with journal_db.cursor() as cursor:
+        cursor.execute("SET ROLE tsm_environmental_journal_writer")
+        with pytest.raises(
+            psycopg2.Error,
+            match="environmental_cell_journal_cell_id_h3_valid",
+        ):
+            cursor.execute(
+                """SELECT appended_record_id
+                   FROM tsm.append_environmental_cell_journal(
+                     %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
+                   )""",
+                (
+                    "invalid-h3-mode-zero", "000000000000000",
+                    "2026-11-29T17:00:00Z", "environment", "derived",
+                    None, None, "not-applicable", None, "restricted",
+                    "{}", "a" * 64, "test-operator",
+                ),
+            )
+    journal_db.rollback()
+
+
 def test_postgres_journal_rejects_update_and_delete(journal_db):
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
     with journal_db.cursor() as cursor:
