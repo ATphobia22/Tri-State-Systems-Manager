@@ -10,9 +10,9 @@ to building footprints, using the same resilient thresholds as the OBSERVED
 Methodology:
 - Ground: median of Class 2 points within footprint (+ small buffer)
 - Roof candidates: Class 1 points >6 ft above ground median, within footprint
-- Height = median(roof candidates) - median(ground)
+- Height = median of per-part roof-minus-local-ground measurements
 - MIN_ROOF_POINTS = 5, MIN_GROUND_POINTS = 10 (same as OBSERVED)
-- Tree confound: if roof candidate vertical std dev > 10 ft, mark unreliable
+- Tree confound: if any part's roof candidate vertical std dev > 10 ft, mark unreliable
 - Implausible: height <= 0 or > 328 ft (100m, same as OBSERVED)
 
 Provenance (gate #6):
@@ -20,8 +20,8 @@ Provenance (gate #6):
 - DERIVED: "Indiana 2020 COPC elevated Class 1 returns (footprint-clipped)"
 
 CRS: NAD83(HARN) / Indiana West (ftUS) + NAVD88 height - Geoid12B (ftUS)
-Z values in feet. Height = median(roof) - median(ground) cancels the
-Geoid12B-vs-Geoid18 difference.
+Z values in feet. Each part's roof-minus-local-ground difference cancels a
+common vertical offset; detached parts are never pooled before measurement.
 
 Resilient: buildings where DERIVED extraction fails get
 lidarHeightStatus="UNAVAILABLE", never synthetic heights.
@@ -320,138 +320,248 @@ def load_tile_arrays(las_path: str) -> tuple[np.ndarray, np.ndarray, np.ndarray,
     )
 
 
+def _measure_derived_part(
+    part: list[list[tuple[float, float]]],
+    xs: np.ndarray,
+    ys: np.ndarray,
+    zs: np.ndarray,
+    classes: np.ndarray,
+) -> dict:
+    """Measure one polygon part against its own local ground reference.
+
+    A MultiPolygon can contain detached roof parts with different point counts
+    and elevations. Pooling all returns across the whole MultiPolygon can let
+    the densest part dominate both medians and produce a height that belongs to
+    no part. Each part is therefore measured independently and must pass the
+    same source, point-count, canopy and spread checks before the feature can
+    receive a single summarized height.
+    """
+    if not part or not part[0]:
+        return {"status": "error:footprint-crs:empty"}
+
+    exterior = part[0]
+    bx1 = min(point[0] for point in exterior)
+    bx2 = max(point[0] for point in exterior)
+    by1 = min(point[1] for point in exterior)
+    by2 = max(point[1] for point in exterior)
+    roof_buf = 2.0
+
+    in_buffer = np.zeros(len(xs), dtype=bool)
+    for west, south, east, north in search_windows([part]):
+        in_buffer |= (
+            (xs >= west) & (xs <= east) &
+            (ys >= south) & (ys <= north)
+        )
+    in_buffer &= np.isfinite(xs) & np.isfinite(ys) & np.isfinite(zs)
+    if not np.any(in_buffer):
+        return {"status": "no-points-in-buffer", "canopy_count": 0}
+
+    roof_z: list[float] = []
+    ground_z: list[float] = []
+    canopy_count = 0
+    for index in np.flatnonzero(in_buffer):
+        classification = int(classes[index])
+        z = float(zs[index])
+        x = float(xs[index])
+        y = float(ys[index])
+        if classification == CLASS_GROUND:
+            ground_z.append(z)
+        elif classification == CLASS_UNCLASSIFIED:
+            if (
+                bx1 - roof_buf <= x <= bx2 + roof_buf
+                and by1 - roof_buf <= y <= by2 + roof_buf
+                and point_in_footprint(x, y, [part])
+            ):
+                roof_z.append(z)
+        elif classification == 5 and point_in_footprint(x, y, [part]):
+            canopy_count += 1
+
+    if len(ground_z) < MIN_GROUND_POINTS:
+        return {
+            "status": f"insufficient-ground-points:{len(ground_z)}",
+            "canopy_count": canopy_count,
+        }
+
+    ground_median = median(ground_z)
+    roof_candidates = [
+        z for z in roof_z if z > ground_median + ROOF_HEIGHT_THRESHOLD_FT
+    ]
+    if len(roof_candidates) < MIN_ROOF_POINTS:
+        return {
+            "status": f"insufficient-roof-points:{len(roof_candidates)}",
+            "canopy_count": canopy_count,
+        }
+
+    roof_std = stdev(roof_candidates) if len(roof_candidates) >= 2 else 0.0
+    if roof_std > MAX_ROOF_STDDEV_FT:
+        return {
+            "status": f"tree-confound-unreliable:stddev={roof_std:.1f}ft",
+            "canopy_count": canopy_count,
+        }
+
+    roof_median = median(roof_candidates)
+    height_ft = roof_median - ground_median
+    if height_ft <= MIN_PLAUSIBLE_HEIGHT_FT or height_ft > MAX_PLAUSIBLE_HEIGHT_FT:
+        return {
+            "status": f"implausible-height:{height_ft:.2f}ft",
+            "canopy_count": canopy_count,
+        }
+
+    conversion = 0.3048006096012192
+    uncertainty_m = (
+        1.4826 * (
+            median([abs(z - roof_median) for z in roof_candidates])
+            + median([abs(z - ground_median) for z in ground_z])
+        ) * conversion
+    )
+    confidence = (
+        "HIGH" if len(roof_candidates) >= 30 and len(ground_z) >= 15
+        else "MEDIUM" if len(roof_candidates) >= 10 and len(ground_z) >= 5
+        else "LOW"
+    )
+    return {
+        "status": "OK",
+        "height_ft": float(height_ft),
+        "roof_elevation_ft": float(roof_median),
+        "ground_elevation_ft": float(ground_median),
+        "uncertainty_m": float(uncertainty_m),
+        "confidence": confidence,
+        "roof_points": len(roof_candidates),
+        "ground_points": len(ground_z),
+        "canopy_points": canopy_count,
+    }
+
+
 def extract_derived_height(
     las_path: str,
     ring_spw: list[tuple[float, float]] | list[list[list[tuple[float, float]]]],
     tile_arrays: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None,
 ) -> dict:
     """
-    Extract DERIVED height for a single building footprint from a COPC tile.
+    Extract DERIVED height for a building footprint from an Indiana 2020 COPC tile.
 
-    Returns dict with lidarHeightStatus and measurement fields.
+    Polygon/MultiPolygon parts are measured independently against local Class 2
+    ground returns. Every part must pass; a partially measured MultiPolygon is
+    left UNAVAILABLE rather than allowing one well-sampled part to represent
+    all detached geometry.
     """
     result = {"lidarHeightStatus": "UNAVAILABLE"}
-
-    # Existing callers may supply a single ring; the production path supplies
-    # all exterior/interior rings of every MultiPolygon part.
     polygons = [[ring_spw]] if ring_spw and isinstance(ring_spw[0], tuple) else ring_spw
     if not polygons or not all(isinstance(part, list) and part for part in polygons):
         return {"lidarHeightStatus": "error:footprint-crs:empty"}
-    perimeter = [point for part in polygons for point in part[0]]
-    if not perimeter:
-        return {"lidarHeightStatus": "error:footprint-crs:empty"}
-    xs_ring = [p[0] for p in perimeter]
-    ys_ring = [p[1] for p in perimeter]
-    bx1, bx2 = min(xs_ring), max(xs_ring)
-    by1, by2 = min(ys_ring), max(ys_ring)
-
-    # Two-tier buffer strategy:
-    # - Roof candidates: strictly within footprint (precise)
-    # - Ground points: larger buffer (50 ft) to find nearby ground when
-    #   building footprint itself has no visible ground (common in 2020 data)
-    roof_buf = 2.0  # small buffer for roof bbox prefilter
 
     if tile_arrays is None:
         try:
             tile_arrays = load_tile_arrays(las_path)
-        except Exception as e:
-            result["lidarHeightStatus"] = f"error:tile-read-failed:{e}"
+        except Exception as error:
+            result["lidarHeightStatus"] = f"error:tile-read-failed:{error}"
             return result
 
-    xs, ys, zs, classes = tile_arrays  # feet, NAVD88/Geoid12B
+    try:
+        xs, ys, zs, classes = tile_arrays
+        if not (len(xs) == len(ys) == len(zs) == len(classes)):
+            return {"lidarHeightStatus": "error:tile-read-failed:array-length-mismatch"}
+    except (TypeError, ValueError):
+        return {"lidarHeightStatus": "error:tile-read-failed:invalid-point-arrays"}
 
-    # Bounding-box prefilter with ground buffer
-    in_buf = np.zeros(len(xs), dtype=bool)
-    for west, south, east, north in search_windows(polygons):
-        in_buf |= (xs >= west) & (xs <= east) & (ys >= south) & (ys <= north)
-    in_buf &= np.isfinite(zs)
-    if not np.any(in_buf):
-        result["lidarHeightStatus"] = "no-points-in-buffer"
+    measurements = [
+        _measure_derived_part(part, xs, ys, zs, classes)
+        for part in polygons
+    ]
+    failed = [
+        (index, measurement["status"])
+        for index, measurement in enumerate(measurements)
+        if measurement.get("status") != "OK"
+    ]
+    if failed:
+        index, status = failed[0]
+        result["lidarHeightStatus"] = (
+            status if len(polygons) == 1
+            else f"multipart-part-unavailable:{index}:{status}"
+        )
+        result["lidarPartCount"] = len(polygons)
+        result["lidarPartStatuses"] = [
+            measurement.get("status", "STATUS_MISSING")
+            for measurement in measurements
+        ]
         return result
 
-    idxs = np.where(in_buf)[0]
-    roof_z: list[float] = []
-    ground_z: list[float] = []
-    canopy_count = 0
+    conversion = 0.3048006096012192
+    part_heights = [measurement["height_ft"] for measurement in measurements]
+    height_ft = float(median(part_heights))
+    part_height_mad_ft = median([abs(value - height_ft) for value in part_heights])
+    part_spread_indicator_m = 1.4826 * part_height_mad_ft * conversion
+    confidence_rank = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
+    height_confidence = min(
+        (measurement["confidence"] for measurement in measurements),
+        key=lambda value: confidence_rank[value],
+    )
+    canopy_count = sum(measurement["canopy_points"] for measurement in measurements)
+    roof_points = sum(measurement["roof_points"] for measurement in measurements)
+    ground_points = sum(measurement["ground_points"] for measurement in measurements)
+    part_measurements = [
+        {
+            "partIndex": index,
+            "heightFt": round(measurement["height_ft"], 2),
+            "roofElevationFt": round(measurement["roof_elevation_ft"], 2),
+            "groundElevationFt": round(measurement["ground_elevation_ft"], 2),
+            "heightUncertaintyM": round(measurement["uncertainty_m"], 3),
+            "roofPointCount": measurement["roof_points"],
+            "groundPointCount": measurement["ground_points"],
+            "canopyPointCount": measurement["canopy_points"],
+            "heightConfidence": measurement["confidence"],
+        }
+        for index, measurement in enumerate(measurements)
+    ]
 
-    # Two-pass collection:
-    # - Ground: Class 2 points anywhere in the larger buffer
-    # - Roof: Class 1 points strictly within footprint polygon
-    for i in idxs:
-        c = int(classes[i])
-        z = float(zs[i])
-        x = float(xs[i])
-        y = float(ys[i])
-        if c == CLASS_GROUND:
-            ground_z.append(z)
-        elif c == CLASS_UNCLASSIFIED:
-            # Roof candidates must be within footprint (with tiny bbox prefilter)
-            if (bx1 - roof_buf <= x <= bx2 + roof_buf and
-                    by1 - roof_buf <= y <= by2 + roof_buf):
-                if point_in_footprint(x, y, polygons):
-                    roof_z.append(z)
-        elif c == 5 and point_in_footprint(x, y, polygons):
-            canopy_count += 1
-
-    if len(ground_z) < MIN_GROUND_POINTS:
-        result["lidarHeightStatus"] = f"insufficient-ground-points:{len(ground_z)}"
-        return result
-
-    ground_median = median(ground_z)
-
-    # Filter roof candidates: must be >6 ft above ground
-    roof_candidates = [z for z in roof_z if z > ground_median + ROOF_HEIGHT_THRESHOLD_FT]
-
-    if len(roof_candidates) < MIN_ROOF_POINTS:
-        result["lidarHeightStatus"] = f"insufficient-roof-points:{len(roof_candidates)}"
-        result["canopyOcclusionStatus"] = "POSSIBLE_CANOPY_OCCLUSION" if canopy_count >= MIN_ROOF_POINTS else "NO_QUALIFYING_BUILDING_CLASS_POINTS"
-        result["canopyPointsWithinFootprint"] = canopy_count
-        return result
-
-    # Tree confound check: high vertical variance suggests vegetation, not roof
-    if len(roof_candidates) >= 2:
-        roof_std = stdev(roof_candidates)
-        if roof_std > MAX_ROOF_STDDEV_FT:
-            result["lidarHeightStatus"] = (
-                f"tree-confound-unreliable:stddev={roof_std:.1f}ft"
-            )
-            return result
-
-    roof_median = median(roof_candidates)
-    height_ft = roof_median - ground_median
-
-    if height_ft <= MIN_PLAUSIBLE_HEIGHT_FT or height_ft > MAX_PLAUSIBLE_HEIGHT_FT:
-        result["lidarHeightStatus"] = f"implausible-height:{height_ft:.2f}ft"
-        return result
+    # A MultiPolygon has no single defensible roof/ground elevation when its
+    # parts have separate local vertical references. Keep those elevations in
+    # the part measurements and do not publish a misleading scalar pair.
+    single_part = len(measurements) == 1
+    roof_elevation_ft = measurements[0]["roof_elevation_ft"] if single_part else None
+    ground_elevation_ft = measurements[0]["ground_elevation_ft"] if single_part else None
+    uncertainty_m = median([
+        measurement["uncertainty_m"] for measurement in measurements
+    ])
 
     result.update({
         "lidarHeightStatus": "OK",
         "lidarHeightFt": round(height_ft, 2),
-        "lidarHeightM": round(height_ft * 0.3048006096012192, 3),
-        "lidarRoofElevFt": round(roof_median, 2),
-        "lidarGroundElevFt": round(ground_median, 2),
-        "lidarRoofElevM": round(roof_median * 0.3048006096012192, 3),
-        "lidarGroundElevM": round(ground_median * 0.3048006096012192, 3),
-        "lidarHeightUncertaintyM": round((1.4826 * (median([abs(z - roof_median) for z in roof_candidates]) + median([abs(z - ground_median) for z in ground_z])) * 0.3048006096012192), 3),
-        "lidarHeightConfidence": "HIGH" if len(roof_candidates) >= 30 and len(ground_z) >= 15 else "MEDIUM" if len(roof_candidates) >= 10 and len(ground_z) >= 5 else "LOW",
-        "canopyOcclusionStatus": "NOT_FLAGGED_BY_CLASS_5_SCREEN",
+        "lidarHeightM": round(height_ft * conversion, 3),
+        "lidarRoofElevFt": round(roof_elevation_ft, 2) if single_part else None,
+        "lidarGroundElevFt": round(ground_elevation_ft, 2) if single_part else None,
+        "lidarRoofElevM": round(roof_elevation_ft * conversion, 3) if single_part else None,
+        "lidarGroundElevM": round(ground_elevation_ft * conversion, 3) if single_part else None,
+        "lidarHeightUncertaintyM": round(float(uncertainty_m), 3),
+        "lidarPartHeightSpreadIndicatorM": round(part_spread_indicator_m, 3),
+        "lidarHeightConfidence": height_confidence,
+        "canopyOcclusionStatus": (
+            "POSSIBLE_CANOPY_OCCLUSION"
+            if any(measurement["canopy_points"] >= MIN_ROOF_POINTS for measurement in measurements)
+            else "NOT_FLAGGED_BY_CLASS_5_SCREEN"
+        ),
         "canopyPointsWithinFootprint": canopy_count,
-        "lidarRoofPoints": len(roof_candidates),
-        "lidarGroundPoints": len(ground_z),
+        "lidarRoofPoints": roof_points,
+        "lidarGroundPoints": ground_points,
+        "lidarPartCount": len(measurements),
+        "lidarHeightAggregation": (
+            "MEDIAN_OF_PARTWISE_HEIGHTS" if not single_part else "SINGLE_PART"
+        ),
+        "lidarPartMeasurements": part_measurements,
         "lidarHeightMethod": (
-            "median(Class 1 Z > ground+6ft, footprint-clipped) - "
-            "median(Class 2 Z)"
+            "median(per-part median(Class 1 Z > local Class 2 ground + 6ft, "
+            "footprint-clipped) - per-part median(Class 2 Z))"
         ),
         "lidarHeightDatum": "NAVD88",
         "lidarAbsoluteElevationModel": "GEOID12B",
         "lidarHeightUnit": "ftUS",
         "heightProvenance": "DERIVED",
         "heightProvenanceMethod": (
-            "Indiana 2020 COPC elevated Class 1 returns (footprint-clipped)"
+            "Indiana 2020 COPC elevated Class 1 returns with per-part local "
+            "Class 2 ground references (footprint-clipped)"
         ),
     })
     return result
-
 
 def atomic_write_json(path: str, payload: dict) -> None:
     """Write JSON with replace semantics so interruption cannot truncate state."""
