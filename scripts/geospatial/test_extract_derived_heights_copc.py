@@ -76,23 +76,26 @@ class FootprintTopologyTests(unittest.TestCase):
         result = copc.extract_derived_height("tile.laz", polygons, arr)
         self.assertTrue(result["lidarHeightStatus"].startswith("insufficient-roof-points:"))
 
-    def test_multipart_buildings_keep_secondary_roof_geometry(self):
-        first = self.ring(0, 0, 3, 3)
+    def test_multipart_buildings_use_largest_part_not_pooled_return_medians(self):
+        first = self.ring(0, 0, 30, 30)
         second = self.ring(200, 200, 210, 210)
         polygons = [[first], [second]]
-        # The two parts have different local roof heights and deliberately
-        # unequal return counts. Pooling returns globally yields 30 ft, while
-        # the median of independently measured part heights is 25 ft.
+        # The larger footprint part is 20 ft tall but has only five roof
+        # returns. The smaller part is 30 ft tall and has 100 roof returns.
+        # Pooling all returns would incorrectly let the smaller dense part
+        # dominate and report 30 ft for the whole building.
         arrays = (
-            np.array([12.] * 10 + [212.] * 10 + [1.] * 5 + [205.] * 100),
-            np.array([12.] * 10 + [212.] * 10 + [1.] * 5 + [205.] * 100),
+            np.array([32.] * 10 + [212.] * 10 + [1.] * 5 + [205.] * 100),
+            np.array([32.] * 10 + [212.] * 10 + [1.] * 5 + [205.] * 100),
             np.array([100.] * 20 + [120.] * 5 + [130.] * 100),
             np.array([2] * 20 + [1] * 105),
         )
         result = copc.extract_derived_height("tile.laz", polygons, arrays)
         self.assertEqual(result["lidarHeightStatus"], "OK")
-        self.assertEqual(result["lidarHeightFt"], 25.0)
-        self.assertEqual(result["lidarHeightAggregation"], "MEDIAN_OF_PARTWISE_HEIGHTS")
+        self.assertEqual(result["lidarHeightFt"], 20.0)
+        self.assertEqual(result["lidarHeightAggregation"], "LARGEST_FOOTPRINT_PART")
+        self.assertEqual(result["lidarRepresentativePartIndex"], 0)
+        self.assertEqual(result["lidarPartHeightMedianFt"], 25.0)
         self.assertEqual(result["lidarPartCount"], 2)
         self.assertEqual(
             [part["heightFt"] for part in result["lidarPartMeasurements"]],
@@ -100,8 +103,13 @@ class FootprintTopologyTests(unittest.TestCase):
         )
         self.assertEqual(result["lidarRoofPoints"], 105)
         self.assertEqual(result["lidarGroundPoints"], 20)
-        self.assertIsNone(result["lidarRoofElevFt"])
-        self.assertIsNone(result["lidarGroundElevFt"])
+        self.assertEqual(result["lidarRoofElevFt"], 120.0)
+        self.assertEqual(result["lidarGroundElevFt"], 100.0)
+        self.assertAlmostEqual(
+            result["lidarRoofElevM"] - result["lidarGroundElevM"],
+            result["lidarHeightM"],
+            places=3,
+        )
 
     def test_multipart_height_is_unavailable_when_any_part_lacks_local_ground_or_roof(self):
         first = self.ring(0, 0, 3, 3)
