@@ -15,7 +15,7 @@ import math
 import os
 import re
 from typing import Any, Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 import h3
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -100,6 +100,43 @@ def _iso_utc(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
+_SENSITIVE_QUERY_KEY_NAMES = frozenset({
+    "accesstoken",
+    "apikey",
+    "auth",
+    "authorization",
+    "clientsecret",
+    "credential",
+    "key",
+    "password",
+    "passwd",
+    "secret",
+    "signature",
+    "sig",
+    "token",
+    "xamzcredential",
+    "xamzsecuritytoken",
+    "xamzsignature",
+    "xgoogcredential",
+    "xgoogsignature",
+})
+
+
+def _has_sensitive_query_key(query: str) -> bool:
+    try:
+        pairs = parse_qsl(query, keep_blank_values=True, max_num_fields=64)
+    except ValueError as exc:
+        raise ValueError("sourceUri query parameters are invalid or excessive.") from exc
+
+    for key, _ in pairs:
+        normalized = re.sub(r"[^a-z0-9]", "", key.casefold())
+        if normalized in _SENSITIVE_QUERY_KEY_NAMES or normalized.endswith(
+            ("accesstoken", "apikey", "clientsecret", "credential", "password", "signature", "securitytoken")
+        ):
+            return True
+    return False
+
+
 def _validate_source_uri(value: str) -> str:
     value = value.strip()
     try:
@@ -107,6 +144,10 @@ def _validate_source_uri(value: str) -> str:
         _ = parsed.port
     except ValueError as exc:
         raise ValueError("sourceUri is invalid.") from exc
+
+    if _has_sensitive_query_key(parsed.query):
+        raise ValueError("sourceUri must not contain embedded credentials or secret query parameters.")
+
     if parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password and not parsed.fragment:
         return value
     if parsed.scheme == "urn" and parsed.path and not parsed.netloc and not parsed.fragment:
