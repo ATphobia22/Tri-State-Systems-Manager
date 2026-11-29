@@ -320,6 +320,10 @@ async function appendReceipt(config, receipt) {
   const root = await ensureLocalRoot(config);
   const auditDir = path.join(root, '.tsm-storage-audit');
   await mkdir(auditDir, { recursive: true, mode: 0o700 });
+  const auditDirectoryInfo = await lstat(auditDir);
+  if (!auditDirectoryInfo.isDirectory() || auditDirectoryInfo.isSymbolicLink()) {
+    throw new StorageError('STORAGE_AUDIT_PATH_INVALID', 'Storage audit directory must be a real directory.', 500);
+  }
   const actualAuditDir = await realpath(auditDir);
   if (actualAuditDir !== root && !isWithin(root, actualAuditDir)) {
     throw new StorageError('STORAGE_AUDIT_PATH_INVALID', 'Storage audit directory escaped the local root.', 500);
@@ -343,9 +347,10 @@ async function appendReceipt(config, receipt) {
     }
     if (openedInfo.dev !== pathInfo.dev || openedInfo.ino !== pathInfo.ino ||
         (Number.isFinite(openedInfo.nlink) && openedInfo.nlink > 1) ||
-        !isWithin(root, actualAuditFile)) {
+        path.dirname(actualAuditFile) !== actualAuditDir || !isWithin(root, actualAuditFile)) {
       throw new StorageError('STORAGE_AUDIT_PATH_INVALID', 'Storage audit target changed or resolves outside the local root.', 500);
     }
+    await handle.chmod(0o600);
     await handle.writeFile(JSON.stringify(receipt) + '\n', { encoding: 'utf8' });
     await handle.sync();
   } catch (error) {
