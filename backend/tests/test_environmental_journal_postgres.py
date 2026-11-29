@@ -240,7 +240,9 @@ def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journa
             )
     journal_db.rollback()
 
-\n\ndef test_public_journal_keyset_cursor_preserves_equal_timestamp_rows(journal_db):
+
+
+def test_public_journal_keyset_cursor_preserves_equal_timestamp_rows(journal_db):
     """Equal timestamps must page by (recorded_at, record_id) without gaps."""
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
     with journal_db.cursor() as cursor:
