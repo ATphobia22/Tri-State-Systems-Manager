@@ -1,9 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import {
   buildCopyArguments,
   buildProviderPath,
+  copyStorageFile,
   getStorageConfig,
+  listStorageProviders,
   normalizeStoragePath,
   parseRcloneRemotes,
 } from '../server/storage/storage-runtime.mjs';
@@ -75,4 +80,78 @@ test('storage configuration is disabled by default and loopback-only unless expl
   });
   assert.equal(config.localRoot, '/tmp/tsm-storage');
   assert.equal(config.allowRemote, false);
+});
+
+test('provider inventory returns separate Drive accounts and S3 remotes without exposing descriptions', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-inventory-'));
+  const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
+  const calls = [];
+  const runCommand = async (args) => {
+    calls.push(args);
+    if (args[0] === 'listremotes') return JSON.stringify([
+      { Name: 'drive-primary', Type: 'drive', Description: 'private description' },
+      { Name: 'drive-archive', Type: 'drive' },
+      { Name: 'r2-assets', Type: 's3' },
+      { Name: 'ignored-sftp', Type: 'sftp' },
+    ]);
+    if (args[0] === 'lsd') return '';
+    if (args[0] === 'about') return JSON.stringify({ total: 1000, used: 400, free: 600 });
+    throw new Error('unexpected command');
+  };
+  try {
+    const result = await listStorageProviders({ env, runCommand });
+    assert.deepEqual(result.providers.map((provider) => provider.id), [
+      'local', 'rclone:drive-primary', 'rclone:drive-archive', 'rclone:r2-assets',
+    ]);
+    assert.equal(result.providers[1].quota.free, 600);
+    assert.equal(JSON.stringify(result).includes('private description'), false);
+    assert.equal(result.policy.deletesEnabled, false);
+    assert.equal(result.policy.syncEnabled, false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('local-to-local copy writes a SHA-256 receipt and refuses to overwrite', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-copy-'));
+  const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
+  await mkdir(path.join(root, 'source'), { recursive: true });
+  await writeFile(path.join(root, 'source', 'terrain.bin'), Buffer.from('source terrain bytes'));
+  const calls = [];
+  const runCommand = async (args) => {
+    calls.push(args);
+    if (args[0] === 'listremotes') return '[]';
+    if (args[0] === 'copyto') {
+      await mkdir(path.dirname(args.at(-1)), { recursive: true });
+      await copyFile(args.at(-2), args.at(-1));
+      return '';
+    }
+    throw new Error('unexpected command: ' + args[0]);
+  };
+  try {
+    const receipt = await copyStorageFile({
+      sourceProvider: 'local',
+      sourcePath: 'source/terrain.bin',
+      destinationProvider: 'local',
+      destinationPath: 'archive/terrain.bin',
+    }, { env, runCommand });
+    assert.equal(receipt.status, 'verified');
+    assert.match(receipt.sourceSha256, /^[a-f0-9]{64}$/);
+    assert.equal(receipt.sourceSha256, receipt.destinationSha256);
+    assert.equal(await readFile(path.join(root, 'archive', 'terrain.bin'), 'utf8'), 'source terrain bytes');
+    const audit = await readFile(path.join(root, '.tsm-storage-audit', 'operations.jsonl'), 'utf8');
+    assert.match(audit, new RegExp(receipt.operationId));
+    await assert.rejects(
+      copyStorageFile({
+        sourceProvider: 'local',
+        sourcePath: 'source/terrain.bin',
+        destinationProvider: 'local',
+        destinationPath: 'archive/terrain.bin',
+      }, { env, runCommand }),
+      (error) => error.code === 'STORAGE_DESTINATION_EXISTS',
+    );
+    assert.equal(calls.filter((args) => args[0] === 'copyto').length, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
