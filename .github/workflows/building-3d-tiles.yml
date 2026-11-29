@@ -436,7 +436,7 @@ jobs:
               raise SystemExit("FAIL: bounded visualization sample did not pass structural 3D Tiles/GLB validation")
           print("Validated non-engineering sample:", json.dumps(result, sort_keys=True))
           PY
-          sha256sum /tmp/tsm-preview/source-inventory-receipt.json /tmp/tsm-preview/validation.json > /tmp/tsm-preview/receipts.sha256
+          (cd /tmp/tsm-preview && sha256sum source-inventory-receipt.json validation.json > receipts.sha256)
       - name: Preserve bounded non-engineering visualization sample
         if: always() && steps.height_acceptance.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

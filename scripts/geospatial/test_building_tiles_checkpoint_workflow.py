@@ -62,6 +62,17 @@ class BuildingTilesWorkflowTests(unittest.TestCase):
         self.assertIn("--expected-glbs 30", sample_block)
         self.assertIn("publicationEligible", (WORKFLOW.parents[2] / "scripts/geospatial/prepare_building_visualization_sample.py").read_text(encoding="utf-8"))
 
+    def test_visualization_receipts_use_portable_relative_paths(self):
+        sample = self.text[
+            self.text.index("- name: Build bounded source-linked visualization sample"):
+            self.text.index("- name: Preserve bounded non-engineering visualization sample")
+        ]
+        self.assertIn(
+            "(cd /tmp/tsm-preview && sha256sum source-inventory-receipt.json validation.json > receipts.sha256)",
+            sample,
+        )
+        self.assertNotIn("sha256sum /tmp/tsm-preview/", sample)
+
     def test_seal_implicit_output_before_packaging_or_chunking(self):
         validate = self.text.index("- name: Validate implicit spatial coherence and feature metadata")
         seal = self.text.index("python3 scripts/release/prepare_implicit_tileset_manifest.py")

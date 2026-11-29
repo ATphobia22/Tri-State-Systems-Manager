@@ -27,7 +27,7 @@ The GitHub Actions job writes:
 - posey-buildings-sample.geojson — selected source records without height substitution;
 - source-inventory-receipt.json — full inventory and merged-source hashes, selected OBJECTIDs and digest, observed/derived counts, and excluded-reason counts;
 - tiles/tileset.json, 30 GLBs, tiles/manifest.json, and tiles/SHA256SUMS;
-- validation.json and receipts.sha256.
+- validation.json and receipts.sha256. The receipt manifest uses paths relative to the artifact root; after extraction, run `sha256sum -c receipts.sha256` from that directory. CI runner temporary paths must never be embedded in a distributable receipt.
 
 The existing deterministic LOD1 builder emits the 3D Tiles 1.1/glTF 2.0 geometry. The seal step independently compares tile OBJECTIDs and per-tile height provenance to the sample receipt, carries each building's robust point-cloud spread indicator and confidence into tile metadata, rejects estimated fallback heights, records the full inventory count separately from the sample count, sets sourceObjectIdsReconciled=false, and recomputes hashes. The spread indicator is not survey accuracy or a confidence interval. The Python 3D Tiles validator checks references, GLB container integrity, identity counts, and exact SHA-256 coverage.
 
@@ -76,6 +76,9 @@ Run the unit contract and then the same bounded build steps used by CI:
       --tiles-dir /tmp/posey-preview/tiles \
       --expected-buildings 30 \
       --expected-glbs 30
+
+    (cd /tmp/posey-preview && sha256sum source-inventory-receipt.json validation.json > receipts.sha256)
+    (cd /tmp/posey-preview && sha256sum -c receipts.sha256)
 
 The CI artifact is retained for 90 days. It is not automatically copied to Google Drive or promoted to the public Pages deployment. Promotion requires a separately reviewed, full-inventory acceptance path and independent publication checks.
 
