@@ -151,40 +151,5 @@ class TreeConfoundBandTests(unittest.TestCase):
         )
 
 
-class TreeConfoundBandTests(unittest.TestCase):
-    def setUp(self):
-        self.ring = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0),
-                     (0.0, 10.0), (0.0, 0.0)]
-
-    def run_roof_band(self, roof_z):
-        z = np.array([100.0] * 10 + list(roof_z), dtype=float)
-        classification = np.array([2] * 10 + [1] * len(roof_z), dtype=int)
-        xy = np.array([5.0] * len(z), dtype=float)
-        arrays = (xy, xy.copy(), z, classification)
-        return copc.extract_derived_height("tile.laz", self.ring, arrays)
-
-    def test_clean_band_retains_normal_derived_confidence(self):
-        result = self.run_roof_band([120.0] * 5 + [130.0] * 5)
-        self.assertEqual(result["lidarHeightStatus"], "OK")
-        self.assertEqual(result["heightProvenance"], "DERIVED")
-        self.assertEqual(result["heightQuality"], "DERIVED_CLEAN")
-        self.assertEqual(result["lidarHeightConfidence"], "MEDIUM")
-
-    def test_10_to_15_ft_margin_is_derived_and_forced_low_confidence(self):
-        # Sample standard deviation is approximately 10.54 ft.
-        result = self.run_roof_band([120.0] * 5 + [140.0] * 5)
-        self.assertEqual(result["lidarHeightStatus"], "OK")
-        self.assertEqual(result["heightProvenance"], "DERIVED")
-        self.assertEqual(result["heightQuality"], "DERIVED_TREE_MARGIN")
-        self.assertEqual(result["lidarHeightConfidence"], "LOW")
-
-    def test_above_15_ft_tree_confounded_returns_remain_unavailable(self):
-        # Sample standard deviation is approximately 21.08 ft.
-        result = self.run_roof_band([120.0] * 5 + [160.0] * 5)
-        self.assertTrue(result["lidarHeightStatus"].startswith("tree-confound-unreliable:"))
-        self.assertEqual(result["heightQuality"], "DERIVED_TREE_REJECTED")
-        self.assertNotIn("lidarHeightFt", result)
-
-
 if __name__ == "__main__":
     unittest.main()
