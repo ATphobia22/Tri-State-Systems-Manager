@@ -79,7 +79,7 @@ class Ras2FimResilientTests(unittest.TestCase):
         """A catalog entry must never be mistaken for executed hydraulic results."""
         manifest = RUN_ALL.run_chain("contract-rating-not-executed")
         self.assertEqual(manifest["steps"]["ras2fim"]["status"], "BLOCKED")
-        self.assertIn("Windows-only", manifest["steps"]["ras2fim"]["reason"])
+        self.assertIn("generation is not implemented", manifest["steps"]["ras2fim"]["reason"])
         self.assertNotIn(
             "SUCCESS", [record["status"] for record in manifest["steps"].values()]
         )
