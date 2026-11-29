@@ -30,8 +30,8 @@ export interface TileStreamBudget {
   viewportHeightPx: number;
   fovYRadians: number;
   maximumScreenSpaceErrorPx: number;
-  vramUsageRatio: number;
-  bandwidthMbps: number;
+  vramUsageRatio: number | null;
+  bandwidthMbps: number | null;
   phaseThresholds?: SpatialPhaseThresholds;
 }
 
