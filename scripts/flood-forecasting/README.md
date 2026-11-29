@@ -36,7 +36,7 @@ HEC-RAS ──→ ras2fim (generation not implemented in current TSM wrapper)
 | Script | Purpose | Source |
 |--------|---------|--------|
 | `tsm_config.py` | Shared config (gages, bbox, paths) | — |
-| `run_all.py` | Master orchestrator | — |
+| `run_all.py` | Planning-manifest emitter only; does not execute adapters | — |
 | `tsm_usgs_ingest.py` | USGS gage data via dataretrieval-python | [DOI-USGS/dataretrieval-python](https://github.com/DOI-USGS/dataretrieval-python) |
 | `timesfm-gage-nowcast.py` | TimesFM 3.0 zero-shot nowcasting (0-48h) | [ATphobia22/timesfm](https://github.com/ATphobia22/timesfm) |
 | `tsm-tristate-openhydronet-config.yml` | OpenHydroNet basin config | [ATphobia22/flood-forecasting](https://github.com/ATphobia22/flood-forecasting) |
