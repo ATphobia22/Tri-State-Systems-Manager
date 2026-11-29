@@ -36,6 +36,20 @@ BEGIN
        OR role_state.rolbypassrls THEN
       RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_GROUP_ROLE_HAS_ELEVATED_ATTRIBUTES: %', role_name;
     END IF;
+
+    -- A group role must never inherit privileges from a parent role. Application
+    -- login roles may be members of these groups; the direction must not reverse.
+    IF EXISTS (
+      SELECT 1
+      FROM pg_catalog.pg_auth_members AS membership
+      WHERE membership.member = (
+        SELECT oid
+        FROM pg_catalog.pg_roles
+        WHERE rolname = role_name
+      )
+    ) THEN
+      RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_GROUP_ROLE_HAS_INHERITED_MEMBERSHIP: %', role_name;
+    END IF;
   END LOOP;
 END
 $roles$;

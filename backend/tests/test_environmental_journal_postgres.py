@@ -242,6 +242,74 @@ def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journa
 
 
 
+def test_preexisting_journal_group_membership_fails_closed(journal_db):
+    """Reader/writer/definer groups must not inherit privileges from parent roles."""
+    migration_path = (
+        Path(__file__).resolve().parents[2]
+        / "database" / "migrations"
+        / "20261129_environmental_journal_role_boundary.sql"
+    )
+    migration_sql = migration_path.read_text(encoding="utf-8")
+
+    for group_role, inherited_privilege in (
+        ("tsm_environmental_journal_reader", "SELECT"),
+        ("tsm_environmental_journal_writer", "INSERT"),
+        ("tsm_environmental_journal_append_owner", "DELETE"),
+    ):
+        parent_role = "tsm_journal_parent_" + uuid.uuid4().hex
+        created = False
+        try:
+            with journal_db.cursor() as cursor:
+                cursor.execute(
+                    sql.SQL("CREATE ROLE {} NOLOGIN").format(sql.Identifier(parent_role))
+                )
+                created = True
+                cursor.execute(
+                    sql.SQL("GRANT {} ON TABLE tsm.environmental_cell_journal TO {}").format(
+                        sql.SQL(inherited_privilege), sql.Identifier(parent_role)
+                    )
+                )
+                cursor.execute(
+                    sql.SQL("GRANT {} TO {}").format(
+                        sql.Identifier(parent_role), sql.Identifier(group_role)
+                    )
+                )
+            journal_db.commit()
+
+            with journal_db.cursor() as cursor:
+                cursor.execute(
+                    "SELECT pg_catalog.has_table_privilege(%s, 'tsm.environmental_cell_journal', %s)",
+                    (group_role, inherited_privilege),
+                )
+                assert cursor.fetchone()[0] is True
+
+            with journal_db.cursor() as cursor:
+                with pytest.raises(
+                    psycopg2.Error,
+                    match="ENVIRONMENTAL_JOURNAL_GROUP_ROLE_HAS_INHERITED_MEMBERSHIP",
+                ):
+                    cursor.execute(migration_sql)
+            journal_db.rollback()
+        finally:
+            journal_db.rollback()
+            if created:
+                with journal_db.cursor() as cursor:
+                    cursor.execute(
+                        sql.SQL("REVOKE {} FROM {}").format(
+                            sql.Identifier(parent_role), sql.Identifier(group_role)
+                        )
+                    )
+                    cursor.execute(
+                        sql.SQL("REVOKE ALL PRIVILEGES ON TABLE tsm.environmental_cell_journal FROM {}").format(
+                            sql.Identifier(parent_role)
+                        )
+                    )
+                    cursor.execute(
+                        sql.SQL("DROP ROLE {}").format(sql.Identifier(parent_role))
+                    )
+                journal_db.commit()
+
+
 def test_public_journal_keyset_cursor_preserves_equal_timestamp_rows(journal_db):
     """Equal timestamps must page by (recorded_at, record_id) without gaps."""
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
