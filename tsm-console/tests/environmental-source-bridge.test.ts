@@ -87,4 +87,27 @@ describe('official environmental source bridge', () => {
     });
     expect(a.sourceSha256).toBe(b.sourceSha256);
   });
+  it('changes the normalized-source digest when a measured value changes', async () => {
+    const input = {
+      recordId: 'digest-change-1',
+      cellId,
+      kind: 'environment' as const,
+      values: { stage: 8.23 },
+      source: {
+        sourceId: 'USGS-NWIS-03378500-00065',
+        sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items',
+        observedAt: '2026-11-28T12:00:00Z',
+        unit: 'ft',
+        verticalDatum: 'GAGE_DATUM',
+        value: 8.23,
+      },
+    };
+    const original = await createEnvironmentalRecordFromOfficialSource(input);
+    const changed = await createEnvironmentalRecordFromOfficialSource({
+      ...input,
+      source: { ...input.source, value: 8.24 },
+    });
+    expect(changed.sourceSha256).not.toBe(original.sourceSha256);
+  });
+
 });
