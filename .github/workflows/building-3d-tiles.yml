@@ -20,6 +20,8 @@ on:
     paths:
       - 'scripts/geospatial/build-building-3d-tiles.py'
       - 'scripts/geospatial/test_building_3d_tiles_provenance.py'
+      - 'scripts/geospatial/test_building_tiles_checkpoint_workflow.py'
+      - 'scripts/geospatial/test_build_hlod_geometric_error.py'
       - 'scripts/geospatial/test-building-3d-tiles-geometry.py'
       - 'scripts/geospatial/build-hlod-tileset.py'
       - 'scripts/geospatial/test-hlod-tileset.py'
