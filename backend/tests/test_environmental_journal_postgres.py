@@ -243,7 +243,7 @@ def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journa
 
 
 def test_preexisting_journal_group_membership_fails_closed(journal_db):
-    """Reader/writer/definer groups must not inherit privileges from parent roles."""
+    """Reader/writer/definer groups must not inherit parent privileges; membership remains prohibited."""
     migration_path = (
         Path(__file__).resolve().parents[2]
         / "database" / "migrations"
@@ -281,7 +281,8 @@ def test_preexisting_journal_group_membership_fails_closed(journal_db):
                     "SELECT pg_catalog.has_table_privilege(%s, 'tsm.environmental_cell_journal', %s)",
                     (group_role, inherited_privilege),
                 )
-                assert cursor.fetchone()[0] is True
+                # NOINHERIT prevents a later parent-role grant from leaking into this group.
+                assert cursor.fetchone()[0] is False
 
             with journal_db.cursor() as cursor:
                 with pytest.raises(
