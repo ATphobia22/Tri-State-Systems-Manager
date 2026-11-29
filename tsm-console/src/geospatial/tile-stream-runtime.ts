@@ -45,8 +45,8 @@ export function applyStreamBudgetToTilesRenderer(
     geometricErrorM?: number;
     inFrustum?: boolean;
     viewportHeightPx?: number;
-    vramUsageRatio?: number;
-    bandwidthMbps?: number;
+    vramUsageRatio?: number | null;
+    bandwidthMbps?: number | null;
     phase?: TileStreamSample['phase'];
     stateWord?: number;
   },
