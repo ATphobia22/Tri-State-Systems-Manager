@@ -355,6 +355,9 @@ async function appendReceipt(config, receipt) {
     await handle.sync();
   } catch (error) {
     if (error instanceof StorageError) throw error;
+    if (error?.code === 'ELOOP' || error?.code === 'EMLINK') {
+      throw new StorageError('STORAGE_AUDIT_PATH_INVALID', 'Storage audit target must not be a symbolic or multiply-linked file.', 500);
+    }
     throw new StorageError('STORAGE_AUDIT_WRITE_FAILED', 'Storage operation receipt could not be safely appended.', 500);
   } finally {
     await handle?.close().catch(() => {});
