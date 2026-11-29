@@ -26,7 +26,7 @@ export interface EnvironmentalSourceBridgeInput {
 }
 
 function canonicalJson(value: unknown): string {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value) ?? 'null';
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new TypeError('Source record contains a non-finite number.');
     return JSON.stringify(value);
