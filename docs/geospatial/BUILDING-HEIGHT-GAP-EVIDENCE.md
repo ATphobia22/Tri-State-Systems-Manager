@@ -129,12 +129,12 @@ compared GeoJSON files by hash and includes any missing source tile URLs.
 
 ## Per-part MultiPolygon height measurements (2026-11-29)
 
-The COPC-derived extraction now measures each detached Polygon part of a
+The COPC-derived extraction measures each detached Polygon part of a
 MultiPolygon independently. The previous pooled calculation could let a
 densely sampled roof part dominate the median for a sparsely sampled part.
-A regression fixture with two part heights (20 ft and 30 ft) and deliberately
-unequal roof-return counts produced 30 ft under pooled medians; the partwise
-median is 25 ft.
+A regression fixture uses a larger 20 ft part with five roof returns and a
+smaller 30 ft part with 100 roof returns: pooled return medians report 30 ft,
+even though the larger footprint mass is 20 ft.
 
 For each part, the extractor uses Class 2 ground returns in that part's own
 50-foot search window and Class 1 roof candidates clipped to that part. Every
@@ -144,21 +144,22 @@ range. If any part fails, the entire feature remains unavailable with a
 MULTIPART_PART_INCOMPLETE diagnostic; a well-sampled part cannot stand in
 for an unmeasured detached part.
 
-For a complete MultiPolygon, lidarHeightFt is the median of its per-part
-roof-minus-local-ground heights. lidarPartMeasurements retains the
-part-specific roof/ground elevations, return counts, robust spread and
-confidence. Scalar lidarRoofElev* and lidarGroundElev* fields are null for
-MultiPolygons because no single absolute roof/ground elevation represents
-detached parts with potentially different local vertical references.
-lidarPartHeightSpreadIndicatorM records robust between-part dispersion;
+For a complete MultiPolygon, the scalar lidarHeightFt and absolute roof/ground
+elevations come from the largest-area measured footprint part. This preserves
+a real, source-measured roof-minus-ground pair for the scalar height and
+prevents return density in a smaller part from selecting the building height.
+All part measurements remain in lidarPartMeasurements. The median of partwise
+heights is retained separately as lidarPartHeightMedianFt, and
+lidarPartHeightSpreadIndicatorM records robust between-part dispersion.
 lidarHeightUncertaintyM remains the median within-part robust spread.
 Neither value is survey accuracy, a confidence interval, or a regulatory
 tolerance.
 
-This remains a DERIVED Class 1/2 COPC method. The new regression tests
-validate aggregation and fail-closed behavior using synthetic point fixtures
-only. They do not establish new countywide height coverage, do not promote
-derived values to OBSERVED, and do not relax the 23,082/23,082 source-linked
+This remains a DERIVED Class 1/2 COPC method. The regression tests validate
+per-part measurement, largest-footprint selection, elevation/height
+consistency and fail-closed behavior using synthetic point fixtures only.
+They do not establish new countywide height coverage, do not promote derived
+values to OBSERVED, and do not relax the 23,082/23,082 source-linked
 acceptance gate. A fresh extraction is required because the checkpoint
 identity includes the extraction script hash.
 
