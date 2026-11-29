@@ -5,7 +5,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from filter_height_linked_buildings import filter_height_linked
+import importlib.util
+
+MODULE_PATH = Path(__file__).with_name("filter_height_linked_buildings.py")
+SPEC = importlib.util.spec_from_file_location("filter_height_linked_buildings", MODULE_PATH)
+filter_module = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(filter_module)
+filter_height_linked = filter_module.filter_height_linked
 
 
 def feature(object_id, status="OK", provenance="OBSERVED", height_m=10.0):
