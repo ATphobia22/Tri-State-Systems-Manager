@@ -38,6 +38,7 @@ def journal_db(tmp_path: Path):
         for migration_name in (
             "20261128_environmental_cell_journal.sql",
             "20261129_environmental_journal_role_boundary.sql",
+            "20261130_environmental_journal_h3_cell_validation.sql",
         ):
             source = source_dir / migration_name
             shutil.copyfile(source, migrations / source.name)
