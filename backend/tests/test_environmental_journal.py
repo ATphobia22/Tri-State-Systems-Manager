@@ -136,6 +136,16 @@ def test_source_uri_rejects_embedded_query_credentials(secret_query_key):
         normalize_environmental_record(EnvironmentalRecordInput.model_validate(payload))
 
 
+def test_source_uri_rejects_percent_encoded_query_parameter_names():
+    # The database capability rejects percent-encoded query keys. The HTTP
+    # validator must reject them as a client error before attempting storage.
+    payload = record_payload(
+        sourceUri="https://api.example.gov/observations?f%69lter=latest",
+    )
+    with pytest.raises(ValueError, match="percent-encoded"):
+        normalize_environmental_record(EnvironmentalRecordInput.model_validate(payload))
+
+
 def test_observed_records_require_source_receipt_and_public_records_require_license():
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
     base = {
