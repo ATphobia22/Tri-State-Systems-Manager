@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   captureTelemetry,
   evaluateDegradation,
@@ -8,6 +8,11 @@ import {
 import { decodeStateWord, encodeStateWord } from '../src/lib/state-word-codec';
 
 const word = encodeStateWord({ B: 1, D: 3, C: 2, T: 3, S: 2 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('GPU and network telemetry honesty', () => {
   it('reports VRAM as unavailable instead of substituting JavaScript heap usage', async () => {
