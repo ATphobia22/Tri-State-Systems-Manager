@@ -74,6 +74,28 @@ def test_writer_role_cannot_append_non_h3_cell_index(journal_db):
     journal_db.rollback()
 
 
+def test_valid_pentagon_child_with_zero_then_one_digit_is_accepted(journal_db):
+    """Only the first digit is the deleted pentagon subsequence."""
+    candidates = (
+        child
+        for pentagon in h3.get_pentagons(0)
+        for child in h3.cell_to_children(pentagon, 2)
+    )
+    cell = next(
+        (
+            candidate
+            for candidate in candidates
+            if ((int(candidate, 16) >> 42) & 0b111) == 0
+            and ((int(candidate, 16) >> 39) & 0b111) == 1
+        ),
+        None,
+    )
+    assert cell is not None, "H3 fixture must contain a valid pentagon descendant with leading digits 0,1"
+    with journal_db.cursor() as cursor:
+        cursor.execute("SELECT tsm.is_valid_h3_cell_id(%s)", (cell,))
+        assert cursor.fetchone()[0] is True
+
+
 def test_postgres_journal_rejects_update_and_delete(journal_db):
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
     with journal_db.cursor() as cursor:
