@@ -19,6 +19,7 @@ import type { ThreeDTilesSource } from '../lib/martin-tile-fabric';
 import { resolveThreeDTilesetUrl } from '../lib/martin-tile-fabric';
 import { getTilesCameraBasis, getTilesCameraClipPlanes } from '../lib/tiles-3d-camera';
 import { applyStreamBudgetToTilesRenderer } from '../geospatial/tile-stream-runtime';
+import { getBandwidthEstimate } from '../lib/vram-telemetry';
 
 interface ThreeDTilesMapCamera {
   getCenter(): { lng: number; lat: number };
@@ -195,8 +196,7 @@ export default function ThreeDTilesLayer({
           applyStreamBudgetToTilesRenderer(tilesRenderer as { errorTarget?: number; errorThreshold?: number }, {
             zoom: map.getZoom(),
             viewportHeightPx: mountRef.current?.clientHeight || 900,
-            vramUsageRatio: 0.55,
-            bandwidthMbps: 40,
+            bandwidthMbps: getBandwidthEstimate(),
             inFrustum: true,
           });
         }
@@ -249,8 +249,7 @@ export default function ThreeDTilesLayer({
               applyStreamBudgetToTilesRenderer(tilesRenderer as { errorTarget?: number; errorThreshold?: number }, {
                 zoom: map.getZoom(),
                 viewportHeightPx: mountRef.current?.clientHeight || 900,
-                vramUsageRatio: 0.55,
-                bandwidthMbps: 40,
+                bandwidthMbps: getBandwidthEstimate(),
                 inFrustum: true,
               });
             }
