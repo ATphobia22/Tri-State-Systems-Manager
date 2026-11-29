@@ -96,6 +96,8 @@ BEGIN
 END
 $constraint$;
 
+GRANT EXECUTE ON FUNCTION tsm.is_valid_h3_cell_id(text)
+  TO tsm_environmental_journal_append_owner;
 REVOKE ALL ON FUNCTION tsm.is_valid_h3_cell_id(text) FROM PUBLIC;
 
 INSERT INTO tsm.schema_migrations(version)
