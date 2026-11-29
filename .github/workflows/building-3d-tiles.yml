@@ -418,6 +418,8 @@ jobs:
           ]
           observed = sum(1 for feature in linked if feature["properties"].get("heightProvenance") == "OBSERVED")
           derived = sum(1 for feature in linked if feature["properties"].get("heightProvenance") == "DERIVED")
+          if not linked:
+              raise SystemExit("FAIL-CLOSED: no source-height-linked features are available for tile generation")
           unavailable = expected - len(linked)
           gap_pct = (100.0 * unavailable / expected) if expected else 0.0
           print(f"Height-linked: {len(linked)}/{expected} ({observed} OBSERVED + {derived} DERIVED)")
