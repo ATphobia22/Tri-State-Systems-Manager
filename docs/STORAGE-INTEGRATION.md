@@ -27,14 +27,14 @@ $env:TSM_STORAGE_ENABLED = "1"
 $env:TSM_HOST = "127.0.0.1"
 $env:TSM_LOCAL_MODE = "1"
 $env:TSM_AUTH_MODE = "disabled"
-$env:TSM_STORAGE_LOCAL_ROOT = "D:\\TSM-Storage"
-$env:TSM_RCLONE_BIN = "C:\\Tools\\rclone\\rclone.exe"
-$env:TSM_RCLONE_CONFIG = "$env:APPDATA\\rclone\\rclone.conf"
+$env:TSM_STORAGE_LOCAL_ROOT = "D:\TSM-Storage"
+$env:TSM_RCLONE_BIN = "C:\Tools\rclone\rclone.exe"
+$env:TSM_RCLONE_CONFIG = "$env:APPDATA\rclone\rclone.conf"
 # Optional; default is 5 GiB, maximum supported is 100 GiB.
 $env:TSM_STORAGE_MAX_TRANSFER_BYTES = "5368709120"
 ```
 
-If `TSM_RCLONE_CONFIG` is omitted, rclone uses its normal per-user configuration lookup. The local root is created if absent. The API refuses a non-absolute local root or a root that is itself a symbolic link.
+If `TSM_RCLONE_CONFIG` is omitted, rclone uses its normal per-user configuration lookup. The local root is created if absent. The API refuses a non-absolute local root or a root that is itself a symbolic link. For OIDC-authenticated browser sessions, set `CORS_ORIGIN` to the exact origin serving the TSM interface (for example `http://localhost:5173` in local Vite development).
 
 ## Remote deployment
 
@@ -60,6 +60,6 @@ Storage success means only that bytes were copied and the resulting file matched
 
 - `STORAGE_DISABLED`: set `TSM_STORAGE_ENABLED=1` in the API process environment and restart it.
 - `STORAGE_LOOPBACK_REQUIRED`: set `TSM_HOST=127.0.0.1` for desktop/local operation, or follow the remote OIDC requirements above.
-- No cloud remotes: run `rclone listremotes --long` as the same OS user that runs TSM. Only remotes with type `drive` or `s3` are shown.
+- No cloud remotes: run `rclone listremotes --long` as the same OS user that runs TSM. Only remotes with type `drive` or `s3` are shown; TSM exposes at most 16 cloud remotes per instance.
 - Provider unavailable: run `rclone lsd <remote>:` in the same environment and reauthorize/repair the remote locally. TSM deliberately withholds provider error output to avoid leaking credential-bearing responses.
 - Quota unavailable: some S3-compatible backends do not report quota. This is not interpreted as zero remaining capacity.
