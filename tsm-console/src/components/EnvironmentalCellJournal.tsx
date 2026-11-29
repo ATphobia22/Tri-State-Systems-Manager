@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from
 import {
   appendEnvironmentalRecord,
   openEnvironmentalJournal,
-  readCellJournal,
+  readCellJournalPage,
+  type EnvironmentalJournalCursor,
   type EnvironmentalRecord,
 } from '../lib/h3-environmental-journal';
 import { toH3Cell } from '../lib/h3-spatial-fabric';
@@ -44,6 +45,8 @@ export default function EnvironmentalCellJournal(): JSX.Element {
   const [note, setNote] = useState('');
   const [activeCellId, setActiveCellId] = useState<string | null>(null);
   const [records, setRecords] = useState<EnvironmentalRecord[]>([]);
+  const [hasOlderRecords, setHasOlderRecords] = useState(false);
+  const [nextCursor, setNextCursor] = useState<EnvironmentalJournalCursor | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -100,10 +103,32 @@ export default function EnvironmentalCellJournal(): JSX.Element {
     }
     setBusy(true);
     try {
-      const history = await readCellJournal(database, preview.cellId);
+      const page = await readCellJournalPage(database, preview.cellId, 100);
       setActiveCellId(preview.cellId);
-      setRecords(history);
-      setStatus('Loaded ' + history.length + ' local record(s) for this H3 cell.');
+      setRecords(page.items);
+      setHasOlderRecords(page.hasMore);
+      setNextCursor(page.nextCursor);
+      setStatus(
+        'Loaded the latest ' + page.items.length + ' local record(s) for this H3 cell.' +
+        (page.hasMore ? ' Older records are available.' : ''),
+      );
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadOlderHistory(): Promise<void> {
+    setError('');
+    if (!database || !activeCellId || !nextCursor || busy) return;
+    setBusy(true);
+    try {
+      const page = await readCellJournalPage(database, activeCellId, 100, nextCursor);
+      setRecords((current) => [...page.items, ...current]);
+      setHasOlderRecords(page.hasMore);
+      setNextCursor(page.nextCursor);
+      setStatus('Loaded ' + page.items.length + ' older local record(s).');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -129,9 +154,11 @@ export default function EnvironmentalCellJournal(): JSX.Element {
         note,
       });
       await appendEnvironmentalRecord(database, record);
-      const history = await readCellJournal(database, record.cellId);
+      const page = await readCellJournalPage(database, record.cellId, 100);
       setActiveCellId(record.cellId);
-      setRecords(history);
+      setRecords(page.items);
+      setHasOlderRecords(page.hasMore);
+      setNextCursor(page.nextCursor);
       setStatus('Saved locally. This entry is user-reported and not independently verified.');
       setNote('');
     } catch (reason) {
@@ -141,7 +168,7 @@ export default function EnvironmentalCellJournal(): JSX.Element {
     }
   }
 
-  const visibleRecords = records.slice(-100).reverse();
+  const visibleRecords = [...records].reverse();
 
   return (
     <section style={panelStyle} aria-labelledby="environmental-cell-journal-title">
@@ -254,6 +281,17 @@ export default function EnvironmentalCellJournal(): JSX.Element {
             >
               Load cell history
             </button>
+            {hasOlderRecords && activeCellId && (
+              <button
+                type="button"
+                data-testid="environmental-cell-load-older"
+                onClick={() => void loadOlderHistory()}
+                disabled={busy || storageState !== 'ready'}
+                style={{ minHeight: 42, padding: '8px 14px', border: '1px solid #64748b', borderRadius: 7, background: '#ffffff', color: '#17324d', fontWeight: 700 }}
+              >
+                Load older records
+              </button>
+            )}
           </div>
         </fieldset>
       </form>
@@ -272,7 +310,7 @@ export default function EnvironmentalCellJournal(): JSX.Element {
           </li>
         ))}
       </ol>
-      {records.length > visibleRecords.length && <p>Showing the latest {visibleRecords.length} of {records.length} records for this cell.</p>}
+      {hasOlderRecords && <p>Showing {records.length} loaded records. Older records remain stored in IndexedDB and can be loaded on demand.</p>}
       {activeCellId && records.length === 0 && <p>No local records exist for this cell yet.</p>}
       <p style={{ fontSize: 12, lineHeight: 1.5, color: '#475569', marginBottom: 0 }}>
         Storage is local to this browser/device and is not synchronized to a server. The SHA-256 digest covers this entry&apos;s canonical content;
