@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createReadStream } from 'node:fs';
-import { appendFile, lstat, mkdir, realpath } from 'node:fs/promises';
+import { appendFile, lstat, mkdir, realpath, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -136,7 +136,7 @@ async function runRclone(args, config, options = {}) {
   try {
     const result = await execFileAsync(config.rcloneBin, rcloneArgs(args, config), {
       encoding: 'utf8',
-      timeout: options.timeoutMs || 30_000,
+      timeout: options.timeoutMs ?? 30_000,
       maxBuffer: options.maxBuffer || MAX_REMOTE_LIST_BYTES,
       windowsHide: true,
     });
@@ -342,7 +342,7 @@ export async function listStoragePath(providerId, relativePath = '', { env = pro
     if (directory !== root && !isWithin(root, directory)) throw new StorageError('STORAGE_PATH_INVALID', 'Local path escapes the configured storage root.');
     const actual = await realpath(directory);
     if (actual !== root && !isWithin(root, actual)) throw new StorageError('STORAGE_PATH_INVALID', 'Local directory resolves outside the configured storage root.');
-    const entries = await (await import('node:fs/promises')).readdir(actual, { withFileTypes: true });
+    const entries = await readdir(actual, { withFileTypes: true });
     const output = [];
     for (const entry of entries.slice(0, 500)) {
       if (entry.isSymbolicLink()) continue;
