@@ -127,7 +127,7 @@ def test_pentagon_deleted_subsequence_uses_first_nonzero_digit(journal_db):
             f"cell={cell} base={h3.get_base_cell_number(cell)} "
             f"resolution={h3.get_resolution(cell)} pentagon={h3.is_pentagon(cell)} "
             f"digits={[(int(cell, 16) >> shift) & 0b111 for shift in (42, 39)]} "
-            f"SQL={result} fields={fields} notices={journal_db.notices[-5:]}"
+            f"SQL={result} fields={fields} notices={journal_db.notices[-15:]}"
         )
 
 
