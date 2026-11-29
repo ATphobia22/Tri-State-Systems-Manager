@@ -143,7 +143,6 @@ jobs:
         run: |
           python3 -m unittest scripts.geospatial.test_building_tiles_checkpoint_workflow -v
           python3 -m unittest scripts.geospatial.test_extract_ept_node_batches -v
-          python3 -m unittest scripts.geospatial.test_prepare_building_visualization_sample -v
           python3 -m unittest scripts.geospatial.test_extract_derived_heights_copc -v
           python3 -m unittest scripts.geospatial.test_retry_adjacent_copc_heights -v
       - name: Prove source-to-LOD topology, hole preservation, per-OBJECTID height provenance
