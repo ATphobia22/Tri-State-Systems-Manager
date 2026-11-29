@@ -82,9 +82,10 @@ describe('H3 environmental journal IndexedDB integration', () => {
     const db = await openEnvironmentalJournal(indexedDB, databaseName);
     connections.push(db);
     expect(db.version).to.equal(ENVIRONMENTAL_JOURNAL_DB_VERSION);
-    expect(db.version).to.equal(3);
+    expect(db.version).to.equal(4);
     expect(db.objectStoreNames.contains('records')).to.equal(true);
     expect(db.objectStoreNames.contains('scheduledEvents')).to.equal(true);
+    expect(db.objectStoreNames.contains('saves')).to.equal(true);
 
     const read = db.transaction('records', 'readonly');
     const record = await requestValue(read.objectStore('records').get('legacy-record-1'));
