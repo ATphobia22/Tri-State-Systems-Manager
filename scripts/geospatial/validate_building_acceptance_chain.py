@@ -138,6 +138,11 @@ def validate_feature(feature: dict[str, Any], index: int, violations: list[str])
     return sid
 
 
+
+def is_height_gap_violation(message: str) -> bool:
+    """Return true only for the explicit unavailable-height record violation."""
+    return ": lidarHeightStatus=" in message and "; no synthetic fallback is permitted" in message
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--geojson", required=True, type=Path)
@@ -193,9 +198,23 @@ def main() -> int:
             print(f"FAIL: {item}", file=sys.stderr)
         if len(violations) > 50:
             print(f"... {len(violations) - 50} additional violations omitted", file=sys.stderr)
-        # Diagnostic mode only reports gaps; it is not an acceptance pass.
-        return 0 if args.allow_incomplete else 1
-    print("PASS: full 23,082-feature height, LOD outcome, identity, and authority-isolation chain accepted")
+        if args.allow_incomplete:
+            height_gaps = [item for item in violations if is_height_gap_violation(item)]
+            non_height = [item for item in violations if not is_height_gap_violation(item)]
+            if non_height:
+                for item in non_height[:50]:
+                    print(f"FAIL: non-height acceptance violation: {item}", file=sys.stderr)
+                if len(non_height) > 50:
+                    print(f"... {len(non_height) - 50} additional non-height violations omitted", file=sys.stderr)
+                return 1
+            print(
+                f"DIAGNOSTIC ONLY: {len(height_gaps)} unavailable-height records; "
+                "all identity, geometry, LOD, provenance, and authority checks passed. "
+                "Not accepted for authoritative publication."
+            )
+            return 0
+        return 1
+    print("PASS: full feature identity, source-height, LOD outcome, and authority-isolation chain accepted")
     return 0
 
 
