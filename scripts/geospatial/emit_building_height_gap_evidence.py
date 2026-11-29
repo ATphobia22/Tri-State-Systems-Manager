@@ -54,6 +54,8 @@ def reason_code(raw: object) -> str:
         return "OK"
     if value.startswith("insufficient-roof-points:"):
         return "INSUFFICIENT_ROOF_RETURNS"
+    if value.startswith("multipart-part-unavailable:"):
+        return "MULTIPART_PART_INCOMPLETE"
     if value.startswith("insufficient-ground-points:"):
         return "INSUFFICIENT_GROUND_RETURNS"
     if value.startswith("tree-confound-unreliable:"):
