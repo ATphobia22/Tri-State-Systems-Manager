@@ -7,7 +7,8 @@ import {
 export const ENVIRONMENTAL_SAVE_VERSION = 2;
 export const ENVIRONMENTAL_JOURNAL_DB = 'tsm-environmental-journal';
 export const ENVIRONMENTAL_JOURNAL_STORE = 'records';
-export const ENVIRONMENTAL_JOURNAL_DB_VERSION = 3;
+export const ENVIRONMENTAL_JOURNAL_DB_VERSION = 4;
+export const ENVIRONMENTAL_SAVE_STORE = 'saves';
 
 export type EvidenceClass = 'observed' | 'derived' | 'simulated';
 export interface EnvironmentalRecord {
@@ -112,6 +113,9 @@ export function openEnvironmentalJournal(factory: IDBFactory = indexedDB, databa
         const scheduled = db.createObjectStore(ENVIRONMENTAL_SCHEDULED_EVENT_STORE, { keyPath: 'eventId' });
         scheduled.createIndex('nextRunAtEpochMs', 'nextRunAtEpochMs', { unique: false });
       }
+      if (!db.objectStoreNames.contains(ENVIRONMENTAL_SAVE_STORE)) {
+        db.createObjectStore(ENVIRONMENTAL_SAVE_STORE, { keyPath: 'saveId' });
+      }
     };
     // A blocked open request may still succeed after the older tab closes. Rejecting
     // immediately is useful to the caller, but a later success must close its connection
@@ -168,4 +172,93 @@ export async function readCellJournal(db: IDBDatabase, cellId: string): Promise<
   const transaction = db.transaction(ENVIRONMENTAL_JOURNAL_STORE, 'readonly');
   const records = await requestResult(transaction.objectStore(ENVIRONMENTAL_JOURNAL_STORE).index('cellId').getAll(cellId));
   return sortJournalRecords(records);
+}
+
+
+export interface EnvironmentalSaveEnvelope {
+  readonly saveId: string;
+  readonly schemaVersion: number;
+  readonly migratedAt: string;
+  readonly payload: Record<string, unknown>;
+}
+
+function validateSaveId(saveId: string): void {
+  if (typeof saveId !== 'string' || !saveId.trim() || saveId.length > 160) {
+    throw new TypeError('saveId must be a non-empty string of at most 160 characters.');
+  }
+}
+
+function transactionCompletion(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error('Environmental save transaction failed.'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('Environmental save transaction aborted.'));
+  });
+}
+
+/**
+ * Read a persisted save, or import and migrate a legacy payload exactly once.
+ * Existing saves are never replaced by an import. Schema upgrades are committed
+ * in the same IndexedDB transaction as the read to avoid a read/write race.
+ */
+export async function loadOrMigrateEnvironmentalSave(
+  db: IDBDatabase,
+  saveId: string,
+  legacyPayload?: unknown,
+): Promise<Record<string, unknown> | null> {
+  validateSaveId(saveId);
+  const transaction = db.transaction(ENVIRONMENTAL_SAVE_STORE, 'readwrite');
+  const complete = transactionCompletion(transaction);
+  const store = transaction.objectStore(ENVIRONMENTAL_SAVE_STORE);
+  const request = store.get(saveId);
+  let payload: Record<string, unknown> | null = null;
+
+  request.onsuccess = () => {
+    const existing = request.result as EnvironmentalSaveEnvelope | undefined;
+    if (existing) {
+      if (!existing.payload || typeof existing.payload !== 'object' || Array.isArray(existing.payload)) {
+        transaction.abort();
+        return;
+      }
+      const migrated = migrateLegacySave(existing.payload);
+      payload = migrated;
+      if (migrated.schemaVersion !== existing.schemaVersion) {
+        store.put({
+          saveId,
+          schemaVersion: migrated.schemaVersion,
+          migratedAt: new Date().toISOString(),
+          payload: migrated,
+        } satisfies EnvironmentalSaveEnvelope);
+      }
+      return;
+    }
+    if (legacyPayload === undefined) return;
+    const migrated = migrateLegacySave(legacyPayload);
+    payload = migrated;
+    store.add({
+      saveId,
+      schemaVersion: migrated.schemaVersion,
+      migratedAt: new Date().toISOString(),
+      payload: migrated,
+    } satisfies EnvironmentalSaveEnvelope);
+  };
+
+  await complete;
+  return payload === null ? null : structuredClone(payload);
+}
+
+/** Read the persisted save envelope without changing its contents. */
+export async function readEnvironmentalSave(
+  db: IDBDatabase,
+  saveId: string,
+): Promise<Record<string, unknown> | null> {
+  validateSaveId(saveId);
+  const transaction = db.transaction(ENVIRONMENTAL_SAVE_STORE, 'readonly');
+  const request = transaction.objectStore(ENVIRONMENTAL_SAVE_STORE).get(saveId);
+  const envelope = await requestResult(request) as EnvironmentalSaveEnvelope | undefined;
+  if (!envelope) return null;
+  if (!envelope.payload || typeof envelope.payload !== 'object' || Array.isArray(envelope.payload)) {
+    throw new TypeError('Persisted environmental save payload is invalid.');
+  }
+  return structuredClone(envelope.payload);
 }
