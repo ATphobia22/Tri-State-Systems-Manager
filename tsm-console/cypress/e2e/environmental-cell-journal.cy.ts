@@ -113,7 +113,7 @@ describe('IndexedDB legacy save migration', () => {
 
 
 describe('bounded H3 environmental journal pagination', () => {
-  it('pages a cell history by absolute instant and stable record ID without gaps or duplicates', () => {
+  it('returns newest-first pages by absolute instant and stable record ID without gaps or duplicates', () => {
     const databaseName = 'tsm-journal-pagination-' + Date.now();
 
     cy.window().then(async (win) => {
@@ -146,17 +146,19 @@ describe('bounded H3 environmental journal pagination', () => {
             'bounded-' + String(start + offset).padStart(3, '0'));
 
         const first = await readCellJournalPage(db, cellId, 100);
-        expect(first.items.map((record) => record.recordId)).to.deep.equal(expectedIds(105, 204));
+        expect(first.items.map((record) => record.recordId)).to.deep.equal(expectedIds(105, 204).reverse());
+        expect(first.nextCursor?.recordId).to.equal('bounded-105');
         expect(first.hasMore).to.equal(true);
         expect(first.nextCursor).not.to.equal(null);
 
         const second = await readCellJournalPage(db, cellId, 100, first.nextCursor!);
-        expect(second.items.map((record) => record.recordId)).to.deep.equal(expectedIds(5, 104));
+        expect(second.items.map((record) => record.recordId)).to.deep.equal(expectedIds(5, 104).reverse());
+        expect(second.nextCursor?.recordId).to.equal('bounded-005');
         expect(second.hasMore).to.equal(true);
         expect(second.nextCursor).not.to.equal(null);
 
         const third = await readCellJournalPage(db, cellId, 100, second.nextCursor!);
-        expect(third.items.map((record) => record.recordId)).to.deep.equal(expectedIds(0, 4));
+        expect(third.items.map((record) => record.recordId)).to.deep.equal(expectedIds(0, 4).reverse());
         expect(third.hasMore).to.equal(false);
         expect(third.nextCursor).to.equal(null);
 
