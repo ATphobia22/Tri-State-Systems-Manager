@@ -110,4 +110,35 @@ describe('official environmental source bridge', () => {
     expect(changed.sourceSha256).not.toBe(original.sourceSha256);
   });
 
+
+  it('rejects runtime objects and sparse arrays that would collide under JSON hashing', async () => {
+    const base = {
+      recordId: 'canonical-json-rejects-non-json',
+      cellId,
+      kind: 'weather' as const,
+      values: { temperatureC: 12 },
+    };
+    const source = {
+      sourceId: 'NWS-1',
+      sourceUri: 'https://api.weather.gov/stations/KPAH/observations/latest',
+      observedAt: '2026-11-28T12:00:00Z',
+    };
+
+    await expect(createEnvironmentalRecordFromOfficialSource({
+      ...base,
+      source: { ...source, provenance: { capturedAt: new Date('2026-11-28T12:00:00Z') } },
+    })).rejects.toThrow(/plain JSON objects/);
+
+    await expect(createEnvironmentalRecordFromOfficialSource({
+      ...base,
+      source: { ...source, provenance: { metadata: new Map([['station', 'KPAH']]) } },
+    })).rejects.toThrow(/plain JSON objects/);
+
+    const sparse = new Array(1);
+    await expect(createEnvironmentalRecordFromOfficialSource({
+      ...base,
+      source: { ...source, provenance: { samples: sparse } },
+    })).rejects.toThrow(/dense/);
+  });
+
 });
