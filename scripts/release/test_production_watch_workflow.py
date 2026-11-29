@@ -38,6 +38,30 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
         self.assertIn('.github/workflows/production-verification-watch.yml', paths)
         self.assertIn('scripts/release/test_production_watch_workflow.py', paths)
 
+
+    @staticmethod
+    def _ledger_rows(run, filename):
+        marker = f'cat > "$out/{filename}" <<\\'EOF\\'\\n'
+        if marker not in run:
+            raise AssertionError(f"Missing {filename} ledger")
+        body = run.split(marker, 1)[1].split("\\nEOF", 1)[0]
+        return [line.split("\\t") for line in body.splitlines() if line.strip()]
+
+    def test_all_release_and_definition_of_done_gates_are_recorded_without_auto_passing(self):
+        steps = {step.get('name'): step for step in self.jobs['verify']['steps']}
+        step = steps['Record 15 release and 7 Definition-of-Done gates']
+        run = step['run']
+        release = self._ledger_rows(run, 'release-gates.tsv')
+        dod = self._ledger_rows(run, 'dod-gates.tsv')
+        self.assertEqual(len(release), 15)
+        self.assertEqual([row[0] for row in dod], [f'DOD-{i:02d}' for i in range(1, 8)])
+        self.assertEqual(len(dod), 7)
+        self.assertTrue(all(len(row) == 4 for row in dod))
+        self.assertTrue(all(row[2] == 'NOT_INDEPENDENTLY_EVIDENCED' for row in dod))
+        self.assertIn('not a substitute for the project evidence review', run)
+        final = steps['Surface confirmed failures without changing code']['run']
+        self.assertIn('test -s "$out/dod-gates.tsv"', final)
+
     def test_inline_shell_programs_parse(self):
         for name, job in self.jobs.items():
             for step in job['steps']:
