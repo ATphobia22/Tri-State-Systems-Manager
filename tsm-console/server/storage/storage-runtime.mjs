@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createReadStream } from 'node:fs';
-import { appendFile, lstat, mkdir, realpath, readdir, statfs } from 'node:fs/promises';
+import { appendFile, link, lstat, mkdir, realpath, readdir, statfs, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -205,8 +205,9 @@ async function prepareLocalDestination(config, relativePath) {
   if (actualParent !== root && !isWithin(root, actualParent)) {
     throw new StorageError('STORAGE_PATH_INVALID', 'Local destination parent resolves outside the configured storage root.');
   }
+  const destinationPath = path.join(actualParent, path.basename(candidate));
   try {
-    const existing = await lstat(candidate);
+    const existing = await lstat(destinationPath);
     if (existing.isSymbolicLink() || !existing.isFile()) {
       throw new StorageError('STORAGE_DESTINATION_EXISTS', 'Destination already exists or is not a regular file.', 409);
     }
@@ -215,7 +216,10 @@ async function prepareLocalDestination(config, relativePath) {
     if (error instanceof StorageError) throw error;
     if (error?.code !== 'ENOENT') throw new StorageError('STORAGE_LOCAL_DESTINATION_FAILED', 'Local destination could not be inspected.', 500);
   }
-  return candidate;
+  // Stage beside the final path so publication is a same-volume, exclusive
+  // hard-link operation. The final name is never opened for writing by rclone.
+  const stagingPath = path.join(actualParent, '.' + path.basename(candidate) + '.tsm-' + randomUUID() + '.partial');
+  return { destinationPath, stagingPath };
 }
 
 async function hashLocalFile(filePath, maxBytes) {
@@ -398,7 +402,7 @@ export async function listStoragePath(providerId, relativePath = '', { env = pro
     const actual = await realpath(directory);
     if (actual !== root && !isWithin(root, actual)) throw new StorageError('STORAGE_PATH_INVALID', 'Local directory resolves outside the configured storage root.');
     const entries = await readdir(actual, { withFileTypes: true });
-    const visibleEntries = entries.filter((entry) => !entry.isSymbolicLink() && !(relativePath === '' && entry.name === '.tsm-storage-audit'));
+    const visibleEntries = entries.filter((entry) => !entry.isSymbolicLink() && !(relativePath === '' && entry.name === '.tsm-storage-audit') && !/\\.tsm-[0-9a-f-]{36}\\.partial$/i.test(entry.name));
     const output = [];
     for (const entry of visibleEntries.slice(0, 500)) {
       const full = path.join(actual, entry.name);
@@ -445,7 +449,7 @@ export async function copyStorageFile(input, { env = process.env, runCommand = r
     if (sourceProvider === destinationProvider && sourcePath === destinationPath) {
       throw new StorageError('STORAGE_COPY_IDENTITY', 'Source and destination must be different paths.', 400);
     }
-  
+
     let sourceRclonePath;
     if (sourceProvider === 'local') {
       const local = await resolveLocalFile(config, sourcePath);
@@ -456,35 +460,72 @@ export async function copyStorageFile(input, { env = process.env, runCommand = r
       const size = await getRemoteFileSize(sourceRclonePath, config, runCommand);
       if (size > config.maxTransferBytes) throw new StorageError('STORAGE_TRANSFER_LIMIT_EXCEEDED', 'File exceeds the configured transfer limit.', 413);
     }
-  
+
     let destinationRclonePath;
+    let localDestination = null;
     if (destinationProvider === 'local') {
-      destinationRclonePath = await prepareLocalDestination(config, destinationPath);
+      localDestination = await prepareLocalDestination(config, destinationPath);
+      destinationRclonePath = localDestination.stagingPath;
     } else {
       destinationRclonePath = buildProviderPath(destinationProvider, destinationPath, remotes);
       await assertRemoteDestinationAbsent(destinationProvider, destinationPath, remotes, config, runCommand);
     }
-  
+
     const sourceHash = await hashStorageFile(sourceProvider, sourcePath, remotes, config, runCommand);
     const operationId = randomUUID();
-    await runCommand(buildCopyArguments(sourceRclonePath, destinationRclonePath, config.maxTransferBytes), config, { timeoutMs: 0, maxBuffer: 256 * 1024 });
-    const destinationHash = await hashStorageFile(destinationProvider, destinationPath, remotes, config, runCommand);
-    const receipt = {
-      operationId,
-      completedAt: new Date().toISOString(),
-      source: { providerId: sourceProvider, path: sourcePath },
-      destination: { providerId: destinationProvider, path: destinationPath },
-      bytes: sourceHash.bytes,
-      sourceSha256: sourceHash.sha256,
-      destinationSha256: destinationHash.sha256,
-      status: sourceHash.sha256 === destinationHash.sha256 && sourceHash.bytes === destinationHash.bytes ? 'verified' : 'verification_failed',
-      verification: 'sha256',
-    };
-    await appendReceipt(config, receipt);
-    if (receipt.status !== 'verified') {
-      throw new StorageError('STORAGE_VERIFICATION_FAILED', 'Copied object did not match the source SHA-256; destination was retained for inspection and was not deleted.', 502);
+    try {
+      await runCommand(buildCopyArguments(sourceRclonePath, destinationRclonePath, config.maxTransferBytes), config, { timeoutMs: 0, maxBuffer: 256 * 1024 });
+
+      if (localDestination) {
+        // Verify staged bytes before publishing. link() is atomic and fails
+        // with EEXIST if another process created the final path after preflight.
+        const stagedHash = await hashLocalFile(localDestination.stagingPath, config.maxTransferBytes);
+        if (stagedHash.sha256 !== sourceHash.sha256 || stagedHash.bytes !== sourceHash.bytes) {
+          const failedReceipt = {
+            operationId,
+            completedAt: new Date().toISOString(),
+            source: { providerId: sourceProvider, path: sourcePath },
+            destination: { providerId: destinationProvider, path: destinationPath },
+            bytes: sourceHash.bytes,
+            sourceSha256: sourceHash.sha256,
+            destinationSha256: stagedHash.sha256,
+            status: 'verification_failed',
+            verification: 'sha256',
+          };
+          await appendReceipt(config, failedReceipt);
+          throw new StorageError('STORAGE_VERIFICATION_FAILED', 'Staged local object did not match the source SHA-256; it was not published.', 502);
+        }
+        try {
+          await link(localDestination.stagingPath, localDestination.destinationPath);
+        } catch (error) {
+          if (error?.code === 'EEXIST') {
+            throw new StorageError('STORAGE_DESTINATION_EXISTS', 'Local destination was created by another process; overwrite is disabled.', 409);
+          }
+          throw new StorageError('STORAGE_LOCAL_PUBLISH_FAILED', 'The local filesystem could not atomically publish the verified file without overwriting an existing destination. Use a local filesystem that supports hard links.', 503);
+        }
+        await unlink(localDestination.stagingPath).catch(() => {});
+      }
+
+      const destinationHash = await hashStorageFile(destinationProvider, destinationPath, remotes, config, runCommand);
+      const receipt = {
+        operationId,
+        completedAt: new Date().toISOString(),
+        source: { providerId: sourceProvider, path: sourcePath },
+        destination: { providerId: destinationProvider, path: destinationPath },
+        bytes: sourceHash.bytes,
+        sourceSha256: sourceHash.sha256,
+        destinationSha256: destinationHash.sha256,
+        status: sourceHash.sha256 === destinationHash.sha256 && sourceHash.bytes === destinationHash.bytes ? 'verified' : 'verification_failed',
+        verification: 'sha256',
+      };
+      await appendReceipt(config, receipt);
+      if (receipt.status !== 'verified') {
+        throw new StorageError('STORAGE_VERIFICATION_FAILED', 'Copied object did not match the source SHA-256; destination was retained for inspection and was not deleted.', 502);
+      }
+      return receipt;
+    } finally {
+      if (localDestination) await unlink(localDestination.stagingPath).catch(() => {});
     }
-    return receipt;
   } finally {
     releaseTransfer();
   }

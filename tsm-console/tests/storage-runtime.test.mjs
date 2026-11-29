@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile, symlink, statfs } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile, symlink, statfs, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -171,6 +171,44 @@ test('local-to-local copy writes a SHA-256 receipt and refuses to overwrite', as
       (error) => error.code === 'STORAGE_DESTINATION_EXISTS',
     );
     assert.equal(calls.filter((args) => args[0] === 'copyto').length, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('local destination publication rejects a concurrent create without overwriting it', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-race-'));
+  const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
+  const sourceDirectory = path.join(root, 'source');
+  const destinationDirectory = path.join(root, 'archive');
+  const destinationFile = path.join(destinationDirectory, 'terrain.bin');
+  await mkdir(sourceDirectory, { recursive: true });
+  await writeFile(path.join(sourceDirectory, 'terrain.bin'), 'source bytes');
+  const runCommand = async (args) => {
+    if (args[0] === 'listremotes') return '[]';
+    if (args[0] === 'copyto') {
+      await mkdir(destinationDirectory, { recursive: true });
+      // Simulate another process winning the final destination after TSM's
+      // initial preflight but before the verified staging file is published.
+      await writeFile(destinationFile, 'concurrent writer bytes', { flag: 'wx' });
+      await copyFile(args.at(-2), args.at(-1));
+      return '';
+    }
+    throw new Error('unexpected command: ' + args[0]);
+  };
+  try {
+    await assert.rejects(
+      copyStorageFile({
+        sourceProvider: 'local',
+        sourcePath: 'source/terrain.bin',
+        destinationProvider: 'local',
+        destinationPath: 'archive/terrain.bin',
+      }, { env, runCommand }),
+      (error) => error.code === 'STORAGE_DESTINATION_EXISTS' && error.status === 409,
+    );
+    assert.equal(await readFile(destinationFile, 'utf8'), 'concurrent writer bytes');
+    const remaining = await readdir(destinationDirectory);
+    assert.deepEqual(remaining, ['terrain.bin']);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
