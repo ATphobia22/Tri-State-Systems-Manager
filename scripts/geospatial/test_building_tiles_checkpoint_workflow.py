@@ -60,7 +60,7 @@ class BuildingTilesWorkflowTests(unittest.TestCase):
         self.assertIn("--allow-partial-informational", sample_block)
         self.assertNotIn("--extrusion-ft", sample_block)
         self.assertIn("--expected-glbs 30", sample_block)
-        self.assertIn("publicationEligible", (WORKFLOW.parents[1] / "scripts/geospatial/prepare_building_visualization_sample.py").read_text(encoding="utf-8"))
+        self.assertIn("publicationEligible", (WORKFLOW.parents[2] / "scripts/geospatial/prepare_building_visualization_sample.py").read_text(encoding="utf-8"))
 
     def test_seal_implicit_output_before_packaging_or_chunking(self):
         validate = self.text.index("- name: Validate implicit spatial coherence and feature metadata")
