@@ -29,10 +29,20 @@ journal_bearer = HTTPBearer(auto_error=False)
 _RECORD_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
 _ISO_INSTANT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$")
-_PRIVATE_PUBLIC_KEYS = {
-    "address", "comment", "comments", "device_id", "email", "name",
-    "note", "notes", "person", "person_name", "phone", "reporter", "user_id",
-}
+# Public values are scalar JSON, but field names are untrusted input. Normalize
+# separators/case before checking fragments so aliases such as postalAddress,
+# contact_email, reporterName, gpsLatitude, or deviceId cannot bypass the
+# privacy boundary. User-reported free text remains restricted by default.
+_PRIVATE_PUBLIC_KEY_FRAGMENTS = (
+    "address", "comment", "contact", "device", "email", "geolocation", "gps",
+    "ipaddress", "latitude", "longitude", "name", "note", "person", "phone",
+    "postal", "reporter", "session", "street", "token", "user", "zipcode",
+)
+
+
+def _is_private_public_value_key(key: str) -> bool:
+    normalized = re.sub(r"[^a-z0-9]+", "", key.casefold())
+    return any(fragment in normalized for fragment in _PRIVATE_PUBLIC_KEY_FRAGMENTS)
 
 
 class EnvironmentalRecordInput(BaseModel):
@@ -123,7 +133,7 @@ def normalize_environmental_record(record: EnvironmentalRecordInput) -> dict[str
             raise ValueError("values cannot contain NaN or infinite numbers.")
         if isinstance(value, str) and len(value) > 4096:
             raise ValueError("values strings cannot exceed 4096 characters.")
-        if record.visibility == "public" and key.casefold() in _PRIVATE_PUBLIC_KEYS:
+        if record.visibility == "public" and _is_private_public_value_key(key):
             raise ValueError(f"Public records cannot expose the private field '{key}'.")
         values[key] = value
 
