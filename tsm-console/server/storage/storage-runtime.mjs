@@ -9,6 +9,7 @@ const execFileAsync = promisify(execFile);
 const MAX_REMOTE_LIST_BYTES = 2 * 1024 * 1024;
 const DEFAULT_MAX_TRANSFER_BYTES = 5 * 1024 * 1024 * 1024;
 const MAX_ALLOWED_TRANSFER_BYTES = 100 * 1024 * 1024 * 1024;
+const MAX_CLOUD_REMOTES = 16;
 const REMOTE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.+@ -]{0,127}$/;
 
 export class StorageError extends Error {
@@ -96,6 +97,9 @@ export function parseRcloneRemotes(raw) {
     seen.add(name);
     if (type === 'drive') remotes.push({ id: 'rclone:' + name, name, type, kind: 'google-drive' });
     if (type === 's3') remotes.push({ id: 'rclone:' + name, name, type, kind: 's3-compatible' });
+  }
+  if (remotes.length > MAX_CLOUD_REMOTES) {
+    throw new StorageError('STORAGE_REMOTE_LIMIT_EXCEEDED', `At most ${MAX_CLOUD_REMOTES} Drive/S3 remotes may be exposed to TSM.`, 413);
   }
   return remotes;
 }
@@ -343,16 +347,18 @@ export async function listStoragePath(providerId, relativePath = '', { env = pro
     const actual = await realpath(directory);
     if (actual !== root && !isWithin(root, actual)) throw new StorageError('STORAGE_PATH_INVALID', 'Local directory resolves outside the configured storage root.');
     const entries = await readdir(actual, { withFileTypes: true });
+    const visibleEntries = entries.filter((entry) => !entry.isSymbolicLink() && !(relativePath === '' && entry.name === '.tsm-storage-audit'));
     const output = [];
-    for (const entry of entries.slice(0, 500)) {
-      if (entry.isSymbolicLink()) continue;
+    for (const entry of visibleEntries.slice(0, 500)) {
       const full = path.join(actual, entry.name);
       const info = await lstat(full);
       output.push({ name: entry.name, isDirectory: info.isDirectory(), size: info.isFile() ? info.size : null, modifiedAt: info.mtime.toISOString() });
     }
-    return { providerId, path: relativePath, entries: output, truncated: entries.length > output.length };
+    return { providerId, path: relativePath, entries: output, truncated: visibleEntries.length > output.length };
   }
-  const remotePath = relativePath ? buildProviderPath(providerId, relativePath, remotes) : buildProviderPath(providerId, 'root-placeholder', remotes).replace(/root-placeholder$/, '');
+  const remote = remotes.find((item) => item.id === providerId);
+  if (!remote) throw new StorageError('STORAGE_PROVIDER_INVALID', 'Requested storage provider is not in the configured allow-list.', 404);
+  const remotePath = relativePath ? buildProviderPath(providerId, relativePath, remotes) : remote.name + ':';
   const raw = await runCommand(['lsjson', remotePath, '--max-depth', '1'], config, { timeoutMs: 30_000, maxBuffer: MAX_REMOTE_LIST_BYTES });
   let entries;
   try { entries = JSON.parse(raw); } catch { throw new StorageError('STORAGE_REMOTE_LIST_INVALID', 'Remote directory listing is invalid.', 502); }
