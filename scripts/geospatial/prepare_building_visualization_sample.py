@@ -177,8 +177,8 @@ def prepare_sample(
         "engineeringUse": False,
         "regulatoryUse": False,
         "humanReviewStatus": "NOT_REVIEWED",
-        "estimatedHeightCount": 0,
-        "defaultOrOvertureHeightCount": 0,
+        "sampleEstimatedHeightCount": 0,
+        "sampleDefaultOrOvertureHeightCount": 0,
     }
     write_json(receipt_path, receipt)
     sample_data = dict(data)
@@ -248,6 +248,17 @@ def seal_visualization_tiles(tiles_dir: Path, receipt_path: Path) -> dict[str, A
         raise ValueError("tileset source IDs do not exactly match the sample receipt")
     if len(actual_ids) != len(set(actual_ids)):
         raise ValueError("tileset contains duplicate source identities")
+    tile_provenance_counts = {"OBSERVED": 0, "DERIVED": 0}
+    tile_children = tileset.get("root", {}).get("children", [])
+    if not isinstance(tile_children, list) or len(tile_children) != sample_count:
+        raise ValueError("tileset child count does not match the selected sample")
+    for child in tile_children:
+        provenance = child.get("extras", {}).get("tsm", {}).get("heightProvenance")
+        if provenance not in ALLOWED_HEIGHT_SOURCES:
+            raise ValueError("tile contains a non-source-linked or estimated height")
+        tile_provenance_counts[provenance] += 1
+    if tile_provenance_counts != expected_counts:
+        raise ValueError("tile-level height provenance does not match the selected source receipt")
     content = manifest.get("content")
     if not isinstance(content, list) or len(content) != sample_count:
         raise ValueError("builder manifest content list is incomplete")
