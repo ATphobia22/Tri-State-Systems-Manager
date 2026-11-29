@@ -125,7 +125,7 @@ export default function EnvironmentalCellJournal(): JSX.Element {
     setBusy(true);
     try {
       const page = await readCellJournalPage(database, activeCellId, 100, nextCursor);
-      setRecords((current) => [...page.items, ...current]);
+      setRecords((current) => [...current, ...page.items]);
       setHasOlderRecords(page.hasMore);
       setNextCursor(page.nextCursor);
       setStatus('Loaded ' + page.items.length + ' older local record(s).');
@@ -168,7 +168,7 @@ export default function EnvironmentalCellJournal(): JSX.Element {
     }
   }
 
-  const visibleRecords = [...records].reverse();
+  const visibleRecords = records;
 
   return (
     <section style={panelStyle} aria-labelledby="environmental-cell-journal-title">
