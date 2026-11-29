@@ -36,9 +36,9 @@ export function getStorageConfig(env = process.env) {
   const loopback = isLoopback(host);
   const allowRemote = String(env.TSM_STORAGE_ALLOW_REMOTE || '').toLowerCase() === '1';
   if (!loopback && !allowRemote) {
-    throw new StorageError('STORAGE_LOOPBACK_REQUIRED', 'Storage management is local-only unless TSM_STORAGE_ALLOW_REMOTE=1 is explicitly set.', 403);
+    throw new StorageError('STORAGE_LOOPBACK_REQUIRED', 'Storage management requires a loopback bind unless TSM_STORAGE_ALLOW_REMOTE=1 is explicitly set.', 403);
   }
-  if (!loopback && String(env.TSM_AUTH_MODE || 'required').toLowerCase() === 'disabled') {
+  if (!loopback && ['disabled', ''].includes(String(env.TSM_AUTH_MODE || '').toLowerCase())) {
     throw new StorageError('STORAGE_REMOTE_AUTH_REQUIRED', 'Remote storage management requires OIDC authentication.', 403);
   }
   const rcloneConfig = String(env.TSM_RCLONE_CONFIG || '').trim();
