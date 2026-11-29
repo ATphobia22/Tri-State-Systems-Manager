@@ -13,7 +13,7 @@
 import { decodeStateWord, encodeStateWord, StateWordValues } from './state-word-codec';
 
 export interface TelemetrySnapshot {
-  /** GPU VRAM usage ratio (0.0 - 1.0), null if unavailable */
+  /** Actual GPU VRAM ratio. Null until a browser API exposes measured VRAM usage. */
   vramUsageRatio: number | null;
   /** Network bandwidth in Mbps, null if unavailable */
   bandwidthMbps: number | null;
@@ -33,24 +33,9 @@ export interface DegradationResult {
  * Returns null if WebGPU is unavailable or doesn't expose memory info.
  */
 export async function getVramUsage(): Promise<number | null> {
-  if (typeof navigator === 'undefined' || !('gpu' in navigator)) {
-    return null;
-  }
-  try {
-    const adapter = await (navigator as any).gpu.requestAdapter();
-    if (!adapter) return null;
-    // Note: WebGPU doesn't yet expose VRAM usage directly.
-    // This is a placeholder for when the API adds memory reporting.
-    // For now, we estimate via performance.memory (Chrome only).
-    const perf = (performance as any).memory;
-    if (perf && perf.usedJSHeapSize && perf.jsHeapSizeLimit) {
-      // Use JS heap as a rough proxy for memory pressure
-      return perf.usedJSHeapSize / perf.jsHeapSizeLimit;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  // WebGPU does not expose adapter memory consumption. JavaScript heap usage is
+  // not GPU VRAM and must never be substituted for this metric.
+  return null;
 }
 
 /**
@@ -58,26 +43,23 @@ export async function getVramUsage(): Promise<number | null> {
  * Returns null if unavailable.
  */
 export function getBandwidthEstimate(): number | null {
-  const conn = (navigator as any).connection;
-  if (!conn || typeof conn.downlink !== 'number') {
+  if (typeof navigator === 'undefined') return null;
+  const conn = (navigator as Navigator & { connection?: { downlink?: unknown } }).connection;
+  if (!conn || typeof conn.downlink !== 'number' ||
+      !Number.isFinite(conn.downlink) || conn.downlink < 0) {
     return null;
   }
-  return conn.downlink; // Mbps
+  // Network Information API downlink is an estimate, not a measured transfer rate.
+  return conn.downlink;
 }
 
 /**
  * Capture a full telemetry snapshot.
  */
 export async function captureTelemetry(): Promise<TelemetrySnapshot> {
-  const [vramUsageRatio, bandwidthMbps] = await Promise.all([
-    getVramUsage(),
-    Promise.resolve(getBandwidthEstimate()),
-  ]);
-  return {
-    vramUsageRatio,
-    bandwidthMbps,
-    timestamp: Date.now(),
-  };
+  const vramUsageRatio = await getVramUsage();
+  const bandwidthMbps = getBandwidthEstimate();
+  return { vramUsageRatio, bandwidthMbps, timestamp: Date.now() };
 }
 
 /**
@@ -93,6 +75,14 @@ export function evaluateDegradation(
   stateWord: number,
   telemetry: TelemetrySnapshot
 ): DegradationResult {
+  if (telemetry.vramUsageRatio !== null &&
+      (!Number.isFinite(telemetry.vramUsageRatio) || telemetry.vramUsageRatio < 0 || telemetry.vramUsageRatio > 1)) {
+    throw new RangeError('vramUsageRatio must be null or a finite ratio in [0, 1]');
+  }
+  if (telemetry.bandwidthMbps !== null &&
+      (!Number.isFinite(telemetry.bandwidthMbps) || telemetry.bandwidthMbps < 0)) {
+    throw new RangeError('bandwidthMbps must be null or a finite non-negative estimate');
+  }
   const state: StateWordValues = {
     B: decodeStateWord(stateWord, 'B'),
     D: decodeStateWord(stateWord, 'D'),
