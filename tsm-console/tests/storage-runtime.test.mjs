@@ -268,6 +268,50 @@ test('local path resolution rejects parent-directory symlinks that escape the of
   }
 });
 
+test('audit receipt writer refuses symlink targets and preserves the external file', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-audit-root-'));
+  const outside = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-audit-outside-'));
+  const auditDirectory = path.join(root, '.tsm-storage-audit');
+  await mkdir(auditDirectory, { recursive: true });
+  const outsideFile = path.join(outside, 'operations.jsonl');
+  await writeFile(outsideFile, 'external sentinel\n');
+  try {
+    await symlink(outsideFile, path.join(auditDirectory, 'operations.jsonl'), 'file');
+  } catch (error) {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
+    if (['EPERM', 'EACCES', 'ENOSYS'].includes(error?.code)) return;
+    throw error;
+  }
+  const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
+  await mkdir(path.join(root, 'source'), { recursive: true });
+  await writeFile(path.join(root, 'source', 'terrain.bin'), 'source bytes');
+  const runCommand = async (args) => {
+    if (args[0] === 'listremotes') return '[]';
+    if (args[0] === 'copyto') {
+      await mkdir(path.dirname(args.at(-1)), { recursive: true });
+      await copyFile(args.at(-2), args.at(-1));
+      return '';
+    }
+    throw new Error('unexpected command: ' + args[0]);
+  };
+  try {
+    await assert.rejects(
+      copyStorageFile({
+        sourceProvider: 'local',
+        sourcePath: 'source/terrain.bin',
+        destinationProvider: 'local',
+        destinationPath: 'archive/terrain.bin',
+      }, { env, runCommand }),
+      (error) => error.code === 'STORAGE_AUDIT_PATH_INVALID',
+    );
+    assert.equal(await readFile(outsideFile, 'utf8'), 'external sentinel\n');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
+  }
+});
+
 test('configured cloud remote count is bounded', () => {
   const many = Array.from({ length: 17 }, (_, index) => ({ Name: 'drive-' + index, Type: 'drive' }));
   assert.throws(() => parseRcloneRemotes(JSON.stringify(many)), /16/);
