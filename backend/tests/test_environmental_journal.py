@@ -126,7 +126,11 @@ def test_restricted_user_report_is_not_returned_by_public_journal(journal_client
 
 @pytest.mark.parametrize(
     "secret_query_key",
-    ["api_key", "access_token", "client-secret", "X-Amz-Signature", "key"],
+    [
+        "api_key", "access_token", "client-secret", "X-Amz-Signature", "key",
+        "api_token", "auth_token", "refresh_token", "id_token", "session_token",
+        "session_id", "aws_access_key_id", "aws_secret_access_key", "private_key", "jwt",
+    ],
 )
 def test_source_uri_rejects_embedded_query_credentials(secret_query_key):
     payload = record_payload(
