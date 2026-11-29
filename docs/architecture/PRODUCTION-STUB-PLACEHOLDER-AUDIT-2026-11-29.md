@@ -33,7 +33,7 @@ These were not activated merely to make a placeholder disappear:
 - `scripts/flood-forecasting/openhydronet_tristate.py`: synthetic smoke fixture; synthetic inputs/outputs must remain separate from live hydrology evidence.
 - `tsm-console/server/metrics-api.stub.mjs`: compatibility re-export, not an independent metrics implementation.
 - `tsm-native/CMakeLists.txt`: interface target is for IDE indexing when native sources are absent; a successful CMake configure is not proof of a packaged Unreal/Tauri native product.
-- `tsm-native/Source/TSMNative/TSMOfflineGaugeReader.cpp`: the apparent placeholder booleans are subsequently gated by JSON field reads; clean up the stale comment/defaults, but do not treat the comment alone as proof of an active stub.
+- `tsm-native/Source/TSMNative/TSMOfflineGaugeReader.cpp`: the apparent placeholder booleans are gated by JSON field reads; PR #772 also initializes them false and removes the stale placeholder comment.
 
 ## Unresolved production gates
 
