@@ -41,6 +41,20 @@ The receipt's eight sampled remote file hashes match the build receipt. This is 
 
 The downloaded release receipt also reports `classification=RELEASE_BYTE_INTEGRITY_ONLY`, `publicationVerification=NOT_PERFORMED_BY_BUILD`, and `totalAssetBytes=335,070,109`. Its 3D Tiles inventory contains 718 GLB content files, 539 subtree JSON files, and 539 binary subtree buffers. These are build-manifest counts, not proof that all remote objects were fetched or that all 12,450 building identities have accepted mesh coverage.
 
+## Live geospatial and observation acquisition evidence
+
+Two additional scheduled evidence runs completed on main SHA `03775a970a96b2ec1594a5f259ac2d47150cf98d`:
+
+| Evidence | Run | Artifact ID | Size (bytes) | SHA-256 |
+|---|---:|---:|---:|---|
+| Government live-source metadata snapshots | 46272441130 | 15314119781 | 16,955 | `dfae634230307dffcc84d3dd2ee12a8f242fa66d42e1f4762b373da085efec7f` |
+| Ohio–Wabash USGS gage observations | 46237869960 | 15300965429 | 7,185 | `579fe0f1b372811b8be188ab800978782bd96af58d669c70fcc1afefa0d56123` |
+| Community COP observation layer | 46237869960 | 15300384620 | 1,270 | `fb94251e5bb6b15a2ecd064048228e2dc2afa57d17317db759a7f73678b9970f` |
+
+The government metadata artifact contains three source metadata manifests (FEMA NFHL, NOAA weather-point metadata, and USGS 3DEP metadata), each marked `validationStatus=UNVERIFIED`. This is source discovery evidence, not accepted terrain, NFHL parcel, or weather forcing ingestion.
+
+The USGS observation artifact contains 66 samples across stations 03322000, 03377500, and 03378500. The inspected 03378500 records are parameter code `00065`, unit `ft`, approval `Provisional`: raw station gage height, **not NAVD88 water-surface elevation**. The projection receipt reports 66 events verified; that does not establish a gage-zero conversion or calibrated hydraulic boundary.
+
 ## Native installer artifacts from persistence PR #762
 
 The separate PR #762 build for head `c1658b219a38954d3939d95fd960a39c33c33a1d` passed Windows, Linux, macOS and integrity jobs. These are candidate PR artifacts, not a main release:
