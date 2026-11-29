@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Python/Docker/gRPC simulation orchestrator. Retires OpenMI 2.0. Emits EvidenceArtifact JSON manifests."""
+"""Fail-closed planning-manifest emitter; it does not execute forecast or hydraulic solvers."""
 from __future__ import annotations
 
 import hashlib
