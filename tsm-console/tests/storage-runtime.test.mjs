@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile, symlink, statfs } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -240,6 +240,16 @@ test('local provider reports the actual offline filesystem capacity', async () =
   const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-capacity-'));
   const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
   try {
+    let filesystemCapacity;
+    try {
+      const stats = await statfs(root);
+      const blockSize = Number(stats.bsize);
+      filesystemCapacity = [Number(stats.blocks) * blockSize,
+        (Number(stats.blocks) - Number(stats.bfree)) * blockSize,
+        Number(stats.bavail) * blockSize];
+    } catch {
+      filesystemCapacity = null;
+    }
     const result = await listStorageProviders({
       env,
       runCommand: async (args) => {
@@ -249,11 +259,13 @@ test('local provider reports the actual offline filesystem capacity', async () =
     });
     const local = result.providers.find((provider) => provider.id === 'local');
     assert.ok(local);
-    assert.ok(local.quota);
-    assert.ok(Number.isSafeInteger(local.quota.total) && local.quota.total > 0);
-    assert.ok(Number.isSafeInteger(local.quota.used) && local.quota.used >= 0);
-    assert.ok(Number.isSafeInteger(local.quota.free) && local.quota.free >= 0);
-    assert.ok(local.quota.total >= local.quota.used);
+    const capacityIsRepresentable = filesystemCapacity?.every((value) => Number.isSafeInteger(value) && value >= 0) === true;
+    if (capacityIsRepresentable) {
+      assert.ok(local.quota);
+      assert.deepEqual([local.quota.total, local.quota.used, local.quota.free], filesystemCapacity);
+    } else {
+      assert.equal(local.quota, null);
+    }
     assert.equal(result.policy.maxConcurrentTransfers, 1);
   } finally {
     await rm(root, { recursive: true, force: true });
