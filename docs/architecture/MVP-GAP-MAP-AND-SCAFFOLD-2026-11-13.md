@@ -22,6 +22,8 @@
 | This gap map | Tracking only |
 
 ## Deferred (label, do not invent full stack)
+- Asset/twin/telemetry service implementations: current FastAPI scaffolds return HTTP 503 and are not production deployable until persistence, provider adapters, provenance, and authorization are implemented.
+- IFC-to-SDF alignment: no IFC 4.3 parser or validated alignment implementation is configured; calls fail closed.
 - Asset/twin/telemetry service implementations: current scaffolds fail closed; no empty 200 responses are treated as live inventories or telemetry.
 - Road-closure ingestion: no authoritative INDOT/IDOT/KYTC adapter is configured; ingestion now fails closed rather than inventing placeholder records.
 - Full BIM IFC pipeline, Neo4j graph, Kafka, MinIO, GeoServer containers
