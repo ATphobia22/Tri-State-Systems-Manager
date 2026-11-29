@@ -49,7 +49,8 @@ CLASS_GROUND = 2
 
 # DERIVED-specific parameters
 ROOF_HEIGHT_THRESHOLD_FT = 6.0  # Class 1 points must be >6 ft above ground
-MAX_ROOF_STDDEV_FT = 10.0  # Tree confound: reject if roof candidates too spread
+TREE_MARGIN_STDDEV_FT = 10.0  # Above this, retain only as DERIVED with LOW confidence
+MAX_ROOF_STDDEV_FT = 15.0  # Above this, reject as unreliable tree-confounded roof returns
 MAX_PLAUSIBLE_HEIGHT_FT = 328.0  # 100m, same as OBSERVED pipeline
 MIN_PLAUSIBLE_HEIGHT_FT = 0.0
 
@@ -312,14 +313,22 @@ def extract_derived_height(
         result["canopyPointsWithinFootprint"] = canopy_count
         return result
 
-    # Tree confound check: high vertical variance suggests vegetation, not roof
+    # Tree-confound bands preserve provenance and uncertainty explicitly:
+    # <=10 ft: DERIVED_CLEAN; >10..15 ft: DERIVED_TREE_MARGIN/LOW confidence;
+    # >15 ft: unavailable. The intermediate band is never promoted to OBSERVED.
+    height_quality = "DERIVED_CLEAN"
+    force_low_confidence = False
     if len(roof_candidates) >= 2:
         roof_std = stdev(roof_candidates)
         if roof_std > MAX_ROOF_STDDEV_FT:
             result["lidarHeightStatus"] = (
                 f"tree-confound-unreliable:stddev={roof_std:.1f}ft"
             )
+            result["heightQuality"] = "DERIVED_TREE_REJECTED"
             return result
+        if roof_std > TREE_MARGIN_STDDEV_FT:
+            height_quality = "DERIVED_TREE_MARGIN"
+            force_low_confidence = True
 
     roof_median = median(roof_candidates)
     height_ft = roof_median - ground_median
@@ -337,7 +346,8 @@ def extract_derived_height(
         "lidarRoofElevM": round(roof_median * 0.3048006096012192, 3),
         "lidarGroundElevM": round(ground_median * 0.3048006096012192, 3),
         "lidarHeightUncertaintyM": round((1.4826 * (median([abs(z - roof_median) for z in roof_candidates]) + median([abs(z - ground_median) for z in ground_z])) * 0.3048006096012192), 3),
-        "lidarHeightConfidence": "HIGH" if len(roof_candidates) >= 30 and len(ground_z) >= 15 else "MEDIUM" if len(roof_candidates) >= 10 and len(ground_z) >= 5 else "LOW",
+        "lidarHeightConfidence": "LOW" if force_low_confidence else "HIGH" if len(roof_candidates) >= 30 and len(ground_z) >= 15 else "MEDIUM" if len(roof_candidates) >= 10 and len(ground_z) >= 5 else "LOW",
+        "heightQuality": height_quality,
         "canopyOcclusionStatus": "NOT_FLAGGED_BY_CLASS_5_SCREEN",
         "canopyPointsWithinFootprint": canopy_count,
         "lidarRoofPoints": len(roof_candidates),
