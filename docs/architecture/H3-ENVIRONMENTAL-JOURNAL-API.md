@@ -18,6 +18,8 @@ never returned by the anonymous endpoint. Public records require an HTTPS
 source URI and an operator-attested source-license string; this is not an
 independent license determination. Public records also reject common
 free-text/private fields such as note, email, phone, address and reporter.
+The database append function repeats scalar-value and common private-key
+checks so direct use of the writer capability cannot bypass those constraints.
 
 Observed records require both `sourceUri` and a 64-character operator-supplied
 `sourceSha256`. The API does **not** fetch source URLs or verify that declared
@@ -31,36 +33,44 @@ not silently truncated.
 
 ## Required deployment configuration
 
-- `TSM_ENVIRONMENTAL_JOURNAL_READ_DSN`: PostgreSQL role with SELECT only on
-  `tsm.environmental_cell_journal`.
-- `TSM_ENVIRONMENTAL_JOURNAL_WRITE_DSN`: separate PostgreSQL role with
-  INSERT only on the journal table. Never reuse a migration-owner credential.
+- `TSM_ENVIRONMENTAL_JOURNAL_READ_DSN`: a separately managed login role
+  that inherits `tsm_environmental_journal_reader`; it can SELECT only from
+  the public-only view, not the base journal table.
+- `TSM_ENVIRONMENTAL_JOURNAL_WRITE_DSN`: a different login role that
+  inherits `tsm_environmental_journal_writer`; it can EXECUTE only the
+  append function and has no direct table SELECT or DML privilege.
 - `TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_TOKEN`: rotated service-to-service
   bearer secret, minimum 32 characters. Never put it in browser code or a
   public build.
 - `TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT`: configured operator/service
   subject recorded with each append.
 
-After applying `database/migrations/20261128_environmental_cell_journal.sql`,
-a DBA can create non-login group roles and grant the minimum permissions:
+Apply `database/migrations/20261128_environmental_cell_journal.sql` followed
+by `database/migrations/20261129_environmental_journal_role_boundary.sql`
+with the canonical migration runner. The second migration creates the
+non-login, non-superuser group roles, the security-barrier public view, and
+the SECURITY DEFINER append function. It fails rather than silently
+downgrading an existing group role that has LOGIN or elevated attributes.
+
+A DBA must create or select two distinct login roles using the deployment's
+secret-management process, then grant the matching group membership:
 
 ```sql
-CREATE ROLE tsm_environmental_journal_reader NOLOGIN;
-CREATE ROLE tsm_environmental_journal_writer NOLOGIN;
-GRANT USAGE ON SCHEMA tsm TO tsm_environmental_journal_reader;
-GRANT USAGE ON SCHEMA tsm TO tsm_environmental_journal_writer;
-GRANT SELECT ON TABLE tsm.environmental_cell_journal
-  TO tsm_environmental_journal_reader;
-GRANT INSERT ON TABLE tsm.environmental_cell_journal
-  TO tsm_environmental_journal_writer;
+-- Substitute the actual, separately managed login role identifiers.
+GRANT tsm_environmental_journal_reader TO journal_read_login;
+GRANT tsm_environmental_journal_writer TO journal_write_login;
 ```
 
-Grant each group role to its separately managed login role and inject those
-login DSNs into the matching environment variables. The migration revokes
-table privileges from PUBLIC and installs a trigger that rejects UPDATE and
-DELETE. The service does not apply migrations at request time. The writer
-role has no SELECT, UPDATE, DELETE or TRUNCATE privilege; the reader role has
-no mutation privilege.
+Do not grant either login role membership in the migration owner, table
+owner, or another role that has broader journal access. Do not reuse the same
+login for both DSNs. Keep credentials out of the repository and inject each
+DSN only into the companion service.
+
+The read view filters `visibility = 'public'` and omits `recorded_by`.
+The writer group has EXECUTE on the append function only; the function owner
+has the minimal INSERT and returned-column SELECT rights needed internally.
+The base table remains inaccessible to both application groups. The original
+append-only UPDATE/DELETE/TRUNCATE trigger remains active.
 
 ## Evidence boundary
 

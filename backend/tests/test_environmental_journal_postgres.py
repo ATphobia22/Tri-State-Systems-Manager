@@ -32,8 +32,13 @@ def journal_db(tmp_path: Path):
     try:
         migrations = tmp_path / "migrations"
         migrations.mkdir()
-        source = Path(__file__).resolve().parents[2] / "database" / "migrations" / "20261128_environmental_cell_journal.sql"
-        shutil.copyfile(source, migrations / source.name)
+        source_dir = Path(__file__).resolve().parents[2] / "database" / "migrations"
+        for migration_name in (
+            "20261128_environmental_cell_journal.sql",
+            "20261129_environmental_journal_role_boundary.sql",
+        ):
+            source = source_dir / migration_name
+            shutil.copyfile(source, migrations / source.name)
         run(connection, migrations, applier="environmental-journal-test")
         yield connection
     finally:
@@ -85,3 +90,95 @@ def test_postgres_journal_rejects_update_and_delete(journal_db):
         assert cursor.fetchone()[0] == 1
         cursor.execute("SELECT to_regclass('tsm.environmental_cell_journal_cell_time_idx')")
         assert cursor.fetchone()[0] is not None
+
+
+
+def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journal_db):
+    with journal_db.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT
+              has_table_privilege('tsm_environmental_journal_reader', 'tsm.environmental_cell_journal', 'SELECT'),
+              has_table_privilege('tsm_environmental_journal_reader', 'tsm.environmental_cell_journal_public', 'SELECT'),
+              has_table_privilege('tsm_environmental_journal_writer', 'tsm.environmental_cell_journal', 'SELECT'),
+              has_table_privilege('tsm_environmental_journal_writer', 'tsm.environmental_cell_journal', 'INSERT'),
+              has_function_privilege(
+                'tsm_environmental_journal_writer',
+                p.oid,
+                'EXECUTE'
+              )
+            FROM pg_catalog.pg_proc AS p
+            JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+            WHERE n.nspname = 'tsm'
+              AND p.proname = 'append_environmental_cell_journal'
+            """
+        )
+        privileges = cursor.fetchone()
+    assert privileges == (False, True, False, False, True)
+
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    with journal_db.cursor() as cursor:
+        for record_id, visibility in (
+            ("role-public-record", "public"),
+            ("role-restricted-record", "restricted"),
+        ):
+            cursor.execute(
+                """INSERT INTO tsm.environmental_cell_journal
+                (record_id, cell_id, recorded_at, kind, evidence_class, source_uri,
+                 source_sha256, source_hash_verification, source_license, visibility,
+                 values_json, payload_sha256, recorded_by)
+                VALUES (%s,%s,%s::timestamptz,'environment','observed',
+                        'https://agency.example/observation',%s,
+                        'operator-declared-not-fetched','test-license',%s,
+                        '{"stage_ft":1.25}'::jsonb,%s,'test-operator')""",
+                (record_id, cell, "2026-11-28T18:00:00Z", "a" * 64, visibility, "b" * 64),
+            )
+    journal_db.commit()
+
+    with journal_db.cursor() as cursor:
+        cursor.execute("SET ROLE tsm_environmental_journal_reader")
+        cursor.execute(
+            """SELECT record_id FROM tsm.environmental_cell_journal_public
+               WHERE record_id IN ('role-public-record','role-restricted-record')
+               ORDER BY record_id"""
+        )
+        assert [row[0] for row in cursor.fetchall()] == ["role-public-record"]
+        with pytest.raises(psycopg2.errors.InsufficientPrivilege):
+            cursor.execute("SELECT record_id FROM tsm.environmental_cell_journal")
+    journal_db.rollback()
+
+    with journal_db.cursor() as cursor:
+        cursor.execute("SET ROLE tsm_environmental_journal_writer")
+        cursor.execute(
+            """SELECT record_id, ingested_at
+               FROM tsm.append_environmental_cell_journal(
+                 %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
+               )""",
+            (
+                "role-function-record", cell, "2026-11-28T19:00:00Z",
+                "environment", "observed", "https://agency.example/observation",
+                "c" * 64, "operator-declared-not-fetched", "test-license",
+                "public", '{"stage_ft":1.5}', "d" * 64, "test-operator",
+            ),
+        )
+        row = cursor.fetchone()
+        assert row is not None and row[0] == "role-function-record"
+        cursor.execute("RESET ROLE")
+    journal_db.commit()
+
+    with journal_db.cursor() as cursor:
+        cursor.execute("SET ROLE tsm_environmental_journal_writer")
+        with pytest.raises(psycopg2.Error, match="ENVIRONMENTAL_JOURNAL_PUBLIC_PRIVATE_FIELD"):
+            cursor.execute(
+                """SELECT record_id
+                   FROM tsm.append_environmental_cell_journal(
+                     %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
+                   )""",
+                (
+                    "role-private-field-record", cell, "2026-11-28T20:00:00Z",
+                    "environment", "observed", "https://agency.example/observation",
+                    "e" * 64, "operator-declared-not-fetched", "test-license",
+                    "public", '{"note":"must not be published"}', "f" * 64, "test-operator",
+                ),
+            )
+    journal_db.rollback()

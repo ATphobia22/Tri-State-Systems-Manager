@@ -181,13 +181,10 @@ class PostgresEnvironmentalJournal:
             with connection:
                 with connection.cursor() as cursor:
                     cursor.execute(
-                        """INSERT INTO tsm.environmental_cell_journal
-                        (record_id, cell_id, recorded_at, kind, evidence_class,
-                         source_uri, source_sha256, source_hash_verification, source_license, visibility,
-                         values_json, payload_sha256, recorded_by)
-                        VALUES (%s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s)
-                        ON CONFLICT (record_id) DO NOTHING
-                        RETURNING record_id, ingested_at""",
+                        """SELECT record_id, ingested_at
+                        FROM tsm.append_environmental_cell_journal(
+                          %s, %s, %s::timestamptz, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s
+                        )""",
                         (
                             record["recordId"], record["cellId"], record["recordedAt"],
                             record["kind"], record["evidenceClass"], record["sourceUri"],
@@ -219,7 +216,7 @@ class PostgresEnvironmentalJournal:
         before_record_id: str | None,
         limit: int,
     ) -> list[dict[str, Any]]:
-        clauses = ["visibility = 'public'"]
+        clauses = []
         params: list[Any] = []
         if cell_id is not None:
             clauses.append("cell_id = %s")
@@ -231,8 +228,8 @@ class PostgresEnvironmentalJournal:
         query = f"""SELECT record_id, cell_id, recorded_at, kind, evidence_class,
                            source_uri, source_sha256, source_hash_verification, source_license, values_json,
                            payload_sha256, ingested_at
-                    FROM tsm.environmental_cell_journal
-                    WHERE {" AND ".join(clauses)}
+                    FROM tsm.environmental_cell_journal_public
+                    {"WHERE " + " AND ".join(clauses) if clauses else ""}
                     ORDER BY recorded_at DESC, record_id DESC
                     LIMIT %s"""
         connection = self._connect(self._read_dsn)
