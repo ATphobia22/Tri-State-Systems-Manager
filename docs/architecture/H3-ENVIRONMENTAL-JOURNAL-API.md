@@ -52,7 +52,7 @@ by `database/migrations/20261129_environmental_journal_role_boundary.sql`
 with the canonical migration runner. The second migration creates the
 non-login, non-superuser group roles, the security-barrier public view, and
 the SECURITY DEFINER append function. It fails rather than silently
-downgrading an existing group role that has LOGIN or elevated attributes.
+downgrading an existing group role that has LOGIN or elevated attributes. It also rejects reader, writer, or append-owner groups that are themselves members of another role, preventing inherited privileges from bypassing the table and append boundaries.
 
 A DBA must create or select two distinct login roles using the deployment's
 secret-management process, then grant the matching group membership:
