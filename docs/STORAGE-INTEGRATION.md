@@ -2,7 +2,7 @@
 
 **Status:** implementation increment; opt-in and disabled by default.
 
-TSM's storage manager is a local/operator-controlled interface over rclone. It supports a local offline root and any number of configured rclone remotes whose backend type is exactly `drive` or `s3`. This allows multiple separately authenticated Google Drive accounts and S3-compatible stores (including Cloudflare R2) without putting provider credentials in browser code.
+TSM's storage manager is a local/operator-controlled interface over rclone. It supports a local offline root and any number of configured rclone remotes whose backend type is exactly `drive` or `s3`. This allows multiple separately authenticated Google Drive accounts and S3-compatible stores (including Cloudflare R2) without putting provider credentials in browser code. Each account retains its own provider quota and policy; TSM does not pool quota or bypass provider limits.
 
 ## Architecture and boundaries
 
