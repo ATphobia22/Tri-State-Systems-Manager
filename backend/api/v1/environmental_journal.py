@@ -366,7 +366,12 @@ def require_journal_operator(
     if len(expected) < 32 or not subject:
         raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_AUTH_NOT_CONFIGURED"})
     supplied = credentials.credentials if credentials is not None and credentials.scheme.lower() == "bearer" else ""
-    if not supplied or not hmac.compare_digest(supplied, expected):
+    # compare_digest(str, str) raises TypeError for non-ASCII credentials.
+    # Compare UTF-8 bytes instead so malformed/untrusted header text is rejected
+    # as an authentication failure, never surfaced as an unhandled 500.
+    supplied_bytes = supplied.encode("utf-8", errors="surrogatepass")
+    expected_bytes = expected.encode("utf-8", errors="surrogatepass")
+    if not supplied or not hmac.compare_digest(supplied_bytes, expected_bytes):
         raise HTTPException(status_code=401, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_AUTH_REQUIRED"})
     if len(subject) > 128:
         raise HTTPException(status_code=503, detail={"code": "ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT_INVALID"})
