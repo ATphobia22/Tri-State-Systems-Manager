@@ -20,8 +20,11 @@ independent license determination. Public records also reject common
 free-text/private fields such as note, email, phone, address and reporter, plus
 short coordinate aliases (`lat`, `lon`, `lng`, `long`, `easting`, `northing`)
 and serialized spatial payload keys (`geometry`, `geom`, `WKT`, `GeoJSON`).
-The database append function repeats scalar-value and common private-key
-checks so direct use of the writer capability cannot bypass those constraints.
+The database append function repeats scalar-value and common private-key checks,
+rejects HTTPS user-info and credential-bearing query keys (including percent-
+encoded names), and rejects fragments or non-HTTPS/non-URN source URIs. This
+prevents direct use of the writer capability from bypassing the HTTP layer;
+encoded query-key names fail closed.
 
 Observed records require both `sourceUri` and a 64-character operator-supplied
 `sourceSha256`. The API does **not** fetch source URLs or verify that declared
