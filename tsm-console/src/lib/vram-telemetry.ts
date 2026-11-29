@@ -1,8 +1,8 @@
 /**
  * TSM VRAM Telemetry & State-Word Degradation
  *
- * Monitors GPU memory pressure and network bandwidth, automatically
- * degrading 16-bit state-words to shed load without dropping core geometry.
+ * Applies load-shedding only when an actual pressure metric is available.
+ * WebGPU currently exposes no VRAM usage measurement, so VRAM remains null.
  *
  * Degradation policy (from blueprint):
  * - VRAM > 85%: Drop T (texture) to T_1, strip C (components) to C_0
@@ -15,7 +15,7 @@ import { decodeStateWord, encodeStateWord, StateWordValues } from './state-word-
 export interface TelemetrySnapshot {
   /** Actual GPU VRAM ratio. Null until a browser API exposes measured VRAM usage. */
   vramUsageRatio: number | null;
-  /** Network bandwidth in Mbps, null if unavailable */
+  /** Estimated browser downlink in Mbps, null if the Network Information API is unavailable */
   bandwidthMbps: number | null;
   /** Timestamp of snapshot */
   timestamp: number;
@@ -29,8 +29,8 @@ export interface DegradationResult {
 }
 
 /**
- * Get current VRAM usage ratio via WebGPU adapter info.
- * Returns null if WebGPU is unavailable or doesn't expose memory info.
+ * Get current GPU VRAM usage ratio.
+ * No supported browser API currently exposes measured adapter memory usage.
  */
 export async function getVramUsage(): Promise<number | null> {
   // WebGPU does not expose adapter memory consumption. JavaScript heap usage is
