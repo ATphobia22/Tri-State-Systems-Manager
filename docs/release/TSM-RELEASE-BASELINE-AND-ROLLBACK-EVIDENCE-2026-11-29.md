@@ -39,6 +39,8 @@ The downloaded verification receipt ZIP was independently hashed and matched the
 
 The receipt's eight sampled remote file hashes match the build receipt. This is sample verification only; it is not full byte-for-byte verification of all 14,040 published files. The public Pages host could not be independently fetched by the external browser check during this review.
 
+The downloaded release receipt also reports `classification=RELEASE_BYTE_INTEGRITY_ONLY`, `publicationVerification=NOT_PERFORMED_BY_BUILD`, and `totalAssetBytes=335,070,109`. Its 3D Tiles inventory contains 718 GLB content files, 539 subtree JSON files, and 539 binary subtree buffers. These are build-manifest counts, not proof that all remote objects were fetched or that all 12,450 building identities have accepted mesh coverage.
+
 ## Native installer artifacts from persistence PR #762
 
 The separate PR #762 build for head `c1658b219a38954d3939d95fd960a39c33c33a1d` passed Windows, Linux, macOS and integrity jobs. These are candidate PR artifacts, not a main release:
