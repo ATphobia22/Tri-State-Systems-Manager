@@ -94,6 +94,9 @@ class Ras2FimResilientTests(unittest.TestCase):
     def test_forecast_and_hydrofabric_are_queued_not_executed(self) -> None:
         """Queued adapters cannot be reported as actual predictions or observations."""
         manifest = RUN_ALL.run_chain("contract-no-forecast-executed")
+        self.assertEqual(manifest["execution_status"], "PLANNING_ONLY")
+        self.assertIs(manifest["solver_execution_performed"], False)
+        self.assertTrue(all("backend" not in record for record in manifest["steps"].values()))
         self.assertEqual(manifest["steps"]["GEOGLOWS_v2"]["status"], "QUEUED")
         self.assertEqual(manifest["steps"]["OpenHydroNet"]["status"], "QUEUED")
         self.assertEqual(manifest["steps"]["TimesFM_3.0"]["status"], "QUEUED")
