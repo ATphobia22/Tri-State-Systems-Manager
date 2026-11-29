@@ -4,6 +4,8 @@ import { validateEnvironmentalRecord } from './h3-environmental-journal';
 export interface NormalizedEnvironmentalSourceRecord {
   readonly sourceId: string;
   readonly sourceUri: string;
+  /** Observations are measured; forecasts and other model products are derived. */
+  readonly evidenceClass: 'observed' | 'derived';
   readonly observedAt?: string;
   readonly startTime?: string;
   readonly endTime?: string;
@@ -88,9 +90,10 @@ function toHex(bytes: Uint8Array): string {
 }
 
 /**
- * Convert an already acquired and normalized NOAA/NWS or USGS observation into
- * a source-linked H3 journal record. The digest is explicitly over the
- * canonical normalized record, not the upstream HTTP response bytes.
+ * Convert an acquired and normalized NOAA/NWS or USGS observation or forecast
+ * into a source-linked H3 journal record. The source adapter must declare the
+ * evidence class and provide the corresponding observation or valid-time field.
+ * The digest covers the canonical normalized record, not raw HTTP response bytes.
  */
 export async function createEnvironmentalRecordFromOfficialSource(
   input: EnvironmentalSourceBridgeInput,
@@ -109,9 +112,15 @@ export async function createEnvironmentalRecordFromOfficialSource(
   if (typeof input.source.sourceId !== 'string' || !input.source.sourceId.trim()) {
     throw new TypeError('Normalized source record requires sourceId.');
   }
-  const observedAt = input.source.observedAt || input.source.startTime;
-  if (typeof observedAt !== 'string' || !Number.isFinite(Date.parse(observedAt))) {
-    throw new TypeError('Official source record requires a valid observation or forecast-valid timestamp.');
+  const evidenceClass = input.source.evidenceClass;
+  if (evidenceClass !== 'observed' && evidenceClass !== 'derived') {
+    throw new TypeError('Official source record requires an explicit observed or derived evidence class.');
+  }
+  const recordTime = evidenceClass === 'observed' ? input.source.observedAt : input.source.startTime;
+  if (typeof recordTime !== 'string' || !Number.isFinite(Date.parse(recordTime))) {
+    throw new TypeError(evidenceClass === 'observed'
+      ? 'Observed source records require observedAt; forecast startTime is not an observation timestamp.'
+      : 'Derived source records require a valid forecast startTime.');
   }
   const cryptoProvider = input.cryptoProvider ?? globalThis.crypto;
   if (!cryptoProvider?.subtle || typeof cryptoProvider.subtle.digest !== 'function') {
@@ -126,19 +135,22 @@ export async function createEnvironmentalRecordFromOfficialSource(
   const record: EnvironmentalRecord = {
     recordId: input.recordId,
     cellId: input.cellId,
-    recordedAt: observedAt,
+    recordedAt: recordTime,
     kind: input.kind,
-    evidenceClass: 'observed',
+    evidenceClass,
     sourceUri,
     sourceSha256: toHex(new Uint8Array(digest)),
     values: {
       ...input.values,
       sourceProvider: provider,
       sourceRecordId: input.source.sourceId,
-      sourceObservedAt: observedAt,
+      sourceEvidenceClass: evidenceClass,
+      sourceObservedAt: evidenceClass === 'observed' ? recordTime : null,
+      sourceValidStart: evidenceClass === 'derived' ? recordTime : null,
+      sourceValidEnd: evidenceClass === 'derived' ? input.source.endTime || null : null,
       sourceRetrievedAt: input.source.retrievedAt || null,
       sourceUnit: input.source.unit || null,
-      sourceVerticalDatum: input.source.verticalDatum || 'not-applicable',
+      sourceVerticalDatum: input.source.verticalDatum || 'not-provided',
       sourceDigestScope: 'canonical-normalized-source-record-not-raw-response-bytes',
     },
   };
