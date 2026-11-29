@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createReadStream } from 'node:fs';
-import { appendFile, lstat, mkdir, realpath, readdir } from 'node:fs/promises';
+import { appendFile, lstat, mkdir, realpath, readdir, statfs } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -10,7 +10,22 @@ const MAX_REMOTE_LIST_BYTES = 2 * 1024 * 1024;
 const DEFAULT_MAX_TRANSFER_BYTES = 5 * 1024 * 1024 * 1024;
 const MAX_ALLOWED_TRANSFER_BYTES = 100 * 1024 * 1024 * 1024;
 const MAX_CLOUD_REMOTES = 16;
+const MAX_CONCURRENT_STORAGE_TRANSFERS = 1;
+let activeStorageTransfers = 0;
 const REMOTE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.+@ -]{0,127}$/;
+
+function acquireStorageTransfer() {
+  if (activeStorageTransfers >= MAX_CONCURRENT_STORAGE_TRANSFERS) {
+    throw new StorageError('STORAGE_TRANSFER_BUSY', 'A storage copy is already in progress. Retry after it completes.', 429);
+  }
+  activeStorageTransfers += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    activeStorageTransfers -= 1;
+  };
+}
 
 export class StorageError extends Error {
   constructor(code, message, status = 400) {
@@ -321,6 +336,20 @@ export async function listStorageProviders({ env = process.env, runCommand = run
   await ensureLocalRoot(config);
   const raw = await runCommand(['listremotes', '--json'], config, { timeoutMs: 20_000 });
   const remotes = parseRcloneRemotes(raw);
+  let localQuota = null;
+  try {
+    const filesystem = await statfs(config.localRoot);
+    const blockSize = Number(filesystem.bsize);
+    const total = Number(filesystem.blocks) * blockSize;
+    const used = (Number(filesystem.blocks) - Number(filesystem.bfree)) * blockSize;
+    const free = Number(filesystem.bavail) * blockSize;
+    if ([total, used, free].every((value) => Number.isSafeInteger(value) && value >= 0)) {
+      localQuota = { total, used, free };
+    }
+  } catch {
+    // Capacity reporting is advisory; local file operations remain available.
+    localQuota = null;
+  }
   const cloud = await Promise.all(remotes.map(async (remote) => {
     let connection = 'unverified';
     try {
@@ -344,7 +373,7 @@ export async function listStorageProviders({ env = process.env, runCommand = run
   return {
     enabled: true,
     providers: [
-      { id: 'local', kind: 'local', name: 'Local offline storage', connection: 'reachable', quota: null },
+      { id: 'local', kind: 'local', name: 'Local offline storage', connection: 'reachable', quota: localQuota },
       ...cloud,
     ],
     policy: {
@@ -354,6 +383,7 @@ export async function listStorageProviders({ env = process.env, runCommand = run
       deletesEnabled: false,
       syncEnabled: false,
       maximumTransferBytes: config.maxTransferBytes,
+      maxConcurrentTransfers: MAX_CONCURRENT_STORAGE_TRANSFERS,
     },
   };
 }
@@ -398,59 +428,64 @@ export async function listStoragePath(providerId, relativePath = '', { env = pro
 }
 
 export async function copyStorageFile(input, { env = process.env, runCommand = runRclone } = {}) {
-  const config = getStorageConfig(env);
-  const sourcePath = normalizeStoragePath(input?.sourcePath);
-  const destinationPath = normalizeStoragePath(input?.destinationPath);
-  const remotes = parseRcloneRemotes(await runCommand(['listremotes', '--json'], config, { timeoutMs: 20_000 }));
-  const sourceProvider = String(input?.sourceProvider || '');
-  const destinationProvider = String(input?.destinationProvider || '');
-  if (sourceProvider !== 'local' && !remotes.some((remote) => remote.id === sourceProvider)) {
-    throw new StorageError('STORAGE_PROVIDER_INVALID', 'Source provider is not configured.', 404);
+  const releaseTransfer = acquireStorageTransfer();
+  try {
+    const config = getStorageConfig(env);
+    const sourcePath = normalizeStoragePath(input?.sourcePath);
+    const destinationPath = normalizeStoragePath(input?.destinationPath);
+    const remotes = parseRcloneRemotes(await runCommand(['listremotes', '--json'], config, { timeoutMs: 20_000 }));
+    const sourceProvider = String(input?.sourceProvider || '');
+    const destinationProvider = String(input?.destinationProvider || '');
+    if (sourceProvider !== 'local' && !remotes.some((remote) => remote.id === sourceProvider)) {
+      throw new StorageError('STORAGE_PROVIDER_INVALID', 'Source provider is not configured.', 404);
+    }
+    if (destinationProvider !== 'local' && !remotes.some((remote) => remote.id === destinationProvider)) {
+      throw new StorageError('STORAGE_PROVIDER_INVALID', 'Destination provider is not configured.', 404);
+    }
+    if (sourceProvider === destinationProvider && sourcePath === destinationPath) {
+      throw new StorageError('STORAGE_COPY_IDENTITY', 'Source and destination must be different paths.', 400);
+    }
+  
+    let sourceRclonePath;
+    if (sourceProvider === 'local') {
+      const local = await resolveLocalFile(config, sourcePath);
+      if (local.size > config.maxTransferBytes) throw new StorageError('STORAGE_TRANSFER_LIMIT_EXCEEDED', 'File exceeds the configured transfer limit.', 413);
+      sourceRclonePath = local.absolutePath;
+    } else {
+      sourceRclonePath = buildProviderPath(sourceProvider, sourcePath, remotes);
+      const size = await getRemoteFileSize(sourceRclonePath, config, runCommand);
+      if (size > config.maxTransferBytes) throw new StorageError('STORAGE_TRANSFER_LIMIT_EXCEEDED', 'File exceeds the configured transfer limit.', 413);
+    }
+  
+    let destinationRclonePath;
+    if (destinationProvider === 'local') {
+      destinationRclonePath = await prepareLocalDestination(config, destinationPath);
+    } else {
+      destinationRclonePath = buildProviderPath(destinationProvider, destinationPath, remotes);
+      await assertRemoteDestinationAbsent(destinationProvider, destinationPath, remotes, config, runCommand);
+    }
+  
+    const sourceHash = await hashStorageFile(sourceProvider, sourcePath, remotes, config, runCommand);
+    const operationId = randomUUID();
+    await runCommand(buildCopyArguments(sourceRclonePath, destinationRclonePath, config.maxTransferBytes), config, { timeoutMs: 0, maxBuffer: 256 * 1024 });
+    const destinationHash = await hashStorageFile(destinationProvider, destinationPath, remotes, config, runCommand);
+    const receipt = {
+      operationId,
+      completedAt: new Date().toISOString(),
+      source: { providerId: sourceProvider, path: sourcePath },
+      destination: { providerId: destinationProvider, path: destinationPath },
+      bytes: sourceHash.bytes,
+      sourceSha256: sourceHash.sha256,
+      destinationSha256: destinationHash.sha256,
+      status: sourceHash.sha256 === destinationHash.sha256 && sourceHash.bytes === destinationHash.bytes ? 'verified' : 'verification_failed',
+      verification: 'sha256',
+    };
+    await appendReceipt(config, receipt);
+    if (receipt.status !== 'verified') {
+      throw new StorageError('STORAGE_VERIFICATION_FAILED', 'Copied object did not match the source SHA-256; destination was retained for inspection and was not deleted.', 502);
+    }
+    return receipt;
+  } finally {
+    releaseTransfer();
   }
-  if (destinationProvider !== 'local' && !remotes.some((remote) => remote.id === destinationProvider)) {
-    throw new StorageError('STORAGE_PROVIDER_INVALID', 'Destination provider is not configured.', 404);
-  }
-  if (sourceProvider === destinationProvider && sourcePath === destinationPath) {
-    throw new StorageError('STORAGE_COPY_IDENTITY', 'Source and destination must be different paths.', 400);
-  }
-
-  let sourceRclonePath;
-  if (sourceProvider === 'local') {
-    const local = await resolveLocalFile(config, sourcePath);
-    if (local.size > config.maxTransferBytes) throw new StorageError('STORAGE_TRANSFER_LIMIT_EXCEEDED', 'File exceeds the configured transfer limit.', 413);
-    sourceRclonePath = local.absolutePath;
-  } else {
-    sourceRclonePath = buildProviderPath(sourceProvider, sourcePath, remotes);
-    const size = await getRemoteFileSize(sourceRclonePath, config, runCommand);
-    if (size > config.maxTransferBytes) throw new StorageError('STORAGE_TRANSFER_LIMIT_EXCEEDED', 'File exceeds the configured transfer limit.', 413);
-  }
-
-  let destinationRclonePath;
-  if (destinationProvider === 'local') {
-    destinationRclonePath = await prepareLocalDestination(config, destinationPath);
-  } else {
-    destinationRclonePath = buildProviderPath(destinationProvider, destinationPath, remotes);
-    await assertRemoteDestinationAbsent(destinationProvider, destinationPath, remotes, config, runCommand);
-  }
-
-  const sourceHash = await hashStorageFile(sourceProvider, sourcePath, remotes, config, runCommand);
-  const operationId = randomUUID();
-  await runCommand(buildCopyArguments(sourceRclonePath, destinationRclonePath, config.maxTransferBytes), config, { timeoutMs: 0, maxBuffer: 256 * 1024 });
-  const destinationHash = await hashStorageFile(destinationProvider, destinationPath, remotes, config, runCommand);
-  const receipt = {
-    operationId,
-    completedAt: new Date().toISOString(),
-    source: { providerId: sourceProvider, path: sourcePath },
-    destination: { providerId: destinationProvider, path: destinationPath },
-    bytes: sourceHash.bytes,
-    sourceSha256: sourceHash.sha256,
-    destinationSha256: destinationHash.sha256,
-    status: sourceHash.sha256 === destinationHash.sha256 && sourceHash.bytes === destinationHash.bytes ? 'verified' : 'verification_failed',
-    verification: 'sha256',
-  };
-  await appendReceipt(config, receipt);
-  if (receipt.status !== 'verified') {
-    throw new StorageError('STORAGE_VERIFICATION_FAILED', 'Copied object did not match the source SHA-256; destination was retained for inspection and was not deleted.', 502);
-  }
-  return receipt;
 }
