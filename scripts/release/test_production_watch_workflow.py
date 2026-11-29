@@ -41,12 +41,11 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
 
     @staticmethod
     def _ledger_rows(run, filename):
-        marker = f"cat > \"$out/{filename}\" <<'EOF'\\n"
+        marker = f"cat > \"$out/{filename}\" <<'EOF'\n"
         if marker not in run:
             raise AssertionError(f"Missing {filename} ledger")
-        body = run.split(marker, 1)[1].split("\\nEOF", 1)[0]
-        return [line.split("\\t") for line in body.splitlines() if line.strip()]
-
+        body = run.split(marker, 1)[1].split("\nEOF", 1)[0]
+        return [line.split("\t") for line in body.splitlines() if line.strip()]
     def test_all_release_and_definition_of_done_gates_are_recorded_without_auto_passing(self):
         steps = {step.get('name'): step for step in self.jobs['verify']['steps']}
         step = steps['Record 15 release and 7 Definition-of-Done gates']
