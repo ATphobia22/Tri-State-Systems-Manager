@@ -35,7 +35,7 @@ def evaluate_production_watch(
 
     suite_ids: set[int] = set()
     required_suite_ids: set[int] = set()
-    run_context: dict[int, dict[str, Any]] = {}
+    suite_context: dict[int, dict[str, Any]] = {}
     deployment_ok = False
     for run in workflows:
         if not isinstance(run, dict):
@@ -60,10 +60,10 @@ def evaluate_production_watch(
                 required_suite_ids.add(suite_id)
         else:
             failures.append(f"{name}: missing exact-main check_suite_id")
-        if isinstance(run_id, int) and not isinstance(run_id, bool) and isinstance(suite_id, int):
-            run_context[run_id] = {"check_suite_id": suite_id, "run_started_at": run_started_at}
-        else:
+        if not isinstance(run_id, int) or isinstance(run_id, bool):
             failures.append(f"{name}: missing exact-main workflow run ID")
+        if isinstance(suite_id, int) and not isinstance(suite_id, bool):
+            suite_context[suite_id] = {"run_started_at": run_started_at}
         if not isinstance(run_started_at, str) or not run_started_at:
             failures.append(f"{name}: missing latest workflow run start timestamp")
         if (
@@ -81,12 +81,12 @@ def evaluate_production_watch(
     for check in checks:
         if not isinstance(check, dict):
             continue
-        context = run_context.get(check.get("run_id"))
+        suite_id = check.get("check_suite_id")
+        if not isinstance(suite_id, int) or isinstance(suite_id, bool):
+            continue
+        context = suite_context.get(suite_id)
         if context is None:
             continue  # Includes PR checks that happen to share the main commit SHA.
-        if check.get("check_suite_id") != context["check_suite_id"]:
-            failures.append(f"{check.get('name') or '<unnamed check>'}: check suite does not match its workflow run")
-            continue
         started_at = check.get("started_at")
         run_started_at = context.get("run_started_at")
         if not isinstance(started_at, str) or not started_at:

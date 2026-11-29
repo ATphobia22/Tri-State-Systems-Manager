@@ -69,9 +69,9 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?branch=main&head_sha=$MAIN_SHA&per_page=100" |
             jq -s '[.[].workflow_runs[] | select(.name != "TSM Production Verification Watch" and (.event == "push" or .event == "workflow_dispatch"))] | group_by(.workflow_id) | map(max_by([.created_at,.run_attempt])) | map({id,name,head_sha,status,conclusion,event,check_suite_id,run_started_at,html_url})' > "$out/main-workflows.json"
           # filter=all is required: filter=latest can return a PR check that shares this SHA
-          # and hide the successful push check. Correlate every check to the selected main run ID.
+          # and hide the successful push check. Join on check_suite.id, not details_url path shape.
           gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$MAIN_SHA/check-runs?filter=all&per_page=100" |
-            jq -s --arg sha "$MAIN_SHA" '[.[].check_runs[] | select(.head_sha == $sha) | {name,head_sha,status,conclusion,check_suite_id:.check_suite.id,run_id:(try ((.details_url // "") | capture("/actions/runs/(?<id>[0-9]+)/job/").id | tonumber) catch null),started_at,details_url}]' > "$out/main-checks.json"
+            jq -s --arg sha "$MAIN_SHA" '[.[].check_runs[] | select(.head_sha == $sha) | {name,head_sha,status,conclusion,check_suite_id:.check_suite.id,started_at,details_url}]' > "$out/main-checks.json"
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" |
             jq -s '[.[][] | {number,head_sha:.head.sha,base_sha:.base.sha,draft,html_url}]' > "$out/open-prs.json"
           jq -n --arg sha "$MAIN_SHA" --arg time "$(date -u +%FT%TZ)" '{mainSha:$sha,checkedAtUtc:$time}' > "$out/snapshot.json"
@@ -190,10 +190,10 @@ jobs:
           # Restrict collection to selected exact-main push/workflow_dispatch run IDs.
           # PR runs that happen to share the main SHA are intentionally excluded.
           jq -n --slurpfile workflows "$out/main-workflows.json" --slurpfile checks "$out/main-checks.json" '
-            ($workflows[0] | map(.id)) as $main_run_ids |
+            ($workflows[0] | map({key:(.check_suite_id|tostring), value:.id}) | from_entries) as $suite_to_run |
             (
               ($workflows[0] | map(select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required") | .id)) +
-              ($checks[0] | map(. as $check | select($check.run_id != null and ($main_run_ids | index($check.run_id)) != null and ($check.conclusion == "failure" or $check.conclusion == "timed_out" or $check.conclusion == "action_required")) | $check.run_id))
+              ($checks[0] | map(select(.check_suite_id != null and (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")) | $suite_to_run[(.check_suite_id|tostring)]) | map(select(. != null)))
             ) | unique | .[]
           ' > "$out/failed-main-run-ids.txt"
           if [[ ! -s "$out/failed-main-run-ids.txt" ]]; then

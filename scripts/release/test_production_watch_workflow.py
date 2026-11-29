@@ -32,7 +32,8 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
         snapshot = steps['Snapshot exact-main CI and open PRs']['run']
         self.assertIn('check_suite_id,run_started_at', snapshot)
         self.assertIn('filter=all', snapshot)
-        self.assertIn('run_id:', snapshot)
+        self.assertIn('check_suite_id:', snapshot)
+        self.assertNotIn('run_id:', snapshot)
         final = steps['Surface incomplete exact-main CI or publication evidence']['run']
         for marker in ('production_watch_gate.py', 'main-workflows.json', 'main-checks.json',
                        'publication-proof.json', 'gate-evaluation.json'):
@@ -58,9 +59,10 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
         for marker in ('main-workflows.json', 'main-checks.json', 'gh run view', '--log-failed',
                        'GITHUB_REPOSITORY', '1048576'):
             self.assertIn(marker, script)
-        self.assertIn('main_run_ids', script)
-        self.assertIn('as $check', script)
-        self.assertIn('index($check.run_id)', script)
+        self.assertIn('suite_to_run', script)
+        self.assertIn('check_suite_id', script)
+        self.assertIn('from_entries', script)
+        self.assertNotIn('index($check.run_id)', script)
 
     def test_pr_checks_are_triggered_by_all_monitor_contract_files(self):
         paths = self.workflow['on']['pull_request']['paths']
@@ -201,6 +203,30 @@ class ProductionWatchGateTests(unittest.TestCase):
         self.assertEqual(result['status'], 'PASS')
         self.assertEqual(result['exactMainCheckRunCount'], 2)
         self.assertEqual(result['exactMainCheckSuiteCount'], 2)
+
+    def test_correlates_checks_by_exact_suite_when_details_url_has_no_actions_run_id(self):
+        checks = [
+            dict(item, run_id=None, details_url="https://github.com/ATphobia22/Tri-State-Systems-Manager/runs/123")
+            for item in self.checks[:2]
+        ]
+        result = self.evaluate(checks=checks)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["exactMainCheckRunCount"], 2)
+
+    def test_fails_non_actions_check_failure_in_exact_main_suite(self):
+        checks = [dict(item) for item in self.checks]
+        checks.append({
+            "name": "nonstandard-details-url-failure",
+            "head_sha": self.sha,
+            "status": "completed",
+            "conclusion": "failure",
+            "check_suite_id": 101,
+            "run_id": None,
+            "started_at": "2026-11-28T10:00:02Z",
+        })
+        result = self.evaluate(checks=checks)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertTrue(any("nonstandard-details-url-failure" in item for item in result["failures"]))
 
     def test_fails_pending_exact_main_workflow(self):
         workflows = [dict(item) for item in self.workflows]
