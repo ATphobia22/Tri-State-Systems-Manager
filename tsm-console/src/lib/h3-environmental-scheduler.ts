@@ -97,6 +97,20 @@ function withoutLease(event: ScheduledEnvironmentalEvent): ScheduledEnvironmenta
   return next as unknown as ScheduledEnvironmentalEvent;
 }
 
+/**
+ * Create an unpredictable lease capability. Worker/event IDs and timestamps are
+ * public scheduling metadata and must never be used as bearer tokens.
+ */
+export function createEnvironmentalLeaseToken(): string {
+  const cryptoProvider = globalThis.crypto;
+  if (!cryptoProvider || typeof cryptoProvider.getRandomValues !== 'function') {
+    throw new Error('Secure randomness is required to claim environmental events.');
+  }
+  const bytes = cryptoProvider.getRandomValues(new Uint8Array(32));
+  const token = Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+  return 'v1:' + token;
+}
+
 /** Create the production IndexedDB repository over the journal database. */
 export function createIndexedDbEnvironmentalEventRepository(db: IDBDatabase): EnvironmentalEventRepository {
   return {
@@ -185,7 +199,7 @@ export function createIndexedDbEnvironmentalEventRepository(db: IDBDatabase): En
           } else {
             const attempts = current.attempts + 1;
             const leaseExpiresAtEpochMs = input.nowEpochMs + input.leaseMs;
-            const leaseToken = `${input.workerId}:${current.eventId}:${attempts}:${input.nowEpochMs}`;
+            const leaseToken = createEnvironmentalLeaseToken();
             const next: ScheduledEnvironmentalEvent = {
               ...current,
               status: 'leased',
