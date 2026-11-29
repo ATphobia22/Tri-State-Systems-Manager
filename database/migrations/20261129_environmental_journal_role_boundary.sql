@@ -115,7 +115,7 @@ BEGIN
         pg_catalog.lower(item.key), '[^a-z0-9]+', '', 'g'
       );
       IF normalized_key ~
-        '(address|comment|contact|device|email|geolocation|gps|ipaddress|latitude|longitude|name|note|person|phone|postal|reporter|session|street|token|user|zipcode)' THEN
+        '(account|address|bank|birth|case|child|clientip|comment|contact|coordinate|coordinates|credential|device|diagnosis|dob|email|face|geolocation|gps|healthrecord|household|image|incident|ipaddress|ipaddr|ipv4|ipv6|latitude|licenseplate|location|longitude|medical|minor|name|note|owner|parcel|passport|password|patient|payment|person|phone|photo|postal|property|remoteip|reporter|resident|secret|session|socialsecurity|sourceip|ssn|street|taxid|token|user|vehicle|vin|zipcode)' THEN
         RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_PUBLIC_PRIVATE_FIELD';
       END IF;
     END IF;

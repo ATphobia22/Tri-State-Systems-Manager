@@ -34,9 +34,15 @@ _ISO_INSTANT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?
 # contact_email, reporterName, gpsLatitude, or deviceId cannot bypass the
 # privacy boundary. User-reported free text remains restricted by default.
 _PRIVATE_PUBLIC_KEY_FRAGMENTS = (
-    "address", "comment", "contact", "device", "email", "geolocation", "gps",
-    "ipaddress", "latitude", "longitude", "name", "note", "person", "phone",
-    "postal", "reporter", "session", "street", "token", "user", "zipcode",
+    "account", "address", "bank", "birth", "case", "child", "clientip",
+    "comment", "contact", "coordinate", "coordinates", "credential", "device",
+    "diagnosis", "dob", "email", "face", "geolocation", "gps", "healthrecord",
+    "household", "image", "incident", "ipaddress", "ipaddr", "ipv4", "ipv6",
+    "latitude", "licenseplate", "location", "longitude", "medical", "minor",
+    "name", "note", "owner", "parcel", "passport", "password", "patient",
+    "payment", "person", "phone", "photo", "postal", "property", "remoteip",
+    "reporter", "resident", "secret", "session", "socialsecurity", "sourceip",
+    "ssn", "street", "taxid", "token", "user", "vehicle", "vin", "zipcode",
 )
 
 

@@ -171,6 +171,16 @@ def test_rejects_invalid_h3_time_nested_values_nonfinite_and_public_notes():
         "locationNote",
         "phoneNumber",
         "session_token",
+        "dateOfBirth",
+        "ssn",
+        "socialSecurityNumber",
+        "medicalRecordNumber",
+        "location",
+        "coordinates",
+        "parcelId",
+        "licensePlate",
+        "clientIp",
+        "bankAccount",
     ],
 )
 def test_public_records_reject_private_key_aliases(private_key):

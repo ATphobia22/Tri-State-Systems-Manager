@@ -93,6 +93,30 @@ def test_postgres_journal_rejects_update_and_delete(journal_db):
 
 
 
+@pytest.mark.parametrize(
+    "private_key",
+    ["dateOfBirth", "ssn", "socialSecurityNumber", "medicalRecordNumber", "location", "coordinates", "parcelId", "licensePlate", "clientIp"],
+)
+def test_append_function_rejects_additional_private_aliases(journal_db, private_key):
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    values = __import__("json").dumps({private_key: "must-not-be-public"})
+    with journal_db.cursor() as cursor:
+        with pytest.raises(psycopg2.Error, match="ENVIRONMENTAL_JOURNAL_PUBLIC_PRIVATE_FIELD"):
+            cursor.execute(
+                """SELECT appended_record_id
+                   FROM tsm.append_environmental_cell_journal(
+                     %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
+                   )""",
+                (
+                    "private-alias-" + private_key, cell, "2026-11-28T20:00:00Z",
+                    "environment", "observed", "https://agency.example/observation",
+                    "e" * 64, "operator-declared-not-fetched", "test-license",
+                    "public", values, "f" * 64, "test-operator",
+                ),
+            )
+    journal_db.rollback()
+
+
 def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journal_db):
     with journal_db.cursor() as cursor:
         cursor.execute(
