@@ -145,3 +145,12 @@ The River Watch route includes a browser-local entry panel for visitation, weath
 Each entry is marked observed with reportingMode=user-reported, locationMethod=user-entered-coordinates, and verificationStatus=not-independently-verified. Its urn:tsm:user-reported source URI identifies the local entry, and its SHA-256 is computed over the canonical entry payload. That digest is an integrity fingerprint of the user entry, not an external government source checksum.
 
 Records append to IndexedDB and are readable by H3 cell. No server synchronization, official weather acquisition, multi-user global journal, animal telemetry, or engineering observation is implied. The official USGS reader remains separate and source-linked. User-reported notes must not be promoted to independently verified measurements or used to satisfy civil/hydraulic release gates.
+
+
+## IndexedDB save migration and official source bridge (2026-11-29)
+
+The browser journal database schema is version 4. The upgrade preserves the existing `records` and `scheduledEvents` stores and adds a separate `saves` object store keyed by `saveId`. A legacy save is migrated and inserted in one read/write transaction. Re-importing the same identifier does not replace an existing save; opaque legacy history is retained and records without a verifiable H3 identity remain flagged for source remapping.
+
+`tsm-console/src/lib/environmental-source-bridge.ts` accepts already-normalized NOAA/NWS and USGS source records and maps their provider, source ID, source URI, observation/valid time, unit, vertical datum and normalized values into an observed H3 journal entry. Its SHA-256 is over the canonical normalized record representation, **not** the original HTTP response bytes. This is a provenance digest for the normalized representation and must not be described as an agency-issued checksum.
+
+The browser Cypress contract covers a real IndexedDB v2-to-v4 upgrade, preservation of journal rows, save import, non-destructive repeat import, and read-back. This remains local browser persistence: it is not a global multi-user journal, automatic source polling, server synchronization, or proof of official observation completeness. The existing NWS and USGS server adapters remain the acquisition boundary; scheduled acquisition and source-to-cell spatial assignment require separate validated workflows.
