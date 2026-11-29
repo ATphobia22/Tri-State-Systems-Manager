@@ -181,7 +181,7 @@ class PostgresEnvironmentalJournal:
             with connection:
                 with connection.cursor() as cursor:
                     cursor.execute(
-                        """SELECT record_id, ingested_at
+                        """SELECT appended_record_id, appended_ingested_at
                         FROM tsm.append_environmental_cell_journal(
                           %s, %s, %s::timestamptz, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s
                         )""",

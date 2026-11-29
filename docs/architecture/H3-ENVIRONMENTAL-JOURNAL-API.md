@@ -67,8 +67,10 @@ login for both DSNs. Keep credentials out of the repository and inject each
 DSN only into the companion service.
 
 The read view filters `visibility = 'public'` and omits `recorded_by`.
-The writer group has EXECUTE on the append function only; the function owner
-has the minimal INSERT and returned-column SELECT rights needed internally.
+The writer group has EXECUTE on the append function only. The function is
+owned by the dedicated NOLOGIN append-owner role, which receives INSERT plus
+column-level SELECT on only `record_id` and `ingested_at`; its temporary schema
+CREATE grant is revoked after ownership transfer.
 The base table remains inaccessible to both application groups. The original
 append-only UPDATE/DELETE/TRUNCATE trigger remains active.
 

@@ -106,7 +106,11 @@ def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journa
                 'tsm_environmental_journal_writer',
                 p.oid,
                 'EXECUTE'
-              )
+              ),
+              has_table_privilege('tsm_environmental_journal_append_owner', 'tsm.environmental_cell_journal', 'INSERT'),
+              has_column_privilege('tsm_environmental_journal_append_owner', 'tsm.environmental_cell_journal', 'record_id', 'SELECT'),
+              has_column_privilege('tsm_environmental_journal_append_owner', 'tsm.environmental_cell_journal', 'values_json', 'SELECT'),
+              has_schema_privilege('tsm_environmental_journal_append_owner', 'tsm', 'CREATE')
             FROM pg_catalog.pg_proc AS p
             JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
             WHERE n.nspname = 'tsm'
@@ -114,7 +118,7 @@ def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journa
             """
         )
         privileges = cursor.fetchone()
-    assert privileges == (False, True, False, False, True)
+    assert privileges == (False, True, False, False, True, True, True, False, False)
 
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
     with journal_db.cursor() as cursor:
@@ -150,7 +154,7 @@ def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journa
     with journal_db.cursor() as cursor:
         cursor.execute("SET ROLE tsm_environmental_journal_writer")
         cursor.execute(
-            """SELECT record_id, ingested_at
+            """SELECT appended_record_id, appended_ingested_at
                FROM tsm.append_environmental_cell_journal(
                  %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
                )""",

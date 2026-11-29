@@ -10,7 +10,8 @@ DECLARE
 BEGIN
   FOREACH role_name IN ARRAY ARRAY[
     'tsm_environmental_journal_reader',
-    'tsm_environmental_journal_writer'
+    'tsm_environmental_journal_writer',
+    'tsm_environmental_journal_append_owner'
   ] LOOP
     IF NOT EXISTS (
       SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name
@@ -84,7 +85,7 @@ CREATE OR REPLACE FUNCTION tsm.append_environmental_cell_journal(
   p_payload_sha256 text,
   p_recorded_by text
 )
-RETURNS TABLE (record_id text, ingested_at timestamptz)
+RETURNS TABLE (appended_record_id text, appended_ingested_at timestamptz)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, tsm
@@ -136,36 +137,22 @@ BEGIN
 END
 $function$;
 
--- The SECURITY DEFINER owner is the only application-independent principal
--- granted the base-table rights needed by INSERT ... RETURNING.
-DO $function_owner$
-DECLARE
-  function_owner name;
-BEGIN
-  SELECT r.rolname
-    INTO function_owner
-    FROM pg_catalog.pg_proc AS p
-    JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
-    JOIN pg_catalog.pg_roles AS r ON r.oid = p.proowner
-    WHERE n.nspname = 'tsm'
-      AND p.proname = 'append_environmental_cell_journal';
+-- The SECURITY DEFINER function is owned by a dedicated NOLOGIN role.
+-- It can insert and read only the two columns required by INSERT ... RETURNING.
+GRANT USAGE, CREATE ON SCHEMA tsm TO tsm_environmental_journal_append_owner;
+GRANT INSERT ON TABLE tsm.environmental_cell_journal
+  TO tsm_environmental_journal_append_owner;
+GRANT SELECT (record_id, ingested_at) ON TABLE tsm.environmental_cell_journal
+  TO tsm_environmental_journal_append_owner;
 
-  IF function_owner IS NULL
-     OR function_owner IN ('tsm_environmental_journal_reader', 'tsm_environmental_journal_writer') THEN
-    RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_FUNCTION_OWNER_INVALID';
-  END IF;
-
-  EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA tsm TO %I', function_owner);
-  EXECUTE pg_catalog.format(
-    'GRANT INSERT ON TABLE tsm.environmental_cell_journal TO %I',
-    function_owner
-  );
-  EXECUTE pg_catalog.format(
-    'GRANT SELECT (record_id, ingested_at) ON TABLE tsm.environmental_cell_journal TO %I',
-    function_owner
-  );
-END
-$function_owner$;
+-- PostgreSQL requires the new owner to be a member of the target role and to
+-- have CREATE on the containing schema during ownership transfer.
+GRANT tsm_environmental_journal_append_owner TO CURRENT_USER;
+ALTER FUNCTION tsm.append_environmental_cell_journal(
+  text, text, timestamptz, text, text, text, text, text, text, text, jsonb, text, text
+) OWNER TO tsm_environmental_journal_append_owner;
+REVOKE tsm_environmental_journal_append_owner FROM CURRENT_USER;
+REVOKE CREATE ON SCHEMA tsm FROM tsm_environmental_journal_append_owner;
 
 REVOKE ALL PRIVILEGES ON FUNCTION tsm.append_environmental_cell_journal(
   text, text, timestamptz, text, text, text, text, text, text, text, jsonb, text, text
