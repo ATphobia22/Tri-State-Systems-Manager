@@ -234,3 +234,74 @@ test('configured cloud remote count is bounded', () => {
   const many = Array.from({ length: 17 }, (_, index) => ({ Name: 'drive-' + index, Type: 'drive' }));
   assert.throws(() => parseRcloneRemotes(JSON.stringify(many)), /16/);
 });
+
+
+test('local provider reports the actual offline filesystem capacity', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-capacity-'));
+  const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
+  try {
+    const result = await listStorageProviders({
+      env,
+      runCommand: async (args) => {
+        if (args[0] === 'listremotes') return '[]';
+        throw new Error('unexpected command: ' + args[0]);
+      },
+    });
+    const local = result.providers.find((provider) => provider.id === 'local');
+    assert.ok(local);
+    assert.ok(local.quota);
+    assert.ok(Number.isSafeInteger(local.quota.total) && local.quota.total > 0);
+    assert.ok(Number.isSafeInteger(local.quota.used) && local.quota.used >= 0);
+    assert.ok(Number.isSafeInteger(local.quota.free) && local.quota.free >= 0);
+    assert.ok(local.quota.total >= local.quota.used);
+    assert.equal(result.policy.maxConcurrentTransfers, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('storage copy admission rejects concurrent transfers and releases its slot', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-concurrency-'));
+  const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
+  await mkdir(path.join(root, 'source'), { recursive: true });
+  await writeFile(path.join(root, 'source', 'terrain.bin'), Buffer.from('bounded transfer bytes'));
+  let releaseCopy;
+  let signalCopyStarted;
+  const copyGate = new Promise((resolve) => { releaseCopy = resolve; });
+  const copyStarted = new Promise((resolve) => { signalCopyStarted = resolve; });
+  let copyCount = 0;
+  const runCommand = async (args) => {
+    if (args[0] === 'listremotes') return '[]';
+    if (args[0] === 'copyto') {
+      copyCount += 1;
+      if (copyCount > 1) throw Object.assign(new Error('concurrent copy reached the transfer engine'), { code: 'UNEXPECTED_CONCURRENT_COPY' });
+      signalCopyStarted();
+      await copyGate;
+      await mkdir(path.dirname(args.at(-1)), { recursive: true });
+      await copyFile(args.at(-2), args.at(-1));
+      return '';
+    }
+    throw new Error('unexpected command: ' + args[0]);
+  };
+  const input = {
+    sourceProvider: 'local',
+    sourcePath: 'source/terrain.bin',
+    destinationProvider: 'local',
+    destinationPath: 'archive/terrain.bin',
+  };
+  try {
+    const first = copyStorageFile(input, { env, runCommand });
+    await copyStarted;
+    await assert.rejects(
+      copyStorageFile(input, { env, runCommand }),
+      (error) => error.code === 'STORAGE_TRANSFER_BUSY' && error.status === 429,
+    );
+    releaseCopy();
+    const receipt = await first;
+    assert.equal(receipt.status, 'verified');
+    assert.equal(copyCount, 1);
+  } finally {
+    releaseCopy();
+    await rm(root, { recursive: true, force: true });
+  }
+});
