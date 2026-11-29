@@ -180,19 +180,17 @@ def prepare_sample(
         "estimatedHeightCount": 0,
         "defaultOrOvertureHeightCount": 0,
     }
+    write_json(receipt_path, receipt)
     sample_data = dict(data)
     sample_data["features"] = selected
     sample_data["tsmPreview"] = {
         "productClass": PRODUCT_CLASS,
-        "receiptSha256": hashlib.sha256(
-            (json.dumps(receipt, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
-        ).hexdigest(),
+        "receiptSha256": sha256_file(receipt_path),
         "publicationEligible": False,
         "engineeringUse": False,
         "regulatoryUse": False,
     }
     write_json(output_path, sample_data)
-    write_json(receipt_path, receipt)
     return receipt
 
 
@@ -237,6 +235,11 @@ def seal_visualization_tiles(tiles_dir: Path, receipt_path: Path) -> dict[str, A
     if input_meta.get("screeningFallbackObjectIds") not in ([], None):
         raise ValueError("estimated fallback object IDs are prohibited in this sample")
     source_counts = input_meta.get("heightSources", {})
+    expected_counts = receipt["sample"]["heightEvidenceCounts"]
+    if {key: source_counts.get(key, 0) for key in ("OBSERVED", "DERIVED")} != expected_counts:
+        raise ValueError("builder height provenance counts do not match the selected source receipt")
+    if input_meta.get("measuredHeightCount") != sample_count:
+        raise ValueError("builder measured-height count does not match the selected sample")
     if source_counts.get("ESTIMATED_FALLBACK_INFORMATIONAL_ONLY", 0) != 0:
         raise ValueError("estimated fallback height count must be zero")
 
