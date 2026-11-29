@@ -34,6 +34,46 @@ describe('building height provenance boundary', () => {
     })).toBeNull();
   });
 
+  it('strips an unproven source height before exposing a building feature', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        type: 'FeatureCollection',
+        features: [{
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [] },
+          properties: { sourceObjectId: 1001, height_m: 7.2 },
+        }],
+      }),
+    }));
+    const result = await fetchBuildings([0, 0, 1, 1]);
+    expect(result.features).toHaveLength(1);
+    expect(result.features[0].properties).not.toHaveProperty('height_m');
+    vi.unstubAllGlobals();
+  });
+
+  it('preserves a positive observed height with an OK status', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        type: 'FeatureCollection',
+        features: [{
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [] },
+          properties: {
+            sourceObjectId: 1002,
+            heightProvenance: 'OBSERVED',
+            lidarHeightStatus: 'OK',
+            lidarHeightM: 11.5,
+          },
+        }],
+      }),
+    }));
+    const result = await fetchBuildings([0, 0, 1, 1]);
+    expect(result.features[0].properties.height_m).toBe(11.5);
+    vi.unstubAllGlobals();
+  });
+
   it('does not return an empty collection when both building sources fail', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     await expect(fetchBuildings([0, 0, 1, 1])).rejects.toMatchObject({
