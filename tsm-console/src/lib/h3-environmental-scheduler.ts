@@ -359,7 +359,7 @@ function safeErrorSummary(error: unknown): string {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` :
     typeof error === 'string' ? error : 'Unknown environmental event processing failure.';
   return redactSensitiveErrorQueryParameters(raw)
-    .replace(/\b(authorization|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?access[_-]?key|password|passwd|token|credential)\s*[:=]\s*(?:bearer\s+)?[^\s,;]+/gi, '$1=[redacted]')
+    .replace(/(^|[\s,;])(authorization|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?access[_-]?key|password|passwd|token|credential)\s*[:=]\s*(?:bearer\s+)?[^\s,;&]+/gi, '$1$2=[redacted]')
     .replace(/\bbearer\s+[^\s,;]+/gi, 'Bearer [redacted]')
     .replace(/[\r\n\t]+/g, ' ')
     .slice(0, 300);
