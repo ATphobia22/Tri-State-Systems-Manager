@@ -268,7 +268,7 @@ test('local path resolution rejects parent-directory symlinks that escape the of
   }
 });
 
-test('audit receipt writer refuses symlink targets and preserves the external file', async () => {
+test('audit receipt writer refuses symlink targets and preserves the external file', async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-audit-root-'));
   const outside = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-audit-outside-'));
   const auditDirectory = path.join(root, '.tsm-storage-audit');
@@ -280,7 +280,7 @@ test('audit receipt writer refuses symlink targets and preserves the external fi
   } catch (error) {
     await rm(root, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
-    if (['EPERM', 'EACCES', 'ENOSYS'].includes(error?.code)) return;
+    if (['EPERM', 'EACCES', 'ENOSYS'].includes(error?.code)) return t.skip('symlink creation is not permitted on this runner');
     throw error;
   }
   const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
