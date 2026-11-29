@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { createReadStream } from 'node:fs';
-import { appendFile, link, lstat, mkdir, realpath, readdir, statfs, unlink } from 'node:fs/promises';
+import { constants as fsConstants, createReadStream } from 'node:fs';
+import { link, lstat, mkdir, open, realpath, readdir, statfs, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -325,14 +325,35 @@ async function appendReceipt(config, receipt) {
     throw new StorageError('STORAGE_AUDIT_PATH_INVALID', 'Storage audit directory escaped the local root.', 500);
   }
   const auditFile = path.join(actualAuditDir, 'operations.jsonl');
+  const flags = fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_APPEND |
+    (fsConstants.O_NOFOLLOW ?? 0);
+  let handle;
   try {
-    const info = await lstat(auditFile);
-    if (!info.isFile() || info.isSymbolicLink()) throw new StorageError('STORAGE_AUDIT_PATH_INVALID', 'Storage audit target must be a regular file.', 500);
+    // Open the final file without following a symlink where the platform
+    // supports O_NOFOLLOW. Validate the opened inode and canonical path before
+    // writing, avoiding the lstat-then-appendFile time-of-check/time-of-use gap.
+    handle = await open(auditFile, flags, 0o600);
+    const [openedInfo, pathInfo, actualAuditFile] = await Promise.all([
+      handle.stat(),
+      lstat(auditFile),
+      realpath(auditFile),
+    ]);
+    if (!openedInfo.isFile() || !pathInfo.isFile() || pathInfo.isSymbolicLink()) {
+      throw new StorageError('STORAGE_AUDIT_PATH_INVALID', 'Storage audit target must be a regular file.', 500);
+    }
+    if (openedInfo.dev !== pathInfo.dev || openedInfo.ino !== pathInfo.ino ||
+        (Number.isFinite(openedInfo.nlink) && openedInfo.nlink > 1) ||
+        !isWithin(root, actualAuditFile)) {
+      throw new StorageError('STORAGE_AUDIT_PATH_INVALID', 'Storage audit target changed or resolves outside the local root.', 500);
+    }
+    await handle.writeFile(JSON.stringify(receipt) + '\n', { encoding: 'utf8' });
+    await handle.sync();
   } catch (error) {
     if (error instanceof StorageError) throw error;
-    if (error?.code !== 'ENOENT') throw new StorageError('STORAGE_AUDIT_WRITE_FAILED', 'Storage audit could not be inspected.', 500);
+    throw new StorageError('STORAGE_AUDIT_WRITE_FAILED', 'Storage operation receipt could not be safely appended.', 500);
+  } finally {
+    await handle?.close().catch(() => {});
   }
-  await appendFile(auditFile, JSON.stringify(receipt) + '\n', { encoding: 'utf8', mode: 0o600 });
 }
 
 export async function listStorageProviders({ env = process.env, runCommand = runRclone } = {}) {
