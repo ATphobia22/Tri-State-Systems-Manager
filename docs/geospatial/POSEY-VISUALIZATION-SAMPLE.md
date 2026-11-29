@@ -14,7 +14,7 @@ The workflow obtains the official live IGIO inventory and its sorted OBJECTID di
 
 - complete source identity, exact live inventory count, unique integer OBJECTIDs, and the official sorted-ID SHA-256;
 - lidarHeightStatus=OK and heightProvenance exactly OBSERVED or DERIVED;
-- finite positive height no greater than 328 ft, explicit NAVD88 and US survey-foot metadata, source URL, and method;
+- finite positive height no greater than 328 ft, explicit NAVD88 and US survey-foot metadata, official source URL and method, and a finite non-negative robust point-cloud spread indicator plus HIGH/MEDIUM/LOW evidence class;
 - a NAVD88 ground elevation with explicit units, either from the same LiDAR record or a datum-declared DEM join;
 - Polygon or MultiPolygon source footprint geometry.
 
@@ -29,7 +29,7 @@ The GitHub Actions job writes:
 - tiles/tileset.json, 30 GLBs, tiles/manifest.json, and tiles/SHA256SUMS;
 - validation.json and receipts.sha256.
 
-The existing deterministic LOD1 builder emits the 3D Tiles 1.1/glTF 2.0 geometry. The seal step independently compares tile OBJECTIDs and per-tile height provenance to the sample receipt, rejects estimated fallback heights, records the full inventory count separately from the sample count, sets sourceObjectIdsReconciled=false, and recomputes hashes. The Python 3D Tiles validator checks references, GLB container integrity, identity counts, and exact SHA-256 coverage.
+The existing deterministic LOD1 builder emits the 3D Tiles 1.1/glTF 2.0 geometry. The seal step independently compares tile OBJECTIDs and per-tile height provenance to the sample receipt, carries each building's robust point-cloud spread indicator and confidence into tile metadata, rejects estimated fallback heights, records the full inventory count separately from the sample count, sets sourceObjectIdsReconciled=false, and recomputes hashes. The spread indicator is not survey accuracy or a confidence interval. The Python 3D Tiles validator checks references, GLB container integrity, identity counts, and exact SHA-256 coverage.
 
 If the builder cannot generate all 30 selected records, or if identity, provenance, or structural validation fails, the sample step fails and the incomplete artifact is retained only as diagnostic evidence when available.
 
