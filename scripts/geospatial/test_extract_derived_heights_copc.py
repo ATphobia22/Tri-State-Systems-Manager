@@ -78,14 +78,47 @@ class FootprintTopologyTests(unittest.TestCase):
 
     def test_multipart_buildings_keep_secondary_roof_geometry(self):
         first = self.ring(0, 0, 3, 3)
-        second = self.ring(20, 20, 30, 30)
+        second = self.ring(200, 200, 210, 210)
         polygons = [[first], [second]]
-        arr = (np.array([25.] * 20), np.array([25.] * 20),
-               np.array([100.] * 10 + [120.] * 10),
-               np.array([2] * 10 + [1] * 10))
-        result = copc.extract_derived_height("tile.laz", polygons, arr)
+        # The two parts have different local roof heights and deliberately
+        # unequal return counts. Pooling returns globally yields 30 ft, while
+        # the median of independently measured part heights is 25 ft.
+        arrays = (
+            np.array([12.] * 10 + [212.] * 10 + [1.] * 5 + [205.] * 100),
+            np.array([12.] * 10 + [212.] * 10 + [1.] * 5 + [205.] * 100),
+            np.array([100.] * 20 + [120.] * 5 + [130.] * 100),
+            np.array([2] * 20 + [1] * 105),
+        )
+        result = copc.extract_derived_height("tile.laz", polygons, arrays)
         self.assertEqual(result["lidarHeightStatus"], "OK")
-        self.assertEqual(result["lidarHeightFt"], 20.0)
+        self.assertEqual(result["lidarHeightFt"], 25.0)
+        self.assertEqual(result["lidarHeightAggregation"], "MEDIAN_OF_PARTWISE_HEIGHTS")
+        self.assertEqual(result["lidarPartCount"], 2)
+        self.assertEqual(
+            [part["heightFt"] for part in result["lidarPartMeasurements"]],
+            [20.0, 30.0],
+        )
+        self.assertEqual(result["lidarRoofPoints"], 105)
+        self.assertEqual(result["lidarGroundPoints"], 20)
+        self.assertIsNone(result["lidarRoofElevFt"])
+        self.assertIsNone(result["lidarGroundElevFt"])
+
+    def test_multipart_height_is_unavailable_when_any_part_lacks_local_ground_or_roof(self):
+        first = self.ring(0, 0, 3, 3)
+        second = self.ring(200, 200, 210, 210)
+        polygons = [[first], [second]]
+        arrays = (
+            np.array([12.] * 10 + [1.] * 5),
+            np.array([12.] * 10 + [1.] * 5),
+            np.array([100.] * 10 + [120.] * 5),
+            np.array([2] * 10 + [1] * 5),
+        )
+        result = copc.extract_derived_height("tile.laz", polygons, arrays)
+        self.assertTrue(
+            result["lidarHeightStatus"].startswith("multipart-part-unavailable:1:")
+        )
+        self.assertNotIn("lidarHeightFt", result)
+        self.assertEqual(result["lidarPartCount"], 2)
 
     def test_conversion_preserves_holes_and_all_parts(self):
         def make_poly(rings):
