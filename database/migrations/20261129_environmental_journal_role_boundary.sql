@@ -163,7 +163,7 @@ BEGIN
           'signature', 'sig', 'token', 'xamzcredential', 'xamzsecuritytoken',
           'xamzsignature', 'xgoogcredential', 'xgoogsignature'
         ])
-        OR normalized_uri_key ~ '(accesstoken|apitoken|authtoken|bearertoken|idtoken|refreshtoken|sessiontoken|oauthtoken|apikey|clientsecret|secretaccesskey|privatekey|accesskeyid|accesskey|credential|password|passwd|signature|securitytoken|token|secret|sessionid|jwt)
+        OR normalized_uri_key ~ '(accesstoken|apitoken|authtoken|bearertoken|idtoken|refreshtoken|sessiontoken|oauthtoken|apikey|clientsecret|secretaccesskey|privatekey|accesskeyid|accesskey|credential|password|passwd|signature|securitytoken|token|secret|sessionid|jwt)$' THEN
           RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_SOURCE_URI_INVALID';
         END IF;
       END LOOP;
