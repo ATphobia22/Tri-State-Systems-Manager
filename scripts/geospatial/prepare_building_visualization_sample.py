@@ -56,6 +56,11 @@ def exclusion_reason(feature: dict[str, Any]) -> str | None:
     height = properties.get("lidarHeightFt")
     if not finite_number(height) or not 0 < height <= 328:
         return "height-not-finite-or-out-of-range"
+    spread = properties.get("lidarHeightUncertaintyM")
+    if not finite_number(spread) or spread < 0:
+        return "height-robust-spread-indicator-unavailable"
+    if properties.get("lidarHeightConfidence") not in ("HIGH", "MEDIUM", "LOW"):
+        return "height-confidence-unavailable"
     if properties.get("lidarHeightDatum") != "NAVD88" or properties.get("lidarHeightUnit") != "ftUS":
         return "height-datum-or-unit-unverified"
     source_uri = properties.get("lidarSource")
@@ -160,6 +165,26 @@ def prepare_sample(
         "OBSERVED": sum(feature["properties"]["heightProvenance"] == "OBSERVED" for feature in selected),
         "DERIVED": sum(feature["properties"]["heightProvenance"] == "DERIVED" for feature in selected),
     }
+    height_evidence = [
+        {
+            "objectId": source_object_id(feature),
+            "heightProvenance": feature["properties"]["heightProvenance"],
+            "heightRobustSpreadIndicatorM": round(float(feature["properties"]["lidarHeightUncertaintyM"]), 3),
+            "heightConfidence": feature["properties"]["lidarHeightConfidence"],
+        }
+        for feature in selected
+    ]
+    spreads = [item["heightRobustSpreadIndicatorM"] for item in height_evidence]
+    spread_summary = {
+        "min": min(spreads),
+        "max": max(spreads),
+        "mean": round(sum(spreads) / len(spreads), 6),
+        "interpretation": "robust point-cloud spread indicator; not survey accuracy or a confidence interval",
+    }
+    confidence_counts = {
+        level: sum(item["heightConfidence"] == level for item in height_evidence)
+        for level in ("HIGH", "MEDIUM", "LOW")
+    }
     receipt = {
         "schemaVersion": "tsm.posey.visualization-sample.v1",
         "productClass": PRODUCT_CLASS,
@@ -177,6 +202,9 @@ def prepare_sample(
             "selectedObjectIds": selected_ids,
             "selectedObjectIdsSha256": canonical_id_sha256(selected_ids),
             "heightEvidenceCounts": selected_counts,
+            "heightEvidenceByObjectId": height_evidence,
+            "heightRobustSpreadIndicatorSummaryM": spread_summary,
+            "heightConfidenceCounts": confidence_counts,
         },
         "eligibleSourceLinkedCount": sum(eligible_counts.values()),
         "eligibleHeightEvidenceCounts": eligible_counts,
@@ -258,13 +286,26 @@ def seal_visualization_tiles(tiles_dir: Path, receipt_path: Path) -> dict[str, A
     if len(actual_ids) != len(set(actual_ids)):
         raise ValueError("tileset contains duplicate source identities")
     tile_provenance_counts = {"OBSERVED": 0, "DERIVED": 0}
+    evidence_by_id = {
+        item["objectId"]: item
+        for item in receipt["sample"].get("heightEvidenceByObjectId", [])
+    }
+    if set(evidence_by_id) != set(expected_ids) or len(evidence_by_id) != sample_count:
+        raise ValueError("receipt lacks one-to-one per-building height evidence")
     tile_children = tileset.get("root", {}).get("children", [])
     if not isinstance(tile_children, list) or len(tile_children) != sample_count:
         raise ValueError("tileset child count does not match the selected sample")
     for child in tile_children:
-        provenance = child.get("extras", {}).get("tsm", {}).get("heightProvenance")
+        tile_meta = child.get("extras", {}).get("tsm", {})
+        source_id = tile_meta.get("sourceObjectId")
+        provenance = tile_meta.get("heightProvenance")
         if provenance not in ALLOWED_HEIGHT_SOURCES:
             raise ValueError("tile contains a non-source-linked or estimated height")
+        evidence = evidence_by_id.get(source_id)
+        if evidence is None or evidence["heightProvenance"] != provenance:
+            raise ValueError("tile height provenance does not match its per-building receipt")
+        tile_meta["sourceRobustSpreadIndicatorM"] = evidence["heightRobustSpreadIndicatorM"]
+        tile_meta["heightConfidence"] = evidence["heightConfidence"]
         tile_provenance_counts[provenance] += 1
     if tile_provenance_counts != expected_counts:
         raise ValueError("tile-level height provenance does not match the selected source receipt")
@@ -290,6 +331,8 @@ def seal_visualization_tiles(tiles_dir: Path, receipt_path: Path) -> dict[str, A
         "publicationEligible": False,
         "scientificAcceptanceEligible": False,
         "heightEvidenceCounts": receipt["sample"]["heightEvidenceCounts"],
+        "heightRobustSpreadIndicatorSummaryM": receipt["sample"]["heightRobustSpreadIndicatorSummaryM"],
+        "heightConfidenceCounts": receipt["sample"]["heightConfidenceCounts"],
         "verticalPlacementUnverifiedCount": vertical_unverified,
         "humanReviewStatus": "NOT_REVIEWED",
     })
@@ -304,6 +347,8 @@ def seal_visualization_tiles(tiles_dir: Path, receipt_path: Path) -> dict[str, A
             "sampleFeatureCount": sample_count,
             "sampleObjectIdsSha256": receipt["sample"]["selectedObjectIdsSha256"],
             "heightEvidenceCounts": receipt["sample"]["heightEvidenceCounts"],
+            "heightRobustSpreadIndicatorSummaryM": receipt["sample"]["heightRobustSpreadIndicatorSummaryM"],
+            "heightConfidenceCounts": receipt["sample"]["heightConfidenceCounts"],
             "verticalPlacementUnverifiedCount": vertical_unverified,
             "publicationEligible": False,
             "scientificAcceptanceEligible": False,
