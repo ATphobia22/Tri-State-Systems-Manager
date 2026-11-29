@@ -307,3 +307,12 @@ def test_operator_configuration_fails_closed(monkeypatch):
         response = client.post("/api/environmental/journal", json=record_payload())
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "ENVIRONMENTAL_JOURNAL_OPERATOR_AUTH_NOT_CONFIGURED"
+
+
+
+def test_source_uri_allows_non_secret_oauth_metadata_query_keys():
+    source_uri = "https://api.example.gov/observations?token_type=Bearer&expires_in=3600"
+    normalized = normalize_environmental_record(
+        EnvironmentalRecordInput.model_validate(record_payload(sourceUri=source_uri))
+    )
+    assert normalized["sourceUri"] == source_uri

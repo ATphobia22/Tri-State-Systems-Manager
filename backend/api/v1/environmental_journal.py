@@ -131,7 +131,31 @@ def _has_sensitive_query_key(query: str) -> bool:
     for key, _ in pairs:
         normalized = re.sub(r"[^a-z0-9]", "", key.casefold())
         if normalized in _SENSITIVE_QUERY_KEY_NAMES or normalized.endswith(
-            ("accesstoken", "apikey", "clientsecret", "credential", "password", "signature", "securitytoken")
+            (
+                "accesstoken",
+                "apitoken",
+                "authtoken",
+                "bearertoken",
+                "idtoken",
+                "refreshtoken",
+                "sessiontoken",
+                "oauthtoken",
+                "apikey",
+                "clientsecret",
+                "secretaccesskey",
+                "privatekey",
+                "accesskeyid",
+                "accesskey",
+                "credential",
+                "password",
+                "passwd",
+                "signature",
+                "securitytoken",
+                "token",
+                "secret",
+                "sessionid",
+                "jwt",
+            )
         ):
             return True
     return False
