@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { toH3Cell } from '../src/lib/h3-spatial-fabric';
+import { createEnvironmentalRecordFromOfficialSource } from '../src/lib/environmental-source-bridge';
+
+const cellId = toH3Cell(37.95, -87.9, 9);
+
+describe('official environmental source bridge', () => {
+  it('preserves USGS station, parameter, unit, timestamp and vertical datum provenance', async () => {
+    const record = await createEnvironmentalRecordFromOfficialSource({
+      recordId: 'usgs-03378500-00065-20261128T120000Z',
+      cellId,
+      kind: 'environment',
+      source: {
+        sourceId: 'USGS-NWIS-03378500-00065',
+        sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?monitoring_location_id=USGS-03378500',
+        observedAt: '2026-11-28T12:00:00Z',
+        retrievedAt: '2026-11-28T12:01:00Z',
+        unit: 'ft',
+        verticalDatum: 'GAGE_DATUM',
+        value: 8.23,
+        provenance: { provider: 'USGS Water Data API V1', stationId: '03378500', parameterCode: '00065' },
+      },
+      values: { stage: 8.23 },
+    });
+    expect(record.evidenceClass).toBe('observed');
+    expect(record.values.sourceRecordId).toBe('USGS-NWIS-03378500-00065');
+    expect(record.values.sourceUnit).toBe('ft');
+    expect(record.values.sourceVerticalDatum).toBe('GAGE_DATUM');
+    expect(record.values.sourceDigestScope).toContain('not-raw-response-bytes');
+    expect(record.sourceSha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('accepts official NWS records while retaining forecast-valid time', async () => {
+    const record = await createEnvironmentalRecordFromOfficialSource({
+      recordId: 'nws-pah-hourly-1',
+      cellId,
+      kind: 'weather',
+      source: {
+        sourceId: 'NWS-WEATHER-FORECAST-HOURLY',
+        sourceUri: 'https://api.weather.gov/gridpoints/PAH/1,2/forecast/hourly',
+        startTime: '2026-11-28T13:00:00-06:00',
+        endTime: '2026-11-28T14:00:00-06:00',
+        retrievedAt: '2026-11-28T12:00:00Z',
+        provenance: { provider: 'NOAA National Weather Service' },
+      },
+      values: { temperatureF: 52, precipitationProbabilityPercent: 20 },
+    });
+    expect(record.recordedAt).toBe('2026-11-28T13:00:00-06:00');
+    expect(record.values.sourceProvider).toBe('NOAA National Weather Service');
+  });
+
+  it('rejects non-official hosts and non-HTTPS source URIs', async () => {
+    const source = {
+      sourceId: 'untrusted',
+      sourceUri: 'https://example.com/observation',
+      observedAt: '2026-11-28T12:00:00Z',
+    };
+    await expect(createEnvironmentalRecordFromOfficialSource({
+      recordId: 'untrusted-1', cellId, kind: 'environment', source, values: {},
+    })).rejects.toThrow(/official NOAA\/NWS and USGS/);
+  });
+
+  it('produces a deterministic digest for semantically identical normalized records', async () => {
+    const base = {
+      recordId: 'deterministic-1',
+      cellId,
+      kind: 'weather' as const,
+      values: { temperatureC: 12 },
+    };
+    const a = await createEnvironmentalRecordFromOfficialSource({
+      ...base,
+      source: {
+        sourceId: 'NWS-1',
+        sourceUri: 'https://api.weather.gov/stations/KPAH/observations/latest',
+        observedAt: '2026-11-28T12:00:00Z',
+        provenance: { provider: 'NOAA National Weather Service', station: 'KPAH' },
+      },
+    });
+    const b = await createEnvironmentalRecordFromOfficialSource({
+      ...base,
+      source: {
+        provenance: { station: 'KPAH', provider: 'NOAA National Weather Service' },
+        observedAt: '2026-11-28T12:00:00Z',
+        sourceUri: 'https://api.weather.gov/stations/KPAH/observations/latest',
+        sourceId: 'NWS-1',
+      },
+    });
+    expect(a.sourceSha256).toBe(b.sourceSha256);
+  });
+});
