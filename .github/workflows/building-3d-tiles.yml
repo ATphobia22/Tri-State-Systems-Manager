@@ -447,35 +447,36 @@ jobs:
               output.write(f"height_unavailable={unavailable}\n")
               output.write(f"height_gap_pct={gap_pct:.6f}\n")
           PY
-      - name: Validate full official inventory; allow only explicit height gaps in diagnostic mode
+      - name: Reconstruct real LOD2 roof planes for the complete source inventory
         shell: bash
         run: |
           set -euo pipefail
-          args=(--geojson /tmp/tsm-igio/posey-buildings-height-merged.geojson --expected-count "$EXPECTED_BUILDINGS")
+          python3 scripts/geospatial/reconstruct_lod2_roofs.py \
+            --geojson /tmp/tsm-igio/posey-buildings-height-merged.geojson \
+            --out /tmp/tsm-igio/posey-buildings-lod2-full.geojson
+          count=$(python3 -c 'import json; print(len(json.load(open("/tmp/tsm-igio/posey-buildings-lod2-full.geojson"))["features"]))')
+          echo "LOD2 reconstruction output: $count (complete official source inventory)"
+          test "$count" = "$EXPECTED_BUILDINGS"
+      - name: Validate complete source inventory; allow only height-gap diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--geojson /tmp/tsm-igio/posey-buildings-lod2-full.geojson --expected-count "$EXPECTED_BUILDINGS")
           if [[ "$HEIGHT_UNAVAILABLE" -gt 0 ]]; then
             args+=(--allow-incomplete)
           fi
           python3 scripts/geospatial/validate_building_acceptance_chain.py "${args[@]}"
-      - name: Create source-height-only visualization subset
+      - name: Filter source-height-linked features for visualization tiles
         shell: bash
         run: |
           set -euo pipefail
           python3 scripts/geospatial/filter_height_linked_buildings.py \
-            --input /tmp/tsm-igio/posey-buildings-height-merged.geojson \
-            --output /tmp/tsm-igio/posey-buildings-lidar-enriched.geojson \
+            --input /tmp/tsm-igio/posey-buildings-lod2-full.geojson \
+            --output /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
             --coverage-out /tmp/tsm-igio/height-coverage-status.json \
             --expected-count "$EXPECTED_BUILDINGS" \
             --expected-linked-count "$HEIGHT_LINKED"
-      - name: Reconstruct real LOD2 roof planes
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/geospatial/reconstruct_lod2_roofs.py --geojson /tmp/tsm-igio/posey-buildings-lidar-enriched.geojson --out /tmp/tsm-igio/posey-buildings-lod2-enriched.geojson
-          count=$(python3 -c 'import json; print(len(json.load(open("/tmp/tsm-igio/posey-buildings-lod2-enriched.geojson"))["features"]))')
-          echo "LOD2 input features: $count (source-derived OBSERVED+DERIVED height-linked subset)"
-          test "$count" = "$EXPECTED_BUILDINGS"
-          mv /tmp/tsm-igio/posey-buildings-lod2-enriched.geojson /tmp/tsm-igio/posey-buildings-igio-enriched.geojson
-      - name: Validate complete source-derived 3D acceptance chain
+      - name: Validate all source-height-linked tile features
         shell: bash
         run: |
           set -euo pipefail
@@ -535,17 +536,25 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json
+          import json, shutil
           from pathlib import Path
           source = json.loads(Path("/tmp/tsm-igio/height-coverage-status.json").read_text())
           root = Path("/tmp/tsm-buildings/implicit")
           manifest_path = root / "manifest.json"
+          if not manifest_path.exists():
+              shutil.copy2("/tmp/tsm-buildings/compressed/manifest.json", manifest_path)
           manifest = json.loads(manifest_path.read_text())
+          manifest["stage"] = "implicit"
+          manifest["content"] = sorted(p.relative_to(root).as_posix() for p in root.rglob("*.glb"))
           manifest["sourceInventoryCount"] = source["sourceFeatureCount"]
           manifest["tileFeatureCount"] = source["heightLinkedFeatureCount"]
           manifest["heightUnavailableFeatureCount"] = source["heightUnavailableFeatureCount"]
           manifest["heightGapPercent"] = source["heightGapPercent"]
           manifest["heightCoverageClass"] = source["coverageClass"]
+          manifest["excludedObjectIdsSha256"] = source["excludedObjectIdsSha256"]
+          manifest["sourceGeoJsonSha256"] = source["sourceGeoJsonSha256"]
+          manifest["filteredGeoJsonSha256"] = source["filteredGeoJsonSha256"]
+          manifest["authorityClass"] = "DERIVED"
           manifest["publicationEligible"] = False
           manifest["engineeringUse"] = False
           manifest["regulatoryUse"] = False
@@ -555,11 +564,13 @@ jobs:
           extras = tileset.setdefault("asset", {}).setdefault("extras", {})
           tsm = extras.setdefault("tsm", {})
           tsm.update({
+              "authorityClass": "DERIVED",
               "sourceInventoryCount": source["sourceFeatureCount"],
               "tileFeatureCount": source["heightLinkedFeatureCount"],
               "heightUnavailableFeatureCount": source["heightUnavailableFeatureCount"],
               "heightGapPercent": source["heightGapPercent"],
               "heightCoverageClass": source["coverageClass"],
+              "excludedObjectIdsSha256": source["excludedObjectIdsSha256"],
               "publicationEligible": False,
               "engineeringUse": False,
               "regulatoryUse": False,
