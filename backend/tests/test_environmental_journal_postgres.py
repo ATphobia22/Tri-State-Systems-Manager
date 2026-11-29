@@ -174,7 +174,7 @@ def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journa
         cursor.execute("SET ROLE tsm_environmental_journal_writer")
         with pytest.raises(psycopg2.Error, match="ENVIRONMENTAL_JOURNAL_PUBLIC_PRIVATE_FIELD"):
             cursor.execute(
-                """SELECT record_id
+                """SELECT appended_record_id
                    FROM tsm.append_environmental_cell_journal(
                      %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
                    )""",
