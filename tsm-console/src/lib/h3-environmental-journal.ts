@@ -224,7 +224,13 @@ export async function loadOrMigrateEnvironmentalSave(
       }
       const migrated = migrateLegacySave(existing.payload);
       payload = migrated;
-      if (migrated.schemaVersion !== existing.schemaVersion) {
+      const storedPayloadVersion = existing.payload.schemaVersion;
+      // The envelope and payload are separate compatibility contracts. Repair
+      // either side when a legacy or interrupted import claims a newer envelope
+      // version than the payload actually contains; otherwise the migration is
+      // returned to the caller but never durably committed.
+      if (migrated.schemaVersion !== existing.schemaVersion ||
+          migrated.schemaVersion !== storedPayloadVersion) {
         store.put({
           saveId,
           schemaVersion: migrated.schemaVersion,
