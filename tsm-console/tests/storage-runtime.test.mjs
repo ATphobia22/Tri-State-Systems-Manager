@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, copyFile, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -82,6 +82,23 @@ test('storage configuration is disabled by default and loopback-only unless expl
   });
   assert.equal(config.localRoot, '/tmp/tsm-storage');
   assert.equal(config.allowRemote, false);
+  assert.throws(
+    () => getStorageConfig({
+      TSM_STORAGE_ENABLED: '1',
+      TSM_STORAGE_LOCAL_ROOT: '/tmp/tsm-storage',
+      TSM_HOST: '0.0.0.0',
+      TSM_STORAGE_ALLOW_REMOTE: '1',
+    }),
+    /OIDC/i,
+  );
+  const remoteConfig = getStorageConfig({
+    TSM_STORAGE_ENABLED: '1',
+    TSM_STORAGE_LOCAL_ROOT: '/tmp/tsm-storage',
+    TSM_HOST: '0.0.0.0',
+    TSM_STORAGE_ALLOW_REMOTE: '1',
+    TSM_AUTH_MODE: 'required',
+  });
+  assert.equal(remoteConfig.allowRemote, true);
 });
 
 test('provider inventory returns separate Drive accounts and S3 remotes without exposing descriptions', async () => {
@@ -177,4 +194,35 @@ test('remote destination preflight rejects existing objects and permits absent n
   await assert.doesNotReject(
     assertRemoteDestinationAbsent('rclone:drive-primary', 'archive/new.tif', remotes, config, absent),
   );
+});
+
+test('local path resolution rejects parent-directory symlinks that escape the offline root', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-root-'));
+  const outside = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-outside-'));
+  const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
+  await writeFile(path.join(outside, 'outside.bin'), 'must not be copied');
+  await symlink(outside, path.join(root, 'escape'), 'dir');
+  const runCommand = async (args) => {
+    if (args[0] === 'listremotes') return '[]';
+    throw new Error('copy must not be reached');
+  };
+  try {
+    await assert.rejects(
+      copyStorageFile({
+        sourceProvider: 'local',
+        sourcePath: 'escape/outside.bin',
+        destinationProvider: 'local',
+        destinationPath: 'safe/outside.bin',
+      }, { env, runCommand }),
+      (error) => error.code === 'STORAGE_PATH_INVALID',
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
+  }
+});
+
+test('configured cloud remote count is bounded', () => {
+  const many = Array.from({ length: 17 }, (_, index) => ({ Name: 'drive-' + index, Type: 'drive' }));
+  assert.throws(() => parseRcloneRemotes(JSON.stringify(many)), /16/);
 });
