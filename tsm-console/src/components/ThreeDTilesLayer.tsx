@@ -235,14 +235,6 @@ export default function ThreeDTilesLayer({
           const resume = () => {
             if (disposed) return;
             animationId = requestAnimationFrame(resume);
-            if (tilesRenderer && map) {
-              applyStreamBudgetToTilesRenderer(tilesRenderer as { errorTarget?: number; errorThreshold?: number }, {
-                zoom: map.getZoom(),
-                viewportHeightPx: mountRef.current?.clientHeight || 900,
-                bandwidthMbps: getBandwidthEstimate(),
-                inFrustum: true,
-              });
-            }
             tilesRenderer?.update();
             renderer?.render(scene!, camera!);
           };
