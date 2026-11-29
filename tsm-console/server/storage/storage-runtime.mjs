@@ -402,7 +402,7 @@ export async function listStoragePath(providerId, relativePath = '', { env = pro
     const actual = await realpath(directory);
     if (actual !== root && !isWithin(root, actual)) throw new StorageError('STORAGE_PATH_INVALID', 'Local directory resolves outside the configured storage root.');
     const entries = await readdir(actual, { withFileTypes: true });
-    const visibleEntries = entries.filter((entry) => !entry.isSymbolicLink() && !(relativePath === '' && entry.name === '.tsm-storage-audit') && !/\\.tsm-[0-9a-f-]{36}\\.partial$/i.test(entry.name));
+    const visibleEntries = entries.filter((entry) => !entry.isSymbolicLink() && !(relativePath === '' && entry.name === '.tsm-storage-audit') && !/\.tsm-[0-9a-f-]{36}\.partial$/i.test(entry.name));
     const output = [];
     for (const entry of visibleEntries.slice(0, 500)) {
       const full = path.join(actual, entry.name);
