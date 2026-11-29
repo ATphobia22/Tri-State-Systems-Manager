@@ -26,6 +26,7 @@ import { detectTelemetrySourceFailures } from './alerts/telemetry-status.mjs';
 import { createRateLimiter } from './reliability/rate-limiter.mjs';
 import { routeOsrm } from './routing/osrm-client.mjs';
 import { handleH3QueryRoute } from './geospatial/h3-routes.mjs';
+import { listStorageProviders, listStoragePath, copyStorageFile } from './storage/storage-runtime.mjs';
 
 const PORT = Number(process.env.PORT || 8787);
 /**
@@ -77,6 +78,7 @@ function metricRoute(pathname) {
   if (pathname.startsWith('/api/hydrologic')) return 'hydrologic';
   if (pathname.startsWith('/api/data-sources')) return 'data_fabric';
   if (pathname.startsWith('/api/runtime')) return 'runtime';
+  if (pathname.startsWith('/api/storage')) return 'storage';
   if (pathname.startsWith('/api/auth')) return 'auth';
   return pathname === '/health' || pathname === '/ready' ? 'health' : 'other';
 }
@@ -112,6 +114,8 @@ const hydrologicLiveLimiter = createRateLimiter({ windowMs: 60_000, maxRequests:
 const hydrologicForecastLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 const poseyRasterLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 const osrmRouteLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 });
+const storageListLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 });
+const storageCopyLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 const routeLimiters = [
   ['/api/data-sources/fetch', dataSourcesFetchLimiter],
   ['/api/hydrologic/live', hydrologicLiveLimiter],
@@ -119,6 +123,8 @@ const routeLimiters = [
   ['/api/hydrologic/forecast', hydrologicForecastLimiter],
   ['/api/geospatial/posey/raster', poseyRasterLimiter],
   ['/api/routing/route', osrmRouteLimiter],
+  ['/api/storage/list', storageListLimiter],
+  ['/api/storage/copy', storageCopyLimiter],
 ];
 setInterval(() => { for (const [, limiter] of routeLimiters) limiter.prune(); }, 60_000).unref();
 
@@ -175,6 +181,7 @@ const server = http.createServer(async (req, res) => {
       url.pathname === '/api/ledger/append' ||
       url.pathname === '/api/autonomy/evaluate' ||
       url.pathname === '/api/hydraulic/transfer' ||
+      url.pathname === '/api/storage/copy' ||
       url.pathname.startsWith('/api/autonomy/proposals/')
     );
     let requestAuth = null;
@@ -571,6 +578,30 @@ const server = http.createServer(async (req, res) => {
         }, requestId);
       } catch (error) {
         return json(res, error.status || 422, { ok: false, code: error.code || 'HYDRO_CALIBRATION_ERROR', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'GET' && (url.pathname === '/api/storage/providers' || url.pathname === '/api/storage/list')) {
+      try {
+        const auth = await authenticateRequest(req);
+        requireRoles(auth, String(process.env.TSM_OPERATOR_ROLE || 'tsm-operator'));
+        if (url.pathname === '/api/storage/providers') {
+          return json(res, 200, await listStorageProviders(), requestId);
+        }
+        if (!checkRouteRateLimit(req, res, requestId)) return;
+        const provider = String(url.searchParams.get('provider') || '');
+        const storagePath = String(url.searchParams.get('path') || '');
+        return json(res, 200, await listStoragePath(provider, storagePath), requestId);
+      } catch (error) {
+        return json(res, error.status || 502, { ok: false, code: error.code || 'STORAGE_REQUEST_FAILED', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/storage/copy') {
+      if (!checkRouteRateLimit(req, res, requestId)) return;
+      try {
+        const receipt = await copyStorageFile(await readBodyFixed(req));
+        return json(res, 201, { ok: true, receipt }, requestId);
+      } catch (error) {
+        return json(res, error.status || 502, { ok: false, code: error.code || 'STORAGE_COPY_FAILED', error: error.message }, requestId);
       }
     }
     if (req.method === 'GET' && url.pathname === '/api/autonomy/status') return json(res, 200, autonomyStatus(), requestId);
