@@ -145,6 +145,12 @@ def _validate_source_uri(value: str) -> str:
     except ValueError as exc:
         raise ValueError("sourceUri is invalid.") from exc
 
+    # The PostgreSQL capability rejects percent-encoded query parameter
+    # names to avoid parser differentials. Reject them here as a 422 instead
+    # of allowing a valid-looking URL to fail later as a storage 503.
+    if any("%" in pair.split("=", 1)[0] for pair in parsed.query.split("&")):
+        raise ValueError("sourceUri query parameter names must not be percent-encoded.")
+
     if _has_sensitive_query_key(parsed.query):
         raise ValueError("sourceUri must not contain embedded credentials or secret query parameters.")
 
