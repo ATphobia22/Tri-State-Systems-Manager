@@ -17,7 +17,9 @@ both `beforeRecordedAt` and `beforeRecordId`. Restricted user reports are
 never returned by the anonymous endpoint. Public records require an HTTPS
 source URI and an operator-attested source-license string; this is not an
 independent license determination. Public records also reject common
-free-text/private fields such as note, email, phone, address and reporter.
+free-text/private fields such as note, email, phone, address and reporter, plus
+short coordinate aliases (`lat`, `lon`, `lng`, `long`, `easting`, `northing`)
+and serialized spatial payload keys (`geometry`, `geom`, `WKT`, `GeoJSON`).
 The database append function repeats scalar-value and common private-key
 checks so direct use of the writer capability cannot bypass those constraints.
 

@@ -114,7 +114,7 @@ BEGIN
       normalized_key := pg_catalog.regexp_replace(
         pg_catalog.lower(item.key), '[^a-z0-9]+', '', 'g'
       );
-      IF normalized_key = ANY (ARRAY['account','child','face','minor','owner','resident','vehicle'])
+      IF normalized_key = ANY (ARRAY['account','child','face','minor','owner','resident','vehicle','lat', 'lon', 'lng', 'long', 'easting', 'northing', 'geom', 'geometry', 'wkt', 'geojson', 'latwgs84', 'lonwgs84', 'lngwgs84', 'longwgs84', 'latdeg', 'londeg', 'lngdeg', 'longdeg', 'latdecimal', 'londecimal', 'lngdecimal', 'longdecimal'])
          OR normalized_key ~
         '(accountid|accountnumber|accounttoken|address|bankaccount|bankcard|bankrouting|birth|casefile|caseid|casenumber|childcontact|childid|childname|clientip|comment|contact|coordinate|coordinates|credential|device|diagnosis|dob|email|facialimage|facialrecognition|geolocation|gps|healthrecord|household|image|incidentaddress|incidentcontact|incidentreport|ipaddress|ipaddr|ipv4|ipv6|latitude|licenseplate|location|longitude|medical|minorcontact|minorid|minorname|name|note|owneraddress|ownercontact|ownerid|ownername|parceladdress|parcelcontact|parcelid|parcelnumber|parcelowner|passport|password|patient|payment|person|phone|photo|postal|propertyaddress|propertycontact|propertyid|propertyowner|remoteip|reporter|residentaddress|residentcontact|residentname|secret|session|socialsecurity|sourceip|ssn|street|taxid|token|user|vehicleid|vehicleowner|vehicleplate|vin|zipcode)' THEN
         RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_PUBLIC_PRIVATE_FIELD';

@@ -33,7 +33,7 @@ _ISO_INSTANT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?
 # separators/case before checking fragments so aliases such as postalAddress,
 # contact_email, reporterName, gpsLatitude, or deviceId cannot bypass the
 # privacy boundary. User-reported free text remains restricted by default.
-_PRIVATE_PUBLIC_KEY_EXACT = frozenset({"account", "child", "face", "minor", "owner", "resident", "vehicle"})
+_PRIVATE_PUBLIC_KEY_EXACT = frozenset({"account", "child", "face", "minor", "owner", "resident", "vehicle", "lat", "lon", "lng", "long", "easting", "northing", "geom", "geometry", "wkt", "geojson", "latwgs84", "lonwgs84", "lngwgs84", "longwgs84", "latdeg", "londeg", "lngdeg", "longdeg", "latdecimal", "londecimal", "lngdecimal", "longdecimal"})
 _PRIVATE_PUBLIC_KEY_FRAGMENTS = (
     "accountid", "accountnumber", "accounttoken", "address", "bankaccount",
     "bankcard", "bankrouting", "birth", "casefile", "caseid", "casenumber",

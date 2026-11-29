@@ -97,7 +97,7 @@ def test_postgres_journal_rejects_update_and_delete(journal_db):
 
 @pytest.mark.parametrize(
     "private_key",
-    ["dateOfBirth", "ssn", "socialSecurityNumber", "medicalRecordNumber", "location", "coordinates", "parcelId", "licensePlate", "clientIp"],
+    ["dateOfBirth", "ssn", "socialSecurityNumber", "medicalRecordNumber", "location", "coordinates", "parcelId", "licensePlate", "clientIp", "lat", "lon", "lng", "long", "easting", "northing", "geom", "geometry", "wkt", "geojson", "latwgs84", "lonwgs84", "lngwgs84", "longwgs84", "latdeg", "londeg", "lngdeg", "longdeg", "latdecimal", "londecimal", "lngdecimal", "longdecimal"],
 )
 def test_append_function_rejects_additional_private_aliases(journal_db, private_key):
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
