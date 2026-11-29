@@ -84,6 +84,13 @@ class Ras2FimResilientTests(unittest.TestCase):
             "SUCCESS", [record["status"] for record in manifest["steps"].values()]
         )
 
+    def test_hydromt_sfinCS_is_blocked_until_real_solver_execution(self) -> None:
+        """A configured adapter is not a completed or ready hydraulic simulation."""
+        manifest = RUN_ALL.run_chain("contract-hydromt-not-executed")
+        self.assertEqual(manifest["steps"]["HydroMT_SFINCS"]["status"], "BLOCKED")
+        self.assertIn("No solver execution was performed", manifest["steps"]["HydroMT_SFINCS"]["reason"])
+        self.assertNotIn("SUCCESS", [record["status"] for record in manifest["steps"].values()])
+
     def test_forecast_and_hydrofabric_are_queued_not_executed(self) -> None:
         """Queued adapters cannot be reported as actual predictions or observations."""
         manifest = RUN_ALL.run_chain("contract-no-forecast-executed")
