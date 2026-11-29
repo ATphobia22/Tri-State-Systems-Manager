@@ -11,6 +11,7 @@ describe('official environmental source bridge', () => {
       cellId,
       kind: 'environment',
       source: {
+        evidenceClass: 'observed',
         sourceId: 'USGS-NWIS-03378500-00065',
         sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?monitoring_location_id=USGS-03378500',
         observedAt: '2026-11-28T12:00:00Z',
@@ -36,6 +37,7 @@ describe('official environmental source bridge', () => {
       cellId,
       kind: 'weather',
       source: {
+        evidenceClass: 'derived',
         sourceId: 'NWS-WEATHER-FORECAST-HOURLY',
         sourceUri: 'https://api.weather.gov/gridpoints/PAH/1,2/forecast/hourly',
         startTime: '2026-11-28T13:00:00-06:00',
@@ -45,12 +47,42 @@ describe('official environmental source bridge', () => {
       },
       values: { temperatureF: 52, precipitationProbabilityPercent: 20 },
     });
+    expect(record.evidenceClass).toBe('derived');
     expect(record.recordedAt).toBe('2026-11-28T13:00:00-06:00');
     expect(record.values.sourceProvider).toBe('NOAA National Weather Service');
+    expect(record.values.sourceEvidenceClass).toBe('derived');
+    expect(record.values.sourceObservedAt).toBeNull();
+    expect(record.values.sourceValidStart).toBe('2026-11-28T13:00:00-06:00');
+    expect(record.values.sourceValidEnd).toBe('2026-11-28T14:00:00-06:00');
+    expect(record.values.sourceVerticalDatum).toBe('not-provided');
+  });
+
+  it('requires timestamps that match the declared evidence class', async () => {
+    const common = {
+      sourceId: 'NWS-WEATHER-FORECAST-HOURLY',
+      sourceUri: 'https://api.weather.gov/gridpoints/PAH/1,2/forecast/hourly',
+      retrievedAt: '2026-11-28T12:00:00Z',
+    };
+    await expect(createEnvironmentalRecordFromOfficialSource({
+      recordId: 'forecast-missing-valid-time',
+      cellId,
+      kind: 'weather',
+      source: { ...common, evidenceClass: 'derived', observedAt: '2026-11-28T12:00:00Z' },
+      values: { temperatureF: 52 },
+    })).rejects.toThrow(/derived source records require.*startTime/i);
+
+    await expect(createEnvironmentalRecordFromOfficialSource({
+      recordId: 'observation-missing-observed-time',
+      cellId,
+      kind: 'weather',
+      source: { ...common, evidenceClass: 'observed', startTime: '2026-11-28T12:00:00Z' },
+      values: { temperatureF: 52 },
+    })).rejects.toThrow(/observed source records require observedAt/i);
   });
 
   it('rejects non-official hosts and non-HTTPS source URIs', async () => {
     const source = {
+      evidenceClass: 'observed' as const,
       sourceId: 'untrusted',
       sourceUri: 'https://example.com/observation',
       observedAt: '2026-11-28T12:00:00Z',
@@ -70,6 +102,7 @@ describe('official environmental source bridge', () => {
     const a = await createEnvironmentalRecordFromOfficialSource({
       ...base,
       source: {
+        evidenceClass: 'observed',
         sourceId: 'NWS-1',
         sourceUri: 'https://api.weather.gov/stations/KPAH/observations/latest',
         observedAt: '2026-11-28T12:00:00Z',
@@ -79,6 +112,7 @@ describe('official environmental source bridge', () => {
     const b = await createEnvironmentalRecordFromOfficialSource({
       ...base,
       source: {
+        evidenceClass: 'observed',
         provenance: { station: 'KPAH', provider: 'NOAA National Weather Service' },
         observedAt: '2026-11-28T12:00:00Z',
         sourceUri: 'https://api.weather.gov/stations/KPAH/observations/latest',
@@ -94,6 +128,7 @@ describe('official environmental source bridge', () => {
       kind: 'environment' as const,
       values: { stage: 8.23 },
       source: {
+        evidenceClass: 'observed',
         sourceId: 'USGS-NWIS-03378500-00065',
         sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items',
         observedAt: '2026-11-28T12:00:00Z',
@@ -119,6 +154,7 @@ describe('official environmental source bridge', () => {
       values: { temperatureC: 12 },
     };
     const source = {
+      evidenceClass: 'observed' as const,
       sourceId: 'NWS-1',
       sourceUri: 'https://api.weather.gov/stations/KPAH/observations/latest',
       observedAt: '2026-11-28T12:00:00Z',
