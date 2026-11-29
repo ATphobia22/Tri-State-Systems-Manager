@@ -373,6 +373,7 @@ jobs:
           compression-level: 6
           if-no-files-found: ignore
       - name: Gate on all source-derived height-linked features (OBSERVED + DERIVED)
+        id: height_acceptance
         shell: bash
         run: |
           set -euo pipefail
@@ -402,7 +403,7 @@ jobs:
           PY
           mv /tmp/tsm-igio/posey-buildings-height-merged.geojson /tmp/tsm-igio/posey-buildings-lidar-enriched.geojson
       - name: Build bounded source-linked visualization sample (not scientific acceptance)
-        if: always()
+        if: always() && steps.height_acceptance.outcome == 'failure'
         shell: bash
         run: |
           set -euo pipefail
