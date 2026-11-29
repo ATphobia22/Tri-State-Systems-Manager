@@ -48,7 +48,7 @@ Remote access is disabled unless `TSM_STORAGE_ALLOW_REMOTE=1` is set. Do not ena
 - Stream SHA-256 over source and destination and compare exact byte counts.
 - Append a local operation receipt.
 
-The destination is immutable: existing destination files are not overwritten. Cloud destination parent folders must already exist; the interface does not create remote folders. Copy operations use bounded retries, one transfer at a time, checksum-aware transfer behavior, and an independent SHA-256 verification pass. A failed verification leaves the destination in place for operator inspection; TSM does not automatically delete or roll it back.
+The destination is immutable: existing destination files are not overwritten. Drive destination parent folders must already exist; S3-compatible backends may use virtual prefixes. The interface does not create remote folders. Copy operations use bounded retries, one transfer at a time, checksum-aware transfer behavior, and an independent SHA-256 verification pass. A failed verification leaves the destination in place for operator inspection; TSM does not automatically delete or roll it back.
 
 **Not implemented by this increment:** rclone remote creation/editing, OAuth authorization UI, folder-tree sync, bidirectional sync, move, delete, purge, public-link creation, automatic replication, scheduled backup, retention deletion, or object-store public publishing. No destructive rclone command is exposed.
 
