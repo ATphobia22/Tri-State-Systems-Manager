@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   cancelEnvironmentalEvent,
   claimDueEnvironmentalEvents,
+  createEnvironmentalLeaseToken,
   completeEnvironmentalEvent,
   enqueueEnvironmentalEvent,
   failEnvironmentalEvent,
@@ -63,7 +64,7 @@ class MemoryEnvironmentalEventRepository implements EnvironmentalEventRepository
         status: 'leased',
         attempts,
         leaseOwner: input.workerId,
-        leaseToken: `${input.workerId}:${current.eventId}:${attempts}:${input.nowEpochMs}`,
+        leaseToken: createEnvironmentalLeaseToken(),
         leaseExpiresAtEpochMs,
         nextRunAtEpochMs: leaseExpiresAtEpochMs,
         updatedAt: input.now,
@@ -105,6 +106,24 @@ describe('persistent H3 environmental scheduler policy', () => {
     ]);
     expect(workerA.length + workerB.length).toBe(1);
     expect([...workerA, ...workerB][0].attempts).toBe(1);
+  });
+
+  it('uses unpredictable lease capabilities when worker and event IDs contain delimiters', async () => {
+    await enqueueEnvironmentalEvent(repository, dueEvent('y'), now);
+    const first = (await claimDueEnvironmentalEvents(repository, {
+      workerId: 'w:x', now, maxEvents: 1,
+    }))[0];
+
+    // The old concatenated token collided for (worker='w:x', event='y') and
+    // (worker='w', event='x:y') when attempts and clock values matched.
+    await enqueueEnvironmentalEvent(repository, dueEvent('x:y'), now);
+    const second = (await claimDueEnvironmentalEvents(repository, {
+      workerId: 'w', now, maxEvents: 1,
+    }))[0];
+
+    expect(first.leaseToken).toMatch(/^v1:[a-f0-9]{64}$/);
+    expect(second.leaseToken).toMatch(/^v1:[a-f0-9]{64}$/);
+    expect(first.leaseToken).not.toBe(second.leaseToken);
   });
 
   it('reclaims an expired lease with a new token and rejects the stale worker', async () => {
