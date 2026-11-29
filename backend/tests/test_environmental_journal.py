@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import h3
 import pytest
+from types import SimpleNamespace
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from backend.api.v1.environmental_journal import (
@@ -9,6 +11,7 @@ from backend.api.v1.environmental_journal import (
     EnvironmentalRecordInput,
     get_journal_store,
     normalize_environmental_record,
+    require_journal_operator,
 )
 from backend.app.main import app
 
@@ -78,6 +81,15 @@ def test_public_write_requires_operator_bearer_token(journal_client):
         json=record_payload(recordId="bad-auth"),
         headers={"Authorization": "Bearer wrong"},
     ).status_code == 401
+
+
+def test_non_ascii_operator_credential_returns_401(monkeypatch):
+    monkeypatch.setenv("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_TOKEN", "x" * 48)
+    monkeypatch.setenv("TSM_ENVIRONMENTAL_JOURNAL_OPERATOR_SUBJECT", "ci-operator")
+    credentials = SimpleNamespace(scheme="bearer", credentials=chr(233) * 48)
+    with pytest.raises(HTTPException) as exc:
+        require_journal_operator(credentials)
+    assert exc.value.status_code == 401
 
 
 def test_public_read_is_anonymous_and_returns_only_public_records(journal_client):
