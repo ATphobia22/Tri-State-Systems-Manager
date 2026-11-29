@@ -27,24 +27,26 @@ describe('production tile stream controller telemetry', () => {
     const decision = decideTileStream(sample, budget(null, null));
     expect(decision.phase).toBe('ACTIVE');
     expect(decision.stateWord).toBe(stateWord);
-    expect(decision.lod.D).toBe(5);
+    expect(StateWordDecoder.decode(decision.stateWord).D).toBe(5);
   });
 
   it('degrades textures and components only when measured VRAM pressure is supplied', () => {
     const decision = decideTileStream(sample, budget(0.9, null));
     expect(decision.phase).toBe('ACTIVE');
-    expect(decision.lod.T).toBe(1);
-    expect(decision.lod.C).toBe(0);
-    expect(decision.lod.D).toBe(5);
+    const lod = StateWordDecoder.decode(decision.stateWord);
+    expect(lod.T).toBe(1);
+    expect(lod.C).toBe(0);
+    expect(lod.D).toBe(5);
   });
 
   it('limits semantic payload only when a low network downlink estimate is supplied', () => {
     const decision = decideTileStream(sample, budget(null, 5));
     expect(decision.phase).toBe('ACTIVE');
-    expect(decision.lod.S).toBe(1);
-    expect(decision.lod.T).toBe(3);
-    expect(decision.lod.C).toBe(2);
-    expect(decision.lod.D).toBe(5);
+    const lod = StateWordDecoder.decode(decision.stateWord);
+    expect(lod.S).toBe(1);
+    expect(lod.T).toBe(3);
+    expect(lod.C).toBe(2);
+    expect(lod.D).toBe(5);
   });
 
   it('rejects invalid telemetry rather than applying arbitrary degradation', () => {
