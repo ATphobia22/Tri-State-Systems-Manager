@@ -6,7 +6,7 @@ TSM's storage manager is a local/operator-controlled interface over rclone. It s
 
 ## Architecture and boundaries
 
-- **Local filesystem:** `TSM_STORAGE_LOCAL_ROOT` is the offline working root and the location for local operation receipts.
+- **Local filesystem:** `TSM_STORAGE_LOCAL_ROOT` is the offline working root and the location for local operation receipts. TSM reports filesystem total, used, and available bytes when the host filesystem exposes them; an unavailable capacity query is shown as not reported.
 - **Google Drive:** each rclone remote of type `drive` is a separate account/drive configuration. TSM displays its configured remote name and quota when the backend reports quota.
 - **S3-compatible:** each rclone remote of type `s3` is a separately configured bucket/account/endpoint. Configure Cloudflare R2 using rclone's S3 backend and its Cloudflare endpoint.
 - **Transfer engine:** TSM launches rclone with an argument array (never a shell command). Provider configuration, OAuth refresh tokens and S3 credentials remain in the operator-managed rclone configuration/environment.
@@ -48,7 +48,7 @@ Remote access is disabled unless `TSM_STORAGE_ALLOW_REMOTE=1` is set. Do not ena
 - Stream SHA-256 over source and destination and compare exact byte counts.
 - Append a local operation receipt.
 
-The destination is immutable: existing destination files are not overwritten. Drive destination parent folders must already exist; S3-compatible backends may use virtual prefixes. The interface does not create remote folders. Copy operations use bounded retries, one transfer at a time, checksum-aware transfer behavior, and an independent SHA-256 verification pass. A failed verification leaves the destination in place for operator inspection; TSM does not automatically delete or roll it back.
+The destination is immutable: existing destination files are not overwritten. Drive destination parent folders must already exist; S3-compatible backends may use virtual prefixes. The interface does not create remote folders. Copy operations use bounded retries, a process-wide single-active-transfer admission limit, checksum-aware transfer behavior, and an independent SHA-256 verification pass. A concurrent copy receives HTTP 429 and can be retried after the active transfer finishes. A failed verification leaves the destination in place for operator inspection; TSM does not automatically delete or roll it back.
 
 **Not implemented by this increment:** rclone remote creation/editing, OAuth authorization UI, folder-tree sync, bidirectional sync, move, delete, purge, public-link creation, automatic replication, scheduled backup, retention deletion, or object-store public publishing. No destructive rclone command is exposed.
 
