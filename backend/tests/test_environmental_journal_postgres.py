@@ -341,3 +341,44 @@ def test_public_journal_keyset_cursor_preserves_equal_timestamp_rows(journal_db)
     second_page = store.read_public(None, last["recordedAt"], last["recordId"], 2)
     assert [row["recordId"] for row in second_page] == ["pagination-a"]
     assert not ({row["recordId"] for row in first_page} & {row["recordId"] for row in second_page})
+
+@pytest.mark.parametrize(
+    "source_uri",
+    [
+        "https://agency.example/observations?api_key=secret",
+        "https://user:secret@agency.example/observations",
+        "https://agency.example/observations?%61pi_key=secret",
+        "javascript:alert(1)",
+    ],
+)
+def test_writer_function_rejects_credential_bearing_or_unsafe_source_uris(journal_db, source_uri):
+    """The SQL capability must enforce the URI boundary even when the API is bypassed."""
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    with journal_db.cursor() as cursor:
+        cursor.execute("SET ROLE tsm_environmental_journal_writer")
+        with pytest.raises(
+            psycopg2.Error,
+            match="ENVIRONMENTAL_JOURNAL_SOURCE_URI_INVALID",
+        ):
+            cursor.execute(
+                """SELECT appended_record_id
+                   FROM tsm.append_environmental_cell_journal(
+                     %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
+                   )""",
+                (
+                    "unsafe-source-uri-" + str(abs(hash(source_uri))),
+                    cell,
+                    "2026-11-29T12:00:00Z",
+                    "environment",
+                    "observed",
+                    source_uri,
+                    "a" * 64,
+                    "operator-declared-not-fetched",
+                    None,
+                    "restricted",
+                    "{}",
+                    "b" * 64,
+                    "test-operator",
+                ),
+            )
+    journal_db.rollback()
