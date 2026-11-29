@@ -17,13 +17,15 @@ BEGIN
       SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name
     ) THEN
       EXECUTE pg_catalog.format(
-        'CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION INHERIT NOBYPASSRLS',
+        'CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOINHERIT NOBYPASSRLS',
         role_name
       );
     END IF;
 
+    EXECUTE pg_catalog.format('ALTER ROLE %I NOINHERIT', role_name);
+
     SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole,
-           rolreplication, rolbypassrls
+           rolreplication, rolinherit, rolbypassrls
       INTO role_state
       FROM pg_catalog.pg_roles
       WHERE rolname = role_name;
@@ -33,6 +35,7 @@ BEGIN
        OR role_state.rolcreatedb
        OR role_state.rolcreaterole
        OR role_state.rolreplication
+       OR role_state.rolinherit
        OR role_state.rolbypassrls THEN
       RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_GROUP_ROLE_HAS_ELEVATED_ATTRIBUTES: %', role_name;
     END IF;
