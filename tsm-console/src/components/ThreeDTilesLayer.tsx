@@ -18,8 +18,6 @@ import { TilesRenderer } from '3d-tiles-renderer';
 import type { ThreeDTilesSource } from '../lib/martin-tile-fabric';
 import { resolveThreeDTilesetUrl } from '../lib/martin-tile-fabric';
 import { getTilesCameraBasis, getTilesCameraClipPlanes } from '../lib/tiles-3d-camera';
-import { applyStreamBudgetToTilesRenderer } from '../geospatial/tile-stream-runtime';
-import { getBandwidthEstimate } from '../lib/vram-telemetry';
 
 interface ThreeDTilesMapCamera {
   getCenter(): { lng: number; lat: number };
@@ -192,14 +190,6 @@ export default function ThreeDTilesLayer({
       const animate = () => {
         if (disposed) return;
         animationId = requestAnimationFrame(animate);
-        if (tilesRenderer && map) {
-          applyStreamBudgetToTilesRenderer(tilesRenderer as { errorTarget?: number; errorThreshold?: number }, {
-            zoom: map.getZoom(),
-            viewportHeightPx: mountRef.current?.clientHeight || 900,
-            bandwidthMbps: getBandwidthEstimate(),
-            inFrustum: true,
-          });
-        }
         tilesRenderer?.update();
         renderer?.render(scene!, camera!);
       };
