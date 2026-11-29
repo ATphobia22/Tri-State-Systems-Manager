@@ -1,5 +1,6 @@
-/** Road closure feed adapter stub — INDOT/IDOT/KYTC when credentials available. */
+/** Road-closure feed is intentionally unavailable until an authoritative state source is configured. */
 export type ClosureSeverity = 'advisory' | 'lane' | 'full' | 'emergency';
+
 export interface RoadClosure {
   id: string;
   route: string;
@@ -10,14 +11,21 @@ export interface RoadClosure {
   geomWgs84?: GeoJSON.Geometry;
   source: string;
 }
-export function ingestClosures(raw: unknown[]): RoadClosure[] {
-  return (raw || []).map((r: any, i) => ({
-    id: String(r.id ?? `closure-${i}`),
-    route: String(r.route ?? 'UNKNOWN'),
-    countyFips: String(r.countyFips ?? ''),
-    severity: (r.severity as ClosureSeverity) || 'advisory',
-    startIso: String(r.startIso ?? new Date().toISOString()),
-    endIso: r.endIso ? String(r.endIso) : undefined,
-    source: String(r.source ?? 'stub'),
-  }));
+
+export class RoadClosureFeedUnavailableError extends Error {
+  readonly code = 'ROAD_CLOSURE_FEED_NOT_CONFIGURED';
+
+  constructor() {
+    super('No authoritative INDOT/IDOT/KYTC road-closure provider is configured; refusing to synthesize closure records.');
+    this.name = 'RoadClosureFeedUnavailableError';
+  }
+}
+
+/**
+ * Do not turn unknown or absent fields into plausible-looking closure records.
+ * A real adapter must validate source identity, timestamps, geometry, county
+ * FIPS, severity, and source freshness before returning any record.
+ */
+export function ingestClosures(_raw: unknown[]): never {
+  throw new RoadClosureFeedUnavailableError();
 }
