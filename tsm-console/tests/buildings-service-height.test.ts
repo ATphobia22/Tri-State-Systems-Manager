@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BuildingsSourceUnavailableError,
   fetchBuildings,
   normalizeBuildingHeight,
 } from '../src/lib/buildingsService';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('building height provenance boundary', () => {
   it('does not invent height from generic fields, floor counts, or fixed defaults', () => {
