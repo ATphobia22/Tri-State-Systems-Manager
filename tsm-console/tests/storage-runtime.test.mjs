@@ -70,22 +70,23 @@ test('copy arguments are immutable, checksum-aware, and never destructive', () =
 });
 
 test('storage configuration is disabled by default and loopback-only unless explicitly enabled', () => {
+  const localRoot = path.join(os.tmpdir(), 'tsm-storage-config');
   assert.throws(() => getStorageConfig({}), /not enabled/i);
   assert.throws(
-    () => getStorageConfig({ TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: '/tmp/tsm', TSM_HOST: '0.0.0.0' }),
+    () => getStorageConfig({ TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: localRoot, TSM_HOST: '0.0.0.0' }),
     /loopback/i,
   );
   const config = getStorageConfig({
     TSM_STORAGE_ENABLED: '1',
-    TSM_STORAGE_LOCAL_ROOT: '/tmp/tsm-storage',
+    TSM_STORAGE_LOCAL_ROOT: localRoot,
     TSM_HOST: '127.0.0.1',
   });
-  assert.equal(config.localRoot, '/tmp/tsm-storage');
+  assert.equal(config.localRoot, path.resolve(localRoot));
   assert.equal(config.allowRemote, false);
   assert.throws(
     () => getStorageConfig({
       TSM_STORAGE_ENABLED: '1',
-      TSM_STORAGE_LOCAL_ROOT: '/tmp/tsm-storage',
+      TSM_STORAGE_LOCAL_ROOT: localRoot,
       TSM_HOST: '0.0.0.0',
       TSM_STORAGE_ALLOW_REMOTE: '1',
     }),
@@ -93,7 +94,7 @@ test('storage configuration is disabled by default and loopback-only unless expl
   );
   const remoteConfig = getStorageConfig({
     TSM_STORAGE_ENABLED: '1',
-    TSM_STORAGE_LOCAL_ROOT: '/tmp/tsm-storage',
+    TSM_STORAGE_LOCAL_ROOT: localRoot,
     TSM_HOST: '0.0.0.0',
     TSM_STORAGE_ALLOW_REMOTE: '1',
     TSM_AUTH_MODE: 'required',
@@ -196,12 +197,19 @@ test('remote destination preflight rejects existing objects and permits absent n
   );
 });
 
-test('local path resolution rejects parent-directory symlinks that escape the offline root', async () => {
+test('local path resolution rejects parent-directory symlinks that escape the offline root', async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-root-'));
   const outside = await mkdtemp(path.join(os.tmpdir(), 'tsm-storage-outside-'));
   const env = { TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: root, TSM_HOST: '127.0.0.1' };
   await writeFile(path.join(outside, 'outside.bin'), 'must not be copied');
-  await symlink(outside, path.join(root, 'escape'), 'dir');
+  try {
+    await symlink(outside, path.join(root, 'escape'), 'dir');
+  } catch (error) {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
+    if (['EPERM', 'EACCES', 'ENOSYS'].includes(error?.code)) return t.skip('symlink creation is not permitted on this runner');
+    throw error;
+  }
   const runCommand = async (args) => {
     if (args[0] === 'listremotes') return '[]';
     throw new Error('copy must not be reached');
