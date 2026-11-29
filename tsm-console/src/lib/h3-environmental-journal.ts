@@ -169,11 +169,132 @@ export function sortJournalRecords<T extends { recordedAt: string; recordId: str
     .map(({ record }) => record);
 }
 
-export async function readCellJournal(db: IDBDatabase, cellId: string): Promise<EnvironmentalRecord[]> {
+export interface EnvironmentalJournalCursor {
+  readonly recordedAt: string;
+  readonly recordId: string;
+}
+
+export interface EnvironmentalJournalPage {
+  readonly items: EnvironmentalRecord[];
+  readonly hasMore: boolean;
+  /** Cursor for the next, older page; null means the cell history is exhausted. */
+  readonly nextCursor: EnvironmentalJournalCursor | null;
+}
+
+interface DatedJournalRecord {
+  readonly record: EnvironmentalRecord;
+  readonly instant: bigint;
+}
+
+function compareDatedJournalRecords(a: DatedJournalRecord, b: DatedJournalRecord): number {
+  if (a.instant < b.instant) return -1;
+  if (a.instant > b.instant) return 1;
+  return compareCodeUnits(a.record.recordId, b.record.recordId);
+}
+
+/**
+ * Read a stable, bounded-memory page of a cell's journal, newest first by
+ * absolute instant with recordId as the deterministic tie-breaker.
+ *
+ * The existing cellId index is scanned sequentially, so CPU cost remains O(n)
+ * for a cell with n records. Only limit + 1 records are retained in memory.
+ * This deliberately avoids lexically ordering raw timestamps: ISO strings with
+ * different UTC offsets do not sort by absolute time. A future schema migration
+ * can add a normalized chronological compound index without rewriting history.
+ */
+export async function readCellJournalPage(
+  db: IDBDatabase,
+  cellId: string,
+  limit = 100,
+  before?: EnvironmentalJournalCursor,
+): Promise<EnvironmentalJournalPage> {
   if (!isValidCell(cellId)) throw new TypeError('cellId must be a valid H3 index.');
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+    throw new RangeError('Journal page limit must be an integer between 1 and 500.');
+  }
+
+  let beforeInstant: bigint | null = null;
+  if (before !== undefined) {
+    beforeInstant = parseIsoInstantNanoseconds(before.recordedAt);
+    if (beforeInstant === null || typeof before.recordId !== 'string' ||
+        !before.recordId.trim() || before.recordId.length > 160) {
+      throw new TypeError('Journal cursor must contain a valid recordedAt instant and recordId.');
+    }
+  }
+
   const transaction = db.transaction(ENVIRONMENTAL_JOURNAL_STORE, 'readonly');
-  const records = await requestResult(transaction.objectStore(ENVIRONMENTAL_JOURNAL_STORE).index('cellId').getAll(cellId));
-  return sortJournalRecords(records);
+  let cursorError: unknown;
+  const complete = new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? cursorError ?? new Error('Journal read transaction failed.'));
+    transaction.onabort = () => reject(cursorError ?? transaction.error ?? new Error('Journal read transaction aborted.'));
+  });
+  const request = transaction.objectStore(ENVIRONMENTAL_JOURNAL_STORE)
+    .index('cellId').openCursor(IDBKeyRange.only(cellId));
+  const retained: DatedJournalRecord[] = [];
+  let eligibleCount = 0;
+
+  request.onerror = () => {
+    cursorError = request.error ?? new Error('Journal cell cursor failed.');
+    transaction.abort();
+  };
+  request.onsuccess = () => {
+    const cursor = request.result;
+    if (!cursor) return;
+    try {
+      const record = cursor.value as EnvironmentalRecord;
+      const instant = parseIsoInstantNanoseconds(record.recordedAt);
+      if (instant === null) {
+        throw new TypeError('Journal record ' + record.recordId + ' has an invalid recordedAt timestamp.');
+      }
+      const candidate: DatedJournalRecord = { record, instant };
+      if (beforeInstant !== null) {
+        const cursorComparison = instant < beforeInstant ? -1 :
+          instant > beforeInstant ? 1 :
+          compareCodeUnits(record.recordId, before!.recordId);
+        if (cursorComparison >= 0) {
+          cursor.continue();
+          return;
+        }
+      }
+
+      eligibleCount += 1;
+      let low = 0;
+      let high = retained.length;
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        if (compareDatedJournalRecords(retained[middle], candidate) <= 0) low = middle + 1;
+        else high = middle;
+      }
+      retained.splice(low, 0, candidate);
+      if (retained.length > limit + 1) retained.shift();
+      cursor.continue();
+    } catch (error) {
+      cursorError = error;
+      transaction.abort();
+    }
+  };
+
+  await complete;
+  const hasMore = eligibleCount > limit;
+  const items = retained.slice(-limit).map(({ record }) => record);
+  const oldest = items[0];
+  return {
+    items,
+    hasMore,
+    nextCursor: hasMore && oldest
+      ? { recordedAt: oldest.recordedAt, recordId: oldest.recordId }
+      : null,
+  };
+}
+
+/** Compatibility helper returning only the newest bounded page. */
+export async function readCellJournal(
+  db: IDBDatabase,
+  cellId: string,
+  limit = 100,
+): Promise<EnvironmentalRecord[]> {
+  return (await readCellJournalPage(db, cellId, limit)).items;
 }
 
 
