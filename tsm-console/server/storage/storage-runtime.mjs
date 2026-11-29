@@ -114,7 +114,7 @@ export function buildProviderPath(providerId, relativePath, remotes) {
   return remote.name + ':' + normalized;
 }
 
-export function buildCopyArguments(sourcePath, destinationPath) {
+export function buildCopyArguments(sourcePath, destinationPath, maxTransferBytes = DEFAULT_MAX_TRANSFER_BYTES) {
   return [
     'copyto',
     '--immutable',
@@ -123,6 +123,7 @@ export function buildCopyArguments(sourcePath, destinationPath) {
     '--checkers', '2',
     '--retries', '3',
     '--low-level-retries', '10',
+    '--max-transfer', String(maxTransferBytes),
     '--contimeout', '30s',
     '--timeout', '30m',
     '--log-level', 'ERROR',
@@ -413,7 +414,7 @@ export async function copyStorageFile(input, { env = process.env, runCommand = r
 
   const sourceHash = await hashStorageFile(sourceProvider, sourcePath, remotes, config, runCommand);
   const operationId = randomUUID();
-  await runCommand(buildCopyArguments(sourceRclonePath, destinationRclonePath), config, { timeoutMs: 0, maxBuffer: 256 * 1024 });
+  await runCommand(buildCopyArguments(sourceRclonePath, destinationRclonePath, config.maxTransferBytes), config, { timeoutMs: 0, maxBuffer: 256 * 1024 });
   const destinationHash = await hashStorageFile(destinationProvider, destinationPath, remotes, config, runCommand);
   const receipt = {
     operationId,
