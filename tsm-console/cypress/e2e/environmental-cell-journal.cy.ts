@@ -28,6 +28,51 @@ describe('local H3 environmental cell journal', () => {
 
 
 describe('IndexedDB legacy save migration', () => {
+  it('persists a payload migration when the existing envelope already claims the current version', () => {
+    const databaseName = 'tsm-save-envelope-mismatch-' + Date.now();
+
+    cy.window().then(async (win) => {
+      const db = await openEnvironmentalJournal(win.indexedDB, databaseName);
+      try {
+        const transaction = db.transaction('saves', 'readwrite');
+        const complete = new Promise<void>((resolve, reject) => {
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error ?? new Error('Envelope fixture write failed.'));
+          transaction.onabort = () => reject(transaction.error ?? new Error('Envelope fixture write aborted.'));
+        });
+        transaction.objectStore('saves').add({
+          saveId: 'mismatched-envelope',
+          schemaVersion: 2,
+          migratedAt: '2026-11-28T12:00:00.000Z',
+          payload: {
+            schemaVersion: 1,
+            visited: true,
+            cellHistory: 'opaque-legacy-history-v1',
+          },
+        });
+        await complete;
+
+        const migrated = await loadOrMigrateEnvironmentalSave(db, 'mismatched-envelope');
+        expect(migrated?.schemaVersion).to.equal(2);
+        expect(migrated?.migration).to.deep.equal({
+          from: 1,
+          to: 2,
+          preservesLegacyPayload: true,
+        });
+        expect(await readEnvironmentalSave(db, 'mismatched-envelope')).to.deep.equal(migrated);
+      } finally {
+        db.close();
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        const deletion = win.indexedDB.deleteDatabase(databaseName);
+        deletion.onsuccess = () => resolve();
+        deletion.onerror = () => reject(deletion.error ?? new Error('Unable to remove mismatched-envelope database.'));
+        deletion.onblocked = () => reject(new Error('Mismatched-envelope database deletion was blocked.'));
+      });
+    });
+  });
+
   it('imports a legacy save once, preserves opaque history, and reloads the migrated v2 payload', () => {
     const databaseName = 'tsm-save-migration-' + Date.now();
     const legacySave = {
