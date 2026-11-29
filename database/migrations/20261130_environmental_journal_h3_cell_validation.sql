@@ -40,7 +40,7 @@ BEGIN
   v_resolution := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 52)), 16)::integer;
   v_base_cell := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 45)), 128)::integer;
 
-  RAISE NOTICE 'H3_HEADER mode=% reserved=% resolution=% base=%', v_mode, v_reserved, v_resolution, v_base_cell;
+  RAISE NOTICE 'H3_HEADER index=% bytes=% mode=% reserved=% resolution=% base=%', v_index, pg_catalog.octet_length(v_bytes), v_mode, v_reserved, v_resolution, v_base_cell;
   IF v_mode <> 1 OR v_reserved <> 0 OR v_base_cell > 121 THEN
     RAISE NOTICE 'H3_REJECT_HEADER';
     RETURN false;
