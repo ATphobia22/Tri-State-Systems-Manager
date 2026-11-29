@@ -54,14 +54,16 @@ export function validateEnvironmentalRecord(record: EnvironmentalRecord): void {
 }
 
 /** Versioned, loss-preserving migration. Unlocated legacy records are not assigned fabricated H3 cells. */
-export function migrateLegacySave(input: unknown): Record<string, unknown> {
+export type MigratedEnvironmentalSave = Record<string, unknown> & { schemaVersion: number };
+
+export function migrateLegacySave(input: unknown): MigratedEnvironmentalSave {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('Legacy save must be an object.');
   const save = input as Record<string, unknown>;
   const version = save.schemaVersion === undefined ? 0 : save.schemaVersion;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 0 || version > ENVIRONMENTAL_SAVE_VERSION) {
     throw new TypeError('Unsupported save schema version.');
   }
-  if (version === ENVIRONMENTAL_SAVE_VERSION) return structuredClone(save);
+  if (version === ENVIRONMENTAL_SAVE_VERSION) return { ...structuredClone(save), schemaVersion: version };
   // Only transform the legacy history when its container is the expected array.
   // Opaque/non-array payloads may belong to an older producer; preserve them byte-for-value
   // rather than silently replacing them with [] and falsely claiming a lossless migration.
