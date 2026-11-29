@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link } from 'react-router';
 
 type StorageProvider = {
@@ -120,7 +120,7 @@ export default function StorageManagementView(): JSX.Element {
     }
   }
 
-  async function copyFile(event: React.FormEvent<HTMLFormElement>): Promise<void> {
+  async function copyFile(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setCopying(true);
     setError('');
@@ -145,8 +145,7 @@ export default function StorageManagementView(): JSX.Element {
     }
   }
 
-  const canCopy = providers.length > 0 && sourcePath.trim().length > 0 && destinationPath.trim().length > 0
-    && sourceProvider !== destinationProvider || (sourcePath.trim().length > 0 && destinationPath.trim().length > 0);
+  const canCopy = providers.length > 0 && sourcePath.trim().length > 0 && destinationPath.trim().length > 0;
 
   return (
     <main style={{ minHeight: '100vh', background: '#0b1220', color: '#e5e7eb', padding: 28, boxSizing: 'border-box', fontFamily: 'system-ui, sans-serif' }}>
@@ -279,9 +278,9 @@ export default function StorageManagementView(): JSX.Element {
   );
 }
 
-const buttonStyle: React.CSSProperties = { border: '1px solid #475569', borderRadius: 8, background: '#1e3a5f', color: '#f8fafc', padding: '9px 13px', cursor: 'pointer', fontSize: 13 };
-const smallButtonStyle: React.CSSProperties = { ...buttonStyle, padding: '5px 8px', fontSize: 12 };
-const inputStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', border: '1px solid #475569', borderRadius: 7, background: '#0b1220', color: '#e5e7eb', padding: '9px 10px', marginTop: 6 };
-const labelStyle: React.CSSProperties = { display: 'block', flex: '1 1 240px', color: '#cbd5e1', fontSize: 12 };
-const fieldRowStyle: React.CSSProperties = { display: 'flex', alignItems: 'end', gap: 12, flexWrap: 'wrap' };
-const cellStyle: React.CSSProperties = { padding: '9px 8px', borderBottom: '1px solid #334155', textAlign: 'left', color: '#cbd5e1' };
+const buttonStyle: CSSProperties = { border: '1px solid #475569', borderRadius: 8, background: '#1e3a5f', color: '#f8fafc', padding: '9px 13px', cursor: 'pointer', fontSize: 13 };
+const smallButtonStyle: CSSProperties = { ...buttonStyle, padding: '5px 8px', fontSize: 12 };
+const inputStyle: CSSProperties = { width: '100%', boxSizing: 'border-box', border: '1px solid #475569', borderRadius: 7, background: '#0b1220', color: '#e5e7eb', padding: '9px 10px', marginTop: 6 };
+const labelStyle: CSSProperties = { display: 'block', flex: '1 1 240px', color: '#cbd5e1', fontSize: 12 };
+const fieldRowStyle: CSSProperties = { display: 'flex', alignItems: 'end', gap: 12, flexWrap: 'wrap' };
+const cellStyle: CSSProperties = { padding: '9px 8px', borderBottom: '1px solid #334155', textAlign: 'left', color: '#cbd5e1' };
