@@ -16,6 +16,8 @@ def feature(sid, provenance="OBSERVED", status="OK"):
             "lidarHeightStatus": status,
             "heightProvenance": provenance,
             "lidarHeightFt": 24.5,
+            "lidarHeightUncertaintyM": 0.25,
+            "lidarHeightConfidence": "HIGH",
             "lidarHeightDatum": "NAVD88",
             "lidarHeightUnit": "ftUS",
             "lidarGroundElevM": 101.25,
@@ -83,6 +85,7 @@ class VisualizationSampleTests(unittest.TestCase):
         selected = json.loads(output_path.read_text())["features"]
         self.assertEqual([item["properties"]["igioObjectId"] for item in selected], [1, 3])
         self.assertEqual(receipt["sample"]["heightEvidenceCounts"], {"OBSERVED": 1, "DERIVED": 1})
+        self.assertEqual(receipt["sample"]["heightRobustSpreadIndicatorSummaryM"]["mean"], 0.25)
         self.assertFalse(receipt["publicationEligible"])
         self.assertFalse(receipt["engineeringUse"])
         self.assertEqual(receipt["sampleEstimatedHeightCount"], 0)
@@ -95,6 +98,9 @@ class VisualizationSampleTests(unittest.TestCase):
         item = feature(2, "DERIVED")
         item["properties"]["heightProvenanceMethod"] = "unverified point cloud"
         self.assertEqual(sample.exclusion_reason(item), "derived-source-or-method-not-authoritative")
+        item = feature(3, "OBSERVED")
+        item["properties"]["lidarHeightUncertaintyM"] = None
+        self.assertEqual(sample.exclusion_reason(item), "height-robust-spread-indicator-unavailable")
 
     def test_rejects_inventory_count_and_sorted_identity_mismatches(self):
         features = [feature(1), feature(2, "DERIVED")]
@@ -188,6 +194,17 @@ class VisualizationSampleTests(unittest.TestCase):
                 "selectedObjectIds": [1],
                 "selectedObjectIdsSha256": sample.canonical_id_sha256([1]),
                 "heightEvidenceCounts": {"OBSERVED": 1, "DERIVED": 0},
+                "heightEvidenceByObjectId": [{
+                    "objectId": 1,
+                    "heightProvenance": "OBSERVED",
+                    "heightRobustSpreadIndicatorM": 0.25,
+                    "heightConfidence": "HIGH",
+                }],
+                "heightRobustSpreadIndicatorSummaryM": {
+                    "min": 0.25, "max": 0.25, "mean": 0.25,
+                    "interpretation": "robust point-cloud spread indicator; not survey accuracy or a confidence interval",
+                },
+                "heightConfidenceCounts": {"HIGH": 1, "MEDIUM": 0, "LOW": 0},
             },
         })
 
@@ -202,6 +219,7 @@ class VisualizationSampleTests(unittest.TestCase):
         self.assertFalse(manifest["engineeringUse"])
         self.assertEqual(manifest["preview"]["verticalPlacementUnverifiedCount"], 1)
         self.assertFalse(result["publicationEligible"])
+        self.assertEqual(tileset["root"]["children"][0]["extras"]["tsm"]["sourceRobustSpreadIndicatorM"], 0.25)
 
         sums = {}
         for line in (tiles_dir / "SHA256SUMS").read_text().splitlines():
