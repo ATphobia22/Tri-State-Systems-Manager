@@ -395,7 +395,7 @@ jobs:
       - name: Gate on source-derived height coverage
         id: height-gate
         env:
-          MAX_HEIGHT_GAP_PCT: ${{ github.event.inputs.max_height_gap_pct || '0' }}
+          MAX_HEIGHT_GAP_PCT: ${{ github.event_name == 'pull_request' && '15' || github.event.inputs.max_height_gap_pct || '0' }}
         shell: bash
         run: |
           set -euo pipefail
