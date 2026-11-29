@@ -488,9 +488,38 @@ def extract_derived_height(
 
     conversion = 0.3048006096012192
     part_heights = [measurement["height_ft"] for measurement in measurements]
-    height_ft = float(median(part_heights))
-    part_height_mad_ft = median([abs(value - height_ft) for value in part_heights])
+    part_height_median_ft = float(median(part_heights))
+    part_height_mad_ft = median([
+        abs(value - part_height_median_ft) for value in part_heights
+    ])
     part_spread_indicator_m = 1.4826 * part_height_mad_ft * conversion
+
+    def ring_area_sqft(ring: list[tuple[float, float]]) -> float:
+        return abs(sum(
+            ring[index][0] * ring[(index + 1) % len(ring)][1]
+            - ring[(index + 1) % len(ring)][0] * ring[index][1]
+            for index in range(len(ring))
+        )) / 2.0
+
+    part_areas = [
+        max(0.0, ring_area_sqft(part[0]) - sum(
+            ring_area_sqft(hole) for hole in part[1:]
+        ))
+        for part in polygons
+    ]
+    # The scalar building height represents the largest footprint mass.
+    # Return density never selects the representative part; point counts are
+    # only a deterministic tie-breaker after polygon area.
+    representative_index = max(
+        range(len(measurements)),
+        key=lambda index: (
+            part_areas[index],
+            measurements[index]["roof_points"],
+            -index,
+        ),
+    )
+    representative = measurements[representative_index]
+    height_ft = float(representative["height_ft"])
     confidence_rank = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
     height_confidence = min(
         (measurement["confidence"] for measurement in measurements),
@@ -510,16 +539,17 @@ def extract_derived_height(
             "groundPointCount": measurement["ground_points"],
             "canopyPointCount": measurement["canopy_points"],
             "heightConfidence": measurement["confidence"],
+            "footprintAreaSqFt": round(part_areas[index], 2),
         }
         for index, measurement in enumerate(measurements)
     ]
 
-    # A MultiPolygon has no single defensible roof/ground elevation when its
-    # parts have separate local vertical references. Keep those elevations in
-    # the part measurements and do not publish a misleading scalar pair.
+    # Scalar roof/ground elevations are taken from the largest footprint part,
+    # so their difference remains an actual measured part height. Other part
+    # elevations and the partwise median remain available in the diagnostics.
     single_part = len(measurements) == 1
-    roof_elevation_ft = measurements[0]["roof_elevation_ft"] if single_part else None
-    ground_elevation_ft = measurements[0]["ground_elevation_ft"] if single_part else None
+    roof_elevation_ft = representative["roof_elevation_ft"]
+    ground_elevation_ft = representative["ground_elevation_ft"]
     uncertainty_m = median([
         measurement["uncertainty_m"] for measurement in measurements
     ])
@@ -545,12 +575,14 @@ def extract_derived_height(
         "lidarGroundPoints": ground_points,
         "lidarPartCount": len(measurements),
         "lidarHeightAggregation": (
-            "MEDIAN_OF_PARTWISE_HEIGHTS" if not single_part else "SINGLE_PART"
+            "LARGEST_FOOTPRINT_PART" if not single_part else "SINGLE_PART"
         ),
+        "lidarRepresentativePartIndex": representative_index,
+        "lidarPartHeightMedianFt": round(part_height_median_ft, 2),
         "lidarPartMeasurements": part_measurements,
         "lidarHeightMethod": (
-            "median(per-part median(Class 1 Z > local Class 2 ground + 6ft, "
-            "footprint-clipped) - per-part median(Class 2 Z))"
+            "largest-area part median(Class 1 Z > local Class 2 ground + 6ft, "
+            "footprint-clipped) - local median(Class 2 Z); all parts measured"
         ),
         "lidarHeightDatum": "NAVD88",
         "lidarAbsoluteElevationModel": "GEOID12B",
