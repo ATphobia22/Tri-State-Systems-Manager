@@ -29,8 +29,8 @@ const DEFAULT_BUDGET: TileStreamBudget = {
   viewportHeightPx: 900,
   fovYRadians: (60 * Math.PI) / 180,
   maximumScreenSpaceErrorPx: 16,
-  vramUsageRatio: 0.5,
-  bandwidthMbps: 50,
+  vramUsageRatio: null,
+  bandwidthMbps: null,
 };
 
 export function estimateDistanceFromZoom(zoom: number): number {
