@@ -126,3 +126,44 @@ required 23,082 heights.
 The input to the retry must be the merged point-height GeoJSON. Run with a
 new tile directory, distinct output and receipt. The receipt identifies the
 compared GeoJSON files by hash and includes any missing source tile URLs.
+
+## Per-part MultiPolygon height measurements (2026-11-29)
+
+The COPC-derived extraction now measures each detached Polygon part of a
+MultiPolygon independently. The previous pooled calculation could let a
+densely sampled roof part dominate the median for a sparsely sampled part.
+A regression fixture with two part heights (20 ft and 30 ft) and deliberately
+unequal roof-return counts produced 30 ft under pooled medians; the partwise
+median is 25 ft.
+
+For each part, the extractor uses Class 2 ground returns in that part's own
+50-foot search window and Class 1 roof candidates clipped to that part. Every
+part must independently satisfy the existing minimum return counts, 6-foot
+roof-above-ground threshold, 10-foot roof-spread limit, and plausible-height
+range. If any part fails, the entire feature remains unavailable with a
+MULTIPART_PART_INCOMPLETE diagnostic; a well-sampled part cannot stand in
+for an unmeasured detached part.
+
+For a complete MultiPolygon, lidarHeightFt is the median of its per-part
+roof-minus-local-ground heights. lidarPartMeasurements retains the
+part-specific roof/ground elevations, return counts, robust spread and
+confidence. Scalar lidarRoofElev* and lidarGroundElev* fields are null for
+MultiPolygons because no single absolute roof/ground elevation represents
+detached parts with potentially different local vertical references.
+lidarPartHeightSpreadIndicatorM records robust between-part dispersion;
+lidarHeightUncertaintyM remains the median within-part robust spread.
+Neither value is survey accuracy, a confidence interval, or a regulatory
+tolerance.
+
+This remains a DERIVED Class 1/2 COPC method. The new regression tests
+validate aggregation and fail-closed behavior using synthetic point fixtures
+only. They do not establish new countywide height coverage, do not promote
+derived values to OBSERVED, and do not relax the 23,082/23,082 source-linked
+acceptance gate. A fresh extraction is required because the checkpoint
+identity includes the extraction script hash.
+
+Focused tests:
+
+    python3 -m unittest scripts.geospatial.test_extract_derived_heights_copc -v
+    python3 -m unittest scripts.geospatial.test_emit_building_height_gap_evidence -v
+
