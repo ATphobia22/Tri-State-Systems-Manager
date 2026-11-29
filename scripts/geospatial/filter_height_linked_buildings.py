@@ -32,6 +32,8 @@ def filter_height_linked(
     features = data.get("features") if isinstance(data, dict) else None
     if not isinstance(features, list):
         raise ValueError("input must be a GeoJSON FeatureCollection")
+    if expected_count <= 0 or expected_linked_count <= 0:
+        raise ValueError("source and height-linked feature counts must both be positive")
     if len(features) != expected_count:
         raise ValueError(f"source feature count {len(features)} != expected {expected_count}")
 
