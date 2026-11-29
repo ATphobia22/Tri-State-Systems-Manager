@@ -181,12 +181,29 @@ def test_rejects_invalid_h3_time_nested_values_nonfinite_and_public_notes():
         "licensePlate",
         "clientIp",
         "bankAccount",
+        "caseNumber",
+        "childName",
+        "residentAddress",
+        "vehiclePlate",
+        "facialImage",
+        "incidentReport",
+        "accountNumber",
     ],
 )
 def test_public_records_reject_private_key_aliases(private_key):
     payload = record_payload(values={private_key: "must-not-be-public"})
     with pytest.raises(ValueError, match="private field"):
         normalize_environmental_record(EnvironmentalRecordInput.model_validate(payload))
+
+@pytest.mark.parametrize(
+    "public_key",
+    ["surfaceTemperatureC", "bankfullStageFt", "minorFloodStage", "vehicleCount", "residentCount", "caseType"],
+)
+def test_public_environmental_measurement_keys_are_not_blocked(public_key):
+    payload = record_payload(values={public_key: 1.0})
+    normalized = normalize_environmental_record(EnvironmentalRecordInput.model_validate(payload))
+    assert public_key in normalized["values"]
+
 
 def test_openapi_marks_operator_write_as_bearer_authenticated():
     schema = app.openapi()

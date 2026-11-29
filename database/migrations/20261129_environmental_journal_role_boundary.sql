@@ -114,8 +114,9 @@ BEGIN
       normalized_key := pg_catalog.regexp_replace(
         pg_catalog.lower(item.key), '[^a-z0-9]+', '', 'g'
       );
-      IF normalized_key ~
-        '(account|address|bank|birth|case|child|clientip|comment|contact|coordinate|coordinates|credential|device|diagnosis|dob|email|face|geolocation|gps|healthrecord|household|image|incident|ipaddress|ipaddr|ipv4|ipv6|latitude|licenseplate|location|longitude|medical|minor|name|note|owner|parcel|passport|password|patient|payment|person|phone|photo|postal|property|remoteip|reporter|resident|secret|session|socialsecurity|sourceip|ssn|street|taxid|token|user|vehicle|vin|zipcode)' THEN
+      IF normalized_key = ANY (ARRAY['account','child','face','minor','owner','resident','vehicle'])
+         OR normalized_key ~
+        '(accountid|accountnumber|accounttoken|address|bankaccount|bankcard|bankrouting|birth|casefile|caseid|casenumber|childcontact|childid|childname|clientip|comment|contact|coordinate|coordinates|credential|device|diagnosis|dob|email|facialimage|facialrecognition|geolocation|gps|healthrecord|household|image|incidentaddress|incidentcontact|incidentreport|ipaddress|ipaddr|ipv4|ipv6|latitude|licenseplate|location|longitude|medical|minorcontact|minorid|minorname|name|note|owneraddress|ownercontact|ownerid|ownername|parceladdress|parcelcontact|parcelid|parcelnumber|parcelowner|passport|password|patient|payment|person|phone|photo|postal|propertyaddress|propertycontact|propertyid|propertyowner|remoteip|reporter|residentaddress|residentcontact|residentname|secret|session|socialsecurity|sourceip|ssn|street|taxid|token|user|vehicleid|vehicleowner|vehicleplate|vin|zipcode)' THEN
         RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_PUBLIC_PRIVATE_FIELD';
       END IF;
     END IF;

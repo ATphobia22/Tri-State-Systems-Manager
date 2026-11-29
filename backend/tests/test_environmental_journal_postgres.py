@@ -5,6 +5,7 @@ No existing database or schema is dropped or modified.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import uuid
@@ -99,7 +100,7 @@ def test_postgres_journal_rejects_update_and_delete(journal_db):
 )
 def test_append_function_rejects_additional_private_aliases(journal_db, private_key):
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
-    values = __import__("json").dumps({private_key: "must-not-be-public"})
+    values = json.dumps({private_key: "must-not-be-public"})
     with journal_db.cursor() as cursor:
         with pytest.raises(psycopg2.Error, match="ENVIRONMENTAL_JOURNAL_PUBLIC_PRIVATE_FIELD"):
             cursor.execute(
@@ -114,6 +115,33 @@ def test_append_function_rejects_additional_private_aliases(journal_db, private_
                     "public", values, "f" * 64, "test-operator",
                 ),
             )
+    journal_db.rollback()
+
+
+def test_append_function_accepts_environmental_terms_not_personal_aliases(journal_db):
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    values = json.dumps({
+        "surfaceTemperatureC": 12.5,
+        "bankfullStageFt": 14.2,
+        "minorFloodStage": 17.0,
+        "vehicleCount": 3,
+        "residentCount": 120,
+        "caseType": "screening",
+    })
+    with journal_db.cursor() as cursor:
+        cursor.execute(
+            """SELECT appended_record_id
+               FROM tsm.append_environmental_cell_journal(
+                 %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
+               )""",
+            (
+                "environmental-terms-record", cell, "2026-11-28T21:00:00Z",
+                "environment", "derived", "https://agency.example/observation",
+                None, "not-applicable", "test-license", "public", values,
+                "f" * 64, "test-operator",
+            ),
+        )
+        assert cursor.fetchone()[0] == "environmental-terms-record"
     journal_db.rollback()
 
 

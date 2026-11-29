@@ -33,22 +33,32 @@ _ISO_INSTANT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?
 # separators/case before checking fragments so aliases such as postalAddress,
 # contact_email, reporterName, gpsLatitude, or deviceId cannot bypass the
 # privacy boundary. User-reported free text remains restricted by default.
+_PRIVATE_PUBLIC_KEY_EXACT = frozenset({"account", "child", "face", "minor", "owner", "resident", "vehicle"})
 _PRIVATE_PUBLIC_KEY_FRAGMENTS = (
-    "account", "address", "bank", "birth", "case", "child", "clientip",
-    "comment", "contact", "coordinate", "coordinates", "credential", "device",
-    "diagnosis", "dob", "email", "face", "geolocation", "gps", "healthrecord",
-    "household", "image", "incident", "ipaddress", "ipaddr", "ipv4", "ipv6",
-    "latitude", "licenseplate", "location", "longitude", "medical", "minor",
-    "name", "note", "owner", "parcel", "passport", "password", "patient",
-    "payment", "person", "phone", "photo", "postal", "property", "remoteip",
-    "reporter", "resident", "secret", "session", "socialsecurity", "sourceip",
-    "ssn", "street", "taxid", "token", "user", "vehicle", "vin", "zipcode",
+    "accountid", "accountnumber", "accounttoken", "address", "bankaccount",
+    "bankcard", "bankrouting", "birth", "casefile", "caseid", "casenumber",
+    "childcontact", "childid", "childname", "clientip", "comment", "contact",
+    "coordinate", "coordinates", "credential", "device", "diagnosis", "dob",
+    "email", "facialimage", "facialrecognition", "geolocation", "gps",
+    "healthrecord", "household", "image", "incidentaddress", "incidentcontact",
+    "incidentreport", "ipaddress", "ipaddr", "ipv4", "ipv6", "latitude",
+    "licenseplate", "location", "longitude", "medical", "minorcontact",
+    "minorid", "minorname", "name", "note", "owneraddress", "ownercontact",
+    "ownerid", "ownername", "parceladdress", "parcelcontact", "parcelid",
+    "parcelnumber", "parcelowner", "passport", "password", "patient", "payment",
+    "person", "phone", "photo", "postal", "propertyaddress", "propertycontact",
+    "propertyid", "propertyowner", "remoteip", "reporter", "residentaddress",
+    "residentcontact", "residentname", "secret", "session", "socialsecurity",
+    "sourceip", "ssn", "street", "taxid", "token", "user", "vehicleid",
+    "vehicleowner", "vehicleplate", "vin", "zipcode",
 )
 
 
 def _is_private_public_value_key(key: str) -> bool:
     normalized = re.sub(r"[^a-z0-9]+", "", key.casefold())
-    return any(fragment in normalized for fragment in _PRIVATE_PUBLIC_KEY_FRAGMENTS)
+    return normalized in _PRIVATE_PUBLIC_KEY_EXACT or any(
+        fragment in normalized for fragment in _PRIVATE_PUBLIC_KEY_FRAGMENTS
+    )
 
 
 class EnvironmentalRecordInput(BaseModel):
