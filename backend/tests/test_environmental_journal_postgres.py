@@ -102,7 +102,13 @@ def test_pentagon_deleted_subsequence_uses_first_nonzero_digit(journal_db):
             "SELECT tsm.is_valid_h3_cell_id(%s), tsm.is_valid_h3_cell_id(%s)",
             (cell, invalid_cell),
         )
-        assert cursor.fetchone() == (True, False)
+        result = cursor.fetchone()
+        assert result == (True, False), (
+            f"cell={cell} base={h3.get_base_cell_number(cell)} "
+            f"resolution={h3.get_resolution(cell)} pentagon={h3.is_pentagon(cell)} "
+            f"digits={[(int(cell, 16) >> shift) & 0b111 for shift in (42, 39)]} "
+            f"SQL={result}"
+        )
 
 
 def test_postgres_journal_rejects_update_and_delete(journal_db):
