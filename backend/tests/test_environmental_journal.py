@@ -316,3 +316,12 @@ def test_source_uri_allows_non_secret_oauth_metadata_query_keys():
         EnvironmentalRecordInput.model_validate(record_payload(sourceUri=source_uri))
     )
     assert normalized["sourceUri"] == source_uri
+
+
+def test_public_records_reject_non_ascii_private_key_confusables():
+    # Cyrillic small a (U+0430) is visually similar to ASCII "a". The
+    # privacy-key normalizer must not let a confusable bypass "password".
+    confusable_password = "p\u0430ssword"
+    payload = record_payload(values={confusable_password: "must-not-be-public"})
+    with pytest.raises(ValueError, match="ASCII"):
+        normalize_environmental_record(EnvironmentalRecordInput.model_validate(payload))

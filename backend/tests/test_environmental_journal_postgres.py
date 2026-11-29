@@ -438,3 +438,24 @@ def test_append_function_allows_non_secret_oauth_metadata_query_keys(journal_db)
         )
         assert cursor.fetchone()[0] == "non-secret-oauth-metadata-query"
     journal_db.rollback()
+
+
+def test_append_function_rejects_non_ascii_public_key_confusables(journal_db):
+    """The SECURITY DEFINER capability must reject homoglyph key bypasses."""
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    values_json = json.dumps({"p\u0430ssword": "must-not-be-public"}, ensure_ascii=False)
+    with journal_db.cursor() as cursor:
+        with pytest.raises(psycopg2.Error, match="ENVIRONMENTAL_JOURNAL_PUBLIC_KEY_NOT_ASCII"):
+            cursor.execute(
+                """SELECT appended_record_id
+                   FROM tsm.append_environmental_cell_journal(
+                     %s,%s,%s::timestamptz,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s
+                   )""",
+                (
+                    "public-key-confusable-cyrillic-a", cell, "2026-11-29T12:00:00Z",
+                    "environment", "observed", "https://agency.example/observation",
+                    "a" * 64, "operator-declared-not-fetched", "test-license", "public",
+                    values_json, "b" * 64, "test-operator",
+                ),
+            )
+    journal_db.rollback()
