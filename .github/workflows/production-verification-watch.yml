@@ -115,7 +115,7 @@ jobs:
             echo EXACT_MAIN_DEPLOYMENT_NOT_EVIDENCED > "$out/publication-status.txt"
           fi
           cat "$out/public-probe.txt" "$out/publication-status.txt" >> "$GITHUB_STEP_SUMMARY"
-      - name: Record all 15 release acceptance gates
+      - name: Record 15 release and 7 Definition-of-Done gates
         if: always()
         shell: bash
         run: |
@@ -145,6 +145,22 @@ jobs:
             echo '|---|---|---|'
             awk -F '\t' '{print "| "$1" | "$2" | "$3" |"}' "$out/release-gates.tsv"
           } >> "$GITHUB_STEP_SUMMARY"
+          cat > "$out/dod-gates.tsv" <<'EOF'
+          DOD-01	Geodetic and datum lock	NOT_INDEPENDENTLY_EVIDENCED	Verified source-to-target CRS and vertical-datum transforms, control comparisons, and fail-closed negative tests
+          DOD-02	3D photorealism and level of detail	NOT_INDEPENDENTLY_EVIDENCED	3D Tiles 1.1 and glTF/GLB integrity plus real-device frame-time and VRAM benchmarks; authentic source evidence for textured LOD3
+          DOD-03	4D continuity	NOT_INDEPENDENTLY_EVIDENCED	Headed Playwright historical, live, construction, and flood-scenario scrubbing with state-isolation assertions
+          DOD-04	Hydraulic and civil accuracy	NOT_INDEPENDENTLY_EVIDENCED	Independent survey and solver reference deltas with uncertainty; separate justified tolerances for elevations, volumes, and velocities
+          DOD-05	Cryptographic provenance	NOT_INDEPENDENTLY_EVIDENCED	Artifact SHA-256 coverage, Merkle consistency and inclusion verification, tamper tests, and authorized human sign-off
+          DOD-06	Review-ready reporting	NOT_INDEPENDENTLY_EVIDENCED	Actual Typst compilation and content verification from source-bound data; licensed human signature remains external
+          DOD-07	Air-gap portability	NOT_INDEPENDENTLY_EVIDENCED	Offline Compose run with preloaded assets, network-denied proof, and clean Windows 11 native-runtime and Shipping tests
+          EOF
+          {
+            echo '### Seven additional Definition-of-Done gates'
+            echo 'The status below means this watch has not independently evidenced the gate; it is not a substitute for the project evidence review.'
+            echo '| Gate | Scope | Watch status | Required independent evidence |'
+            echo '|---|---|---|---|'
+            awk -F '\t' '{print "| "$1" | "$2" | "$3" | "$4" |"}' "$out/dod-gates.tsv"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve verification receipt
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -161,6 +177,7 @@ jobs:
           test -s "$out/main-workflows.json"
           test -s "$out/public-probe.txt"
           test -s "$out/publication-status.txt"
+          test -s "$out/dod-gates.tsv"
           failed="$(jq 'any(.[]; .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")' "$out/main-workflows.json")"
           if [[ "$failed" == true ]] || grep -q HTTP_PROBE_FAILED "$out/public-probe.txt" || grep -q PUBLICATION_VERIFICATION_FAILED "$out/publication-status.txt"; then
             {
