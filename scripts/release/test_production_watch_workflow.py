@@ -41,7 +41,7 @@ class ProductionWatchWorkflowTests(unittest.TestCase):
 
     @staticmethod
     def _ledger_rows(run, filename):
-        marker = f'cat > "$out/{filename}" <<\\'EOF\\'\\n'
+        marker = f"cat > \"$out/{filename}\" <<'EOF'\\n"
         if marker not in run:
             raise AssertionError(f"Missing {filename} ledger")
         body = run.split(marker, 1)[1].split("\\nEOF", 1)[0]
