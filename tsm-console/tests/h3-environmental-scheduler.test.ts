@@ -247,14 +247,14 @@ describe('persistent H3 environmental scheduler policy', () => {
       'request failed https://example.invalid/feed?access_token=secret-access',
       '&api_key=secret-api&client-secret=secret-client&X-Amz-Signature=secret-aws',
       '&aws_secret_access_key=secret-aws-key&session_id=secret-session&jwt=secret-jwt',
-      '&key=secret-key&station=USGS-03378500',
-      'Authorization: Bearer secret-bearer',
+      '&key=secret-key&api%5Fkey=secret-encoded&station=USGS-03378500',
+      ' Authorization: Bearer secret-bearer X-API-Key: secret-header',
     ].join('');
     await failEnvironmentalEvent(repository, claim.eventId, claim.leaseToken!, new Error(message), now);
     const stored = (await repository.get(claim.eventId))?.lastError ?? '';
     for (const secret of [
       'secret-access', 'secret-api', 'secret-client', 'secret-aws', 'secret-aws-key',
-      'secret-session', 'secret-jwt', 'secret-key', 'secret-bearer',
+      'secret-session', 'secret-jwt', 'secret-key', 'secret-encoded', 'secret-bearer', 'secret-header',
     ]) {
       expect(stored).not.toContain(secret);
     }

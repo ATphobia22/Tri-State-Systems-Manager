@@ -326,12 +326,42 @@ export async function completeEnvironmentalEvent(
 
 export type FailureResult = 'scheduled' | 'dead-letter' | 'cancelled' | 'lease-lost';
 
+const SENSITIVE_ERROR_QUERY_KEYS = new Set([
+  'accesstoken', 'apikey', 'auth', 'authorization', 'bearer', 'clientsecret',
+  'credential', 'jwt', 'key', 'password', 'passwd', 'secret', 'sessionid',
+  'signature', 'sig', 'token', 'xamzcredential', 'xamzsecuritytoken',
+  'xamzsignature', 'xgoogcredential', 'xgoogsignature',
+]);
+const SENSITIVE_ERROR_QUERY_SUFFIXES = [
+  'accesstoken', 'apitoken', 'authtoken', 'bearertoken', 'idtoken',
+  'refreshtoken', 'sessiontoken', 'oauthtoken', 'apikey', 'clientsecret',
+  'secretaccesskey', 'privatekey', 'accesskeyid', 'accesskey', 'credential',
+  'password', 'passwd', 'signature', 'securitytoken', 'token', 'secret',
+  'sessionid', 'jwt',
+];
+
+function isSensitiveErrorQueryKey(rawKey: string): boolean {
+  // Encoded names are ambiguous across URL parsers; fail closed rather than
+  // persist a value whose parameter name cannot be classified consistently.
+  if (rawKey.includes('%')) return true;
+  const normalized = rawKey.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return SENSITIVE_ERROR_QUERY_KEYS.has(normalized) ||
+    SENSITIVE_ERROR_QUERY_SUFFIXES.some((suffix) => normalized.endsWith(suffix));
+}
+
+function redactSensitiveErrorQueryParameters(value: string): string {
+  return value.replace(/([?&;])([^=?&#;\\s]+)=([^&#;\\s]*)/g,
+    (match, separator: string, rawKey: string) =>
+      isSensitiveErrorQueryKey(rawKey) ? separator + rawKey + '=[redacted]' : match);
+}
+
 function safeErrorSummary(error: unknown): string {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` :
     typeof error === 'string' ? error : 'Unknown environmental event processing failure.';
-  return raw
-    .replace(/([?&](?:token|key|signature|password|secret)=)[^&\s]+/gi, '$1[redacted]')
-    .replace(/[\r\n\t]+/g, ' ')
+  return redactSensitiveErrorQueryParameters(raw)
+    .replace(/\\b(authorization|x-api-key|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?access[_-]?key|password|passwd|token|credential)\\s*[:=]\\s*(?:bearer\\s+)?[^\\s,;]+/gi, '$1=[redacted]')
+    .replace(/\\bbearer\\s+[^\\s,;]+/gi, 'Bearer [redacted]')
+    .replace(/[\\r\\n\\t]+/g, ' ')
     .slice(0, 300);
 }
 
