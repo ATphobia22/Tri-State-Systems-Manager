@@ -15,6 +15,9 @@ from pyproj import CRS, Transformer
 
 from scripts.geospatial import extract_derived_heights_copc as copc
 
+# Keep the bounded visualization sample contract in this workflow's existing trigger path.
+from scripts.geospatial.test_prepare_building_visualization_sample import VisualizationSampleTests as VisualizationSampleContractTests
+
 
 class CopcTileReuseTests(unittest.TestCase):
     def setUp(self):
