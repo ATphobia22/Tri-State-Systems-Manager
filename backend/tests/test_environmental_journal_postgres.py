@@ -74,8 +74,8 @@ def test_writer_role_cannot_append_non_h3_cell_index(journal_db):
     journal_db.rollback()
 
 
-def test_valid_pentagon_child_with_zero_then_one_digit_is_accepted(journal_db):
-    """Only the first digit is the deleted pentagon subsequence."""
+def test_pentagon_deleted_subsequence_uses_first_nonzero_digit(journal_db):
+    """A zero prefix is allowed; K-axis as the first nonzero digit is not."""
     candidates = (
         child
         for pentagon in h3.get_pentagons(0)
@@ -86,14 +86,23 @@ def test_valid_pentagon_child_with_zero_then_one_digit_is_accepted(journal_db):
             candidate
             for candidate in candidates
             if ((int(candidate, 16) >> 42) & 0b111) == 0
-            and ((int(candidate, 16) >> 39) & 0b111) == 1
+            and ((int(candidate, 16) >> 39) & 0b111) == 2
         ),
         None,
     )
-    assert cell is not None, "H3 fixture must contain a valid pentagon descendant with leading digits 0,1"
+    assert cell is not None, "H3 fixture must contain a pentagon descendant with leading digits 0,2"
+    index = int(cell, 16)
+    invalid_index = (index & ~(0b111 << 39)) | (1 << 39)
+    invalid_cell = f"{invalid_index:015x}"
+    assert h3.is_valid_cell(cell)
+    assert not h3.is_valid_cell(invalid_cell)
+
     with journal_db.cursor() as cursor:
-        cursor.execute("SELECT tsm.is_valid_h3_cell_id(%s)", (cell,))
-        assert cursor.fetchone()[0] is True
+        cursor.execute(
+            "SELECT tsm.is_valid_h3_cell_id(%s), tsm.is_valid_h3_cell_id(%s)",
+            (cell, invalid_cell),
+        )
+        assert cursor.fetchone() == (True, False)
 
 
 def test_postgres_journal_rejects_update_and_delete(journal_db):
