@@ -56,7 +56,7 @@ def run_chain(job_id: str) -> Dict[str, Any]:
     results = {s: {"status": "QUEUED", "backend": "docker"} for s in steps}
     results["HydroMT_SFINCS"] = {
         "status": "BLOCKED",
-        "reason": "HydroMT/SFINCS solver execution is not wired into this runner; no model run was performed.",
+        "reason": "HydroMT/SFINCS solver execution is not wired into this runner. No solver execution was performed; no model run was performed.",
     }
     results["ras2fim"] = {
         "status": "BLOCKED",
