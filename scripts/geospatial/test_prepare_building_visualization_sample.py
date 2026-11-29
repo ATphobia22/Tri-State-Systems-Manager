@@ -188,7 +188,14 @@ class VisualizationSampleTests(unittest.TestCase):
                 "receiptSha256": "a" * 64,
                 "officialSortedObjectIdsSha256": "b" * 64,
             },
-            "sourceData": {"mergedGeoJsonSha256": "c" * 64},
+            "sourceData": {"featureCount": 5, "mergedGeoJsonSha256": "c" * 64},
+            "publicationEligible": False,
+            "scientificAcceptanceEligible": False,
+            "engineeringUse": False,
+            "regulatoryUse": False,
+            "humanReviewStatus": "NOT_REVIEWED",
+            "sampleEstimatedHeightCount": 0,
+            "sampleDefaultOrOvertureHeightCount": 0,
             "sample": {
                 "featureCount": 1,
                 "selectedObjectIds": [1],
@@ -250,9 +257,34 @@ class VisualizationSampleTests(unittest.TestCase):
         receipt_path = self.root / "receipt.json"
         write_json(receipt_path, {
             "productClass": sample.PRODUCT_CLASS,
-            "sample": {"selectedObjectIds": [1], "heightEvidenceCounts": {"OBSERVED": 1, "DERIVED": 0}},
-            "sourceInventory": {"featureCount": 1},
-            "sourceData": {},
+            "publicationEligible": False,
+            "scientificAcceptanceEligible": False,
+            "engineeringUse": False,
+            "regulatoryUse": False,
+            "humanReviewStatus": "NOT_REVIEWED",
+            "sampleEstimatedHeightCount": 0,
+            "sampleDefaultOrOvertureHeightCount": 0,
+            "sample": {
+                "featureCount": 1,
+                "selectedObjectIds": [1],
+                "selectedObjectIdsSha256": sample.canonical_id_sha256([1]),
+                "heightEvidenceCounts": {"OBSERVED": 1, "DERIVED": 0},
+                "heightEvidenceByObjectId": [{
+                    "objectId": 1, "heightProvenance": "OBSERVED",
+                    "heightRobustSpreadIndicatorM": 0.25, "heightConfidence": "HIGH",
+                }],
+                "heightRobustSpreadIndicatorSummaryM": {
+                    "min": 0.25, "max": 0.25, "mean": 0.25,
+                    "interpretation": "robust point-cloud spread indicator; not survey accuracy or a confidence interval",
+                },
+                "heightConfidenceCounts": {"HIGH": 1, "MEDIUM": 0, "LOW": 0},
+            },
+            "sourceInventory": {
+                "featureCount": 1,
+                "receiptSha256": "a" * 64,
+                "officialSortedObjectIdsSha256": "b" * 64,
+            },
+            "sourceData": {"featureCount": 1, "mergedGeoJsonSha256": "c" * 64},
         })
         with self.assertRaisesRegex(ValueError, "estimated fallback"):
             sample.seal_visualization_tiles(tiles_dir, receipt_path)
