@@ -40,7 +40,9 @@ BEGIN
   v_resolution := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 52)), 16)::integer;
   v_base_cell := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 45)), 128)::integer;
 
+  RAISE NOTICE 'H3_HEADER mode=% reserved=% resolution=% base=%', v_mode, v_reserved, v_resolution, v_base_cell;
   IF v_mode <> 1 OR v_reserved <> 0 OR v_base_cell > 121 THEN
+    RAISE NOTICE 'H3_REJECT_HEADER';
     RETURN false;
   END IF;
 
@@ -55,12 +57,14 @@ BEGIN
 
     IF i <= v_resolution THEN
       IF v_digit > 6 THEN
+        RAISE NOTICE 'H3_REJECT_ACTIVE_DIGIT index=% shift=% digit=% resolution=%', i, v_shift, v_digit, v_resolution;
         RETURN false;
       END IF;
       IF v_is_pentagon AND v_first_nonzero_digit = 0 AND v_digit <> 0 THEN
         v_first_nonzero_digit := v_digit;
       END IF;
     ELSIF v_digit <> 7 THEN
+      RAISE NOTICE 'H3_REJECT_UNUSED_DIGIT index=% shift=% digit=% resolution=%', i, v_shift, v_digit, v_resolution;
       RETURN false;
     END IF;
   END LOOP;
