@@ -35,14 +35,11 @@ BEGIN
     v_index := (v_index * 256) + pg_catalog.get_byte(v_bytes, i);
   END LOOP;
 
-  v_mode := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 59)), 16)::integer;
-  v_reserved := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 56)), 8)::integer;
-  v_resolution := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 52)), 16)::integer;
-  v_base_cell := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 45)), 128)::integer;
-
-  RAISE NOTICE 'H3_HEADER index=% bytes=% mode=% reserved=% resolution=% base=%', v_index, pg_catalog.octet_length(v_bytes), v_mode, v_reserved, v_resolution, v_base_cell;
+  v_mode := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 59::numeric)), 16)::integer;
+  v_reserved := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 56::numeric)), 8)::integer;
+  v_resolution := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 52::numeric)), 16)::integer;
+  v_base_cell := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 45::numeric)), 128)::integer;
   IF v_mode <> 1 OR v_reserved <> 0 OR v_base_cell > 121 THEN
-    RAISE NOTICE 'H3_REJECT_HEADER';
     RETURN false;
   END IF;
 
@@ -51,26 +48,21 @@ BEGIN
   FOR i IN 1..15 LOOP
     v_shift := 3 * (15 - i);
     v_digit := mod(
-      pg_catalog.floor(v_index / pg_catalog.power(2::numeric, v_shift)),
+      pg_catalog.floor(v_index / pg_catalog.power(2::numeric, v_shift::numeric)),
       8
     )::integer;
 
     IF i <= v_resolution THEN
       IF v_digit > 6 THEN
-        RAISE NOTICE 'H3_REJECT_ACTIVE_DIGIT index=% shift=% digit=% resolution=%', i, v_shift, v_digit, v_resolution;
         RETURN false;
       END IF;
       IF v_is_pentagon AND v_first_nonzero_digit = 0 AND v_digit <> 0 THEN
         v_first_nonzero_digit := v_digit;
       END IF;
     ELSIF v_digit <> 7 THEN
-      RAISE NOTICE 'H3_REJECT_UNUSED_DIGIT index=% shift=% digit=% resolution=%', i, v_shift, v_digit, v_resolution;
       RETURN false;
     END IF;
   END LOOP;
-
-  RAISE NOTICE 'H3_DEBUG mode=% reserved=% resolution=% base=% pentagon=% first_nonzero=%',
-    v_mode, v_reserved, v_resolution, v_base_cell, v_is_pentagon, v_first_nonzero_digit;
 
   IF v_is_pentagon AND v_first_nonzero_digit = 1 THEN
     RETURN false;
