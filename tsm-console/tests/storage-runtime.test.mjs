@@ -62,6 +62,7 @@ test('copy arguments are immutable, checksum-aware, and never destructive', () =
   assert.ok(args.includes('--immutable'));
   assert.ok(args.includes('--checksum'));
   assert.ok(args.includes('--retries'));
+  assert.ok(args.includes('--max-transfer'));
   assert.ok(args.includes('--'));
   assert.deepEqual(args.slice(-2), ['/safe/source.bin', 'r2-assets:archive/source.bin']);
   assert.equal(args.some((arg) => ['sync', 'move', 'delete', 'purge', 'rmdir'].includes(arg)), false);
