@@ -68,7 +68,7 @@ test('copy arguments are immutable, checksum-aware, and never destructive', () =
 });
 
 test('storage configuration is disabled by default and loopback-only unless explicitly enabled', () => {
-  assert.throws(() => getStorageConfig({}), /disabled/i);
+  assert.throws(() => getStorageConfig({}), /not enabled/i);
   assert.throws(
     () => getStorageConfig({ TSM_STORAGE_ENABLED: '1', TSM_STORAGE_LOCAL_ROOT: '/tmp/tsm', TSM_HOST: '0.0.0.0' }),
     /loopback/i,
