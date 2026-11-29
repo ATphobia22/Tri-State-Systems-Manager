@@ -103,11 +103,31 @@ def test_pentagon_deleted_subsequence_uses_first_nonzero_digit(journal_db):
             (cell, invalid_cell),
         )
         result = cursor.fetchone()
+        cursor.execute(
+            """
+            WITH raw AS (SELECT decode('0' || %s, 'hex') AS bytes),
+            value AS (
+              SELECT sum(pg_catalog.get_byte(bytes, i)::numeric *
+                         pg_catalog.power(256::numeric, 7 - i)) AS n
+              FROM raw CROSS JOIN generate_series(0, 7) AS i
+            )
+            SELECT
+              mod(floor(n / power(2::numeric, 59)), 16)::integer,
+              mod(floor(n / power(2::numeric, 56)), 8)::integer,
+              mod(floor(n / power(2::numeric, 52)), 16)::integer,
+              mod(floor(n / power(2::numeric, 45)), 128)::integer,
+              array_agg(mod(floor(n / power(2::numeric, 3 * (15 - i))), 8)::integer ORDER BY i)
+            FROM value CROSS JOIN generate_series(1, 15) AS i
+            GROUP BY n
+            """,
+            (cell,),
+        )
+        fields = cursor.fetchone()
         assert result == (True, False), (
             f"cell={cell} base={h3.get_base_cell_number(cell)} "
             f"resolution={h3.get_resolution(cell)} pentagon={h3.is_pentagon(cell)} "
             f"digits={[(int(cell, 16) >> shift) & 0b111 for shift in (42, 39)]} "
-            f"SQL={result}"
+            f"SQL={result} fields={fields}"
         )
 
 
