@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   buildCopyArguments,
+  assertRemoteDestinationAbsent,
   buildProviderPath,
   copyStorageFile,
   getStorageConfig,
@@ -155,4 +156,25 @@ test('local-to-local copy writes a SHA-256 receipt and refuses to overwrite', as
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('remote destination preflight rejects existing objects and permits absent names', async () => {
+  const remotes = parseRcloneRemotes(JSON.stringify([{ Name: 'drive-primary', Type: 'drive' }]));
+  const config = getStorageConfig({
+    TSM_STORAGE_ENABLED: '1',
+    TSM_STORAGE_LOCAL_ROOT: '/tmp/tsm-storage-test',
+    TSM_HOST: '127.0.0.1',
+  });
+  const existing = async (args) => {
+    assert.deepEqual(args.slice(0, 2), ['lsjson', 'drive-primary:archive']);
+    return JSON.stringify([{ Name: 'existing.tif', IsDir: false, Size: 12 }]);
+  };
+  await assert.rejects(
+    assertRemoteDestinationAbsent('rclone:drive-primary', 'archive/existing.tif', remotes, config, existing),
+    (error) => error.code === 'STORAGE_DESTINATION_EXISTS',
+  );
+  const absent = async () => JSON.stringify([{ Name: 'other.tif', IsDir: false, Size: 8 }]);
+  await assert.doesNotReject(
+    assertRemoteDestinationAbsent('rclone:drive-primary', 'archive/new.tif', remotes, config, absent),
+  );
 });
