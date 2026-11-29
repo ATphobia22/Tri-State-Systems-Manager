@@ -94,6 +94,8 @@ class EvidenceTests(unittest.TestCase):
     def test_reason_codes_closed(self):
         self.assertEqual(mod.reason_code("insufficient-ground-points:2"),
                          "INSUFFICIENT_GROUND_RETURNS")
+        self.assertEqual(mod.reason_code("multipart-part-unavailable:1:no-points-in-buffer"),
+                         "MULTIPART_PART_INCOMPLETE")
         self.assertEqual(mod.reason_code("tree-confound-unreliable:SECRET"),
                          "ROOF_RETURNS_TREE_CONFOUNDED")
         self.assertEqual(mod.reason_code("UNAVAILABLE"), "UNAVAILABLE_UNCLASSIFIED")
