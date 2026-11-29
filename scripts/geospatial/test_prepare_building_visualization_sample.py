@@ -77,8 +77,8 @@ class VisualizationSampleTests(unittest.TestCase):
         self.assertEqual(receipt["sample"]["heightEvidenceCounts"], {"OBSERVED": 1, "DERIVED": 1})
         self.assertFalse(receipt["publicationEligible"])
         self.assertFalse(receipt["engineeringUse"])
-        self.assertEqual(receipt["estimatedHeightCount"], 0)
-        self.assertEqual(receipt["defaultOrOvertureHeightCount"], 0)
+        self.assertEqual(receipt["sampleEstimatedHeightCount"], 0)
+        self.assertEqual(receipt["sampleDefaultOrOvertureHeightCount"], 0)
 
     def test_rejects_inventory_count_and_sorted_identity_mismatches(self):
         features = [feature(1), feature(2, "DERIVED")]
@@ -151,6 +151,7 @@ class VisualizationSampleTests(unittest.TestCase):
             "input": {
                 "featureCount": 1,
                 "tileCount": 1,
+                "measuredHeightCount": 1,
                 "heightSources": {"OBSERVED": 1, "DERIVED": 0,
                                   "ESTIMATED_FALLBACK_INFORMATIONAL_ONLY": 0},
                 "explicitScreeningEstimateCount": 0,
