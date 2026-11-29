@@ -10,7 +10,8 @@ to building footprints, using the same resilient thresholds as the OBSERVED
 Methodology:
 - Ground: median of Class 2 points within footprint (+ small buffer)
 - Roof candidates: Class 1 points >6 ft above ground median, within footprint
-- Height = median of per-part roof-minus-local-ground measurements
+- Scalar height = largest-area part's roof-minus-local-ground measurement
+- Partwise median is retained separately as a diagnostic statistic
 - MIN_ROOF_POINTS = 5, MIN_GROUND_POINTS = 10 (same as OBSERVED)
 - Tree confound: if any part's roof candidate vertical std dev > 10 ft, mark unreliable
 - Implausible: height <= 0 or > 328 ft (100m, same as OBSERVED)
@@ -558,10 +559,10 @@ def extract_derived_height(
         "lidarHeightStatus": "OK",
         "lidarHeightFt": round(height_ft, 2),
         "lidarHeightM": round(height_ft * conversion, 3),
-        "lidarRoofElevFt": round(roof_elevation_ft, 2) if single_part else None,
-        "lidarGroundElevFt": round(ground_elevation_ft, 2) if single_part else None,
-        "lidarRoofElevM": round(roof_elevation_ft * conversion, 3) if single_part else None,
-        "lidarGroundElevM": round(ground_elevation_ft * conversion, 3) if single_part else None,
+        "lidarRoofElevFt": round(roof_elevation_ft, 2),
+        "lidarGroundElevFt": round(ground_elevation_ft, 2),
+        "lidarRoofElevM": round(roof_elevation_ft * conversion, 3),
+        "lidarGroundElevM": round(ground_elevation_ft * conversion, 3),
         "lidarHeightUncertaintyM": round(float(uncertainty_m), 3),
         "lidarPartHeightSpreadIndicatorM": round(part_spread_indicator_m, 3),
         "lidarHeightConfidence": height_confidence,
