@@ -20,6 +20,9 @@ independent license determination. Public records also reject common
 free-text/private fields such as note, email, phone, address and reporter, plus
 short coordinate aliases (`lat`, `lon`, `lng`, `long`, `easting`, `northing`)
 and serialized spatial payload keys (`geometry`, `geom`, `WKT`, `GeoJSON`).
+Public `values` field names must be ASCII so visually confusable Unicode
+characters cannot bypass the normalized privacy-key denylist. The database
+append function enforces the same rule independently.
 The database append function repeats scalar-value and common private-key checks,
 rejects HTTPS user-info and credential-bearing query keys (including percent-
 encoded names), and rejects fragments or non-HTTPS/non-URN source URIs. This

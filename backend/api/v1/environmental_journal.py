@@ -220,6 +220,8 @@ def normalize_environmental_record(record: EnvironmentalRecordInput) -> dict[str
             raise ValueError("values cannot contain NaN or infinite numbers.")
         if isinstance(value, str) and len(value) > 4096:
             raise ValueError("values strings cannot exceed 4096 characters.")
+        if record.visibility == "public" and not key.isascii():
+            raise ValueError("Public records require ASCII field names.")
         if record.visibility == "public" and _is_private_public_value_key(key):
             raise ValueError(f"Public records cannot expose the private field '{key}'.")
         values[key] = value

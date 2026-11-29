@@ -193,6 +193,11 @@ BEGIN
     END IF;
 
     IF p_visibility = 'public' THEN
+      -- Reject Unicode homoglyphs before normalizing private field names.
+      -- Keep the Python API and SECURITY DEFINER capability fail-closed in parity.
+      IF pg_catalog.octet_length(item.key) <> pg_catalog.char_length(item.key) THEN
+        RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_PUBLIC_KEY_NOT_ASCII';
+      END IF;
       normalized_key := pg_catalog.regexp_replace(
         pg_catalog.lower(item.key), '[^a-z0-9]+', '', 'g'
       );
