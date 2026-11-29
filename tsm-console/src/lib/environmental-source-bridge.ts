@@ -46,7 +46,7 @@ function canonicalJson(value: unknown): string {
     }
     const stringKeys = ownKeys as string[];
     if (stringKeys.some((key) => key !== 'length' &&
-        (!/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length))) {
+        (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length))) {
       throw new TypeError('Source record arrays cannot contain extra properties.');
     }
     const parts: string[] = [];
