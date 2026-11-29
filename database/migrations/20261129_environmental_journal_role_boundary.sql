@@ -176,7 +176,7 @@ BEGIN
     RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_PUBLIC_SOURCE_RECEIPT_INVALID';
   END IF;
 
-  IF p_values_json IS NULL OR pg_catalog.jsonb_typeof(p_values_json) <> 'object' THEN IS NULL OR pg_catalog.jsonb_typeof(p_values_json) <> 'object' THEN
+  IF p_values_json IS NULL OR pg_catalog.jsonb_typeof(p_values_json) <> 'object' THEN
     RAISE EXCEPTION 'ENVIRONMENTAL_JOURNAL_VALUES_MUST_BE_OBJECT';
   END IF;
 
