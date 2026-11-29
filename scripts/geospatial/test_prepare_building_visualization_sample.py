@@ -19,8 +19,16 @@ def feature(sid, provenance="OBSERVED", status="OK"):
             "lidarHeightDatum": "NAVD88",
             "lidarHeightUnit": "ftUS",
             "lidarGroundElevM": 101.25,
-            "lidarSource": "https://example.invalid/source.copc.laz",
-            "heightProvenanceMethod": "isolated unit-test fixture only",
+            "lidarSource": (
+                "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/fixture/ept.json"
+                if provenance == "OBSERVED"
+                else "https://giselevationingov.s3.amazonaws.com/copc/statewide/2020/SPW/ql2/IN2020_26850945_12.copc.laz"
+            ),
+            "heightProvenanceMethod": (
+                "3DEP EPT Class 6 building points"
+                if provenance == "OBSERVED"
+                else "Indiana 2020 COPC elevated Class 1 returns (footprint-clipped)"
+            ),
         },
         "geometry": {
             "type": "Polygon",
@@ -79,6 +87,14 @@ class VisualizationSampleTests(unittest.TestCase):
         self.assertFalse(receipt["engineeringUse"])
         self.assertEqual(receipt["sampleEstimatedHeightCount"], 0)
         self.assertEqual(receipt["sampleDefaultOrOvertureHeightCount"], 0)
+
+    def test_rejects_non_authoritative_source_uri_and_method(self):
+        item = feature(1, "OBSERVED")
+        item["properties"]["lidarSource"] = "https://example.invalid/fabricated-ept.json"
+        self.assertEqual(sample.exclusion_reason(item), "observed-source-or-method-not-authoritative")
+        item = feature(2, "DERIVED")
+        item["properties"]["heightProvenanceMethod"] = "unverified point cloud"
+        self.assertEqual(sample.exclusion_reason(item), "derived-source-or-method-not-authoritative")
 
     def test_rejects_inventory_count_and_sorted_identity_mismatches(self):
         features = [feature(1), feature(2, "DERIVED")]
