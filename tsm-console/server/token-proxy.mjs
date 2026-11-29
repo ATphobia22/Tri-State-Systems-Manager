@@ -114,6 +114,7 @@ const hydrologicLiveLimiter = createRateLimiter({ windowMs: 60_000, maxRequests:
 const hydrologicForecastLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 const poseyRasterLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 const osrmRouteLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 });
+const storageProvidersLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 const storageListLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 });
 const storageCopyLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
 const routeLimiters = [
@@ -123,6 +124,7 @@ const routeLimiters = [
   ['/api/hydrologic/forecast', hydrologicForecastLimiter],
   ['/api/geospatial/posey/raster', poseyRasterLimiter],
   ['/api/routing/route', osrmRouteLimiter],
+  ['/api/storage/providers', storageProvidersLimiter],
   ['/api/storage/list', storageListLimiter],
   ['/api/storage/copy', storageCopyLimiter],
 ];
@@ -585,6 +587,7 @@ const server = http.createServer(async (req, res) => {
         const auth = await authenticateRequest(req);
         requireRoles(auth, String(process.env.TSM_OPERATOR_ROLE || 'tsm-operator'));
         if (url.pathname === '/api/storage/providers') {
+          if (!checkRouteRateLimit(req, res, requestId)) return;
           return json(res, 200, await listStorageProviders(), requestId);
         }
         if (!checkRouteRateLimit(req, res, requestId)) return;
