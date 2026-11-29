@@ -17,6 +17,7 @@ from psycopg2 import sql
 import pytest
 
 from scripts.run_migrations import run
+from backend.api.v1.environmental_journal import PostgresEnvironmentalJournal
 
 
 @pytest.fixture
@@ -238,3 +239,34 @@ def test_reader_is_limited_to_public_view_and_writer_uses_append_function(journa
                 ),
             )
     journal_db.rollback()
+
+\n\ndef test_public_journal_keyset_cursor_preserves_equal_timestamp_rows(journal_db):
+    """Equal timestamps must page by (recorded_at, record_id) without gaps."""
+    cell = h3.latlng_to_cell(38.15, -87.89, 9)
+    with journal_db.cursor() as cursor:
+        for suffix in ("a", "b", "c"):
+            cursor.execute(
+                """INSERT INTO tsm.environmental_cell_journal
+                (record_id, cell_id, recorded_at, kind, evidence_class, source_uri,
+                 source_sha256, source_hash_verification, source_license, visibility,
+                 values_json, payload_sha256, recorded_by)
+                VALUES (%s,%s,%s::timestamptz,'environment','observed',
+                        'https://agency.example/observation',%s,
+                        'operator-declared-not-fetched','test-license','public',
+                        '{}'::jsonb,%s,'test-operator')""",
+                ("pagination-" + suffix, cell, "2026-11-28T18:00:00Z", "a" * 64, "b" * 64),
+            )
+    journal_db.commit()
+
+    read_dsn = psycopg2.extensions.make_dsn(
+        os.environ["TSM_TEST_POSTGRES_DSN"],
+        dbname=journal_db.info.dbname,
+    )
+    store = PostgresEnvironmentalJournal(read_dsn=read_dsn, write_dsn="")
+    first_page = store.read_public(None, None, None, 2)
+    assert [row["recordId"] for row in first_page] == ["pagination-c", "pagination-b"]
+
+    last = first_page[-1]
+    second_page = store.read_public(None, last["recordedAt"], last["recordId"], 2)
+    assert [row["recordId"] for row in second_page] == ["pagination-a"]
+    assert not ({row["recordId"] for row in first_page} & {row["recordId"] for row in second_page})
