@@ -124,6 +124,18 @@ def test_restricted_user_report_is_not_returned_by_public_journal(journal_client
     assert client.get("/api/environmental/journal").json()["count"] == 0
 
 
+@pytest.mark.parametrize(
+    "secret_query_key",
+    ["api_key", "access_token", "client-secret", "X-Amz-Signature", "key"],
+)
+def test_source_uri_rejects_embedded_query_credentials(secret_query_key):
+    payload = record_payload(
+        sourceUri=f"https://api.example.gov/observations?{secret_query_key}=credential-value",
+    )
+    with pytest.raises(ValueError, match="credential"):
+        normalize_environmental_record(EnvironmentalRecordInput.model_validate(payload))
+
+
 def test_observed_records_require_source_receipt_and_public_records_require_license():
     cell = h3.latlng_to_cell(38.15, -87.89, 9)
     base = {
