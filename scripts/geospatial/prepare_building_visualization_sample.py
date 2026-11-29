@@ -248,11 +248,34 @@ def seal_visualization_tiles(tiles_dir: Path, receipt_path: Path) -> dict[str, A
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     if receipt.get("productClass") != PRODUCT_CLASS:
         raise ValueError("receipt is not a TSM non-engineering visualization sample")
+    if any(receipt.get(key) is not False for key in (
+        "publicationEligible", "scientificAcceptanceEligible", "engineeringUse", "regulatoryUse"
+    )) or receipt.get("humanReviewStatus") != "NOT_REVIEWED":
+        raise ValueError("receipt authority and human-review flags are not fail-closed")
+    source_inventory = receipt.get("sourceInventory", {})
+    source_data = receipt.get("sourceData", {})
+    if (not isinstance(source_inventory.get("featureCount"), int)
+            or source_inventory["featureCount"] < 1
+            or source_data.get("featureCount") != source_inventory["featureCount"]):
+        raise ValueError("receipt full-inventory counts are inconsistent")
+    for digest in (
+        source_inventory.get("receiptSha256"),
+        source_inventory.get("officialSortedObjectIdsSha256"),
+        source_data.get("mergedGeoJsonSha256"),
+    ):
+        if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest.lower()):
+            raise ValueError("receipt source digest is missing or malformed")
     expected_ids = receipt.get("sample", {}).get("selectedObjectIds")
     if not isinstance(expected_ids, list) or not expected_ids:
         raise ValueError("receipt has no selected source identities")
     expected_ids = sorted(expected_ids)
     sample_count = len(expected_ids)
+    if canonical_id_sha256(expected_ids) != receipt["sample"].get("selectedObjectIdsSha256"):
+        raise ValueError("receipt selected OBJECTID digest is inconsistent")
+    if receipt["sample"].get("featureCount") != sample_count:
+        raise ValueError("receipt sample count does not match selected OBJECTIDs")
+    if receipt.get("sampleEstimatedHeightCount") != 0 or receipt.get("sampleDefaultOrOvertureHeightCount") != 0:
+        raise ValueError("receipt includes estimated, default, or Overture sample heights")
 
     tileset_path = tiles_dir / "tileset.json"
     manifest_path = tiles_dir / "manifest.json"
@@ -292,6 +315,10 @@ def seal_visualization_tiles(tiles_dir: Path, receipt_path: Path) -> dict[str, A
     }
     if set(evidence_by_id) != set(expected_ids) or len(evidence_by_id) != sample_count:
         raise ValueError("receipt lacks one-to-one per-building height evidence")
+    for evidence in evidence_by_id.values():
+        spread = evidence.get("heightRobustSpreadIndicatorM")
+        if not finite_number(spread) or spread < 0 or evidence.get("heightConfidence") not in ("HIGH", "MEDIUM", "LOW"):
+            raise ValueError("receipt per-building spread/confidence evidence is invalid")
     tile_children = tileset.get("root", {}).get("children", [])
     if not isinstance(tile_children, list) or len(tile_children) != sample_count:
         raise ValueError("tileset child count does not match the selected sample")
