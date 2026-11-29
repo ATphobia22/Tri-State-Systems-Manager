@@ -1,4 +1,4 @@
-import { loadOrMigrateEnvironmentalSave, openEnvironmentalJournal, readEnvironmentalSave } from '../../src/lib/h3-environmental-journal';
+import { loadOrMigrateEnvironmentalSave, openEnvironmentalJournal, readCellJournalPage, readEnvironmentalSave } from '../../src/lib/h3-environmental-journal';
 
 describe('local H3 environmental cell journal', () => {
   it('saves a user-reported visit and reloads it from IndexedDB', () => {
@@ -107,6 +107,72 @@ describe('IndexedDB legacy save migration', () => {
         deletion.onerror = () => reject(deletion.error ?? new Error('Unable to remove Cypress migration database.'));
         deletion.onblocked = () => reject(new Error('Cypress migration database deletion was blocked.'));
       });
+    });
+  });
+});
+
+
+describe('bounded H3 environmental journal pagination', () => {
+  it('pages a cell history by absolute instant and stable record ID without gaps or duplicates', () => {
+    const databaseName = 'tsm-journal-pagination-' + Date.now();
+
+    cy.window().then(async (win) => {
+      const db = await openEnvironmentalJournal(win.indexedDB, databaseName);
+      const cellId = '8928308280fffff';
+      try {
+        const transaction = db.transaction('records', 'readwrite');
+        const complete = new Promise<void>((resolve, reject) => {
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error ?? new Error('Pagination fixture write failed.'));
+          transaction.onabort = () => reject(transaction.error ?? new Error('Pagination fixture write aborted.'));
+        });
+        const store = transaction.objectStore('records');
+        for (let index = 0; index < 205; index += 1) {
+          store.add({
+            recordId: 'bounded-' + String(index).padStart(3, '0'),
+            cellId,
+            recordedAt: index % 2 === 0
+              ? '2026-01-01T00:00:00Z'
+              : '2025-12-31T18:00:00-06:00',
+            kind: 'environment',
+            evidenceClass: 'simulated',
+            values: { fixtureSequence: index },
+          });
+        }
+        await complete;
+
+        const expectedIds = (start: number, end: number) =>
+          Array.from({ length: end - start + 1 }, (_, offset) =>
+            'bounded-' + String(start + offset).padStart(3, '0'));
+
+        const first = await readCellJournalPage(db, cellId, 100);
+        expect(first.items.map((record) => record.recordId)).to.deep.equal(expectedIds(105, 204));
+        expect(first.hasMore).to.equal(true);
+        expect(first.nextCursor).not.to.equal(null);
+
+        const second = await readCellJournalPage(db, cellId, 100, first.nextCursor!);
+        expect(second.items.map((record) => record.recordId)).to.deep.equal(expectedIds(5, 104));
+        expect(second.hasMore).to.equal(true);
+        expect(second.nextCursor).not.to.equal(null);
+
+        const third = await readCellJournalPage(db, cellId, 100, second.nextCursor!);
+        expect(third.items.map((record) => record.recordId)).to.deep.equal(expectedIds(0, 4));
+        expect(third.hasMore).to.equal(false);
+        expect(third.nextCursor).to.equal(null);
+
+        const allIds = [...first.items, ...second.items, ...third.items]
+          .map((record) => record.recordId)
+          .sort();
+        expect(allIds).to.deep.equal(expectedIds(0, 204));
+      } finally {
+        db.close();
+        await new Promise<void>((resolve, reject) => {
+          const deletion = win.indexedDB.deleteDatabase(databaseName);
+          deletion.onsuccess = () => resolve();
+          deletion.onerror = () => reject(deletion.error ?? new Error('Unable to remove pagination fixture database.'));
+          deletion.onblocked = () => reject(new Error('Pagination fixture database deletion was blocked.'));
+        });
+      }
     });
   });
 });
