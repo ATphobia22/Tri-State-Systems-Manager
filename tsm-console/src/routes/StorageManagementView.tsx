@@ -185,7 +185,7 @@ export default function StorageManagementView(): JSX.Element {
             ))}
           </div>
           {policy && <p style={{ margin: '14px 0 0', color: '#94a3b8', fontSize: 12 }}>
-            Transfer policy: single-file copy · immutable destination · SHA-256 verification · deletes and sync disabled · limit {formatBytes(Number(policy.maximumTransferBytes))}
+            Transfer policy: single-file copy · one active transfer · immutable destination · SHA-256 verification · deletes and sync disabled · limit {formatBytes(Number(policy.maximumTransferBytes))}
           </p>}
         </section>
 
