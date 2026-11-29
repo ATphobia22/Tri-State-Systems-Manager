@@ -16,6 +16,11 @@ on:
         required: false
         type: string
         default: ''
+      max_height_gap_pct:
+        description: 'Maximum unavailable source-height percentage for a visualization-only subset; 0 requires complete height linkage'
+        required: false
+        type: number
+        default: 0
   pull_request:
     paths:
       - 'scripts/geospatial/build-building-3d-tiles.py'
@@ -34,6 +39,9 @@ on:
       - 'scripts/geospatial/extract_lidar_heights.py'
       - 'scripts/geospatial/extract_derived_heights_copc.py'
       - 'scripts/geospatial/test_extract_derived_heights_copc.py'
+      - 'scripts/geospatial/filter_height_linked_buildings.py'
+      - 'scripts/geospatial/test_filter_height_linked_buildings.py'
+      - 'scripts/geospatial/test_validate_building_acceptance_chain.py'
       - 'scripts/geospatial/retry_adjacent_copc_heights.py'
       - 'scripts/geospatial/test_retry_adjacent_copc_heights.py'
       - 'scripts/geospatial/reconstruct_lod2_roofs.py'
@@ -71,6 +79,9 @@ on:
       - 'scripts/geospatial/extract_lidar_heights.py'
       - 'scripts/geospatial/extract_derived_heights_copc.py'
       - 'scripts/geospatial/test_extract_derived_heights_copc.py'
+      - 'scripts/geospatial/filter_height_linked_buildings.py'
+      - 'scripts/geospatial/test_filter_height_linked_buildings.py'
+      - 'scripts/geospatial/test_validate_building_acceptance_chain.py'
       - 'scripts/geospatial/retry_adjacent_copc_heights.py'
       - 'scripts/geospatial/test_retry_adjacent_copc_heights.py'
       - 'scripts/geospatial/reconstruct_lod2_roofs.py'
@@ -380,42 +391,88 @@ jobs:
           retention-days: 90
           compression-level: 6
           if-no-files-found: ignore
-      - name: Gate on all source-derived height-linked features (OBSERVED + DERIVED)
+      - name: Gate on source-derived height coverage
+        id: height-gate
+        env:
+          MAX_HEIGHT_GAP_PCT: ${{ github.event.inputs.max_height_gap_pct || '0' }}
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, os, sys
-          expected = int(os.environ['EXPECTED_BUILDINGS'])
-          p="/tmp/tsm-igio/posey-buildings-height-merged.geojson"
-          d=json.load(open(p)); f=d["features"]
-          if len(f) != expected:
-              raise SystemExit(f"FAIL-CLOSED: feature count {len(f)} != official source count {expected}")
-          ok=[x for x in f if x.get("properties",{}).get("lidarHeightStatus")=="OK"]
-          obs=sum(1 for x in ok if x["properties"].get("heightProvenance")=="OBSERVED")
-          der=sum(1 for x in ok if x["properties"].get("heightProvenance")=="DERIVED")
-          unav=expected-len(ok)
-          print(f"Height-linked: {len(ok)}/{expected} ({obs} OBSERVED [3DEP EPT Class 6] + {der} DERIVED [2020 COPC Class 1])")
-          if unav:
-              print(f"UNAVAILABLE (no synthetic heights generated): {unav}")
-              for x in f:
-                  pr=x.get("properties",{})
-                  if pr.get("lidarHeightStatus")!="OK":
-                      print(f"  - {pr.get('lidarHeightStatus')}")
-                      break
-          # Publication remains strict: no missing height can masquerade as complete 3D coverage.
-          if len(ok) != expected:
-              raise SystemExit(f"FAIL-CLOSED: {unav} building heights unresolved; source-derived full 3D acceptance NOT met")
-          print(f"ACCEPTANCE MET: {expected}/{expected} source-derived height-linked")
+          import json, math, os
+          expected = int(os.environ["EXPECTED_BUILDINGS"])
+          max_gap_pct = float(os.environ.get("MAX_HEIGHT_GAP_PCT", "0"))
+          if not math.isfinite(max_gap_pct) or not 0 <= max_gap_pct <= 100:
+              raise SystemExit("FAIL-CLOSED: max_height_gap_pct must be finite and between 0 and 100")
+          path = "/tmp/tsm-igio/posey-buildings-height-merged.geojson"
+          data = json.load(open(path, encoding="utf-8"))
+          features = data.get("features") if isinstance(data, dict) else None
+          if not isinstance(features, list) or len(features) != expected:
+              raise SystemExit(f"FAIL-CLOSED: source feature count does not equal official inventory {expected}")
+          linked = [
+              feature for feature in features
+              if isinstance(feature, dict)
+              and isinstance(feature.get("properties"), dict)
+              and feature["properties"].get("lidarHeightStatus") == "OK"
+          ]
+          observed = sum(1 for feature in linked if feature["properties"].get("heightProvenance") == "OBSERVED")
+          derived = sum(1 for feature in linked if feature["properties"].get("heightProvenance") == "DERIVED")
+          unavailable = expected - len(linked)
+          gap_pct = (100.0 * unavailable / expected) if expected else 0.0
+          print(f"Height-linked: {len(linked)}/{expected} ({observed} OBSERVED + {derived} DERIVED)")
+          print(f"Unavailable: {unavailable}/{expected} ({gap_pct:.6f}%)")
+          if gap_pct > max_gap_pct + 1e-9:
+              raise SystemExit(
+                  f"FAIL-CLOSED: height gap {gap_pct:.6f}% exceeds manual diagnostic allowance {max_gap_pct:.6f}%"
+              )
+          coverage_class = "complete" if unavailable == 0 else "partial"
+          if unavailable:
+              print("PARTIAL VISUALIZATION ONLY: unavailable-height buildings will be excluded; no synthetic heights are generated.")
+              print("This artifact is not eligible for public, engineering, or regulatory publication.")
+          else:
+              print("Height linkage complete for the official source inventory; other release gates remain independent.")
+          values = {
+              "HEIGHT_LINKED": len(linked),
+              "HEIGHT_UNAVAILABLE": unavailable,
+              "HEIGHT_GAP_PCT": f"{gap_pct:.6f}",
+              "HEIGHT_COVERAGE_CLASS": coverage_class,
+              "EXPECTED_TILE_BUILDINGS": len(linked),
+          }
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              for key, value in values.items():
+                  env.write(f"{key}={value}\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"coverage_class={coverage_class}\n")
+              output.write(f"height_linked={len(linked)}\n")
+              output.write(f"height_unavailable={unavailable}\n")
+              output.write(f"height_gap_pct={gap_pct:.6f}\n")
           PY
-          mv /tmp/tsm-igio/posey-buildings-height-merged.geojson /tmp/tsm-igio/posey-buildings-lidar-enriched.geojson
+      - name: Validate full official inventory; allow only explicit height gaps in diagnostic mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--geojson /tmp/tsm-igio/posey-buildings-height-merged.geojson --expected-count "$EXPECTED_BUILDINGS")
+          if [[ "$HEIGHT_UNAVAILABLE" -gt 0 ]]; then
+            args+=(--allow-incomplete)
+          fi
+          python3 scripts/geospatial/validate_building_acceptance_chain.py "${args[@]}"
+      - name: Create source-height-only visualization subset
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/geospatial/filter_height_linked_buildings.py \
+            --input /tmp/tsm-igio/posey-buildings-height-merged.geojson \
+            --output /tmp/tsm-igio/posey-buildings-lidar-enriched.geojson \
+            --coverage-out /tmp/tsm-igio/height-coverage-status.json \
+            --expected-count "$EXPECTED_BUILDINGS" \
+            --expected-linked-count "$HEIGHT_LINKED"
       - name: Reconstruct real LOD2 roof planes
         shell: bash
         run: |
           set -euo pipefail
           python3 scripts/geospatial/reconstruct_lod2_roofs.py --geojson /tmp/tsm-igio/posey-buildings-lidar-enriched.geojson --out /tmp/tsm-igio/posey-buildings-lod2-enriched.geojson
           count=$(python3 -c 'import json; print(len(json.load(open("/tmp/tsm-igio/posey-buildings-lod2-enriched.geojson"))["features"]))')
-          echo "LOD2 input features: $count (source-derived OBSERVED+DERIVED height-linked)"
+          echo "LOD2 input features: $count (source-derived OBSERVED+DERIVED height-linked subset)"
           test "$count" = "$EXPECTED_BUILDINGS"
           mv /tmp/tsm-igio/posey-buildings-lod2-enriched.geojson /tmp/tsm-igio/posey-buildings-igio-enriched.geojson
       - name: Validate complete source-derived 3D acceptance chain
@@ -424,7 +481,7 @@ jobs:
           set -euo pipefail
           python3 scripts/geospatial/validate_building_acceptance_chain.py \
             --geojson /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
-            --expected-count "$EXPECTED_BUILDINGS"
+            --expected-count "$EXPECTED_TILE_BUILDINGS"
       - name: Install pinned CI tooling
         env:
           TSM_INSTALL_EXTERNAL_TOOLING: 'true'
@@ -437,7 +494,7 @@ jobs:
         env:
           HLOD_MAX_ITEMS: '50'
           HLOD_MAX_DEPTH: '6'
-        run: bash scripts/geospatial/build-building-3d-tiles-pipeline.sh /tmp/tsm-buildings /tmp/tsm-igio/posey-buildings-igio-enriched.geojson
+        run: EXPECTED_BUILDINGS="$EXPECTED_TILE_BUILDINGS" bash scripts/geospatial/build-building-3d-tiles-pipeline.sh /tmp/tsm-buildings /tmp/tsm-igio/posey-buildings-igio-enriched.geojson
       - name: Validate final tileset with Cesium validator
         run: ./tsm-console/node_modules/.bin/3d-tiles-validator --tilesetFile /tmp/tsm-buildings/compressed/tileset.json
       - name: Validate final GLBs with glTF Transform
@@ -473,6 +530,43 @@ jobs:
           while IFS= read -r -d '' file; do
             ./tsm-console/node_modules/.bin/gltf-transform validate "$file" --limit 1
           done < <(find /tmp/tsm-buildings/implicit -type f -name '*.glb' -print0 | sort -z)
+      - name: Embed non-publishable source-height coverage metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          source = json.loads(Path("/tmp/tsm-igio/height-coverage-status.json").read_text())
+          root = Path("/tmp/tsm-buildings/implicit")
+          manifest_path = root / "manifest.json"
+          manifest = json.loads(manifest_path.read_text())
+          manifest["sourceInventoryCount"] = source["sourceFeatureCount"]
+          manifest["tileFeatureCount"] = source["heightLinkedFeatureCount"]
+          manifest["heightUnavailableFeatureCount"] = source["heightUnavailableFeatureCount"]
+          manifest["heightGapPercent"] = source["heightGapPercent"]
+          manifest["heightCoverageClass"] = source["coverageClass"]
+          manifest["publicationEligible"] = False
+          manifest["engineeringUse"] = False
+          manifest["regulatoryUse"] = False
+          manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\\n")
+          tileset_path = root / "tileset.json"
+          tileset = json.loads(tileset_path.read_text())
+          extras = tileset.setdefault("asset", {}).setdefault("extras", {})
+          tsm = extras.setdefault("tsm", {})
+          tsm.update({
+              "sourceInventoryCount": source["sourceFeatureCount"],
+              "tileFeatureCount": source["heightLinkedFeatureCount"],
+              "heightUnavailableFeatureCount": source["heightUnavailableFeatureCount"],
+              "heightGapPercent": source["heightGapPercent"],
+              "heightCoverageClass": source["coverageClass"],
+              "publicationEligible": False,
+              "engineeringUse": False,
+              "regulatoryUse": False,
+          })
+          tileset_path.write_text(json.dumps(tileset, indent=2, sort_keys=True) + "\\n")
+          (root / "coverage-status.json").write_text(json.dumps(source, indent=2, sort_keys=True) + "\\n")
+          PY
       - name: Package versioned artifact
         run: bash scripts/geospatial/package-building-3d-tiles.sh /tmp/tsm-buildings/implicit /tmp/tsm-artifacts v1 "$GITHUB_SHA"
       - name: Verify packaged artifact integrity
@@ -503,7 +597,7 @@ jobs:
       - name: Upload versioned lossless chunked 3D Tiles
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
         with:
-          name: tsm-buildings-3d-tiles-chunks-${{ github.sha }}
+          name: tsm-buildings-3d-tiles-chunks-${{ steps.height-gate.outputs.coverage_class }}-${{ github.sha }}
           path: /tmp/tsm-artifacts/tsm-buildings-3d-tiles-chunks/
           retention-days: 90
           compression-level: 0
@@ -511,7 +605,7 @@ jobs:
       - name: Download uploaded chunks for post-publication SHA-256 verification
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tsm-buildings-3d-tiles-chunks-${{ github.sha }}
+          name: tsm-buildings-3d-tiles-chunks-${{ steps.height-gate.outputs.coverage_class }}-${{ github.sha }}
           path: /tmp/tsm-artifact-upload-audit
       - name: Verify chunk artifacts survived storage round trip
         run: python3 scripts/release/chunk_offline_assets.py verify --manifest /tmp/tsm-artifact-upload-audit/manifest.json
@@ -532,7 +626,7 @@ jobs:
       - name: Upload versioned artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: tsm-buildings-3d-tiles-${{ github.sha }}
+          name: tsm-buildings-3d-tiles-${{ steps.height-gate.outputs.coverage_class }}-${{ github.sha }}
           path: |
             /tmp/tsm-artifacts/*.zip
             /tmp/tsm-artifacts/*.zip.sha256
