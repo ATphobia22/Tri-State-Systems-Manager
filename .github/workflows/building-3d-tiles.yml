@@ -438,7 +438,7 @@ jobs:
           PY
           sha256sum /tmp/tsm-preview/source-inventory-receipt.json /tmp/tsm-preview/validation.json > /tmp/tsm-preview/receipts.sha256
       - name: Preserve bounded non-engineering visualization sample
-        if: always()
+        if: always() && steps.height_acceptance.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tsm-posey-visualization-sample-30-${{ github.run_id }}
