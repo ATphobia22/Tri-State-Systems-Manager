@@ -263,6 +263,26 @@ async function getRemoteFileSize(remotePath, config, runCommand) {
   return size;
 }
 
+export async function assertRemoteDestinationAbsent(providerId, relativePath, remotes, config, runCommand = runRclone) {
+  const remote = remotes.find((item) => item.id === providerId);
+  if (!remote) throw new StorageError('STORAGE_PROVIDER_INVALID', 'Destination provider is not in the configured allow-list.', 404);
+  const normalized = normalizeStoragePath(relativePath);
+  const segments = normalized.split('/');
+  const fileName = segments.pop();
+  const parentPath = segments.join('/');
+  const parentRemote = parentPath ? buildProviderPath(providerId, parentPath, remotes) : remote.name + ':';
+  const raw = await runCommand(['lsjson', parentRemote, '--files-only', '--max-depth', '1'], config, {
+    timeoutMs: 30_000,
+    maxBuffer: MAX_REMOTE_LIST_BYTES,
+  });
+  let entries;
+  try { entries = JSON.parse(raw); } catch { throw new StorageError('STORAGE_REMOTE_LIST_INVALID', 'Destination directory listing is invalid.', 502); }
+  if (!Array.isArray(entries)) throw new StorageError('STORAGE_REMOTE_LIST_INVALID', 'Destination directory listing must be an array.', 502);
+  if (entries.some((item) => item?.Name === fileName || item?.Path === fileName)) {
+    throw new StorageError('STORAGE_DESTINATION_EXISTS', 'Remote destination already exists; overwrite is disabled.', 409);
+  }
+}
+
 async function hashStorageFile(providerId, relativePath, remotes, config, runCommand) {
   if (providerId === 'local') {
     const local = await resolveLocalFile(config, relativePath);
@@ -410,6 +430,7 @@ export async function copyStorageFile(input, { env = process.env, runCommand = r
     destinationRclonePath = await prepareLocalDestination(config, destinationPath);
   } else {
     destinationRclonePath = buildProviderPath(destinationProvider, destinationPath, remotes);
+    await assertRemoteDestinationAbsent(destinationProvider, destinationPath, remotes, config, runCommand);
   }
 
   const sourceHash = await hashStorageFile(sourceProvider, sourcePath, remotes, config, runCommand);
