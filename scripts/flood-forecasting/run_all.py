@@ -53,7 +53,7 @@ def classify_flood_stage(station_id: str, stage_ft: Any, thresholds: Any) -> str
 
 def run_chain(job_id: str) -> Dict[str, Any]:
     steps = ["TimesFM_3.0", "GEOGLOWS_v2", "OpenHydroNet", "HydroMT_SFINCS", "hfsubsetR", "wres_explorer"]
-    results = {s: {"status": "QUEUED", "backend": "docker"} for s in steps}
+    results = {s: {"status": "QUEUED", "execution": "NOT_STARTED", "reason": "This planning manifest does not execute adapters."} for s in steps}
     results["HydroMT_SFINCS"] = {
         "status": "BLOCKED",
         "reason": "HydroMT/SFINCS solver execution is not wired into this runner. No solver execution was performed; no model run was performed.",
@@ -66,9 +66,11 @@ def run_chain(job_id: str) -> Dict[str, Any]:
         "job_id": job_id,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "orchestrator": "run_all.py",
-        "stack": "Python/Docker/gRPC",
+        "stack": "Python planning manifest",
         "openmi": "RETIRED",
         "steps": results,
+        "execution_status": "PLANNING_ONLY",
+        "solver_execution_performed": False,
         "adr004": "Human-Authority-Final — no autonomous actuation",
     }
     manifest["inputs_sha256"] = sha256_obj({"job_id": job_id, "steps": steps})
