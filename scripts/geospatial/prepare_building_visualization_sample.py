@@ -18,6 +18,8 @@ from typing import Any
 
 PRODUCT_CLASS = "NON_ENGINEERING_VISUALIZATION_SAMPLE"
 ALLOWED_HEIGHT_SOURCES = {"OBSERVED", "DERIVED"}
+OBSERVED_SOURCE_PREFIX = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
+DERIVED_SOURCE_PREFIX = "https://giselevationingov.s3.amazonaws.com/copc/statewide/2020/SPW/ql2/"
 
 
 def canonical_id_sha256(ids: list[int]) -> str:
@@ -56,10 +58,17 @@ def exclusion_reason(feature: dict[str, Any]) -> str | None:
         return "height-not-finite-or-out-of-range"
     if properties.get("lidarHeightDatum") != "NAVD88" or properties.get("lidarHeightUnit") != "ftUS":
         return "height-datum-or-unit-unverified"
-    if not isinstance(properties.get("lidarSource"), str) or not properties["lidarSource"].startswith("https://"):
-        return "height-source-uri-unavailable"
-    if not isinstance(properties.get("heightProvenanceMethod"), str) or not properties["heightProvenanceMethod"].strip():
-        return "height-method-unavailable"
+    source_uri = properties.get("lidarSource")
+    method = properties.get("heightProvenanceMethod")
+    if not isinstance(source_uri, str) or not isinstance(method, str) or not method.strip():
+        return "height-source-uri-or-method-unavailable"
+    if provenance == "OBSERVED":
+        if not source_uri.startswith(OBSERVED_SOURCE_PREFIX) or method != "3DEP EPT Class 6 building points":
+            return "observed-source-or-method-not-authoritative"
+    elif provenance == "DERIVED":
+        if (not source_uri.startswith(DERIVED_SOURCE_PREFIX)
+                or method != "Indiana 2020 COPC elevated Class 1 returns (footprint-clipped)"):
+            return "derived-source-or-method-not-authoritative"
     ground_lidar = finite_number(properties.get("lidarGroundElevM"))
     ground_dem = any(
         finite_number(properties.get(key))
