@@ -54,8 +54,14 @@ def classify_flood_stage(station_id: str, stage_ft: Any, thresholds: Any) -> str
 def run_chain(job_id: str) -> Dict[str, Any]:
     steps = ["TimesFM_3.0", "GEOGLOWS_v2", "OpenHydroNet", "HydroMT_SFINCS", "hfsubsetR", "wres_explorer"]
     results = {s: {"status": "QUEUED", "backend": "docker"} for s in steps}
-    results["HydroMT_SFINCS"]["status"] = "READY"
-    results["ras2fim"] = {"status": "BLOCKED", "reason": "Windows-only — use HydroMT/SFINCS"}
+    results["HydroMT_SFINCS"] = {
+        "status": "BLOCKED",
+        "reason": "HydroMT/SFINCS solver execution is not wired into this runner; no model run was performed.",
+    }
+    results["ras2fim"] = {
+        "status": "BLOCKED",
+        "reason": "HEC-RAS/ras2fim inundation generation is not implemented in the current TSM wrapper; no model run was performed.",
+    }
     manifest = {
         "job_id": job_id,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
