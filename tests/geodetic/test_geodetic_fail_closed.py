@@ -51,8 +51,8 @@ def test_pdal_pipelines_have_bounds_and_reproject():
 
 def test_dataset_manifest_schema_cannot_assume_navd88_or_geoid18():
     schema = (ROOT / "schemas" / "001_tri_state_core.sql").read_text(encoding="utf-8")
-    assert "vertical_datum text NOT NULL," in schema
-    assert "geoid_model text NOT NULL," in schema
+    assert "vertical_datum text NOT NULL DEFAULT 'UNKNOWN'" in schema
+    assert "geoid_model text NOT NULL DEFAULT 'UNKNOWN'" in schema
     assert "vertical_datum_verified boolean NOT NULL DEFAULT false" in schema
     assert "horizontal_crs_verified boolean NOT NULL DEFAULT false" in schema
     assert "certification_status text NOT NULL DEFAULT 'UNVERIFIED'" in schema
