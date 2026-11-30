@@ -27,7 +27,7 @@ describe('4D workstation source contracts', () => {
   });
 
   it('matches the committed engineering-eight Census scope exactly', () => {
-    const contract = JSON.parse(readFileSync(new URL('../../data/regional/eight-county-exact-spatial-validation-v1.json', import.meta.url), 'utf8'));
+    const contract = JSON.parse(readFileSync(new URL('../../data/regional/eight-county-exact-spatial-validation-v1.json', import.meta.url), 'utf8')) as { counties: Array<{ geoid: string }> };
     expect(EIGHT_COUNTY_SCOPE.map((item) => item.geoid)).toEqual(contract.counties.map((item: { geoid: string }) => item.geoid));
     expect(EIGHT_COUNTY_SCOPE).toHaveLength(8);
     expect(new Set(EIGHT_COUNTY_SCOPE.map((item) => item.geoid)).size).toBe(8);
@@ -106,7 +106,7 @@ describe('4D workstation source contracts', () => {
   });
 
   it('parses the deployed metadata and labels the 22,815 / 23,082 values as counts only', () => {
-    const raw = JSON.parse(readFileSync(new URL('../public/3d-tiles/tileset.json', import.meta.url), 'utf8'));
+    const raw = JSON.parse(readFileSync(new URL('../public/3d-tiles/tileset.json', import.meta.url), 'utf8')) as unknown;
     const evidence = parsePublishedBuildingEvidence(raw);
     expect(evidence.publishedFeatureCount).toBe(22815);
     expect(evidence.expectedAuthoritativeFeatureCount).toBe(23082);
