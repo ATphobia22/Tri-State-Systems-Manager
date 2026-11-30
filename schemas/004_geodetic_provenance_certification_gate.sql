@@ -30,7 +30,7 @@ ALTER TABLE twin.dataset_manifest
 
 ALTER TABLE twin.dataset_manifest
   ADD CONSTRAINT dataset_manifest_epsg_check
-    CHECK (epsg IS NULL OR epsg = 26916),
+    CHECK (epsg IS NULL OR epsg = 2966),
   ADD CONSTRAINT dataset_manifest_vertical_datum_check
     CHECK (vertical_datum IN ('NAVD88','ELLIPSOIDAL','UNKNOWN')),
   ADD CONSTRAINT dataset_manifest_geoid_model_check
@@ -41,7 +41,7 @@ ALTER TABLE twin.dataset_manifest
     CHECK (vertical_grid_sha256 IS NULL OR vertical_grid_sha256 ~ '^[0-9a-f]{64}$'),
   ADD CONSTRAINT dataset_pe_signoff_gate CHECK (
     NOT pe_signed OR (
-      epsg = 26916
+      epsg = 2966
       AND horizontal_crs_verified
       AND vertical_datum_verified
       AND vertical_datum = 'NAVD88'
@@ -56,7 +56,7 @@ ALTER TABLE twin.dataset_manifest
   ),
   ADD CONSTRAINT dataset_certification_gate CHECK (
     certification_status <> 'CERTIFIED' OR (
-      epsg = 26916
+      epsg = 2966
       AND horizontal_crs_verified
       AND vertical_datum_verified
       AND vertical_datum = 'NAVD88'
