@@ -52,6 +52,8 @@ describe('4D workstation source contracts', () => {
     expect(() => validateCountyBoundaryFeature({ type: 'FeatureCollection', features: [] }, '18129')).toThrow(/exactly one/);
     const invalid = { ...feature, properties: { GEOID: '18129' }, geometry: { type: 'Polygon', coordinates: [[[200, 37], [201, 37], [201, 38], [200, 37]]] } };
     expect(() => validateCountyBoundaryFeature({ type: 'FeatureCollection', features: [invalid] }, '18129')).toThrow(/WGS84/);
+    const openRing = { ...feature, properties: { GEOID: '18129' }, geometry: { type: 'Polygon', coordinates: [[[-88, 37], [-87, 37], [-87, 38], [-88, 38]]] } };
+    expect(() => validateCountyBoundaryFeature({ type: 'FeatureCollection', features: [openRing] }, '18129')).toThrow(/not closed/);
   });
 
   it('builds a user-supplied uniform event hyetograph without hidden defaults', () => {
