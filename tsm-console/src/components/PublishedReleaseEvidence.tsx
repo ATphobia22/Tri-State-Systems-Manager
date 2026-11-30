@@ -113,6 +113,8 @@ export default function PublishedReleaseEvidence(): JSX.Element {
                 <dt>Generated UTC</dt><dd>{build.generatedAtUtc}</dd>
                 <dt>Files inventoried</dt><dd>{build.fileCount.toLocaleString()}</dd>
                 <dt>Total asset bytes</dt><dd>{formatBytes(build.totalAssetBytes)}</dd>
+                <dt>3D Tiles metadata SHA-256</dt><dd><code>{build.tilesetSha256}</code> · {formatBytes(build.tilesetBytes)}</dd>
+                <dt>Building GeoJSON SHA-256</dt><dd><code>{build.buildingsGeoJsonSha256}</code> · {formatBytes(build.buildingsGeoJsonBytes)}</dd>
                 <dt>Publication check in build receipt</dt><dd>{build.publicationVerification}</dd>
                 <dt>Survey accuracy verified</dt><dd>{build.surveyAccuracyVerified ? 'Yes' : 'No'}</dd>
                 <dt>Regulatory acceptance</dt><dd>{build.regulatoryAcceptance ? 'Yes' : 'No'}</dd>
