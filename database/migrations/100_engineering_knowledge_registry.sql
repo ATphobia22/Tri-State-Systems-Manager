@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS tsm_knowledge.engineering_knowledge_sources (
     review_status text NOT NULL CHECK (review_status IN (
         'not_reviewed','official_source_page_reviewed','official_publication_index_reviewed',
         'landing_page_reviewed_area_not_validated','official_portal_linked_specific_sections_not_reviewed',
+        'official_portal_and_rule_document_reviewed_specific_project_applicability_pending',
         'official_source_page_not_full_technical_review','superseded','rejected'
     )),
     source_content_sha256 char(64) CHECK (source_content_sha256 IS NULL OR source_content_sha256 ~ '^[a-f0-9]{64}$'),
