@@ -806,7 +806,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
         const features = await Promise.all(EIGHT_COUNTY_SCOPE.map(async (county) => {
           const url = new URL(TIGERWEB_COUNTY_QUERY);
           url.searchParams.set('where', "GEOID='" + county.geoid + "'");
-          url.searchParams.set('outFields', 'GEOID,NAME');
+          url.searchParams.set('outFields', '*');
           url.searchParams.set('returnGeometry', 'true');
           url.searchParams.set('outSR', '4326');
           url.searchParams.set('f', 'geojson');
