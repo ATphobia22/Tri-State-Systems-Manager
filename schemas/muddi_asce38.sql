@@ -61,14 +61,18 @@ CREATE TABLE IF NOT EXISTS muddi_utility_network (
   ),
   CONSTRAINT muddi_network_certification_gate CHECK (
     certification_status <> 'CERTIFIED' OR (
-      crs_epsg = 2966 AND horizontal_crs_verified
-      AND vertical_datum = 'NAVD88' AND vertical_datum_verified
+      crs_epsg = 2966
+      AND horizontal_crs_verified
+      AND vertical_datum = 'NAVD88'
+      AND vertical_datum_verified
       AND geoid_model = 'GEOID18'
       AND vertical_reference_evidence_sha256 IS NOT NULL
       AND vertical_grid_sha256 IS NOT NULL
       AND vertical_transform_operation IN ('NOAA_VDATUM_GEOID18','NGS_INTG_GEOID18','NATIVE_GEOID18_VERIFIED')
       AND provenance_sha256 IS NOT NULL
-      AND pe_signed AND pe_signer IS NOT NULL AND length(btrim(pe_signer)) > 0
+      AND pe_signed
+      AND pe_signer IS NOT NULL
+      AND length(btrim(pe_signer)) > 0
       AND pe_signed_at IS NOT NULL
     )
   )
@@ -117,9 +121,6 @@ CREATE TABLE IF NOT EXISTS muddi_utility_node (
     quality_level <> 'QL-A' OR (
       elev_navd88_m IS NOT NULL
       AND crs_epsg = 2966
-      AND crs_epsg = 2966
-      AND crs_epsg = 2966
-      AND crs_epsg = 2966
       AND horizontal_crs_verified
       AND vertical_datum = 'NAVD88'
       AND vertical_datum_verified
@@ -132,13 +133,18 @@ CREATE TABLE IF NOT EXISTS muddi_utility_node (
   ),
   CONSTRAINT muddi_node_certification_gate CHECK (
     certification_status <> 'CERTIFIED' OR (
-      horizontal_crs_verified AND vertical_datum = 'NAVD88'
-      AND vertical_datum_verified AND geoid_model = 'GEOID18'
+      crs_epsg = 2966
+      AND horizontal_crs_verified
+      AND vertical_datum = 'NAVD88'
+      AND vertical_datum_verified
+      AND geoid_model = 'GEOID18'
       AND vertical_reference_evidence_sha256 IS NOT NULL
       AND vertical_grid_sha256 IS NOT NULL
       AND vertical_transform_operation IN ('NOAA_VDATUM_GEOID18','NGS_INTG_GEOID18','NATIVE_GEOID18_VERIFIED')
       AND provenance_sha256 IS NOT NULL
-      AND pe_signed AND pe_signer IS NOT NULL AND length(btrim(pe_signer)) > 0
+      AND pe_signed
+      AND pe_signer IS NOT NULL
+      AND length(btrim(pe_signer)) > 0
       AND pe_signed_at IS NOT NULL
     )
   )
@@ -170,8 +176,19 @@ CREATE TABLE IF NOT EXISTS muddi_utility_segment (
   elev_invert_navd88_m DOUBLE PRECISION,
   phmsa_npms_id TEXT,
   one_call_buffer_m DOUBLE PRECISION NOT NULL DEFAULT 0.61 CHECK (one_call_buffer_m > 0),
+  provenance_sha256 CHAR(64),
+  certification_status TEXT NOT NULL DEFAULT 'UNVERIFIED'
+    CHECK (certification_status IN ('UNVERIFIED','QUARANTINED','VISUAL_ONLY','CERTIFIED')),
+  pe_signed BOOLEAN NOT NULL DEFAULT false,
+  pe_signer TEXT,
+  pe_signed_at TIMESTAMPTZ,
+  valid_from TIMESTAMPTZ,
+  valid_to TIMESTAMPTZ,
+  scenario_id TEXT NOT NULL DEFAULT 'baseline',
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   allow_3d_clash BOOLEAN GENERATED ALWAYS AS (
     quality_level IN ('QL-A','QL-B')
+    AND crs_epsg = 2966
     AND horizontal_crs_verified
     AND vertical_datum = 'NAVD88'
     AND vertical_datum_verified
@@ -183,16 +200,6 @@ CREATE TABLE IF NOT EXISTS muddi_utility_segment (
     AND certification_status = 'CERTIFIED'
     AND pe_signed
   ) STORED,
-  provenance_sha256 CHAR(64),
-  certification_status TEXT NOT NULL DEFAULT 'UNVERIFIED'
-    CHECK (certification_status IN ('UNVERIFIED','QUARANTINED','VISUAL_ONLY','CERTIFIED')),
-  pe_signed BOOLEAN NOT NULL DEFAULT false,
-  pe_signer TEXT,
-  pe_signed_at TIMESTAMPTZ,
-  valid_from TIMESTAMPTZ,
-  valid_to TIMESTAMPTZ,
-  scenario_id TEXT NOT NULL DEFAULT 'baseline',
-  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   CONSTRAINT muddi_segment_validity CHECK (valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from),
   CONSTRAINT muddi_segment_hashes CHECK (
     (vertical_reference_evidence_sha256 IS NULL OR vertical_reference_evidence_sha256 ~ '^[0-9a-f]{64}$')
@@ -202,23 +209,31 @@ CREATE TABLE IF NOT EXISTS muddi_utility_segment (
   CONSTRAINT muddi_segment_ql_a_requires_verified_invert CHECK (
     quality_level <> 'QL-A' OR (
       elev_invert_navd88_m IS NOT NULL
+      AND crs_epsg = 2966
       AND horizontal_crs_verified
       AND vertical_datum = 'NAVD88'
       AND vertical_datum_verified
       AND geoid_model = 'GEOID18'
       AND vertical_reference_evidence_sha256 IS NOT NULL
       AND vertical_grid_sha256 IS NOT NULL
+      AND vertical_transform_operation IN ('NOAA_VDATUM_GEOID18','NGS_INTG_GEOID18','NATIVE_GEOID18_VERIFIED')
+      AND provenance_sha256 IS NOT NULL
     )
   ),
   CONSTRAINT muddi_segment_certification_gate CHECK (
     certification_status <> 'CERTIFIED' OR (
-      horizontal_crs_verified AND vertical_datum = 'NAVD88'
-      AND vertical_datum_verified AND geoid_model = 'GEOID18'
+      crs_epsg = 2966
+      AND horizontal_crs_verified
+      AND vertical_datum = 'NAVD88'
+      AND vertical_datum_verified
+      AND geoid_model = 'GEOID18'
       AND vertical_reference_evidence_sha256 IS NOT NULL
       AND vertical_grid_sha256 IS NOT NULL
       AND vertical_transform_operation IN ('NOAA_VDATUM_GEOID18','NGS_INTG_GEOID18','NATIVE_GEOID18_VERIFIED')
       AND provenance_sha256 IS NOT NULL
-      AND pe_signed AND pe_signer IS NOT NULL AND length(btrim(pe_signer)) > 0
+      AND pe_signed
+      AND pe_signer IS NOT NULL
+      AND length(btrim(pe_signer)) > 0
       AND pe_signed_at IS NOT NULL
     )
   )
@@ -236,7 +251,7 @@ SELECT
   s.segment_id,
   s.domain,
   s.quality_level,
-  ST_Buffer(s.geom::geography, s.one_call_buffer_m)::geometry AS ticket_poly,
+  ST_Buffer(ST_Transform(s.geom, 4326)::geography, s.one_call_buffer_m)::geometry AS ticket_poly,
   s.phmsa_npms_id,
   s.metadata,
   s.certification_status,
@@ -245,4 +260,4 @@ FROM muddi_utility_segment s
 WHERE s.geom IS NOT NULL;
 
 COMMENT ON TABLE muddi_utility_segment IS
-  'OGC MUDDI v1.0 segment with ASCE 38-22 QL. QL-C/D never extrude; QL-A/B clash requires verified EPSG:2966 + NAVD88/GEOID18 evidence.';
+  'OGC MUDDI v1.0 segment with ASCE 38-22 QL. QL-C/D never extrude; QL-A/B clash requires PE-approved EPSG:2966 + NAVD88/GEOID18 evidence.';
