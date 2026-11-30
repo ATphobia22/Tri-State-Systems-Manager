@@ -216,3 +216,13 @@ Release restriction: this framework supports technical assistance and evidence p
 - OGC 3D Tiles 1.1, CityGML 3.0, and OGC API—Features: https://www.ogc.org/standards/3DTiles/ , https://www.ogc.org/standards/citygml/ , https://www.ogc.org/standards/ogcapi-features/
 - NIST SSDF SP 800-218: https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-218.pdf
 - Indiana IARA County/Local Retention Schedules: https://www.in.gov/iara/divisions/records-management/countylocal-records-management/countylocal-retention-schedules/
+
+## 12. Peer-reviewed research reviewed at abstract level
+
+The initial research register includes peer-reviewed work relevant to TSM. These references are contextual evidence, not adopted design standards or countywide validation:
+
+- Alipour, Jafarzadegan and Moradkhani (2022), global sensitivity analysis for HEC-RAS 2D. Their case study identifies terrain/mesh resolution, roughness and boundary conditions as influential, with importance depending on output and perturbation scale. Use this to motivate TSM sensitivity analysis, not to hard-code universal parameter rankings. DOI: https://doi.org/10.1016/j.envsoft.2022.105398
+- Liu, Shavers, Arundel and Qin (2026), evaluation of USGS 3DEP LiDAR for building heights. The study compares LiDAR-derived heights and other products across two urban sites; its metrics are not a Posey County validation or an acceptance threshold. DOI: https://doi.org/10.14358/PERS.25-00156R4
+- Park and Guldmann (2019), LiDAR point classification for 3D city models. The work demonstrates the importance of separating roof, wall, ground and high-outlier returns before height estimation; its Columbus results are not automatically transferable to other acquisition conditions. DOI: https://doi.org/10.1016/j.compenvurbsys.2019.01.004
+
+The initial register reviewed publisher/USGS abstracts or summaries, not full texts. Full-text methods, study data, and limitations must be reviewed before implementation decisions rely on these papers.
