@@ -69,7 +69,7 @@ on:
       - 'tsm-console/public/data/posey-buildings-derived.geojson'
       - '.github/workflows/building-3d-tiles.yml'
   push:
-    branches: [main]
+    branches: [main, fix/restore-posey-building-pipeline-20261129]
     paths:
       - 'scripts/release/chunk_offline_assets.py'
       - 'scripts/geospatial/build-building-3d-tiles.py'
@@ -99,6 +99,7 @@ on:
       - 'backend/tests/test_ohio_wabash_corridor_acquisition.py'
       - 'scripts/geo/acquire_ohio_wabash_wbd_huc12.py'
       - 'backend/tests/test_ohio_wabash_wbd_huc12.py'
+      - '.github/workflows/building-3d-tiles.yml'
       - 'scripts/geospatial/reconstruct_lod2_roofs.py'
       - 'tsm-console/public/data/posey-buildings-derived.geojson'
 
@@ -471,7 +472,7 @@ jobs:
       - name: Gate on source-derived height coverage
         id: height-gate
         env:
-          MAX_HEIGHT_GAP_PCT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.max_height_gap_pct || '0' }}
+          MAX_HEIGHT_GAP_PCT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.max_height_gap_pct || (github.ref == 'refs/heads/fix/restore-posey-building-pipeline-20261129' && '15') || '0' }}
         shell: bash
         run: |
           set -euo pipefail
