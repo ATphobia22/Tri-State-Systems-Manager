@@ -6,6 +6,11 @@ on:
       - 'backend/tests/test_migration_runner*.py'
       - 'backend/requirements.txt'
       - 'database/migrations/**'
+      - 'scripts/engineering/import_authority_register.py'
+      - 'data/engineering/knowledge/**'
+      - 'data/schemas/engineering-knowledge-record-v1.schema.json'
+      - 'backend/tests/test_engineering_knowledge_database_contract.py'
+      - 'backend/tests/test_engineering_knowledge_import_postgres.py'
       - '.github/workflows/migration-runner.yml'
   push:
     branches: [main]
@@ -44,3 +49,22 @@ jobs:
           # Disposable test service only; no production credentials or database.
           TSM_TEST_POSTGRES_DSN: postgresql://postgres:${{ github.run_id }}@127.0.0.1:5432/postgres
         run: python -m pytest backend/tests/test_migration_runner.py backend/tests/test_migration_runner_postgres.py -q
+
+      - name: Apply isolated engineering knowledge migration and import twice
+        env:
+          # Disposable PostgreSQL service only. Never points to a production database.
+          TSM_POSTGRES_DSN: postgresql://postgres:${{ github.run_id }}@127.0.0.1:5432/postgres
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg2
+          dsn = os.environ["TSM_POSTGRES_DSN"]
+          sql = Path("database/migrations/100_engineering_knowledge_registry.sql").read_text()
+          with psycopg2.connect(dsn) as connection:
+              with connection.cursor() as cursor:
+                  cursor.execute(sql)
+          PY
+          python scripts/engineering/import_authority_register.py
+          python scripts/engineering/import_authority_register.py
+          python backend/tests/test_engineering_knowledge_import_postgres.py
