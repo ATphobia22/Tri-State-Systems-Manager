@@ -8,6 +8,17 @@ The regional expansion uses two authoritative, source-identified mainstem datase
 
 The production route extents must be established from current USGS 3D Hydrography Program (3DHP) source records and documented route endpoints. The 3DHP national service is a mixed-vintage product: where elevation-derived hydrography (EDH) has not been collected, it is supplemented by legacy NHD data. Every ingested feature must therefore carry an explicit `EDH` or `NHD_LEGACY` source class and source evidence identifier; a service-level label of 3DHP does not prove that an individual feature is newly elevation-derived. The checked-in TSM adapter currently records new EDH coverage only at HUC8 `0601010403` (Holston River area, Tennessee), not the tri-state AOI; recheck the live USGS service coverage before any regional acquisition. NHDPlus HR remains a dated fallback/reference only where the current service cannot supply required topology or attributes. USGS states that 3DHP is open/non-proprietary, but its own metadata warns that temporal surface changes may occur and that it is not intended for site-specific regulatory determinations.
 
+## Source acquisition
+
+`scripts/geo/acquire_ohio_wabash_corridor_sources.py` queries the official 2026 TIGERweb Counties layer (82), the USGS 3DHP Flowline layer (50), and the 3DHP EDH Workunit Area layer (90). It pages ArcGIS results, validates layer schemas and exact county identities, clips the two named mainstems to the union of exact IN/IL/KY county polygons, splits geometry by EDH workunit overlap, and records `EDH` versus `NHD_LEGACY` provenance for every output line segment. It writes content-hashed GeoJSON inputs, sidecar manifests, and an acquisition receipt. No source data are fabricated; a service error, missing layer, missing stable flowline ID, or invalid geometry aborts acquisition.
+
+Run it with:
+
+```sh
+python scripts/geo/acquire_ohio_wabash_corridor_sources.py --output data/regional/ohio-wabash-corridor
+python scripts/geo/derive_ohio_wabash_county_scope.py --river-mainstems data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.geojson --river-manifest data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.source.json --county-boundaries data/regional/ohio-wabash-corridor/tristate-counties-2026.geojson --county-manifest data/regional/ohio-wabash-corridor/tristate-counties-2026.source.json --output data/regional/ohio-wabash-corridor/ohio-wabash-bank-county-scope.json
+```
+
 ## County-scope derivation
 
 `scripts/geo/derive_ohio_wabash_county_scope.py` accepts:
