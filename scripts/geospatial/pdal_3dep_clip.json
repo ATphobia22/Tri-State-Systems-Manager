@@ -1,5 +1,5 @@
 {
-  "description": "Optimized USGS 3DEP EPT → ground DEM. Posey AOI. requests+threads tuned; bounds mandatory; reproject 26916. Source metadata and GEOID18 vertical-reference evidence are mandatory; execute only after geodetic preflight passes.",
+  "description": "Optimized USGS 3DEP EPT → ground DEM. Posey AOI. requests+threads tuned; bounds mandatory; reproject 2966. Source metadata and GEOID18 vertical-reference evidence are mandatory; execute only after geodetic preflight passes.",
   "pipeline": [
     {
       "type": "readers.ept",
@@ -15,16 +15,16 @@
     },
     {
       "type": "filters.reprojection",
-      "out_srs": "EPSG:26916+5703",
+      "out_srs": "EPSG:2966+5703",
       "in_srs": "EPSG:3857+5703"
     },
     {
       "type": "writers.gdal",
       "filename": "data/dem/posey_ground_1m.tif",
       "gdaldriver": "GTiff",
-      "resolution": 1,
+      "resolution": 3.280833333333333,
       "output_type": "idw",
-      "radius": 2.5,
+      "radius": 8.202083333333333,
       "nodata": -9999,
       "data_type": "float32"
     }
