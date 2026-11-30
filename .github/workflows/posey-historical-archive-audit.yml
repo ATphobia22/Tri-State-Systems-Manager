@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/geospatial/audit_posey_archive.py'
+      - 'scripts/geospatial/audit_published_posey_tiles.py'
+      - 'tests/test_audit_published_posey_tiles.py'
       - 'tests/test_audit_posey_archive.py'
       - 'scripts/release/production_watch_gate.py'
       - 'tests/test_production_watch_gate.py'
