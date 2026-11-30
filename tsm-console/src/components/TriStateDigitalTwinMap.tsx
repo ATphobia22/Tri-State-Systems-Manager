@@ -859,14 +859,32 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
       }
     };
 
-    const onStyleLoad = (): void => { void loadBoundaries(); };
-    if (map.isStyleLoaded()) onStyleLoad();
-    else map.once('style.load', onStyleLoad);
+    // The map's first style.load event can precede this effect because mapReady
+    // is set by the map load callback. Observe styledata/idle as well, and start
+    // only once the style is usable; this avoids losing a one-shot event during
+    // React's post-load render while preserving all-or-nothing boundary loading.
+    let boundaryLoadStarted = false;
+    const onStyleReady = (): void => {
+      if (cancelled || boundaryLoadStarted || !map.isStyleLoaded()) return;
+      boundaryLoadStarted = true;
+      map.off('style.load', onStyleReady);
+      map.off('styledata', onStyleReady);
+      map.off('idle', onStyleReady);
+      void loadBoundaries();
+    };
+    if (map.isStyleLoaded()) onStyleReady();
+    else {
+      map.on('style.load', onStyleReady);
+      map.on('styledata', onStyleReady);
+      map.on('idle', onStyleReady);
+    }
 
     return () => {
       cancelled = true;
       controller.abort();
-      map.off('style.load', onStyleLoad);
+      map.off('style.load', onStyleReady);
+      map.off('styledata', onStyleReady);
+      map.off('idle', onStyleReady);
     };
   }, [
     mapReady,
