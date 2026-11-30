@@ -169,7 +169,7 @@ This is an evidence checklist, not certificates TSM can issue.
 | Digital twin/3D tiles | Source manifest, CRS, semantics, geometry tests, hashes, rendering/performance | Data owner and engineering reviewer for intended use |
 | Software/release | SBOM, signed build provenance, security tests, reproducibility, offline proof, rollback | System owner/security approver; not civil design certification |
 
-For Indiana work, verify current Indiana Code Title 25 Article 31, applicable administrative rules, and Board guidance before designating a work product as professional engineering. Do not infer whether a specific work product requires sealing without reviewing its scope and governing law. For Indiana public records, apply the responsible office's current IARA office-specific or County/Local General retention schedule; do not invent a universal retention period.
+For Indiana work, the official IPLA Engineering page identifies Indiana Code Title 25 Article 31 and Indiana Administrative Code Title 864 Article 1.1 as the governing statute/rules. Relevant provisions include IC 25-31-1-16 (seal and responsibility), IC 25-31-1-19 (public projects), and 864 IAC 1.1-7-3/-7-4 (application/signature and acceptance of responsibility). Confirm current official text and applicability to each work scope with the responsible PE, owner, authority, and counsel before issue. Do not infer whether a specific work product requires sealing without reviewing its scope and governing law. For Indiana public records, apply the responsible office's current IARA office-specific or County/Local General retention schedule; do not invent a universal retention period.
 
 ## 8. Verification and acceptance
 
