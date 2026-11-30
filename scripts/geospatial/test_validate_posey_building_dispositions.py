@@ -18,11 +18,18 @@ def make_source(root: Path, ids: list[int]):
                               "coordinates": [[[0, 0], [0, 1], [1, 1], [0, 0]]]}}
                 for i in ids]
     src.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
-    return src, hashlib.sha256(src.read_bytes()).hexdigest()
+    asset_hashes = {
+        feature["properties"]["objectid"]: hashlib.sha256(
+            json.dumps(feature, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        for feature in features
+    }
+    return src, hashlib.sha256(src.read_bytes()).hexdigest(), asset_hashes
 
 
-def record(oid: int):
-    return {"source_objectid": oid, "reconstruction_status": "INSUFFICIENT_LIDAR",
+def record(oid: int, asset_sha256: str):
+    return {"source_objectid": oid, "asset_sha256": asset_sha256,
+            "reconstruction_status": "INSUFFICIENT_LIDAR",
             "uncertainty": {"horizontal_m": None, "vertical_m": None,
                             "reason": "ground and roof surveys unavailable"},
             "review_status": "PENDING", "reviewer": None}
@@ -50,8 +57,8 @@ class PoseyDispositionsTests(unittest.TestCase):
     def test_source_count_is_not_historical_and_unknown_heights_are_accounted(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            src, digest = make_source(root, [19, 88, 900])
-            r = account(src, write(root, digest, [record(900), record(19), record(88)]),
+            src, digest, assets = make_source(root, [19, 88, 900])
+            r = account(src, write(root, digest, [record(900, assets[900]), record(19, assets[19]), record(88, assets[88])]),
                         receipt(root, digest, 3))
             self.assertTrue(r["identityReconciled"])
             self.assertEqual(r["freshAuthoritativeCount"], 3)
@@ -62,8 +69,8 @@ class PoseyDispositionsTests(unittest.TestCase):
     def test_missing_or_extra_records_never_reconcile(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            src, digest = make_source(root, [7, 8])
-            r = account(src, write(root, digest, [record(7), record(11)]),
+            src, digest, assets = make_source(root, [7, 8])
+            r = account(src, write(root, digest, [record(7, assets[7]), record(11, 'f' * 64)]),
                         receipt(root, digest, 2))
             self.assertFalse(r["identityReconciled"])
             self.assertEqual(r["missingSourceObjectIds"], [8])
@@ -73,7 +80,7 @@ class PoseyDispositionsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             src, digest = make_source(root, [7, 8])
-            r = account(src, write(root, digest, [record(7), record(7), record(8)]),
+            r = account(src, write(root, digest, [record(7, assets[7]), record(7, assets[7]), record(8, assets[8])]),
                         receipt(root, digest, 2))
             self.assertFalse(r["identityReconciled"])
             self.assertEqual(r["duplicateAccountingObjectIds"], [7])
@@ -82,8 +89,8 @@ class PoseyDispositionsTests(unittest.TestCase):
     def test_unknown_uncertainty_needs_reason(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            src, digest = make_source(root, [1])
-            row = record(1)
+            src, digest, assets = make_source(root, [1])
+            row = record(1, assets[1])
             row["uncertainty"]["reason"] = ""
             r = account(src, write(root, digest, [row]), receipt(root, digest, 1))
             self.assertFalse(r["identityReconciled"])
@@ -93,7 +100,7 @@ class PoseyDispositionsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             src, digest = make_source(root, [1])
-            r = account(src, write(root, digest, [record(1)]),
+            r = account(src, write(root, digest, [record(1, assets[1])]),
                         receipt(root, "0" * 64, 1))
             self.assertFalse(r["identityReconciled"])
             self.assertTrue(r["sourceReceiptIssues"])
@@ -107,6 +114,22 @@ class PoseyDispositionsTests(unittest.TestCase):
             r = account(src, write(root, digest, [row]), receipt(root, digest, 1))
             self.assertFalse(r["identityReconciled"])
             self.assertTrue(any("height status" in v for v in r["violations"]))
+
+
+    def test_asset_sha256_is_required_and_matches_exact_source_feature(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src, digest, assets = make_source(root, [1])
+            row = record(1, assets[1])
+            del row["asset_sha256"]
+            missing = account(src, write(root, digest, [row]), receipt(root, digest, 1))
+            self.assertFalse(missing["identityReconciled"])
+            self.assertTrue(any("asset_sha256" in issue for issue in missing["violations"]))
+
+            mismatch = account(src, write(root, digest, [record(1, "0" * 64)]),
+                               receipt(root, digest, 1))
+            self.assertFalse(mismatch["identityReconciled"])
+            self.assertTrue(any("does not match source feature" in issue for issue in mismatch["violations"]))
 
     def test_no_official_receipt_cannot_be_authoritative(self):
         with tempfile.TemporaryDirectory() as tmp:
