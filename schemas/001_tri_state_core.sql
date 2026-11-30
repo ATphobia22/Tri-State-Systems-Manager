@@ -19,11 +19,12 @@ CREATE TABLE IF NOT EXISTS twin.dataset_manifest (
   fips char(5) REFERENCES twin.county(fips),
   layer_kind text NOT NULL,
   source_uri text NOT NULL,
-  epsg integer NOT NULL CHECK (epsg = 26916),
+  source_epsg integer,
+  epsg integer CHECK (epsg IS NULL OR epsg = 26916),
   horizontal_crs_verified boolean NOT NULL DEFAULT false,
-  vertical_datum text NOT NULL CHECK (vertical_datum = 'NAVD88'),
+  vertical_datum text NOT NULL DEFAULT 'UNKNOWN' CHECK (vertical_datum IN ('NAVD88','ELLIPSOIDAL','UNKNOWN')),
   vertical_datum_verified boolean NOT NULL DEFAULT false,
-  geoid_model text NOT NULL CHECK (geoid_model = 'GEOID18'),
+  geoid_model text NOT NULL DEFAULT 'UNKNOWN' CHECK (geoid_model IN ('GEOID18','GEOID12B','GEOID12A','GEOID96','UNKNOWN')),
   vertical_reference_evidence_sha256 char(64),
   sha256 char(64) NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
   bytes bigint CHECK (bytes IS NULL OR bytes >= 0),
@@ -43,7 +44,8 @@ CREATE TABLE IF NOT EXISTS twin.dataset_manifest (
   ),
   CONSTRAINT dataset_pe_signoff_gate CHECK (
     NOT pe_signed OR (
-      horizontal_crs_verified
+      epsg = 26916
+      AND horizontal_crs_verified
       AND vertical_datum_verified
       AND vertical_datum = 'NAVD88'
       AND geoid_model = 'GEOID18'
@@ -55,7 +57,8 @@ CREATE TABLE IF NOT EXISTS twin.dataset_manifest (
   ),
   CONSTRAINT dataset_certification_gate CHECK (
     certification_status <> 'CERTIFIED' OR (
-      horizontal_crs_verified
+      epsg = 26916
+      AND horizontal_crs_verified
       AND vertical_datum_verified
       AND vertical_datum = 'NAVD88'
       AND geoid_model = 'GEOID18'
@@ -73,9 +76,9 @@ CREATE TABLE IF NOT EXISTS twin.structure (
   external_id text,
   geom_26916 geometry(PolygonZ,26916) NOT NULL,
   horizontal_crs_verified boolean NOT NULL DEFAULT false,
-  vertical_datum text CHECK (vertical_datum IS NULL OR vertical_datum = 'NAVD88'),
+  vertical_datum text NOT NULL DEFAULT 'UNKNOWN' CHECK (vertical_datum IN ('NAVD88','ELLIPSOIDAL','UNKNOWN')),
   vertical_datum_verified boolean NOT NULL DEFAULT false,
-  geoid_model text CHECK (geoid_model IS NULL OR geoid_model = 'GEOID18'),
+  geoid_model text NOT NULL DEFAULT 'UNKNOWN' CHECK (geoid_model IN ('GEOID18','GEOID12B','GEOID12A','GEOID96','UNKNOWN')),
   vertical_reference_evidence_sha256 char(64),
   measured_height_m double precision CHECK (measured_height_m IS NULL OR measured_height_m > 0),
   lag_m double precision,
