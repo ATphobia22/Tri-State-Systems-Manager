@@ -5,7 +5,7 @@
 - Data Layers: Terrain, Buildings_LoD1, Buildings_LoD2, Roads, Utilities_Public, Flood_Overlays, Sim_SDF_Deltas
 
 ## Coordinate policy
-- Authoring EPSG:26916 m with local RTC-like origin near (-88.0142, 37.8348)
+- Authoring EPSG:2966 in US survey feet; Z is separately NAVD88 metres with local RTC-like origin near (-88.0142, 37.8348)
 - Document NAVD88 vs ellipsoid in actor metadata
 
 ## Safety
