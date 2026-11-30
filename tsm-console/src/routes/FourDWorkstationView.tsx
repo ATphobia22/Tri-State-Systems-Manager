@@ -144,7 +144,7 @@ export default function FourDWorkstationView(): JSX.Element {
             <RiverGaugeBoard />
           </details>
         ) : (
-          <p className="tsm-workstation-method">The server-backed RiverGaugeBoard is intentionally disabled on static Pages, matching the existing River Watch contract. The direct USGS reader above is the public path.</p>
+          <p className="tsm-workstation-method">{pages ? 'The server-backed RiverGaugeBoard is intentionally disabled on static Pages, matching the existing River Watch contract. The direct USGS reader above is the public path.' : 'The server-backed RiverGaugeBoard requires a configured TSM API origin. The direct USGS reader above remains available without that backend.'}</p>
         )}
       </section>
 
