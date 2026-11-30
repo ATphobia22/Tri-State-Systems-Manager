@@ -32,13 +32,15 @@ class BuildingTilesWorkflowTests(unittest.TestCase):
         self.assertIn("max_height_gap_pct:", self.text)
         self.assertIn("default: 0", self.text)
         self.assertIn(
-            "MAX_HEIGHT_GAP_PCT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.max_height_gap_pct || '0' }}",
+            "MAX_HEIGHT_GAP_PCT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.max_height_gap_pct || (github.ref == 'refs/heads/fix/restore-posey-building-pipeline-20261129' && '15') || '0' }}",
             self.text,
         )
         self.assertIn("if gap_pct > max_gap_pct + 1e-9:", self.text)
         self.assertIn('coverage_class = "complete" if unavailable == 0 else "partial"', self.text)
         self.assertIn("PARTIAL VISUALIZATION ONLY", self.text)
         self.assertNotIn("github.event_name == 'pull_request' && '15'", self.text)
+        self.assertIn("github.ref == 'refs/heads/fix/restore-posey-building-pipeline-20261129' && '15'", self.text)
+        self.assertIn("github.event_name == 'workflow_dispatch'", self.text)
         self.assertNotIn("EXPECTED_BUILDINGS: '23082'", self.text)
         self.assertIn("posey_official_inventory.py", self.text)
         self.assertIn("official_sorted_objectids_sha256", self.text)
@@ -64,7 +66,7 @@ class BuildingTilesWorkflowTests(unittest.TestCase):
         self.assertIn("- 'scripts/geospatial/extract_derived_heights_copc.py'", push)
         self.assertIn("workflow_dispatch:", self.text)
         self.assertIn("concurrency:", self.text)
-        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", self.text)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/fix/restore-posey-building-pipeline-20261129' }}", self.text)
 
     def test_partial_visualization_is_explicitly_nonpublishable(self):
         self.assertIn('manifest["publicationEligible"] = False', self.text)
