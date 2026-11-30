@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { EIGHT_COUNTY_SCOPE, validateCountyBoundaryFeature } from '../src/lib/eight-county-scope';
+import { buildUniformEventRunoffInput, parsePublishedBuildingEvidence } from '../src/lib/workstation-models';
+import { computeSCSRunoff } from '../src/lib/hydrology-runoff';
+
+describe('4D workstation source contracts', () => {
+  it('matches the committed engineering-eight Census scope exactly', () => {
+    const contract = JSON.parse(readFileSync(new URL('../../data/regional/eight-county-exact-spatial-validation-v1.json', import.meta.url), 'utf8'));
+    expect(EIGHT_COUNTY_SCOPE.map((item) => item.geoid)).toEqual(contract.counties.map((item: { geoid: string }) => item.geoid));
+    expect(EIGHT_COUNTY_SCOPE).toHaveLength(8);
+    expect(new Set(EIGHT_COUNTY_SCOPE.map((item) => item.geoid)).size).toBe(8);
+  });
+
+  it('accepts one exact-GEOID WGS84 TIGERweb polygon feature', () => {
+    const feature = {
+      type: 'Feature',
+      properties: { GEOID: '18129', NAME: 'Posey County' },
+      geometry: { type: 'Polygon', coordinates: [[[-88, 37], [-87, 37], [-87, 38], [-88, 37]]] },
+    };
+    expect(validateCountyBoundaryFeature({ type: 'FeatureCollection', features: [feature] }, '18129')).toEqual(feature);
+  });
+
+  it('rejects a mismatched county, malformed collection, and invalid coordinates', () => {
+    const feature = {
+      type: 'Feature',
+      properties: { GEOID: '18163' },
+      geometry: { type: 'Polygon', coordinates: [[[-88, 37], [-87, 37], [-87, 38], [-88, 37]]] },
+    };
+    expect(() => validateCountyBoundaryFeature({ type: 'FeatureCollection', features: [feature] }, '18129')).toThrow(/GEOID/);
+    expect(() => validateCountyBoundaryFeature({ type: 'FeatureCollection', features: [] }, '18129')).toThrow(/exactly one/);
+    const invalid = { ...feature, properties: { GEOID: '18129' }, geometry: { type: 'Polygon', coordinates: [[[200, 37], [201, 37], [201, 38], [200, 37]]] } };
+    expect(() => validateCountyBoundaryFeature({ type: 'FeatureCollection', features: [invalid] }, '18129')).toThrow(/WGS84/);
+  });
+
+  it('builds a user-supplied uniform event hyetograph without hidden defaults', () => {
+    const input = buildUniformEventRunoffInput({ curveNumber: '80', watershedAreaSqMi: '1', rainfallInches: '3', durationHours: '3' });
+    expect(input.rainfallTimeHrs).toEqual([0, 3]);
+    expect(input.rainfallIntensityInPerHr).toEqual([1, 0]);
+    expect(computeSCSRunoff(input).totalRunoffInches).toBeCloseTo(1.25, 10);
+  });
+
+  it('rejects blank, non-finite, and out-of-range runoff inputs', () => {
+    expect(() => buildUniformEventRunoffInput({ curveNumber: '', watershedAreaSqMi: '1', rainfallInches: '2', durationHours: '1' })).toThrow(/Curve Number/);
+    expect(() => buildUniformEventRunoffInput({ curveNumber: '101', watershedAreaSqMi: '1', rainfallInches: '2', durationHours: '1' })).toThrow(/Curve Number/);
+    expect(() => buildUniformEventRunoffInput({ curveNumber: '80', watershedAreaSqMi: '0', rainfallInches: '2', durationHours: '1' })).toThrow(/area/);
+    expect(() => buildUniformEventRunoffInput({ curveNumber: '80', watershedAreaSqMi: '1', rainfallInches: '-1', durationHours: '1' })).toThrow(/rainfall/);
+    expect(() => buildUniformEventRunoffInput({ curveNumber: '80', watershedAreaSqMi: '1', rainfallInches: '2', durationHours: '0' })).toThrow(/duration/);
+  });
+
+  it('parses the deployed metadata and labels the 22,815 / 23,082 values as counts only', () => {
+    const raw = JSON.parse(readFileSync(new URL('../public/3d-tiles/tileset.json', import.meta.url), 'utf8'));
+    const evidence = parsePublishedBuildingEvidence(raw);
+    expect(evidence.publishedFeatureCount).toBe(22815);
+    expect(evidence.expectedAuthoritativeFeatureCount).toBe(23082);
+    expect(evidence.countDifference).toBe(267);
+    expect(evidence.countRatioPercent).toBeCloseTo(98.8433, 4);
+    expect(evidence.sourceIdsReconciled).toBe(false);
+    expect(evidence.meshCoverageIndependentlyAccepted).toBe(false);
+    expect(evidence.completenessStatus).toBe('PARTIAL_SOURCE_UNVERIFIED');
+  });
+});
