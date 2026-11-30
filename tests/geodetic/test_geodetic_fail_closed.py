@@ -51,6 +51,16 @@ def test_pdal_pipelines_have_bounds_and_reproject():
 
 
 
+
+def test_existing_database_upgrade_installs_same_fail_closed_gates():
+    migration = (ROOT / "schemas" / "004_geodetic_provenance_certification_gate.sql").read_text(encoding="utf-8")
+    assert "ADD COLUMN IF NOT EXISTS vertical_datum_verified" in migration
+    assert "DROP CONSTRAINT IF EXISTS dataset_pe_signoff_gate" in migration
+    assert "DROP COLUMN IF EXISTS freeboard_m" in migration
+    assert "PROVENANCE_LEDGER_LEGACY_EVENTS_REQUIRE_RECONCILIATION" in migration
+    assert "PROVENANCE_LEDGER_APPEND_ONLY" in migration
+
+
 def test_provenance_event_ledger_is_append_only_and_hash_chained():
     schema = (ROOT / "schemas" / "001_tri_state_core.sql").read_text(encoding="utf-8")
     assert "event_sha256 char(64) NOT NULL UNIQUE" in schema
