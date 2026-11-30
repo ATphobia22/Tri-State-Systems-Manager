@@ -28,7 +28,7 @@ done
 python3 provenance_ledger/hash_artifact.py data/dem/*.tif data/lidar/*.laz --event-type ingest --actor host-pdal || true
 echo "[4/6] PostGIS 3DCityDB"
 export CITYDB_PASSWORD="${CITYDB_PASSWORD:-citydb}"
-export CITYDB_SRID="${CITYDB_SRID:-26916}"
+export CITYDB_SRID="${CITYDB_SRID:-2966}"
 docker compose -f auto-3d-city-builder/docker/docker-compose.yml up -d citydb
 for i in $(seq 1 36); do
   docker compose -f auto-3d-city-builder/docker/docker-compose.yml exec -T citydb pg_isready -U citydb -d citydb >/dev/null 2>&1 && break

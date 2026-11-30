@@ -2,21 +2,20 @@
 
 Flood-forecasting orchestration and data/model adapters for the Ohio–Wabash tri-state region. Availability is stage-specific: a listed adapter or printed command is not evidence that a forecast, rating curve, or model run was executed. All scripts share configuration via `tsm_config.py`.
 
-## Quick Start
+## Current execution status
+
+The current `run_all.py` command emits a deterministic, immutable planning manifest only. It does **not** execute TimesFM, GEOGloWS, OpenHydroNet, HydroMT/SFINCS, HEC-RAS/ras2fim, or a calibrated hydraulic model. Queued adapters remain queued; solver paths that are not implemented remain blocked. A manifest is not a forecast, observation, solver result, or warning.
 
 ```bash
-# Run the full pipeline
-python run_all.py --step all
-
-# Individual steps
-python run_all.py --step ingest       # USGS gage data
-python run_all.py --step antecedent   # precipitation conditions
-python run_all.py --step nowcast      # TimesFM 0-48h
-python run_all.py --step forecast     # GEOGloWS 10-day
-python run_all.py --step rating       # catalog only; reports unavailable until solver execution is implemented
-python run_all.py --step alert        # flood stage check
-python run_all.py --step openhydronet # FloodHub LSTM smoke run (SYNTHETIC input)
+# Emit a planning manifest with an immutable job identifier.
+python run_all.py forecast-plan-20261129-001
 ```
+
+The command writes `data/forecast_runs/<job-id>.json` and refuses to overwrite an existing file. It does not accept the historical `--step` examples; those were not supported by this runner.
+
+OpenHydroNet smoke tests that use synthetic input are test-only. They must not be promoted to operational forecasts. HEC-RAS/ras2fim inundation generation and HydroMT/SFINCS execution remain unavailable until their actual solver adapters, model inputs, boundary conditions, calibration evidence, and validation runs are integrated.
+
+## Quick Start
 
 ## Architecture
 
@@ -39,7 +38,7 @@ HEC-RAS ──→ ras2fim (generation not implemented in current TSM wrapper)
 | Script | Purpose | Source |
 |--------|---------|--------|
 | `tsm_config.py` | Shared config (gages, bbox, paths) | — |
-| `run_all.py` | Master orchestrator | — |
+| `run_all.py` | Planning-manifest emitter only; does not execute adapters | — |
 | `tsm_usgs_ingest.py` | USGS gage data via dataretrieval-python | [DOI-USGS/dataretrieval-python](https://github.com/DOI-USGS/dataretrieval-python) |
 | `timesfm-gage-nowcast.py` | TimesFM 3.0 zero-shot nowcasting (0-48h) | [ATphobia22/timesfm](https://github.com/ATphobia22/timesfm) |
 | `tsm-tristate-openhydronet-config.yml` | OpenHydroNet basin config | [ATphobia22/flood-forecasting](https://github.com/ATphobia22/flood-forecasting) |

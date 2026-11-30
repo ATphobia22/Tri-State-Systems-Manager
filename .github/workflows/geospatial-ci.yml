@@ -42,6 +42,8 @@ on:
       - 'docs/fabrics/nfhl-geometry-types.json'
       - 'tsm-console/package.json'
       - 'tsm-console/package-lock.json'
+      - 'tsm-console/server/auth/**'
+      - 'tsm-console/tests/oidc-bff-discovery.test.mjs'
       - 'tsm-console/src/integrations/mapillary/**'
       - 'tsm-console/src/lib/nfhl/**'
       - 'tsm-console/tests/mapillary-evidence-contract.test.ts'
@@ -129,6 +131,9 @@ jobs:
       - name: Install locked console dependencies
         working-directory: tsm-console
         run: npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Run complete console tests, including OIDC and session auth regressions
+        working-directory: tsm-console
+        run: npm run test:all
       - name: Validate exact-county Esri geometry normalization
         run: node --test scripts/geo/validate-exact-county-arcgis-json.test.mjs
       - name: Validate Supabase PostGIS parcel contract

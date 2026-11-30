@@ -1,7 +1,7 @@
 /** Root Layout — community trust-fabric status + live telemetry + operator settings. */
 
 import { useEffect, useState } from 'react';
-import { Outlet, NavLink, useRouteLoaderData } from 'react-router';
+import { Outlet, NavLink, useLocation, useNavigate, useRouteLoaderData } from 'react-router';
 import type { RootLoaderData } from '../types/loaders';
 import { t } from '../lib/design-tokens';
 import { StageAuthorityBanner } from './StageAuthorityBanner';
@@ -23,12 +23,27 @@ const nav = [
   { to: '/globe', label: 'Globe (MapLibre)' }, { to: '/terrain-3d', label: '3D Terrain (3DEP)' }, { to: '/platform', label: 'Platform Capabilities' },
 ];
 
+const viewerModes = [
+  { to: '/atlas', label: '4D Atlas (recommended)' },
+  { to: '/map', label: 'Hydraulic Map' },
+  { to: '/globe', label: 'MapLibre Globe' },
+  { to: '/terrain-3d', label: '3DEP Terrain' },
+  { to: '/cesium', label: 'Cesium Buildings' },
+  { to: '/twin', label: 'Twin Canvas' },
+  { to: '/digital-twin-v2', label: '3D Twin' },
+  { to: '/cinematic', label: '3D Cinema' },
+  { to: '/cinematic-engineering', label: 'Cinematic Engineering' },
+] as const;
+
 const navGroups = [
-  { title: 'Explore the River Valley', routes: ['/atlas', '/map', '/globe', '/terrain-3d', '/twin', '/digital-twin-v2'] },
-  { title: 'Engineering & Simulation', routes: ['/engineering-section', '/flood-sim', '/cinematic', '/cesium', '/cinematic-engineering', '/river-watch', '/eoc'] },
+  { title: 'Explore the River Valley', routes: ['/atlas', '/map'] },
+  { title: 'Engineering & Simulation', routes: ['/engineering-section', '/flood-sim', '/river-watch', '/eoc'] },
   { title: 'Data & Evidence', routes: ['/data-fabric', '/lineage', '/ledger', '/architecture'] },
   { title: 'Community & Platform', routes: ['/memorial', '/experiences', '/workspaces', '/needs', '/benefit', '/platform'] },
+  { title: 'Advanced viewers & engines', routes: ['/globe', '/terrain-3d', '/twin', '/digital-twin-v2', '/cinematic', '/cesium', '/cinematic-engineering'] },
 ] as const;
+
+const primaryRoutes = new Set(['/atlas', '/river-watch', '/flood-sim', '/ledger', '/memorial']);
 
 const SHELL_CSS = `
 .tsm-skip-link {
@@ -76,6 +91,9 @@ export default function RootLayout() {
   const stageDisclaimer = stage?.source === 'UNAVAILABLE'
     ? 'No river observation is preloaded in the global status context. Use the River Watch or map gauge controls to request official USGS snapshots; readings may be provisional or unavailable. No continuous telemetry or NAVD88 conversion is inferred.'
     : `${sourceLabel} observed stage is ${provisional ? 'PROVISIONAL' : 'current'}; raw stage remains GAGE_DATUM. Human authority remains final.`;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const currentViewer = viewerModes.find((mode) => location.pathname === mode.to || location.pathname.startsWith(mode.to + '/'))?.to ?? '';
   const [navOpen, setNavOpen] = useState(false);
   const closeMenu = (): void => setNavOpen(false);
   useEffect(() => {
@@ -110,6 +128,18 @@ export default function RootLayout() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.75rem', fontFamily: 'ui-monospace, monospace' }}>
             {community && <div><span style={{ color: '#526879' }}>Scope </span><span style={{ color: '#205a63', fontWeight: 600 }}>{community.township}</span></div>}
             <div><span style={{ color: '#526879' }}>Access </span><span style={{ color: '#205a63' }}>{auth ? `Authenticated: ${auth.uid.slice(0, 16)}…` : 'PUBLIC — no account required'}</span></div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#526879', fontWeight: 600 }}>
+              View
+              <select
+                aria-label="Choose visualization"
+                value={currentViewer}
+                onChange={(event) => { if (event.currentTarget.value) navigate(event.currentTarget.value); }}
+                style={{ minHeight: 44, maxWidth: 210, borderRadius: 8, padding: '0.35rem', border: '1px solid #9accbf', background: '#fff', color: '#17324d' }}
+              >
+                <option value="">Choose a view</option>
+                {viewerModes.map((mode) => <option key={mode.to} value={mode.to}>{mode.label}</option>)}
+              </select>
+            </label>
           </div>
         </div>
       </header>
@@ -118,19 +148,32 @@ export default function RootLayout() {
         {navOpen && <button type="button" className="tsm-backdrop" aria-label="Close navigation menu" onClick={closeMenu} />}
         <aside id="tsm-sidebar" inert={!navOpen} className={`tsm-sidebar${navOpen ? ' open' : ' collapsed'}`} style={{ width: 280, background: '#ffffff', borderRight: '1px solid #dce8e6', padding: '1rem 0.75rem', flexShrink: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <nav aria-label="Primary navigation" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {navGroups.map((group) => <details key={group.title} style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 6 }}>
-              <summary style={{ cursor: 'pointer', padding: '0.75rem 0.5rem', minHeight: 44, fontSize: '0.82rem', fontWeight: 700, color: '#17324d' }}>{group.title}</summary>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                {nav.filter((item) => (group.routes as readonly string[]).includes(item.to)).map((item) =>
-                  <NavLink key={item.to} to={item.to} end={item.end} onClick={closeMenu} style={({ isActive }) => ({
-                    display: 'flex', alignItems: 'center', minHeight: 44, padding: '0.5rem 0.75rem',
-                    borderRadius: t.radius.sm, fontSize: '0.8rem', fontWeight: 600,
-                    textDecoration: 'none', color: isActive ? '#205a63' : '#526879',
-                    background: isActive ? '#dcefeb' : 'transparent',
-                    border: isActive ? '1px solid #9accbf' : '1px solid transparent',
-                  })}>{item.label}</NavLink>)}
-              </div>
-            </details>)}
+            <div aria-label="Main destinations" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {nav.filter((item) => primaryRoutes.has(item.to)).map((item) =>
+                <NavLink key={item.to} to={item.to} end={item.end} onClick={closeMenu} style={({ isActive }) => ({
+                  display: 'flex', alignItems: 'center', minHeight: 44, padding: '0.5rem 0.75rem',
+                  borderRadius: t.radius.sm, fontSize: '0.85rem', fontWeight: 700,
+                  textDecoration: 'none', color: isActive ? '#205a63' : '#526879',
+                  background: isActive ? '#dcefeb' : 'transparent',
+                  border: isActive ? '1px solid #9accbf' : '1px solid transparent',
+                })}>{item.label}</NavLink>)}
+            </div>
+            <details className="tsm-more-tools" aria-label="More viewers and tools" style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8 }}>
+              <summary style={{ cursor: 'pointer', padding: '0.75rem 0.5rem', minHeight: 44, fontSize: '0.82rem', fontWeight: 700 }}>More viewers and tools</summary>
+              {navGroups.map((group) => <details key={group.title} style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 6 }}>
+                <summary style={{ cursor: 'pointer', padding: '0.75rem 0.5rem', minHeight: 44, fontSize: '0.82rem', fontWeight: 600, color: '#17324d' }}>{group.title}</summary>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  {nav.filter((item) => (group.routes as readonly string[]).includes(item.to) && !primaryRoutes.has(item.to)).map((item) =>
+                    <NavLink key={item.to} to={item.to} end={item.end} onClick={closeMenu} style={({ isActive }) => ({
+                      display: 'flex', alignItems: 'center', minHeight: 44, padding: '0.5rem 0.75rem',
+                      borderRadius: t.radius.sm, fontSize: '0.8rem', fontWeight: 600,
+                      textDecoration: 'none', color: isActive ? '#205a63' : '#526879',
+                      background: isActive ? '#dcefeb' : 'transparent',
+                      border: isActive ? '1px solid #9accbf' : '1px solid transparent',
+                    })}>{item.label}</NavLink>)}
+                </div>
+              </details>)}
+            </details>
           </nav>
           <details style={{ marginTop: 4 }}><summary style={{ cursor: 'pointer', padding: '0.75rem', minHeight: 44, fontWeight: 600 }}>Engineering settings</summary><EngineeringSimSettings /></details>
           <div style={{ marginTop: 'auto', padding: '0.75rem', fontSize: '0.65rem', color: t.color.text.secondary, borderTop: '1px solid #dce8e6' }}>
