@@ -1,6 +1,6 @@
 # TSM Levels of Detail (All Layers)
 
-**CRS:** EPSG:26916 · **Vertical:** NAVD88 · **BFE:** 369.1 ft NAVD88
+**CRS:** EPSG:2966 · **Vertical:** NAVD88 · **BFE:** 369.1 ft NAVD88
 
 ## CityGML / 3DCityDB
 

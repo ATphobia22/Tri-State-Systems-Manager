@@ -1,18 +1,263 @@
 {
   "region_id": "ohio-wabash-confluence",
-  "canonical_horizontal_crs": "EPSG:26916",
+  "canonical_horizontal_crs": "EPSG:2966",
   "canonical_vertical_datum": "NAVD88",
   "geoid_model": "GEOID18",
   "public_only": true,
   "ceii_excluded": true,
   "ept_base": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public",
-  "verified_at": "2026-11-30T03:00:00Z",
   "counties": [
-    {"fips": "18129", "name": "Posey", "state": "IN", "seat": "Mount Vernon", "bbox_wgs84": [-88.12, 37.78, -87.72, 38.20], "bbox_3857": [-9810000, 4548000, -9765000, 4600000], "ept_projects": [{"name": "USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016", "ept_json_http": 200, "coverage": "county_primary"}], "role": "primary_anchor", "runnable": true},
-    {"fips": "21225", "name": "Union", "state": "KY", "seat": "Morganfield", "bbox_wgs84": [-88.12, 37.55, -87.75, 37.90], "bbox_3857": [-9810000, 4518000, -9768000, 4562000], "ept_projects": [{"name": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017", "ept_json_http": 200, "coverage": "regional_candidate_verify_bounds"}, {"name": "USGS_LPC_KY_NRCS_Watersheds_2011_LAS_2016", "ept_json_http": 200, "coverage": "regional_candidate_verify_bounds"}], "role": "ohio_river_south", "runnable": true},
-    {"fips": "21101", "name": "Henderson", "state": "KY", "seat": "Henderson", "bbox_wgs84": [-87.75, 37.70, -87.35, 38.00], "bbox_3857": [-9768000, 4538000, -9725000, 4575000], "ept_projects": [{"name": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017", "ept_json_http": 200, "coverage": "regional_candidate_verify_bounds"}], "role": "ohio_river_south", "runnable": true},
-    {"fips": "17059", "name": "Gallatin", "state": "IL", "seat": "Shawneetown", "bbox_wgs84": [-88.35, 37.60, -88.00, 37.90], "bbox_3857": [-9835000, 4525000, -9795000, 4562000], "ept_projects": [], "role": "ohio_wabash_west", "runnable": false, "notes": "EPT_UNAVAILABLE"},
-    {"fips": "17193", "name": "White", "state": "IL", "seat": "Carmi", "bbox_wgs84": [-88.35, 37.90, -87.95, 38.25], "bbox_3857": [-9835000, 4562000, -9790000, 4605000], "ept_projects": [{"name": "USGS_LPC_IL_District7_Edwards_2014_LAS_2017", "ept_json_http": 200, "coverage": "adjacent_east_candidate"}, {"name": "USGS_LPC_IL_District7_Wayne_2014_LAS_2018", "ept_json_http": 200, "coverage": "adjacent_north_candidate"}], "role": "wabash_west", "runnable": true},
-    {"fips": "17185", "name": "Wabash", "state": "IL", "seat": "Mount Carmel", "bbox_wgs84": [-87.95, 38.20, -87.70, 38.50], "bbox_3857": [-9790000, 4595000, -9760000, 4635000], "ept_projects": [{"name": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017", "ept_json_http": 200, "coverage": "county_named"}], "role": "wabash_west", "runnable": true}
-  ]
+    {
+      "fips": "18129",
+      "name": "Posey",
+      "state": "IN",
+      "seat": "Mount Vernon",
+      "bbox_wgs84": [
+        -88.12,
+        37.78,
+        -87.72,
+        38.2
+      ],
+      "bbox_3857": [
+        -9810000,
+        4548000,
+        -9765000,
+        4600000
+      ],
+      "ept_projects": [
+        {
+          "name": "USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016",
+          "coverage": "county_primary",
+          "source_metadata_verified": false,
+          "source_horizontal_epsg": null,
+          "source_vertical_epsg": null,
+          "source_vertical_datum": null,
+          "source_geoid_model": null,
+          "source_metadata_sha256": null,
+          "ept_json_sha256": null,
+          "vertical_transform_verified": false,
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
+        }
+      ],
+      "role": "primary_anchor",
+      "runnable": false,
+      "notes": "EPT endpoint availability is not geodetic verification; source CRS, NAVD88 reference, GEOID18 model, and vertical-reference evidence are unverified."
+    },
+    {
+      "fips": "21225",
+      "name": "Union",
+      "state": "KY",
+      "seat": "Morganfield",
+      "bbox_wgs84": [
+        -88.12,
+        37.55,
+        -87.75,
+        37.9
+      ],
+      "bbox_3857": [
+        -9810000,
+        4518000,
+        -9768000,
+        4562000
+      ],
+      "ept_projects": [
+        {
+          "name": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017",
+          "coverage": "regional_candidate_verify_bounds",
+          "source_metadata_verified": false,
+          "source_horizontal_epsg": null,
+          "source_vertical_epsg": null,
+          "source_vertical_datum": null,
+          "source_geoid_model": null,
+          "source_metadata_sha256": null,
+          "ept_json_sha256": null,
+          "vertical_transform_verified": false,
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
+        },
+        {
+          "name": "USGS_LPC_KY_NRCS_Watersheds_2011_LAS_2016",
+          "coverage": "regional_candidate_verify_bounds",
+          "source_metadata_verified": false,
+          "source_horizontal_epsg": null,
+          "source_vertical_epsg": null,
+          "source_vertical_datum": null,
+          "source_geoid_model": null,
+          "source_metadata_sha256": null,
+          "ept_json_sha256": null,
+          "vertical_transform_verified": false,
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
+        }
+      ],
+      "role": "ohio_river_south",
+      "runnable": false,
+      "notes": "EPT endpoint availability is not geodetic verification; source CRS, NAVD88 reference, GEOID18 model, and vertical-reference evidence are unverified."
+    },
+    {
+      "fips": "21101",
+      "name": "Henderson",
+      "state": "KY",
+      "seat": "Henderson",
+      "bbox_wgs84": [
+        -87.75,
+        37.7,
+        -87.35,
+        38
+      ],
+      "bbox_3857": [
+        -9768000,
+        4538000,
+        -9725000,
+        4575000
+      ],
+      "ept_projects": [
+        {
+          "name": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017",
+          "coverage": "regional_candidate_verify_bounds",
+          "source_metadata_verified": false,
+          "source_horizontal_epsg": null,
+          "source_vertical_epsg": null,
+          "source_vertical_datum": null,
+          "source_geoid_model": null,
+          "source_metadata_sha256": null,
+          "ept_json_sha256": null,
+          "vertical_transform_verified": false,
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
+        }
+      ],
+      "role": "ohio_river_south",
+      "runnable": false,
+      "notes": "EPT endpoint availability is not geodetic verification; source CRS, NAVD88 reference, GEOID18 model, and vertical-reference evidence are unverified."
+    },
+    {
+      "fips": "17059",
+      "name": "Gallatin",
+      "state": "IL",
+      "seat": "Shawneetown",
+      "bbox_wgs84": [
+        -88.35,
+        37.6,
+        -88,
+        37.9
+      ],
+      "bbox_3857": [
+        -9835000,
+        4525000,
+        -9795000,
+        4562000
+      ],
+      "ept_projects": [],
+      "role": "ohio_wabash_west",
+      "runnable": false,
+      "notes": "EPT_UNAVAILABLE"
+    },
+    {
+      "fips": "17193",
+      "name": "White",
+      "state": "IL",
+      "seat": "Carmi",
+      "bbox_wgs84": [
+        -88.35,
+        37.9,
+        -87.95,
+        38.25
+      ],
+      "bbox_3857": [
+        -9835000,
+        4562000,
+        -9790000,
+        4605000
+      ],
+      "ept_projects": [
+        {
+          "name": "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
+          "coverage": "adjacent_east_candidate",
+          "source_metadata_verified": false,
+          "source_horizontal_epsg": null,
+          "source_vertical_epsg": null,
+          "source_vertical_datum": null,
+          "source_geoid_model": null,
+          "source_metadata_sha256": null,
+          "ept_json_sha256": null,
+          "vertical_transform_verified": false,
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
+        },
+        {
+          "name": "USGS_LPC_IL_District7_Wayne_2014_LAS_2018",
+          "coverage": "adjacent_north_candidate",
+          "source_metadata_verified": false,
+          "source_horizontal_epsg": null,
+          "source_vertical_epsg": null,
+          "source_vertical_datum": null,
+          "source_geoid_model": null,
+          "source_metadata_sha256": null,
+          "ept_json_sha256": null,
+          "vertical_transform_verified": false,
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
+        }
+      ],
+      "role": "wabash_west",
+      "runnable": false,
+      "notes": "EPT endpoint availability is not geodetic verification; source CRS, NAVD88 reference, GEOID18 model, and vertical-reference evidence are unverified."
+    },
+    {
+      "fips": "17185",
+      "name": "Wabash",
+      "state": "IL",
+      "seat": "Mount Carmel",
+      "bbox_wgs84": [
+        -87.95,
+        38.2,
+        -87.7,
+        38.5
+      ],
+      "bbox_3857": [
+        -9790000,
+        4595000,
+        -9760000,
+        4635000
+      ],
+      "ept_projects": [
+        {
+          "name": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
+          "coverage": "county_named",
+          "source_metadata_verified": false,
+          "source_horizontal_epsg": null,
+          "source_vertical_epsg": null,
+          "source_vertical_datum": null,
+          "source_geoid_model": null,
+          "source_metadata_sha256": null,
+          "ept_json_sha256": null,
+          "vertical_transform_verified": false,
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
+        }
+      ],
+      "role": "wabash_west",
+      "runnable": false,
+      "notes": "EPT endpoint availability is not geodetic verification; source CRS, NAVD88 reference, GEOID18 model, and vertical-reference evidence are unverified."
+    }
+  ],
+  "availability_checked_at": "2026-11-30T03:00:00Z",
+  "vertical_reference_status": "UNVERIFIED",
+  "vertical_reference_policy": "FAIL_CLOSED"
 }

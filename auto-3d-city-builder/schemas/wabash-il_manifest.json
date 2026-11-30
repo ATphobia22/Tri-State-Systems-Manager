@@ -3,7 +3,7 @@
   "display_name": "Wabash County, Illinois",
   "fips": "17185",
   "bbox_wgs84": [-87.95, 38.2, -87.7, 38.5],
-  "canonical_epsg": 26916,
+  "canonical_epsg": 2966,
   "vertical_datum": "NAVD88",
   "ceii_excluded": true,
   "public_only": true,

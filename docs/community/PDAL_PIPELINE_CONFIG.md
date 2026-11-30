@@ -3,7 +3,7 @@
 ## Stage order
 1. readers.ept — filename …/ept.json, bounds EPSG:3857, threads≥8, requests≥15 (TSM: 24)
 2. filters.range — ASPRS class or return
-3. filters.reprojection — out_srs EPSG:26916
+3. filters.reprojection — out_srs EPSG:2966
 4. writers.gdal | writers.las
 
 ## Classification

@@ -55,22 +55,20 @@ approval. Runtime viewing remains available when a comparison is incomplete.
 
 Install `numpy==2.3.5 rasterio==1.4.3` in the acquisition/validation environment,
 not as a runtime network dependency. Export a **decoded metre-elevation GeoTIFF**
-and a JSON document containing:
+and a JSON document containing the actual measured base-contact vertices,
+explicit mesh/raster processing CRS and vertical-datum metadata, and the SHA-256
+digest of the exact decoded GeoTIFF bytes. The validator rejects missing CRS,
+datum, units, digest, or base-contact evidence. No synthetic coordinate example
+or placeholder digest is provided.
 
-```json
-{
-  "vertices": [{"x": 510000.0, "y": 4190000.0, "z": 120.0, "is_base": true}],
-  "mesh_metadata": {"crs": "EPSG:26916", "vertical_datum": "NAVD88", "vertical_units": "m"},
-  "terrain_metadata": {"crs": "EPSG:26916", "vertical_datum": "NAVD88", "vertical_units": "m"},
-  "terrain_sha256": "REPLACE_WITH_SHA256_OF_ACTUAL_DTM_FILE"
-}
-```
-
-This is a **synthetic format example**, not a measured Posey building. Base flags
-must identify intended ground contacts; taking all lowest vertices is unreliable
-for slopes, stepped foundations, basements, bridges and elevated structures.
-An actual wall/foundation may legitimately differ from a bare-earth DTM.
-The CRS must match the raster's canonical CRS string, such as `EPSG:26916`.
+Base flags must identify intended ground contacts; taking all lowest vertices
+is unreliable for slopes, stepped foundations, basements, bridges and elevated
+structures. An actual wall/foundation may legitimately differ from a bare-earth
+DTM. The mesh and raster processing CRS must match exactly. EPSG:26916 may be
+used as a metric source/processing frame; TSM's authoritative engineering and
+filing CRS is EPSG:2966 (US survey feet). Certified outputs require an explicit,
+verified transformation to EPSG:2966 with recorded operation/grid evidence.
+This validator performs no CRS or vertical-datum transformation.
 
 ```bash
 python scripts/geospatial/validate_lod_alignment.py \

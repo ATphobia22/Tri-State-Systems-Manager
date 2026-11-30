@@ -71,7 +71,7 @@ def plan_ept(project,meta,bbox=PILOT):
         raise ValueError("AOI outside bounded Posey review region")
     t=Transformer.from_crs(4326,3857,always_xy=True)
     x0,y0,x1,y1=t.transform_bounds(w,s,e,n,densify_pts=21)
-    u=Transformer.from_crs(4326,26916,always_xy=True)
+    u=Transformer.from_crs(4326,2966,always_xy=True)
     a,b,c,d=u.transform_bounds(w,s,e,n,densify_pts=21)
     a,b,c,d=math.floor(a),math.floor(b),math.ceil(c),math.ceil(d)
     if (c-a)*(d-b)>4_000_000:
@@ -85,8 +85,8 @@ def plan_ept(project,meta,bbox=PILOT):
     return {"pipeline":[
         {"type":"readers.ept","filename":EPT_PREFIX+project+"/ept.json","bounds":f"([{x0},{x1}],[{y0},{y1}])"},
         {"type":"filters.expression","expression":"Classification == 2"},
-        {"type":"filters.reprojection","out_srs":"EPSG:26916+5703","error_on_failure":True},
-        {"type":"writers.gdal","filename":"posey_ground_1m.tif","resolution":1.0,"radius":2.5,"output_type":"idw","data_type":"float32","nodata":-9999,"origin_x":a,"origin_y":b,"width":c-a,"height":d-b}]}, "PLAN_ONLY_COVERAGE_UNVERIFIED"
+        {"type":"filters.reprojection","in_srs":"EPSG:3857+5703","out_srs":"EPSG:2966+5703","error_on_failure":True},
+        {"type":"writers.gdal","filename":"posey_ground_1m.tif","resolution":3.280833333333333,"radius":8.202083333333333,"output_type":"idw","data_type":"float32","nodata":-9999,"origin_x":a,"origin_y":b,"width":c-a,"height":d-b}]}, "PLAN_ONLY_COVERAGE_UNVERIFIED"
 
 def run(out):
     check_registry(json.loads((ROOT/"external_registry.json").read_text()))

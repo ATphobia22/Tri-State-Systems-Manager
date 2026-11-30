@@ -23,7 +23,7 @@ def test_ept_requires_vertical_and_native_bounds():
     plan,status=plan_ept(PROJECTS[0],meta)
     assert status=="PLAN_ONLY_COVERAGE_UNVERIFIED"
     assert "[-978" in plan["pipeline"][0]["bounds"]
-    assert plan["pipeline"][2]["out_srs"]=="EPSG:26916+5703"
+    assert plan["pipeline"][2]["out_srs"]=="EPSG:2966+5703"
     meta["bounds"]=[0,0,0,1,1,1]
     assert plan_ept(PROJECTS[0],meta)[1]=="AOI_OUTSIDE_PROJECT_BOUNDS"
 

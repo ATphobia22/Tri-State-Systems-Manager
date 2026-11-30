@@ -10,7 +10,7 @@
 - Cesium3DTileset.fromUrl / fromIonAssetId; ion optional vs local 3dtiler
 
 ## PDAL DSM
-ReturnNumber[1:1] + writers.gdal output_type max → posey_dsm_1m.tif EPSG:26916
+ReturnNumber[1:1] + writers.gdal output_type max → posey_dsm_1m.tif EPSG:2966
 DEM: Classification[2:2] idw · Buildings: Classification[6:6]
 
 ## LoD

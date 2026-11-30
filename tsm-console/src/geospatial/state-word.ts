@@ -47,14 +47,22 @@ export class StateWordDecoder {
 
   static evaluateDegradation(
     currentStateWord: number,
-    vramUsageRatio: number,
-    bandwidthMbps: number,
+    vramUsageRatio: number | null,
+    bandwidthMbps: number | null,
   ): number {
+    if (vramUsageRatio !== null &&
+        (!Number.isFinite(vramUsageRatio) || vramUsageRatio < 0 || vramUsageRatio > 1)) {
+      throw new RangeError('vramUsageRatio must be null or a finite ratio in [0, 1]');
+    }
+    if (bandwidthMbps !== null &&
+        (!Number.isFinite(bandwidthMbps) || bandwidthMbps < 0)) {
+      throw new RangeError('bandwidthMbps must be null or a finite non-negative estimate');
+    }
     const state = StateWordDecoder.decode(currentStateWord);
-    if (vramUsageRatio > 0.85) {
+    if (vramUsageRatio !== null && vramUsageRatio > 0.85) {
       state.T = Math.min(state.T, 1);
       state.C = 0;
-    } else if (bandwidthMbps < 10.0) {
+    } else if (bandwidthMbps !== null && bandwidthMbps < 10.0) {
       state.S = Math.min(state.S, 1);
     }
     return StateWordDecoder.encode(state);

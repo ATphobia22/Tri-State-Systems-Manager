@@ -1,12 +1,27 @@
-"""TSM telemetry-service stub. Soft-label only. USGS/NOAA remain primary live path."""
-from fastapi import FastAPI
+"""Explicitly unavailable scaffold; USGS/NOAA adapters remain the live telemetry path."""
+from fastapi import FastAPI, HTTPException
 
-app = FastAPI(title="TSM telemetry-service", version="0.1.0")
+app = FastAPI(title="TSM telemetry-service", version="0.1.1")
+
+
+def _unavailable(capability: str) -> None:
+    raise HTTPException(
+        status_code=503,
+        detail={
+            "code": "SERVICE_NOT_IMPLEMENTED",
+            "service": "telemetry-service",
+            "capability": capability,
+            "status": "not_ready",
+            "message": "No independent telemetry provider, persistence, freshness policy, or authorization is configured. Use the existing USGS/NOAA adapters.",
+        },
+    )
+
 
 @app.get("/health")
 def health():
-    return {"service": "telemetry-service", "status": "ok", "blocks_system": False}
+    _unavailable("readiness")
+
 
 @app.get("/api/telemetry")
 def telemetry():
-    return {"stream": "delegate-to-existing-usgs-noaa", "labels": []}
+    _unavailable("telemetry_stream")

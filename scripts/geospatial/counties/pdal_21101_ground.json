@@ -1,9 +1,32 @@
 {
   "description": "KY-Henderson ground DEM 1m",
   "pipeline": [
-    {"type": "readers.ept", "filename": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017/ept.json", "bounds": "([-9768000, -9725000], [4538000, 4575000])", "threads": 8, "requests": 24, "ignore_unreadable": false},
-    {"type": "filters.range", "limits": "Classification[2:2]"},
-    {"type": "filters.reprojection", "out_srs": "EPSG:26916"},
-    {"type": "writers.gdal", "filename": "data/dem/henderson_21101_ground_1m.tif", "gdaldriver": "GTiff", "resolution": 1.0, "output_type": "idw", "radius": 2.5, "nodata": -9999.0, "data_type": "float32"}
+    {
+      "type": "readers.ept",
+      "filename": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017/ept.json",
+      "bounds": "([-9768000, -9725000], [4538000, 4575000])",
+      "threads": 8,
+      "requests": 24,
+      "ignore_unreadable": false
+    },
+    {
+      "type": "filters.range",
+      "limits": "Classification[2:2]"
+    },
+    {
+      "type": "filters.reprojection",
+      "out_srs": "EPSG:2966+5703",
+      "in_srs": "EPSG:3857+5703"
+    },
+    {
+      "type": "writers.gdal",
+      "filename": "data/dem/henderson_21101_ground_1m.tif",
+      "gdaldriver": "GTiff",
+      "resolution": 3.280833333333333,
+      "output_type": "idw",
+      "radius": 8.202083333333333,
+      "nodata": -9999,
+      "data_type": "float32"
+    }
   ]
 }

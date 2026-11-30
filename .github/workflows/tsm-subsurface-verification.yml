@@ -5,21 +5,32 @@ on:
     branches: [main]
     paths:
       - 'db/migrations/**'
+      - 'schemas/**'
       - 'tests/geotechnical/**'
+      - 'tests/geodetic/**'
+      - 'geodetic_etl/**'
+      - 'scripts/geospatial/**'
+      - 'auto-3d-city-builder/pipeline/**'
       - 'backend/**'
+      - 'src/lib/geospatial/**'
       - '.github/workflows/tsm-subsurface-verification.yml'
   pull_request:
     branches: [main]
     paths:
       - 'db/migrations/**'
+      - 'schemas/**'
       - 'tests/geotechnical/**'
+      - 'tests/geodetic/**'
+      - 'geodetic_etl/**'
+      - 'scripts/geospatial/**'
+      - 'auto-3d-city-builder/pipeline/**'
       - 'backend/**'
+      - 'src/lib/geospatial/**'
       - '.github/workflows/tsm-subsurface-verification.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   POSTGRES_DB: tsm_twin_store
@@ -67,11 +78,9 @@ jobs:
 
       - name: Enforce Database Migration SQL Linting
         run: |
-          if [ -d db/migrations ] && ls db/migrations/*.sql >/dev/null 2>&1; then
-            sqlfluff lint db/migrations/ --dialect postgres
-          else
-            echo 'No migration SQL present; skip sqlfluff.'
-          fi
+          set -euo pipefail
+          sqlfluff lint db/migrations/ --dialect postgres
+          sqlfluff lint schemas/ --dialect postgres
 
       - name: Apply V35 Subsurface Migration
         env:
@@ -82,6 +91,22 @@ jobs:
           else
             echo 'V35 subsurface migration not present; skip apply.'
           fi
+
+      - name: Apply TSM geodetic and certification schema
+        env:
+          PGPASSWORD: tsm_ci_postgis_local
+        run: |
+          set -euo pipefail
+          for schema in \
+            schemas/001_tri_state_core.sql \
+            schemas/002_structure_freeboard_views.sql \
+            schemas/003_spatial_indexes.sql \
+            schemas/004_geodetic_provenance_certification_gate.sql \
+            schemas/muddi_asce38.sql \
+            schemas/iec_cim.sql; do
+            test -s "$schema"
+            psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d tsm_twin_store -f "$schema"
+          done
 
       - name: Verify PostGIS Spatial Ref Integrity (EPSG:2966)
         env:
@@ -94,13 +119,32 @@ jobs:
               host='localhost', dbname='tsm_twin_store', user='postgres', password='tsm_ci_postgis_local'
           )
           cur = conn.cursor()
-          cur.execute('SELECT COUNT(*) FROM spatial_ref_sys WHERE srid = 2966;')
-          count = cur.fetchone()[0]
-          if not count:
-              print('CRITICAL: SRID 2966 missing from spatial_ref_sys.')
+          cur.execute('SELECT srtext, proj4text FROM spatial_ref_sys WHERE srid = 2966;')
+          row = cur.fetchone()
+          if not row:
+              print('CRITICAL: EPSG:2966 missing from spatial_ref_sys.')
               sys.exit(1)
-          print('SUCCESS: SRID 2966 present in spatial_ref_sys.')
+          srtext, proj4text = row
+          if 'Indiana West' not in srtext or '0.3048006096012192' not in proj4text:
+              print('CRITICAL: EPSG:2966 definition or US-survey-foot unit factor does not match the TSM engineering CRS.')
+              sys.exit(1)
+          print('SUCCESS: EPSG:2966 Indiana West / US survey feet definition verified.')
           PY
+
+      - name: Execute Geodetic Fail-Closed Tests
+        run: python -m pytest tests/geodetic/ -v --tb=short
+
+      - name: Verify PDAL Generator Quarantines Unverified Inputs
+        shell: bash
+        run: |
+          set +e
+          python -m geodetic_etl.generate_pdal_county_pipeline --out-dir "$RUNNER_TEMP/tsm-pdal-quarantine"
+          status=$?
+          set -e
+          if [[ "$status" -ne 2 ]]; then
+            echo "Expected fail-closed exit code 2 for unverified EPT manifest; got $status" >&2
+            exit 1
+          fi
 
       - name: Execute Geotechnical Engine and Verification Tests
         run: |
@@ -112,6 +156,9 @@ jobs:
 
   databricks-lakehouse-cd:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     needs: lint-and-validate
     if: github.ref == 'refs/heads/main' && vars.TSM_DATABRICKS_ENABLED == 'true'
     timeout-minutes: 20

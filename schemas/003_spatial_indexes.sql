@@ -1,7 +1,7 @@
 BEGIN;
-CREATE INDEX IF NOT EXISTS idx_structure_geom_gist ON twin.structure USING GIST (geom_26916);
+CREATE INDEX IF NOT EXISTS idx_structure_geom_gist ON twin.structure USING GIST (geom_2966);
 CREATE INDEX IF NOT EXISTS idx_county_bbox_wgs84_gist ON twin.county USING GIST (bbox_wgs84) WHERE bbox_wgs84 IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_county_bbox_26916_gist ON twin.county USING GIST (bbox_26916) WHERE bbox_26916 IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_county_bbox_2966_gist ON twin.county USING GIST (bbox_2966) WHERE bbox_2966 IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_structure_fips_scenario ON twin.structure (fips, scenario_id);
 CREATE INDEX IF NOT EXISTS idx_structure_freeboard_neg ON twin.structure (freeboard_m) WHERE freeboard_m IS NOT NULL AND freeboard_m < 0;
 CREATE INDEX IF NOT EXISTS idx_structure_lod ON twin.structure (lod);

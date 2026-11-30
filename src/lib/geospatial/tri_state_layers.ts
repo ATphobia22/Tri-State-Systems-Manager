@@ -1,17 +1,17 @@
 /** Tri-State public mapping layer contracts — no invented geometries. */
-export const CANONICAL_EPSG = 26916 as const;
+export const CANONICAL_EPSG = 2966 as const;
 export const KY_FROM_ABOVE = {
   stac: 'https://spved5ihrl.execute-api.us-west-2.amazonaws.com',
   s3Http: 'https://kyfromabove.s3.us-west-2.amazonaws.com',
   nativeCrs: 'EPSG:3089',
-  canonicalCrs: 'EPSG:26916',
+  canonicalCrs: 'EPSG:2966',
   products: ['dem_phase1', 'dem_phase2', 'dem_phase3', 'ortho_phase2', 'lidar'] as const,
   portal: 'https://kyfromabove.ky.gov/',
 } as const;
 export const IL_ILHMP = {
   portal: 'https://clearinghouse.isgs.illinois.edu/data/elevation/lidar/',
   heightModernization: 'https://clearinghouse.isgs.illinois.edu/data/elevation/illinois-height-modernization-ilhmp',
-  canonicalCrs: 'EPSG:26916',
+  canonicalCrs: 'EPSG:2966',
 } as const;
 export const FEMA_NFHL = {
   mapServer: 'https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer',

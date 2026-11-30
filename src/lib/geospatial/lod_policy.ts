@@ -1,5 +1,5 @@
 /** CityGML / public twin LoD policy — fail-closed indoor. */
-export const CANONICAL_EPSG = 26916 as const;
+export const CANONICAL_EPSG = 2966 as const;
 export const LOD3_PRECISION = {
   positionalMaxM: 0.5,
   heightMaxM: 0.5,

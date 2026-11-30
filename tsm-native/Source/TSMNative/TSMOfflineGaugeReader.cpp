@@ -82,7 +82,7 @@ bool UTSMOfflineGaugeReader::LoadPackagedGaugeViews(
         return false;
     }
     // Placeholder removed in the next condition: explicit false means no datum promotion.
-    bool bHasWse = true, bHasModel = true;
+    bool bHasWse = false, bHasModel = false;
     if (!Receipt->TryGetBoolField(TEXT("navd88WseIncluded"), bHasWse) || bHasWse ||
         !Receipt->TryGetBoolField(TEXT("hydraulicSimulationIncluded"), bHasModel) || bHasModel ||
         !Receipt->TryGetNumberField(TEXT("viewSize"), ViewSize) ||

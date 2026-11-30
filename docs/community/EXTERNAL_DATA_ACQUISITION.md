@@ -17,7 +17,7 @@ Never download/store via TSM. `cim_ceii` empty in public.
 ## 3DEP LoD path
 1. https://www.usgs.gov/tools/lidarexplorer
 2. EPT: s3 usgs-lidar-public
-3. `python scripts/geospatial/public_external_preflight.py --out public-review` checks exact public metadata; only an eligible project yields a PDAL plan (EPSG:26916 + EPSG:5703). The old JSON is deliberately non-executable until validated.
+3. `python scripts/geospatial/public_external_preflight.py --out public-review` checks exact public metadata; only an eligible project yields a PDAL plan (target EPSG:2966 + NAVD88 EPSG:5703; native sources retain their own CRS). The old JSON is deliberately non-executable until validated.
 4. DSM−DEM heights → LoD1/2; LoD3 needs MLS/IFC
 
 ## 811
