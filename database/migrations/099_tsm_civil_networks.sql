@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS tsm.utility_network_nodes (
     network_kind text NOT NULL CHECK (network_kind IN
         ('water','sanitary','stormwater','gas','liquid-pipeline','other')),
     jurisdiction char(2) NOT NULL CHECK (jurisdiction IN ('IN','IL','KY')),
-    geometry_xy geometry(Point,26916) NOT NULL,
+    geometry_xy geometry(Point,2966) NOT NULL,
     height_m_navd88 double precision,
     vertical_datum text,
     quality_level text NOT NULL CHECK (quality_level IN ('QL-A','QL-B','QL-C','QL-D')),
