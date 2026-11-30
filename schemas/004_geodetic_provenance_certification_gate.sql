@@ -178,9 +178,19 @@ ALTER TABLE twin.provenance_event
   ADD CONSTRAINT provenance_event_merkle_root_sha256_check
     CHECK (merkle_root_sha256 IS NULL OR merkle_root_sha256 ~ '^[0-9a-f]{64}$');
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_provenance_event_hash_unique
-  ON twin.provenance_event (event_sha256)
-  WHERE event_sha256 IS NOT NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_catalog.pg_constraint
+     WHERE conrelid = 'twin.provenance_event'::regclass
+       AND conname = 'provenance_event_event_sha256_key'
+  ) THEN
+    ALTER TABLE twin.provenance_event
+      ADD CONSTRAINT provenance_event_event_sha256_key UNIQUE (event_sha256);
+  END IF;
+END;
+$$;
 
 CREATE OR REPLACE FUNCTION twin.enforce_provenance_append_only()
 RETURNS trigger
