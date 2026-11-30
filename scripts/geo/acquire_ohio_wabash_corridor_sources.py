@@ -58,8 +58,12 @@ def atomic_write(path: Path, data: bytes) -> None:
         raise
 
 
-def fetch_json(url: str, timeout: int = 90) -> dict[str, Any]:
-    request = urllib.request.Request(url, headers={"User-Agent": "TSM-Ohio-Wabash-Corridor/1.0"})
+def fetch_json(url: str, timeout: int = 90, form: dict[str, str] | None = None) -> dict[str, Any]:
+    data = urllib.parse.urlencode(form).encode("utf-8") if form is not None else None
+    headers = {"User-Agent": "TSM-Ohio-Wabash-Corridor/1.0"}
+    if data is not None:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+    request = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
     with urllib.request.urlopen(request, timeout=timeout) as response:
         raw = response.read(MAX_RESPONSE_BYTES + 1)
     if len(raw) > MAX_RESPONSE_BYTES:
@@ -100,8 +104,11 @@ def query_all(layer_url: str, params: dict[str, str]) -> list[dict[str, Any]]:
             "resultRecordCount": str(PAGE_SIZE),
             "orderByFields": "OBJECTID",
         })
-        url = layer_url + "/query?" + urllib.parse.urlencode(page_params)
-        payload = fetch_json(url)
+        if "geometry" in page_params:
+            payload = fetch_json(layer_url + "/query", form=page_params)
+        else:
+            url = layer_url + "/query?" + urllib.parse.urlencode(page_params)
+            payload = fetch_json(url)
         features = payload.get("features")
         if not isinstance(features, list):
             raise ValueError("ArcGIS query response omitted the feature array")
@@ -189,6 +196,10 @@ def acquire(output: Path) -> dict[str, Any]:
         raise ValueError("3DHP returned no named Ohio/Wabash river flowlines")
     workunits = query_all(EDH_WORKUNIT_LAYER, {
         "where": "1=1",
+        "geometry": json.dumps(mapping(to_2d(state_union)), separators=(",", ":")),
+        "geometryType": "esriGeometryPolygon",
+        "inSR": "4326",
+        "spatialRel": "esriSpatialRelIntersects",
         "outFields": "*",
     })
     workunit_polygons = []
