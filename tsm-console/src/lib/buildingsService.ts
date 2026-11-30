@@ -127,7 +127,7 @@ export async function fetchBuildings(bbox: BBox): Promise<GeoJSONFeatureCollecti
     if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
       throw new Error('GIS_BUILDINGS_INVALID_FEATURE_COLLECTION');
     }
-    if (data.features.length > 0) return enrichHeights(data);
+    return enrichHeights(data);
   } catch (error) {
     apiError = error;
   }
