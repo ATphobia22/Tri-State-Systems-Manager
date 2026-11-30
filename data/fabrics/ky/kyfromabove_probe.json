@@ -1,0 +1,13 @@
+{
+  "source": "KyFromAbove",
+  "stac": "https://spved5ihrl.execute-api.us-west-2.amazonaws.com",
+  "s3_http": "https://kyfromabove.s3.us-west-2.amazonaws.com",
+  "native_crs": "EPSG:3089",
+  "canonical_crs": "EPSG:26916",
+  "counties": [
+    {"fips": "21225", "ok": true, "bbox": [-88.12, 37.55, -87.75, 37.9], "features": 20,
+     "sample_ids": ["N123E095_LAS_Phase2.copc", "N104E113_LAS_Phase2.copc", "N104E112_LAS_Phase2.copc", "N104E111_LAS_Phase2.copc", "N104E110_LAS_Phase2.copc"]},
+    {"fips": "21101", "ok": true, "bbox": [-87.75, 37.7, -87.35, 38.0], "features": 20,
+     "sample_ids": ["N104E136_LAS_Phase2.copc", "N104E135_LAS_Phase2.copc", "N104E134_LAS_Phase2.copc", "N104E133_LAS_Phase2.copc", "N104E132_LAS_Phase2.copc"]}
+  ]
+}
