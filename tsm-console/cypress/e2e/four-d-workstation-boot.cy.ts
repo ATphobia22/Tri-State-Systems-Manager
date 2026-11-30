@@ -4,7 +4,7 @@ describe('Public 4D workstation production boot', () => {
   });
 
   it('starts the complete workstation from the public Pages root without sign-in', () => {
-    cy.visit('/');
+    cy.visit('');
     cy.location('pathname').should('include', '/workstation');
     cy.get('[data-testid="tsm-workstation-root"]', { timeout: 30000 }).should('be.visible');
     cy.contains('h1', 'Tri-State 4D Workstation').should('be.visible');
@@ -15,7 +15,7 @@ describe('Public 4D workstation production boot', () => {
   });
 
   it('resizes the MapLibre canvas when the viewport changes', () => {
-    cy.visit('/workstation');
+    cy.visit('workstation/');
     cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas', { timeout: 30000 }).should('be.visible');
     cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas').then(($canvas) => {
       const before = ($canvas[0] as HTMLCanvasElement).width;
