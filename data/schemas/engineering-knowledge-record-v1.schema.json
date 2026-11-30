@@ -180,7 +180,8 @@
           "url",
           "edition_or_revision",
           "classification",
-          "checked_at"
+          "checked_at",
+          "source_key"
         ],
         "properties": {
           "authority": {
