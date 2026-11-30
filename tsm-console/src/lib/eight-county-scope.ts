@@ -73,8 +73,9 @@ export function validateCountyBoundaryFeature(payload: unknown, expectedGeoid: s
   if (!isRecord(feature) || feature.type !== 'Feature' || !isRecord(feature.properties)) {
     throw new Error('TIGERweb county response contains an invalid feature');
   }
-  if (feature.properties.GEOID !== expectedGeoid) {
-    throw new Error('TIGERweb county GEOID mismatch: expected ' + expectedGeoid + ', received ' + String(feature.properties.GEOID));
+  const actualGeoid = String(feature.properties.GEOID ?? '');
+  if (actualGeoid !== expectedGeoid) {
+    throw new Error('TIGERweb county GEOID mismatch: expected ' + expectedGeoid + ', received ' + actualGeoid);
   }
   if (!isRecord(feature.geometry)
     || !['Polygon', 'MultiPolygon'].includes(String(feature.geometry.type))) {
