@@ -6,7 +6,7 @@
 | Item | Status |
 |------|--------|
 | BFE 369.1 NAVD88 | DONE |
-| CRS EPSG:26916 + RTC | DONE |
+| CRS EPSG:2966 + RTC | DONE |
 | USGS OGC client | DONE |
 | Gauge zeros registry | DONE |
 | MUDDI + ASCE 38-22 | DONE |
