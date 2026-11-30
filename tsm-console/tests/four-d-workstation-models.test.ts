@@ -17,6 +17,15 @@ describe('4D workstation source contracts', () => {
     expect(workflow).toContain("dist/workstation/index.html");
   });
 
+  it('observes the MapLibre container and disposes both resize hooks', () => {
+    const mapSource = readFileSync(new URL('../src/components/TriStateDigitalTwinMap.tsx', import.meta.url), 'utf8');
+    expect(mapSource).toContain('new ResizeObserver(() => resizeMap())');
+    expect(mapSource).toContain('resizeObserver?.observe(mapContainer)');
+    expect(mapSource).toContain('resizeObserver?.disconnect()');
+    expect(mapSource).toContain("window.addEventListener('resize', resizeMap, { passive: true })");
+    expect(mapSource).toContain("window.removeEventListener('resize', resizeMap)");
+  });
+
   it('matches the committed engineering-eight Census scope exactly', () => {
     const contract = JSON.parse(readFileSync(new URL('../../data/regional/eight-county-exact-spatial-validation-v1.json', import.meta.url), 'utf8'));
     expect(EIGHT_COUNTY_SCOPE.map((item) => item.geoid)).toEqual(contract.counties.map((item: { geoid: string }) => item.geoid));
