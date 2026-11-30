@@ -129,3 +129,97 @@ test("unverified gate still blocks regulatory release", () => {
   assert.ok(outcome.missingOrUnverified.includes("datum"));
   assert.ok(outcome.missingOrUnverified.includes("regulatoryAuthorization"));
 });
+
+test("modern USGS approval arrays are preserved and pagination is fully followed", async () => {
+  const calls = [];
+  const first = {
+    type: "FeatureCollection",
+    numberMatched: 2,
+    features: [feature(STATIONS.NEW_HARMONY, "12.31", {
+      approvals_status: ["Approved"],
+      approval_status: undefined,
+      time: "2026-11-11T11:54:00Z",
+    })],
+    links: [{ rel: "next", href: "/ogcapi/v1/collections/latest-continuous/items?offset=1&limit=100" }],
+  };
+  const second = {
+    type: "FeatureCollection",
+    numberMatched: 2,
+    features: [feature(STATIONS.NEW_HARMONY, "12.32", {
+      approvals_status: ["Working"],
+      approval_status: undefined,
+      time: "2026-11-11T11:55:00Z",
+    })],
+    links: [],
+  };
+  const pages = [first, second];
+  const result = await getUSGSStage({
+    stationId: STATIONS.NEW_HARMONY,
+    fetchImpl: async (url) => {
+      calls.push(new URL(url));
+      const payload = pages.shift();
+      return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(payload) };
+    },
+    now: () => NOW,
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].searchParams.get("monitoring_location_id"), "USGS-03378500");
+  assert.equal(calls[1].searchParams.get("parameter_code"), "00065");
+  assert.equal(calls[1].searchParams.get("offset"), "1");
+  assert.equal(result.pagesFetched, 2);
+  assert.equal(result.latest.stage, 12.32);
+  assert.deepEqual(result.latest.approvalStatuses, ["Working"]);
+  assert.equal(result.latest.provisional, true);
+  assert.match(result.rawSha256, /^[a-f0-9]{64}$/);
+  assert.equal(result.navd88Elevation, null);
+});
+
+test("USGS pagination rejects foreign links and incomplete page budgets", async () => {
+  await assert.rejects(getUSGSStage({
+    stationId: STATIONS.NEW_HARMONY,
+    fetchImpl: async () => ({
+      ok: true,
+      text: async () => JSON.stringify({
+        type: "FeatureCollection",
+        features: [feature(STATIONS.NEW_HARMONY)],
+        links: [{ rel: "next", href: "https://attacker.example/collect" }],
+      }),
+    }),
+    now: () => NOW,
+  }), /pagination link escaped/);
+
+  let calls = 0;
+  await assert.rejects(getUSGSStage({
+    stationId: STATIONS.NEW_HARMONY,
+    fetchImpl: async () => {
+      calls += 1;
+      return {
+        ok: true,
+        text: async () => JSON.stringify({
+          type: "FeatureCollection",
+          numberMatched: 2,
+          features: [feature(STATIONS.NEW_HARMONY)],
+          links: [{ rel: "next", href: "/ogcapi/v1/collections/latest-continuous/items?offset=1&limit=100" }],
+        }),
+      };
+    },
+    now: () => NOW,
+  }), /maximum page count/);
+  assert.equal(calls, 20);
+});
+
+test("USGS response cannot omit matched records without a next link", async () => {
+  await assert.rejects(getUSGSStage({
+    stationId: STATIONS.NEW_HARMONY,
+    fetchImpl: async () => ({
+      ok: true,
+      text: async () => JSON.stringify({
+        type: "FeatureCollection",
+        numberMatched: 3,
+        features: [feature(STATIONS.NEW_HARMONY)],
+        links: [],
+      }),
+    }),
+    now: () => NOW,
+  }), /before all matched records/);
+});

@@ -1,0 +1,70 @@
+name: TSM data-fabric registry validation
+
+on:
+  pull_request:
+    paths:
+      - 'data/registries/tsm-data-fabric-pipeline-registry-v1.json'
+      - 'data/schemas/tsm-data-fabric-pipeline-registry-v1.schema.json'
+      - 'database/migrations/101_tsm_data_fabric_pipeline_catalog.sql'
+      - 'scripts/catalog/import_data_fabric_pipeline_registry.py'
+      - 'backend/tests/test_data_fabric_pipeline_registry*.py'
+      - '.github/workflows/data-fabric-registry.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'data/registries/tsm-data-fabric-pipeline-registry-v1.json'
+      - 'data/schemas/tsm-data-fabric-pipeline-registry-v1.schema.json'
+      - 'database/migrations/101_tsm_data_fabric_pipeline_catalog.sql'
+      - 'scripts/catalog/import_data_fabric_pipeline_registry.py'
+      - 'backend/tests/test_data_fabric_pipeline_registry*.py'
+      - '.github/workflows/data-fabric-registry.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install pinned catalog test dependencies
+        run: python -m pip install --disable-pip-version-check pytest==9.2.0 psycopg2-binary==2.9.13 jsonschema==4.23.0
+      - name: Validate registry schema, referential integrity and wildcard escaping
+        run: python -m pytest backend/tests/test_data_fabric_pipeline_registry.py -q
+      - name: Apply catalog migration and import registry twice
+        env:
+          TSM_POSTGRES_DSN: postgresql://postgres:${{ github.run_id }}@127.0.0.1:5432/postgres
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg2
+          migration = Path("database/migrations/101_tsm_data_fabric_pipeline_catalog.sql").read_text(encoding="utf-8")
+          with psycopg2.connect(os.environ["TSM_POSTGRES_DSN"]) as connection:
+              with connection.cursor() as cursor:
+                  cursor.execute(migration)
+          PY
+          python scripts/catalog/import_data_fabric_pipeline_registry.py
+          python scripts/catalog/import_data_fabric_pipeline_registry.py
+      - name: Verify SQL wildcard behavior against PostgreSQL
+        env:
+          TSM_TEST_POSTGRES_DSN: postgresql://postgres:${{ github.run_id }}@127.0.0.1:5432/postgres
+        run: python -m pytest backend/tests/test_data_fabric_pipeline_registry_postgres.py -q

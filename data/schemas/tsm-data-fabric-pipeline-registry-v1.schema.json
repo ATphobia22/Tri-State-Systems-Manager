@@ -1,0 +1,474 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tsm.local/schemas/tsm-data-fabric-pipeline-registry-v1.schema.json",
+  "title": "TSM Data Fabric and Pipeline Registry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "generated_at",
+    "status",
+    "scope",
+    "governance",
+    "canonical_spatial_frame",
+    "source_records",
+    "fabrics",
+    "workflow_inventory",
+    "entrypoint_inventory",
+    "standards",
+    "query_profiles",
+    "ingestion_contract",
+    "known_gaps"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tsm-data-fabric-pipeline-registry-v1"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "repository",
+        "base_ref",
+        "base_commit",
+        "workflow_inventory_count",
+        "entrypoint_inventory_count",
+        "source_record_count",
+        "workflow_execution_status"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "base_ref": {
+          "type": "string"
+        },
+        "base_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "workflow_inventory_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entrypoint_inventory_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_record_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "workflow_inventory_complete_for_tree_snapshot": {
+          "type": "boolean"
+        },
+        "entrypoint_inventory_complete_for_named_path_patterns": {
+          "type": "boolean"
+        },
+        "workflow_execution_status": {
+          "const": "NOT_ASSERTED"
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "required": [
+        "indiana_state_law",
+        "federal_geospatial_law",
+        "state_governance",
+        "federal_standards_body",
+        "policy"
+      ],
+      "properties": {
+        "indiana_state_law": {
+          "type": "string"
+        },
+        "federal_geospatial_law": {
+          "type": "string"
+        },
+        "state_governance": {
+          "type": "string"
+        },
+        "federal_standards_body": {
+          "type": "string"
+        },
+        "policy": {
+          "type": "string"
+        }
+      }
+    },
+    "canonical_spatial_frame": {
+      "type": "object",
+      "required": [
+        "horizontal_crs",
+        "vertical_datum",
+        "geoid_model",
+        "vertical_gate",
+        "unit_policy"
+      ],
+      "properties": {
+        "project_area": {
+          "type": "string"
+        },
+        "horizontal_crs": {
+          "type": "string"
+        },
+        "horizontal_crs_name": {
+          "type": "string"
+        },
+        "vertical_datum": {
+          "type": "string"
+        },
+        "geoid_model": {
+          "type": "string"
+        },
+        "vertical_gate": {
+          "type": "string"
+        },
+        "unit_policy": {
+          "type": "string"
+        }
+      }
+    },
+    "source_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source_id",
+          "publisher",
+          "title",
+          "authority_class",
+          "verification_status",
+          "data_domain",
+          "access_protocol",
+          "query_profile",
+          "limitations",
+          "record_version"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "canonical_uri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "authority_class": {
+            "type": "string"
+          },
+          "verification_status": {
+            "type": "string"
+          },
+          "data_domain": {
+            "type": "string"
+          },
+          "access_protocol": {
+            "type": "string"
+          },
+          "query_profile": {
+            "type": "string"
+          },
+          "known_parameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source_registry_ref": {
+            "type": "string"
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "fabrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "fabric_id",
+          "domain",
+          "title",
+          "source_ids",
+          "required_controls",
+          "record_version"
+        ],
+        "properties": {
+          "fabric_id": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required_controls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "workflow_inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pipeline_id",
+          "workflow_path",
+          "domain",
+          "review_status",
+          "execution_status",
+          "source_ids",
+          "contract_refs",
+          "notes",
+          "record_version"
+        ],
+        "properties": {
+          "pipeline_id": {
+            "type": "string"
+          },
+          "workflow_path": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "review_status": {
+            "type": "string"
+          },
+          "execution_status": {
+            "type": "string"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contract_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "entrypoint_inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "entrypoint_id",
+          "path",
+          "domain",
+          "review_status",
+          "execution_status",
+          "source_ids",
+          "contract_refs",
+          "record_version"
+        ],
+        "properties": {
+          "entrypoint_id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "review_status": {
+            "type": "string"
+          },
+          "execution_status": {
+            "type": "string"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contract_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "standards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "standard_id",
+          "title",
+          "edition",
+          "status",
+          "reference_uri",
+          "conformance_claim",
+          "record_version"
+        ],
+        "properties": {
+          "standard_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "edition": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reference_uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "usage": {
+            "type": "array"
+          },
+          "conformance_claim": {
+            "const": "NOT_ASSERTED"
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "query_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "dialect",
+          "parameters",
+          "safety"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dialect": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "wildcards": {
+            "type": "object"
+          },
+          "match_modes": {
+            "type": "array"
+          },
+          "safety": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "ingestion_contract": {
+      "type": "object",
+      "required": [
+        "stages",
+        "required_metadata",
+        "fail_closed"
+      ],
+      "properties": {
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "required_metadata": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fail_closed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "known_gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
