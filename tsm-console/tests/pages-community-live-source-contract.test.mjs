@@ -94,7 +94,8 @@ test('Pages root selects the 4D workstation while preserving Atlas and memorial 
   assert.match(router, /path: 'workstation'/);
   assert.match(router, /path: 'memorial'/);
   assert.match(router, /path: 'atlas'/);
-  assert.match(read('../README.md'), /https:\/\/atphobia22\.github\.io\/Tri-State-Systems-Manager\/workstation\//);
+  const readmeLinks = [...read('../README.md').matchAll(/\[[^\]]+\]\(([^)]+)\)/g)].map((match) => match[1]);
+  assert.ok(readmeLinks.includes('https://atphobia22.github.io/Tri-State-Systems-Manager/workstation/'));
 });
 
 test('Pages publishes a direct Atlas entry on the same base path as the console', () => {
