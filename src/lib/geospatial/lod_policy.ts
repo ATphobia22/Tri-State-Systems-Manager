@@ -1,19 +1,42 @@
-export type CityGmlLod = 0 | 1 | 2 | 3 | 4;
-export type HeightSource = 'OBSERVED' | 'DERIVED' | 'INTERPOLATED' | 'UNKNOWN';
-export const TILES_GEOMETRIC_ERROR = { region: 500, city: 80, district: 20, block: 5, building_lod1: 2, building_lod2: 0.5, building_lod3: 0.15, street_furniture: 0.1 };
-export const LOD3_PRECISION = { posHeightMaxM: 0.5, mlsRelativeCm: [1, 3] as [number, number], featureMinM_3_2: 1.0, featureMinM_3_3: 0.2, installationThicknessSolidM: 0.5 };
-export type IndoorLodSublevel = '4.0' | '4.1' | '4.2';
+/** CityGML / public twin LoD policy — fail-closed indoor. */
+export const CANONICAL_EPSG = 26916 as const;
+export const LOD3_PRECISION = {
+  positionalMaxM: 0.5,
+  heightMaxM: 0.5,
+  mlsRelativeCm: [1, 3] as const,
+} as const;
 export const LOD4_INDOOR = {
-  '4.0': { rooms: true, intInstallations: false, furniture: false, description: 'Room solids only' },
-  '4.1': { rooms: true, intInstallations: true, furniture: false, description: 'Rooms + stairs/elevators/columns' },
-  '4.2': { rooms: true, intInstallations: true, furniture: true, description: 'Rooms + installations + furniture' },
-};
-export function publicTilesetLodCap(): CityGmlLod { return 3; }
-export function publicAllowsIndoor(): boolean { return false; }
-export function cityGml3IndoorAllowedOnShell(shellLod: CityGmlLod): boolean { return shellLod >= 0 && shellLod <= 3; }
-export function validateLod3Openings(opts: { hasWindowsOrDoors: boolean; featureMinSizeM: number; source: 'MLS' | 'IFC' | 'PHOTOGRAMMETRY' | 'MANUAL' | 'NONE' }): { ok: boolean; notes: string[] } {
-  const notes: string[] = [];
-  if (!opts.hasWindowsOrDoors || opts.source === 'NONE') return { ok: false, notes: ['LoD3 requires openings + MLS/IFC/photogrammetry'] };
-  if (opts.featureMinSizeM > LOD3_PRECISION.featureMinM_3_2) notes.push('LOD3.2-class openings only');
-  return { ok: true, notes };
+  minLod: 4.0,
+  maxLod: 4.2,
+  publicAllowsIndoor: false,
+} as const;
+export type HeightSource = "OBSERVED" | "DERIVED" | "UNAVAILABLE";
+export function publicAllowsIndoor(): boolean {
+  return LOD4_INDOOR.publicAllowsIndoor;
+}
+export function classifyBuildingLod(input: {
+  hasRoofSurfaces: boolean;
+  hasOpenings: boolean;
+  hasInterior: boolean;
+  heightSource: HeightSource;
+}): 0 | 1 | 2 | 3 | 4 {
+  if (input.hasInterior && publicAllowsIndoor()) return 4;
+  if (input.hasInterior && !publicAllowsIndoor()) {
+    return input.hasOpenings ? 3 : input.hasRoofSurfaces ? 2 : 1;
+  }
+  if (input.hasOpenings) return 3;
+  if (input.hasRoofSurfaces) return 2;
+  if (input.heightSource !== "UNAVAILABLE") return 1;
+  return 0;
+}
+export function validateLod3Openings(args: {
+  openingCount: number;
+  positionalErrorM: number;
+  heightErrorM: number;
+}): { ok: boolean; reasons: string[] } {
+  const reasons: string[] = [];
+  if (args.openingCount < 1) reasons.push("lod3_requires_openings");
+  if (args.positionalErrorM > LOD3_PRECISION.positionalMaxM) reasons.push("positional_error_exceeds_0_5m");
+  if (args.heightErrorM > LOD3_PRECISION.heightMaxM) reasons.push("height_error_exceeds_0_5m");
+  return { ok: reasons.length === 0, reasons };
 }
