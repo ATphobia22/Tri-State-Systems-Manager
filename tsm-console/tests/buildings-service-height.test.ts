@@ -91,6 +91,30 @@ describe('building height provenance boundary', () => {
     expect(fetchMock.mock.calls[0][0]).toContain('/api/gis/buildings?');
   });
 
+  it('filters published MultiPolygon footprints using every coordinate pair', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          type: 'FeatureCollection',
+          features: [{
+            type: 'Feature',
+            geometry: {
+              type: 'MultiPolygon',
+              coordinates: [[[[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75], [0.25, 0.25]]]],
+            },
+            properties: { igioObjectId: 12345 },
+          }],
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await fetchBuildings([0, 0, 1, 1]);
+    expect(result.features).toHaveLength(1);
+    expect(result.features[0].properties.igioObjectId).toBe(12345);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('does not return an empty collection when both building sources fail', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     await expect(fetchBuildings([0, 0, 1, 1])).rejects.toMatchObject({
