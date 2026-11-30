@@ -17,8 +17,11 @@ export function safeUsgsLocationUri(value: unknown, stationId: unknown): string 
   if (typeof value !== 'string' || !isUsgsStationId(stationId)) return null;
   try {
     const url = new URL(value);
+    const expectedPath = '/monitoring-location/USGS-' + stationId;
     if (url.origin !== 'https://waterdata.usgs.gov'
-      || !new RegExp('^/monitoring-location/USGS-' + stationId + '/?$').test(url.pathname)
+      || (url.pathname !== expectedPath && url.pathname !== expectedPath + '/')
+      || url.search !== ''
+      || url.hash !== ''
       || url.username !== ''
       || url.password !== '') {
       return null;
