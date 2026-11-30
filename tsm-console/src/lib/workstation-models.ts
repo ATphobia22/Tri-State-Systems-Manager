@@ -45,6 +45,8 @@ export interface PublishedBuildingEvidence {
   completenessStatus: string;
   engineeringUse: boolean;
   regulatoryUse: boolean;
+  geojsonCountIsNotMeshCount: boolean;
+  authorityClass: string;
   description: string;
   coverageBasis: string;
   renderableMeshTileset: string | null;
@@ -85,6 +87,8 @@ export function parsePublishedBuildingEvidence(payload: unknown): PublishedBuild
     completenessStatus,
     engineeringUse: tsm.engineeringUse === true,
     regulatoryUse: tsm.regulatoryUse === true,
+    geojsonCountIsNotMeshCount: tsm.geojsonCountIsNotMeshCount === true,
+    authorityClass: typeof tsm.authorityClass === 'string' ? tsm.authorityClass : 'UNKNOWN',
     description: typeof tsm.description === 'string' ? tsm.description : 'No published description supplied.',
     coverageBasis: typeof tsm.coverageBasis === 'string' ? tsm.coverageBasis : 'Coverage basis not supplied.',
     renderableMeshTileset: typeof tsm.renderableMeshTileset === 'string' ? tsm.renderableMeshTileset : null,
