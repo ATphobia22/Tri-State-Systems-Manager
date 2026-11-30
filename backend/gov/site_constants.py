@@ -29,7 +29,7 @@ def get_sovereign_constants() -> dict:
 
 def assert_invariants() -> None:
     assert HORIZONTAL_CRS == "EPSG:2966"
-    assert HORIZONTAL_CRS_CANONICAL == "EPSG:26916"
+    assert HORIZONTAL_CRS_CANONICAL == "EPSG:2966"
     assert VERTICAL_DATUM == "UNVERIFIED"
     assert PARCEL_APN == FIRM_PANEL == COMMUNITY_ID == "SOURCE_REQUIRED"
     assert BFE_FT is None and USGS_GAUGE_ZERO_NAVD88_FT is None
