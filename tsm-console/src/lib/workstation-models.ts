@@ -128,14 +128,26 @@ export function parsePublicBuildReceipt(payload: unknown): PublicBuildReceipt {
   if (!Array.isArray(receipt.files) || receipt.files.length !== fileCount) {
     throw new Error('Public release receipt file inventory does not match fileCount');
   }
-  const readArtifact = (path: string): { sha256: string; bytes: number } => {
-    const entry = receipt.files.find((candidate: unknown) =>
-      typeof candidate === 'object' && candidate !== null && !Array.isArray(candidate)
-      && (candidate as Record<string, unknown>).path === path) as Record<string, unknown> | undefined;
-    if (!entry || typeof entry.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(entry.sha256)) {
-      throw new Error('Public release receipt is missing a valid digest for ' + path);
+  const inventory = receipt.files.map((candidate: unknown, index: number) => {
+    const entry = asRecord(candidate, 'file inventory entry ' + index);
+    if (typeof entry.path !== 'string' || entry.path.trim() === ''
+      || typeof entry.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(entry.sha256)) {
+      throw new Error('Public release receipt contains an invalid file path or SHA-256 digest');
     }
-    return { sha256: entry.sha256, bytes: readCount(entry.bytes, path + ' bytes') };
+    return { path: entry.path, sha256: entry.sha256, bytes: readCount(entry.bytes, entry.path + ' bytes') };
+  });
+  const paths = inventory.map((entry) => entry.path);
+  const sortedPaths = [...paths].sort();
+  if (new Set(paths).size !== paths.length || paths.some((value, index) => value !== sortedPaths[index])) {
+    throw new Error('Public release receipt file paths must be sorted and unique');
+  }
+  if (inventory.reduce((sum, entry) => sum + entry.bytes, 0) !== totalAssetBytes) {
+    throw new Error('Public release receipt totalAssetBytes does not match its file inventory');
+  }
+  const readArtifact = (path: string): { sha256: string; bytes: number } => {
+    const entry = inventory.find((candidate) => candidate.path === path);
+    if (!entry) throw new Error('Public release receipt is missing ' + path);
+    return { sha256: entry.sha256, bytes: entry.bytes };
   };
   const tileset = readArtifact('3d-tiles/tileset.json');
   const buildingsGeoJson = readArtifact('3d-tiles/buildings-3d.json');
