@@ -16,6 +16,9 @@ describe('Public 4D workstation production boot', () => {
     cy.contains('TSM Console Sign-In').should('not.exist');
     cy.contains('Eight-county engineering scope').should('be.visible');
     cy.get('[data-testid="tsm-workstation-mesh-toggle"]').should('not.be.checked');
+    cy.contains('a', 'Official monitoring location and fallback', { timeout: 15000 })
+      .should('have.attr', 'href')
+      .and('match', /^https:\/\/waterdata\.usgs\.gov\/monitoring-location\/USGS-[0-9]{8}\/$/);
     cy.contains('Release evidence').should('be.visible');
     cy.get('.tsm-release-count', { timeout: 30000 }).should('be.visible');
     cy.contains('SHA-256 sidecar matched', { timeout: 30000 }).should('be.visible');
