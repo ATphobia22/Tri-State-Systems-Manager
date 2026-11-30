@@ -1,0 +1,52 @@
+describe('Public 4D workstation production boot', () => {
+  beforeEach(() => {
+    cy.viewport(1280, 900);
+  });
+
+  it('starts the complete workstation from the public Pages root without sign-in', () => {
+    cy.visit('/');
+    cy.location('pathname').should('include', '/workstation');
+    cy.get('[data-testid="tsm-workstation-root"]', { timeout: 30000 }).should('be.visible');
+    cy.contains('h1', 'Tri-State 4D Workstation').should('be.visible');
+    cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas', { timeout: 30000 }).should('be.visible');
+    cy.contains('TSM Console Sign-In').should('not.exist');
+    cy.contains('Eight-county engineering scope').should('be.visible');
+    cy.contains('Release evidence').should('be.visible');
+  });
+
+  it('resizes the MapLibre canvas when the viewport changes', () => {
+    cy.visit('/workstation');
+    cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas', { timeout: 30000 }).should('be.visible');
+    cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas').then(($canvas) => {
+      const before = ($canvas[0] as HTMLCanvasElement).width;
+      cy.viewport(760, 900);
+      cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas').should(($resized) => {
+        expect(($resized[0] as HTMLCanvasElement).width).not.to.equal(before);
+      });
+    });
+  });
+
+  it('requests all eight exact county polygons only after the visitor enables them', () => {
+    const geoids = ['18129', '18163', '18051', '18173', '17193', '17059', '21101', '21225'];
+    cy.intercept('GET', 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2026/MapServer/82/query*', (request) => {
+      const params = new URL(request.url).searchParams;
+      const match = params.get('where')?.match(/GEOID='([0-9]{5})'/);
+      expect(match?.[1]).to.be.oneOf(geoids);
+      request.reply({
+        statusCode: 200,
+        body: {
+          type: 'FeatureCollection',
+          features: [{
+            type: 'Feature',
+            properties: { GEOID: match?.[1], NAME: 'Test County' },
+            geometry: { type: 'Polygon', coordinates: [[[-88, 37], [-87, 37], [-87, 38], [-88, 37]]] },
+          }],
+        },
+      });
+    }).as('countyBoundary');
+    cy.visit('/workstation');
+    cy.contains('button', 'Load exact eight-county boundaries').click();
+    for (let i = 0; i < 8; i += 1) cy.wait('@countyBoundary');
+    cy.get('[data-testid="tsm-workstation-boundary-status"]').should('contain.text', '8/8 exact county polygons');
+  });
+});
