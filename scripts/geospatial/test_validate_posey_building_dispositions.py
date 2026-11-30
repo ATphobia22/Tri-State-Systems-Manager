@@ -61,6 +61,8 @@ class PoseyDispositionsTests(unittest.TestCase):
             r = account(src, write(root, digest, [record(900, assets[900]), record(19, assets[19]), record(88, assets[88])]),
                         receipt(root, digest, 3))
             self.assertTrue(r["identityReconciled"])
+            self.assertTrue(r["sourceFeatureSha256Verified"])
+            self.assertFalse(r["assetChecksumsVerified"])
             self.assertEqual(r["freshAuthoritativeCount"], 3)
             self.assertEqual(r["reconciliationRatio"], 1)
             self.assertFalse(r["full3dProductionAcceptance"])
