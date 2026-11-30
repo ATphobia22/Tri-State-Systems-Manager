@@ -11,6 +11,6 @@
 | 17 | Bridge Deck | optional ground+transport | with class 2 |
 | 18 | High Noise | excluded | not selected |
 
-Writers reproject to EPSG:26916. Stage order: readers.ept → filters.range → filters.reprojection → writers.gdal|las.
+Writers reproject to EPSG:2966. Stage order: readers.ept → filters.range → filters.reprojection → writers.gdal|las.
 
 Deploy: `bash auto-3d-city-builder/pipeline/deploy_tri_state_path.sh`
