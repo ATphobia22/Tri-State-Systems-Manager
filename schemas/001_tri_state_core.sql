@@ -214,6 +214,7 @@ AS $
 DECLARE
   latest_event_sha256 char(64);
 BEGIN
+  LOCK TABLE twin.provenance_event IN SHARE ROW EXCLUSIVE MODE;
   SELECT event_sha256
     INTO latest_event_sha256
     FROM twin.provenance_event
