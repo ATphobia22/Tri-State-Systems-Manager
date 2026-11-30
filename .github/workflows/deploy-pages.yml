@@ -299,6 +299,9 @@ jobs:
           if (!cssContent.includes('.tsm-atlas')) {
             throw new Error('TriStateAtlasView stylesheet missing from eager entry CSS');
           }
+          if (!cssContent.includes('.tsm-workstation')) {
+            throw new Error('FourDWorkstationView stylesheet missing from eager entry CSS');
+          }
           if (!cssContent.includes('.tsm-cesium')) {
             throw new Error('CesiumRegionalTwinView stylesheet missing from eager entry CSS');
           }
