@@ -5,71 +5,85 @@ BEGIN;
 
 CREATE OR REPLACE FUNCTION tsm.is_valid_h3_cell_id(p_cell_id text)
 RETURNS boolean
-LANGUAGE plpgsql
+LANGUAGE sql
 IMMUTABLE
 STRICT
 PARALLEL SAFE
 SET search_path = pg_catalog, tsm
 AS $function$
-DECLARE
-  v_index numeric := 0;
-  v_bytes bytea;
-  v_mode integer;
-  v_reserved integer;
-  v_resolution integer;
-  v_base_cell integer;
-  v_digit integer;
-  v_shift integer;
-  v_first_nonzero_digit integer := 0;
-  v_is_pentagon boolean;
-  i integer;
-BEGIN
-  IF p_cell_id !~ '^[0-9a-f]{15}$' THEN
-    RETURN false;
-  END IF;
-
-  -- A canonical 15-character H3 index is the low 60 bits of the
-  -- 64-bit index; its omitted high nibble is therefore zero.
-  v_bytes := pg_catalog.decode('0' || p_cell_id, 'hex');
-  FOR i IN 0..7 LOOP
-    v_index := (v_index * 256) + pg_catalog.get_byte(v_bytes, i);
-  END LOOP;
-
-  v_mode := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 59::numeric)), 16)::integer;
-  v_reserved := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 56::numeric)), 8)::integer;
-  v_resolution := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 52::numeric)), 16)::integer;
-  v_base_cell := mod(pg_catalog.floor(v_index / pg_catalog.power(2::numeric, 45::numeric)), 128)::integer;
-  IF v_mode <> 1 OR v_reserved <> 0 OR v_base_cell > 121 THEN
-    RETURN false;
-  END IF;
-
-  v_is_pentagon := v_base_cell = ANY (ARRAY[4,14,24,38,49,58,63,72,83,97,107,117]);
-
-  FOR i IN 1..15 LOOP
-    v_shift := 3 * (15 - i);
-    v_digit := mod(
-      pg_catalog.floor(v_index / pg_catalog.power(2::numeric, v_shift::numeric)),
-      8
-    )::integer;
-
-    IF i <= v_resolution THEN
-      IF v_digit > 6 THEN
-        RETURN false;
-      END IF;
-      IF v_is_pentagon AND v_first_nonzero_digit = 0 AND v_digit <> 0 THEN
-        v_first_nonzero_digit := v_digit;
-      END IF;
-    ELSIF v_digit <> 7 THEN
-      RETURN false;
-    END IF;
-  END LOOP;
-
-  IF v_is_pentagon AND v_first_nonzero_digit = 1 THEN
-    RETURN false;
-  END IF;
-
-  RETURN true;
-END
+  WITH decoded AS (
+    SELECT CASE
+      WHEN p_cell_id ~ '^[0-9a-f]{15}$'
+      THEN pg_catalog.decode('0' || p_cell_id, 'hex')
+      ELSE NULL
+    END AS bytes
+  ),
+  numeric_index AS (
+    SELECT CASE WHEN bytes IS NULL THEN NULL ELSE (
+      SELECT sum(pg_catalog.get_byte(bytes, i)::numeric *
+                 pg_catalog.power(256::numeric, (7 - i)::numeric))
+      FROM pg_catalog.generate_series(0, 7) AS i
+    ) END AS n
+    FROM decoded
+  ),
+  header AS (
+    SELECT
+      n,
+      pg_catalog.mod(pg_catalog.floor(n / pg_catalog.power(2::numeric, 59::numeric)), 16)::integer AS mode,
+      pg_catalog.mod(pg_catalog.floor(n / pg_catalog.power(2::numeric, 56::numeric)), 8)::integer AS reserved,
+      pg_catalog.mod(pg_catalog.floor(n / pg_catalog.power(2::numeric, 52::numeric)), 16)::integer AS resolution,
+      pg_catalog.mod(pg_catalog.floor(n / pg_catalog.power(2::numeric, 45::numeric)), 128)::integer AS base_cell
+    FROM numeric_index
+  ),
+  digits AS (
+    SELECT
+      h.*,
+      i,
+      pg_catalog.mod(
+        pg_catalog.floor(h.n / pg_catalog.power(2::numeric, (3 * (15 - i))::numeric)),
+        8
+      )::integer AS digit
+    FROM header AS h
+    CROSS JOIN pg_catalog.generate_series(1, 15) AS i
+    WHERE h.n IS NOT NULL
+  ),
+  validity AS (
+    SELECT
+      h.n,
+      h.mode,
+      h.reserved,
+      h.resolution,
+      h.base_cell,
+      pg_catalog.bool_and(
+        CASE WHEN d.i <= h.resolution THEN d.digit <= 6 ELSE d.digit = 7 END
+      ) AS digits_valid,
+      COALESCE((
+        SELECT first_digit.digit
+        FROM digits AS first_digit
+        WHERE first_digit.i <= h.resolution AND first_digit.digit <> 0
+        ORDER BY first_digit.i
+        LIMIT 1
+      ), 0) AS first_nonzero_digit
+    FROM header AS h
+    JOIN digits AS d ON d.n = h.n
+    GROUP BY h.n, h.mode, h.reserved, h.resolution, h.base_cell
+  )
+  SELECT CASE
+    WHEN p_cell_id !~ '^[0-9a-f]{15}$' THEN false
+    ELSE EXISTS (
+      SELECT 1
+      FROM validity AS v
+      WHERE v.mode = 1
+        AND v.reserved = 0
+        AND v.resolution BETWEEN 0 AND 15
+        AND v.base_cell BETWEEN 0 AND 121
+        AND v.digits_valid
+        AND NOT (
+          v.base_cell = ANY (ARRAY[4,14,24,38,49,58,63,72,83,97,107,117])
+          AND v.first_nonzero_digit = 1
+        )
+    )
+  END
 $function$;
 
 DO $constraint$
