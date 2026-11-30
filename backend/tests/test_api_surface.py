@@ -13,6 +13,8 @@ def test_hardened_routes_are_real_routes() -> None:
     assert "/api/geospatial/posey/raster" in paths
     assert "/api/engineering/ras-results" in paths
     assert "/api/ledger/append" in paths
+    assert "/api/environmental/journal" in paths
+    assert {"get", "post"} <= set(paths["/api/environmental/journal"])
 
 
 def test_ras_route_rejects_invalid_authority_class() -> None:
