@@ -28,7 +28,7 @@ FLOWLINE_LAYER = "https://3dhp.nationalmap.gov/arcgis/rest/services/usgs_3dhp_al
 EDH_WORKUNIT_LAYER = "https://3dhp.nationalmap.gov/arcgis/rest/services/usgs_3dhp_all/FeatureServer/90"
 RIVERS = ("Ohio River", "Wabash River")
 STATES = ("17", "18", "21")
-PAGE_SIZE = 2000
+PAGE_SIZE = 100
 MAX_RESPONSE_BYTES = 25 * 1024 * 1024
 NHD_EVIDENCE_ID = "USGS-3DHP-NHD-SUPPLEMENT-OUTSIDE-EDH-WORKUNITS"
 
@@ -194,13 +194,11 @@ def acquire(output: Path) -> dict[str, Any]:
     })
     if not flowlines:
         raise ValueError("3DHP returned no named Ohio/Wabash river flowlines")
+    edh_fields = {field.get("name") for field in edh_meta.get("fields", []) if isinstance(field, dict)}
+    requested_edh_fields = ["OBJECTID"] + [name for name in ("globalid", "edh_wu_name") if name in edh_fields]
     workunits = query_all(EDH_WORKUNIT_LAYER, {
         "where": "1=1",
-        "geometry": json.dumps(mapping(to_2d(state_union)), separators=(",", ":")),
-        "geometryType": "esriGeometryPolygon",
-        "inSR": "4326",
-        "spatialRel": "esriSpatialRelIntersects",
-        "outFields": "*",
+        "outFields": ",".join(requested_edh_fields),
     })
     workunit_polygons = []
     workunit_ids = []
