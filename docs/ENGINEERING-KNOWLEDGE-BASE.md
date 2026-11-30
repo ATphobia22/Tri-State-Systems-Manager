@@ -61,7 +61,7 @@ TSM's configured project frame is EPSG:2966 (NAD83 / Indiana West, US survey foo
 
 Require source horizontal CRS and WKT/PROJJSON, realization, coordinate reference epoch where applicable, observation date separately, axis order, units, vertical datum, geoid model, height type, source, grids, transformation software/version, local error, and independent checks.
 
-GEOID18 is intended for NAD83(2011) epoch 2010.00 ellipsoid heights and NAVD88 orthometric heights in CONUS. It is not directly compatible with ellipsoid heights from other NAD83 realizations, WGS84, or ITRF. NGS warns GEOID18 has no real value over large water bodies such as the Great Lakes because of extrapolation beyond controlling GPS-on-benchmark observations. Do not apply it to river/water surfaces or assume local suitability without geodetic evidence.
+GEOID18 is intended for NAD83(2011) epoch 2010.00 ellipsoid heights and NAVD88 orthometric heights in CONUS. It is not directly compatible with ellipsoid heights from other NAD83 realizations, WGS84, or ITRF. NGS warns GEOID18 has no real value over large water bodies such as the Great Lakes because of extrapolation beyond controlling GPS-on-benchmark observations. Do not apply it to river/water surfaces or assume local suitability without geodetic evidence. NGS reports a 1.27 cm standard deviation for the GEOID18 fit to the CONUS benchmarks used in its model; this is not total orthometric-height accuracy. NGS explicitly excludes NAVD88 and underlying gravimetric-model errors from the grid uncertainty, recommends considering ellipsoid-height uncertainty, and says model uncertainty is not a substitute for observing at least two valid NAVD88 benchmarks.
 
 NCAT supports specified coordinate conversion and NADCON/VERTCON transformations with local error estimates; it does not currently convert ellipsoid heights to orthometric heights. Use the appropriate NGS geoid workflow for that operation. HTDP is for appropriate time-dependent/global-frame work and must not be used to transform between NAD83 realizations. Verify NGS operational status and grids at each release.
 
@@ -71,7 +71,7 @@ Unknown/mismatched vertical datum, unknown units, missing grids, unsupported reg
 
 Use the USGS Lidar Base Specification edition governing the acquisition; current USGS reference identifies LBS 2025 rev. A (June 10, 2025). Record the contractual edition for historical projects.
 
-Retain project/work-unit identity, AOI/buffer, acquisition date, sensor, point format/version, returns, density/spacing, classification, withheld/overlap flags, horizontal/vertical CRS, datum, geoid, units, LAS WKT/EVLR, checkpoints, survey methods, accuracy report, land-cover classes, NVA/VVA statistics, processing history, breaklines, voids, interpolation, hydro-flattening, raw checksums, and lineage.
+Retain project/work-unit identity, AOI/buffer, acquisition date, sensor, point format/version, returns, density/spacing, classification, withheld/overlap flags, horizontal/vertical CRS, datum, geoid, units, LAS WKT/EVLR, checkpoints, survey methods, accuracy report, land-cover classes, NVA/VVA statistics, processing history, breaklines, voids, interpolation, hydro-flattening, raw checksums, and lineage. LBS 2025 rev. A specifies LAS 1.4-R15 point record formats 6–10 and CONUS NAD83(2011) epoch 2010.00 / NAVD88 / GEOID18 unless a different reference is agreed and specified. Verify the exact QL requirements in the edition applicable to each collection.
 
 A QL label does not establish local suitability for bridge decks, channel beds, culvert inverts, roofs, or design surfaces. Ordinary bare-earth DEM is not bathymetry. Water and submerged channels require suitable bathymetric/topobathymetric evidence. Retain raw points and independently validate classification and terrain.
 
@@ -188,6 +188,9 @@ Canonical locations:
 - docs/ENGINEERING-WORKFLOWS-AND-DESIGN-DELIVERABLES.md — package and drawing controls.
 - data/engineering/knowledge/authority-register-v1.json — machine-readable authority register.
 - data/schemas/engineering-knowledge-record-v1.schema.json — knowledge record contract.
+- database/migrations/100_engineering_knowledge_registry.sql — isolated append-only PostgreSQL knowledge/source/review registry.
+- scripts/engineering/import_authority_register.py — deterministic, idempotent source-register importer requiring TSM_POSTGRES_DSN.
+- backend/tests/test_engineering_knowledge_database_contract.py — static database/importer safety contracts.
 - Existing canonical contracts in data/engineering, data/schemas, contracts/engineering, and existing engineering gate documents.
 
 When a standard changes, create a new versioned record, record official publication/effective date and check date, identify affected code/data/workflows/reports, add migration/test/reviewer, retain superseded versions, and do not claim compliance until implementation and review evidence are complete.
@@ -195,3 +198,18 @@ When a standard changes, create a new versioned record, record official publicat
 Graphify repository indexing is currently unavailable for TSM under the connected workspace plan limit. A durable governance note was submitted to Graphify memory but is pending authorized review, not yet published team memory. This Git-tracked knowledge base is the project-controlled copy.
 
 Release restriction: this framework supports technical assistance and evidence preparation. It does not authorize design, construction, survey certification, flood map amendment, permit issuance, regulatory acceptance, or professional sealing.
+
+
+## 11. Sources examined for the initial register
+
+- USGS Lidar Base Specification 2025 rev. A: https://www.usgs.gov/ngp-standards-and-specifications/lidar-base-specification-online
+- USGS LBS data processing and handling: https://www.usgs.gov/ngp-standards-and-specifications/lidar-base-specification-data-processing-and-handling-requirements
+- USGS topographic quality levels: https://www.usgs.gov/3d-elevation-program/topographic-data-quality-levels-qls
+- NOAA NGS GEOID18 and technical details: https://www.ngs.noaa.gov/GEOID/GEOID18/ and https://www.ngs.noaa.gov/GEOID/GEOID18/geoid18_tech_details.shtml
+- NOAA NGS NCAT and HTDP: https://www.ngs.noaa.gov/NCAT/ and https://www.ngs.noaa.gov/TOOLS/Htdp/
+- FEMA National Flood Hazard Layer: https://www.fema.gov/flood-maps/national-flood-hazard-layer
+- USACE HEC-RAS verification/validation references: https://www.hec.usace.army.mil/confluence/rasdocs/hgt/latest/reference-documents
+- FHWA culvert and bridge-scour references: https://www.fhwa.dot.gov/engineering/hydraulics/culverthyd/culvert.cfm and https://www.fhwa.dot.gov/engineering/hydraulics/scourtech/scour.cfm
+- OGC 3D Tiles 1.1, CityGML 3.0, and OGC API—Features: https://www.ogc.org/standards/3DTiles/ , https://www.ogc.org/standards/citygml/ , https://www.ogc.org/standards/ogcapi-features/
+- NIST SSDF SP 800-218: https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-218.pdf
+- Indiana IARA County/Local Retention Schedules: https://www.in.gov/iara/divisions/records-management/countylocal-records-management/countylocal-retention-schedules/
