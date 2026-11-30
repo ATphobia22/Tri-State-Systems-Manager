@@ -19,6 +19,17 @@ python scripts/geo/acquire_ohio_wabash_corridor_sources.py --output data/regiona
 python scripts/geo/derive_ohio_wabash_county_scope.py --river-mainstems data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.geojson --river-manifest data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.source.json --county-boundaries data/regional/ohio-wabash-corridor/tristate-counties-2026.geojson --county-manifest data/regional/ohio-wabash-corridor/tristate-counties-2026.source.json --output data/regional/ohio-wabash-corridor/ohio-wabash-bank-county-scope.json
 ```
 
+## Source acquisition
+
+`scripts/geo/acquire_ohio_wabash_corridor_sources.py` queries the official 2026 TIGERweb Counties layer (82), the USGS 3DHP Flowline layer (50), and the 3DHP EDH Workunit Area layer (90). It pages ArcGIS results, validates layer schemas and exact county identities, clips the two named mainstems to the union of exact IN/IL/KY county polygons, splits geometry by EDH workunit overlap, and records `EDH` versus `NHD_LEGACY` provenance for every output line segment. It writes content-hashed GeoJSON inputs, sidecar manifests, and an acquisition receipt. No source data are fabricated; a service error, missing layer, missing stable flowline ID, or invalid geometry aborts acquisition.
+
+Run it with:
+
+```sh
+python scripts/geo/acquire_ohio_wabash_corridor_sources.py --output data/regional/ohio-wabash-corridor
+python scripts/geo/derive_ohio_wabash_county_scope.py --river-mainstems data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.geojson --river-manifest data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.source.json --county-boundaries data/regional/ohio-wabash-corridor/tristate-counties-2026.geojson --county-manifest data/regional/ohio-wabash-corridor/tristate-counties-2026.source.json --output data/regional/ohio-wabash-corridor/ohio-wabash-bank-county-scope.json
+```
+
 ## County-scope derivation
 
 `scripts/geo/derive_ohio_wabash_county_scope.py` accepts:
