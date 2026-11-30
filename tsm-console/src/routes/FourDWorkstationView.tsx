@@ -42,7 +42,6 @@ export default function FourDWorkstationView(): JSX.Element {
   const [showBoundaries, setShowBoundaries] = useState(false);
   const [boundaryStatus, setBoundaryStatus] = useState('Off. No county geometry has been requested.');
   const [mapStatus, setMapStatus] = useState('Map initialization pending.');
-  const [advancedRiverOpen, setAdvancedRiverOpen] = useState(false);
 
   const onMapStatus = useCallback((status: string) => setMapStatus(status), []);
   const onBoundaryStatus = useCallback((status: string) => setBoundaryStatus(status), []);
@@ -139,8 +138,7 @@ export default function FourDWorkstationView(): JSX.Element {
         <p>Request an official USGS observation on demand. A gage height stays on its station reference; it is not a NAVD88 water-surface elevation.</p>
         <PagesUSGSGaugeReader />
         {import.meta.env.VITE_TSM_API_BASE_URL?.trim() ? (
-          <details className="tsm-workstation-advanced-river" open={advancedRiverOpen}
-            onToggle={(event) => setAdvancedRiverOpen((event.currentTarget as HTMLDetailsElement).open)}>
+          <details className="tsm-workstation-advanced-river">
             <summary>Advanced TSM server-backed river board</summary>
             <RiverGaugeBoard />
           </details>
