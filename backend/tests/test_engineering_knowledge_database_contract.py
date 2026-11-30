@@ -24,6 +24,10 @@ class EngineeringKnowledgeDatabaseContractTests(unittest.TestCase):
         self.assertIn("ON CONFLICT (source_key, version) DO NOTHING", source)
         self.assertNotIn("DO UPDATE SET", source)
         self.assertIn("immutable source conflict", source)
+        self.assertIn("engineering_knowledge_records", source)
+        self.assertIn("engineering_knowledge_source_links", source)
+        self.assertIn("immutable knowledge record conflict", source)
+        self.assertIn("validate_knowledge_record", source)
 
     def test_register_is_machine_readable_and_explicit_about_status(self):
         import json
@@ -31,6 +35,9 @@ class EngineeringKnowledgeDatabaseContractTests(unittest.TestCase):
         self.assertEqual(register["status"], "INITIAL_RESEARCH_REGISTER_NOT_PROJECT_COMPLIANCE_CERTIFICATION")
         self.assertGreaterEqual(len(register["sources"]), 10)
         self.assertTrue(all(source["url"].startswith("https://") for source in register["sources"]))
+        record = json.loads((ROOT / "data/engineering/knowledge/records/TSM-ENG-GOV-001-v1.json").read_text())
+        self.assertEqual(record["status"], "draft")
+        self.assertTrue(all(item["source_key"] in {s["id"] for s in register["sources"]} for item in record["sources"]))
 
 
 if __name__ == "__main__":
