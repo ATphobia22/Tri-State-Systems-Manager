@@ -15,7 +15,7 @@ type SceneLight = 'day' | 'golden' | 'night';
 const REGIONAL_VIEW = {
   id: 'engineering-eight',
   center: [-87.99, 37.96] as [number, number],
-  zoom: 9.3,
+  zoom: 7.5,
   pitch: 40,
   bearing: 0,
 };
