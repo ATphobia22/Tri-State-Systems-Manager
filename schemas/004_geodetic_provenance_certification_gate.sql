@@ -91,9 +91,11 @@ ALTER TABLE twin.structure
   ALTER COLUMN vertical_datum SET DEFAULT 'UNKNOWN',
   ALTER COLUMN geoid_model SET DEFAULT 'UNKNOWN';
 
+UPDATE twin.structure SET vertical_datum = 'UNKNOWN' WHERE vertical_datum IS NULL;
 UPDATE twin.structure SET geoid_model = 'UNKNOWN' WHERE geoid_model IS NULL;
 
 ALTER TABLE twin.structure
+  ALTER COLUMN vertical_datum SET NOT NULL,
   ALTER COLUMN geoid_model SET NOT NULL;
 
 ALTER TABLE twin.structure
