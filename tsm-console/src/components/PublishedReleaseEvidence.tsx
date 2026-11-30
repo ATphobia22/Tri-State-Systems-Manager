@@ -126,6 +126,7 @@ export default function PublishedReleaseEvidence(): JSX.Element {
               <dl>
                 <dt>Count ratio only</dt><dd>{evidence.countRatioPercent.toFixed(4)}%</dd>
                 <dt>Difference between counts</dt><dd>{evidence.countDifference.toLocaleString()}</dd>
+                <dt>Authority class</dt><dd><code>{evidence.authorityClass}</code></dd>
                 <dt>Identity reconciliation</dt><dd>{evidence.sourceIdsReconciled ? 'Verified' : 'Not verified'}</dd>
                 <dt>Source inventory</dt><dd>{evidence.sourceInventoryVerified ? 'Verified' : 'Not verified'}</dd>
                 <dt>Mesh coverage accepted</dt><dd>{evidence.meshCoverageIndependentlyAccepted ? 'Yes' : 'No'}</dd>
@@ -138,7 +139,7 @@ export default function PublishedReleaseEvidence(): JSX.Element {
               <p className="tsm-workstation-method">{evidence.coverageBasis}</p>
             </>
           ) : <p role="alert">{tiles.error ?? 'Published tileset metadata not yet available.'}</p>}
-          <p className="tsm-workstation-method">The count ratio is not geographic coverage, a complete building census, identity reconciliation, or a measured-height acceptance result. GeoJSON feature count is not the 3D mesh count.</p>
+          <p className="tsm-workstation-method">The count ratio is not geographic coverage, a complete building census, identity reconciliation, or a measured-height acceptance result. {evidence?.geojsonCountIsNotMeshCount ? 'Published metadata explicitly states that GeoJSON feature count is not the 3D mesh count.' : 'The metadata does not establish a GeoJSON-to-mesh count relationship.'}</p>
           {tilesetByteStatus === 'verified' && <p role="status"><strong>Published tileset bytes match the SHA-256 in the build receipt.</strong></p>}
           {tilesetByteStatus === 'mismatch' && <p role="alert"><strong>Published tileset SHA-256 does not match the build receipt.</strong></p>}
           {tilesetByteStatus === 'unavailable' && <p className="tsm-workstation-method">Published byte comparison awaits an available build receipt and SHA-256 sidecar.</p>}
