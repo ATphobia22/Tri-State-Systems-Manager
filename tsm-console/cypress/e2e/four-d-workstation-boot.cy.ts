@@ -46,6 +46,7 @@ describe('Public 4D workstation production boot', () => {
       });
     }).as('countyBoundary');
     cy.visit('workstation/');
+    cy.get('@countyBoundary.all').should('have.length', 0);
     cy.contains('button', 'Load exact eight-county boundaries').click();
     for (let i = 0; i < 8; i += 1) cy.wait('@countyBoundary');
     cy.get('[data-testid="tsm-workstation-boundary-status"]').should('contain.text', '8/8 exact county polygons');
