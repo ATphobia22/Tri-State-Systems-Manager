@@ -1,0 +1,16 @@
+.PHONY: fabrics pdal-gen ept-verify deploy-dry bootstrap test-geo
+fabrics:
+	python3 geodetic_etl/ky_from_above_client.py --probe
+	python3 geodetic_etl/il_ilhmp_client.py
+	python3 geodetic_etl/nfhl_client.py --soft
+ept-verify:
+	python3 geodetic_etl/verify_ept.py
+pdal-gen:
+	PYTHONPATH=geodetic_etl python3 geodetic_etl/generate_pdal_county_pipeline.py
+deploy-dry:
+	bash auto-3d-city-builder/pipeline/deploy_tri_state_path.sh
+bootstrap:
+	bash auto-3d-city-builder/pipeline/bootstrap_host.sh
+test-geo:
+	python3 tests/geodetic/test_geodetic_fail_closed.py
+	python3 provenance_ledger/verify_chain.py

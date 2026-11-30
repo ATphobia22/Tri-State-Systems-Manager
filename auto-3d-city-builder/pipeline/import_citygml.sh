@@ -3,6 +3,9 @@ set -euo pipefail
 GML_DIR="${1:-data/citygml}"
 GML_FILE="${2:-}"
 SRID="${CITYDB_SRID:-26916}"
+DB_USER="${CITYDB_USER:-citydb}"
+DB_NAME="${CITYDB_DB:-citydb}"
+DB_PASS="${CITYDB_PASSWORD:-citydb}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 if [[ -z "$GML_FILE" ]]; then
@@ -16,10 +19,10 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 0
 fi
 docker compose -f auto-3d-city-builder/docker/docker-compose.yml up -d citydb
-for i in $(seq 1 30); do
-  docker compose -f auto-3d-city-builder/docker/docker-compose.yml exec -T citydb pg_isready -U citydb 2>/dev/null && break
-  sleep 2
+for i in $(seq 1 36); do
+  docker compose -f auto-3d-city-builder/docker/docker-compose.yml exec -T citydb pg_isready -U "$DB_USER" -d "$DB_NAME" 2>/dev/null && break
+  sleep 5
 done
 docker run --rm --network host -v "$(cd "$GML_DIR" && pwd):/data:ro" 3dcitydb/citydb-tool:latest \
-  import citygml -H localhost -d citydb -u citydb -p citydb --srid "$SRID" "/data/$GML_FILE"
+  import citygml -H localhost -d "$DB_NAME" -u "$DB_USER" -p "$DB_PASS" --srid "$SRID" "/data/$GML_FILE"
 echo "IMPORT_OK $SRC SRID=$SRID"

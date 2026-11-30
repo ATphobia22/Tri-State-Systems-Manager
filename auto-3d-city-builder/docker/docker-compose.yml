@@ -1,36 +1,34 @@
-# Auto-3D City Builder — 3DCityDB v5 + Web Map Client
-# Private development only. Supply CITYDB_PASSWORD and CITYDB_SRID.
-# New volume: migrate existing databases separately; never reuse an incompatible PG volume.
-# DB digest: https://github.com/3dcitydb/3dcitydb/pkgs/container/3dcitydb-pg
-# Legacy webmap is optional and not a production publication service.
-
 services:
   citydb:
-    image: ghcr.io/3dcitydb/3dcitydb-pg:15-3.5-5.1.4@sha256:5af9e4f71772d31904b7d6d3495fe2f0526e9d7517a3b2447c9540139003da26
-    container_name: citydb
+    image: 3dcitydb/3dcitydb-pg:latest
+    container_name: tsm-citydb
     ports:
-      - "127.0.0.1:5432:5432"
+      - "5432:5432"
     environment:
-      POSTGRES_PASSWORD: ${CITYDB_PASSWORD:?Set a private database password}
+      POSTGRES_USER: citydb
+      POSTGRES_PASSWORD: ${CITYDB_PASSWORD:-citydb}
+      POSTGRES_DB: citydb
       SRID: ${CITYDB_SRID:-26916}
-      PROJ_NETWORK: "OFF"
+      SRSNAME: ${CITYDB_SRSNAME:-urn:ogc:def:crs:EPSG::26916}
+      PROJ_NETWORK: "ON"
     volumes:
-      - citydb_v514_data:/var/lib/postgresql/data
+      - citydb_data:/var/lib/postgresql/data
+      - ../schemas:/schemas:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U citydb -d citydb"]
       interval: 10s
       timeout: 5s
-      retries: 10
-
+      retries: 12
+      start_period: 30s
   webmap:
-    image: tumgis/3dcitydb-web-map:alpine-v2.0.0
-    profiles: [legacy-webmap]
-    container_name: citydb-webmap
+    image: tumgis/3dcitydb-web-map:alpine-latest
+    container_name: tsm-citydb-webmap
     ports:
-      - "127.0.0.1:8080:8000"
+      - "8080:8000"
     depends_on:
       citydb:
         condition: service_healthy
-
+    profiles:
+      - webmap
 volumes:
-  citydb_v514_data:
+  citydb_data:
