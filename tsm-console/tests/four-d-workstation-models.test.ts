@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { EIGHT_COUNTY_SCOPE, getCountyBoundaryBounds, validateCountyBoundaryFeature } from '../src/lib/eight-county-scope';
+import { EIGHT_COUNTY_SCOPE, getCountyBoundaryBounds, TIGERWEB_COUNTY_QUERY, validateCountyBoundaryFeature } from '../src/lib/eight-county-scope';
 import { buildUniformEventRunoffInput, parsePublicBuildReceipt, parsePublishedBuildingEvidence } from '../src/lib/workstation-models';
 import { computeSCSRunoff } from '../src/lib/hydrology-runoff';
 
@@ -24,6 +24,10 @@ describe('4D workstation source contracts', () => {
     expect(mapSource).toContain('resizeObserver?.disconnect()');
     expect(mapSource).toContain("window.addEventListener('resize', resizeMap, { passive: true })");
     expect(mapSource).toContain("window.removeEventListener('resize', resizeMap)");
+  });
+
+  it('pins the county boundary source to Census TIGERweb ACS2026 layer 82', () => {
+    expect(TIGERWEB_COUNTY_QUERY).toBe('https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2026/MapServer/82/query');
   });
 
   it('matches the committed engineering-eight Census scope exactly', () => {
