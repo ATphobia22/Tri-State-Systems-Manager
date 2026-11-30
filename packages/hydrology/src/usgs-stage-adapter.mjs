@@ -153,7 +153,7 @@ async function fetchStagePages({ url, fetchImpl, timeoutMs }) {
     }
     nextUrl = candidate;
   }
-  return { features, pageHashes, pagesFetched, rawSha256: createHash("sha256").update(pageHashes.join("\n")).digest("hex") };
+  return { features, pageHashes, pagesFetched, rawSha256: aggregateHash.digest("hex") };
 }
 
 /**
