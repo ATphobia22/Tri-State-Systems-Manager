@@ -39,6 +39,12 @@ python scripts/geo/derive_ohio_wabash_county_scope.py --river-mainstems data/reg
 
 The script selects county polygons by exact geometric intersection with the supplied mainstem linework. It does not use bounding boxes or an arbitrary buffer. The receipt is explicitly `CANDIDATE_BANK_COUNTY_SCOPE_ONLY`; it is not a complete floodplain, riparian, or watershed corridor boundary and cannot authorize engineering or regulatory use.
 
+## Watershed-corridor expansion
+
+`scripts/geo/acquire_ohio_wabash_wbd_huc12.py` queries USGS WBD 12-digit subwatershed polygons from the National Map WBD FeatureServer layer 6. It uses the exact three-state county union for the query, uses its envelope only as a server-side candidate filter, then applies exact polygon intersection locally. HUC12s intersecting either named mainstem are seed units; all upstream HUC12s present in the queried tri-state area are added by traversing the official `ToHUC` downstream relation. Duplicate HUC codes, malformed codes, invalid polygons, missing mainstem evidence, and cycles fail closed.
+
+This produces a **drainage-catchment acquisition scope**, not a floodplain boundary. It preserves HUC12, ToHUC, TNMID, GlobalID, state, HU type/modification, area, non-contributing area, and load date. The source service is a national WBD/NHD-derived regional framework refreshed October 2026; USGS warns that source data can be temporally stale and is not intended for site-specific regulatory determinations. HUC12s that cross state boundaries are retained as complete hydrologic units rather than cut into artificial subwatersheds.
+
 ## Full corridor expansion sequence
 
 1. Resolve and record source-identified Ohio and Wabash mainstem route extents from 3DHP; record route IDs, source feature IDs, network continuity, publication vintage, and retrieval time.
