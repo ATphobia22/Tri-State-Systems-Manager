@@ -10,7 +10,7 @@ import { BuildingInspectionPanel } from './BuildingInspectionPanel';
 import GeoTruthLayerControl from './GeoTruthLayerControl';
 import { createPoseyScreeningExtrusionLayer } from '../lib/posey-screening-building-style';
 import { TERRAIN_RGB_SOURCE_ID } from '../lib/terrain-rgb-contract';
-import { EIGHT_COUNTY_SCOPE, TIGERWEB_COUNTY_QUERY, validateCountyBoundaryFeature } from '../lib/eight-county-scope';
+import { EIGHT_COUNTY_SCOPE, TIGERWEB_COUNTY_QUERY, getCountyBoundaryBounds, validateCountyBoundaryFeature } from '../lib/eight-county-scope';
 import { FeatureLayerRequestCoordinator } from '../lib/feature-layer-request-coordinator';
 import { civicSiteInfo, regionalSiteQuery, type CivicSiteInfo, type CivicSiteKind } from '../lib/regional-civic-sites';
 import { getCinematicLighting, type CinematicLightPreset } from '../lib/cinematic/light-presets';
@@ -839,6 +839,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
             'line-opacity': 0.95,
           },
         });
+        map.fitBounds(getCountyBoundaryBounds(features), { padding: 42, maxZoom: 8.2, duration: 650 });
         props.onCountyBoundaryStatusChange?.(
           '8/8 exact county polygons loaded from Census TIGERweb ACS2026 layer 82; retrieved ' +
           new Date().toISOString() + '. This verifies the requested GEOIDs and WGS84 geometry bounds, not survey accuracy or other layer coverage.',
