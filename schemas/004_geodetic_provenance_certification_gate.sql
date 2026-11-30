@@ -19,6 +19,8 @@ ALTER TABLE twin.dataset_manifest
 
 ALTER TABLE twin.dataset_manifest
   DROP CONSTRAINT IF EXISTS dataset_manifest_epsg_check,
+  DROP CONSTRAINT IF EXISTS dataset_manifest_vertical_datum_check,
+  DROP CONSTRAINT IF EXISTS dataset_manifest_geoid_model_check,
   DROP CONSTRAINT IF EXISTS dataset_vertical_evidence_hash,
   DROP CONSTRAINT IF EXISTS dataset_pe_signoff_gate,
   DROP CONSTRAINT IF EXISTS dataset_certification_gate;
@@ -96,6 +98,8 @@ ALTER TABLE twin.structure
   ) STORED;
 
 ALTER TABLE twin.structure
+  DROP CONSTRAINT IF EXISTS structure_vertical_datum_check,
+  DROP CONSTRAINT IF EXISTS structure_geoid_model_check,
   DROP CONSTRAINT IF EXISTS structure_vertical_evidence_hash,
   DROP CONSTRAINT IF EXISTS structure_pe_signoff_gate,
   DROP CONSTRAINT IF EXISTS structure_certification_gate;
