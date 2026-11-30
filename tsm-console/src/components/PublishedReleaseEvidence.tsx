@@ -161,6 +161,7 @@ export default function PublishedReleaseEvidence(): JSX.Element {
                 <dt>Survey accuracy verified</dt><dd>{build.surveyAccuracyVerified ? 'Yes' : 'No'}</dd>
                 <dt>Regulatory acceptance</dt><dd>{build.regulatoryAcceptance ? 'Yes' : 'No'}</dd>
               </dl>
+              <p><a href={import.meta.env.BASE_URL + 'cesium-release-receipt.json'} download>Download receipt JSON</a> · <a href={import.meta.env.BASE_URL + 'cesium-release-receipt.json.sha256'} download>Download SHA-256 sidecar</a></p>
             </>
           ) : <p role="alert">{receipt.error ?? 'Public build receipt not yet available.'}</p>}
           <p className="tsm-workstation-method">The GeoJSON digest is read from the receipt inventory; the browser does not download the full GeoJSON file. A matching SHA-256 sidecar checks receipt bytes; it is not a digital signature, source-authenticity proof, survey-accuracy result, or regulatory approval.</p>
