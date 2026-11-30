@@ -81,13 +81,16 @@ function extractStage(feature, stationId, nowTime) {
   };
 }
 
-async function fetchStagePages({ url, stationId, fetchImpl, timeoutMs }) {
+async function fetchStagePages({ url, fetchImpl, timeoutMs }) {
   let nextUrl = new URL(url);
   const initial = new URL(url);
   const seen = new Set();
   const features = [];
   const pageHashes = [];
+  const aggregateHash = createHash('sha256');
+  const featureByIdentity = new Map();
   let totalCharacters = 0;
+  let matchedCount = null;
   let pagesFetched = 0;
   while (nextUrl) {
     const requestUrl = nextUrl.toString();
@@ -108,11 +111,29 @@ async function fetchStagePages({ url, stationId, fetchImpl, timeoutMs }) {
     totalCharacters += body.length;
     if (totalCharacters > MAX_TOTAL_BODY_CHARACTERS) throw new Error("USGS acquisition exceeds total size limit");
     pageHashes.push(createHash("sha256").update(body).digest("hex"));
+    aggregateHash.update(body).update("\\n");
     const parsed = JSON.parse(body);
     if (!Array.isArray(parsed?.features)) throw new Error("Unexpected USGS OGC latest-continuous response shape");
-    if (features.length + parsed.features.length > MAX_FEATURES)
+    if (Number.isFinite(parsed.numberMatched)) {
+      if (matchedCount !== null && matchedCount !== parsed.numberMatched)
+        throw new Error("USGS pagination changed numberMatched during acquisition");
+      matchedCount = parsed.numberMatched;
+    }
+    for (const feature of parsed.features) {
+      const identity = feature?.id == null
+        ? JSON.stringify([feature?.properties?.monitoring_location_id, feature?.properties?.parameter_code, feature?.properties?.time])
+        : String(feature.id);
+      const serialized = JSON.stringify(feature);
+      const previous = featureByIdentity.get(identity);
+      if (previous !== undefined && previous !== serialized)
+        throw new Error("USGS pagination returned conflicting duplicate feature identity");
+      if (previous === undefined) {
+        featureByIdentity.set(identity, serialized);
+        features.push(feature);
+      }
+    }
+    if (features.length > MAX_FEATURES)
       throw new Error("USGS acquisition exceeds feature limit");
-    features.push(...parsed.features);
     pagesFetched += 1;
     const nextLink = Array.isArray(parsed.links)
       ? parsed.links.find((link) => link && link.rel === "next" && typeof link.href === "string")
@@ -155,7 +176,7 @@ export async function getUSGSStage({
   url.searchParams.set("parameter_code", "00065");
   url.searchParams.set("limit", "100");
   const retrievedAt = captured.toISOString();
-  const pageSet = await fetchStagePages({ url, stationId, fetchImpl, timeoutMs });
+  const pageSet = await fetchStagePages({ url, fetchImpl, timeoutMs });
   const readings = pageSet.features
     .map((feature) => extractStage(feature, stationId, captured.getTime()))
     .filter((record) => record !== null)
