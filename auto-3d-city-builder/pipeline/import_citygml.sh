@@ -2,7 +2,7 @@
 set -euo pipefail
 GML_DIR="${1:-data/citygml}"
 GML_FILE="${2:-}"
-SRID="${CITYDB_SRID:-26916}"
+SRID="${CITYDB_SRID:-2966}"
 DB_USER="${CITYDB_USER:-citydb}"
 DB_NAME="${CITYDB_DB:-citydb}"
 DB_PASS="${CITYDB_PASSWORD:-citydb}"
