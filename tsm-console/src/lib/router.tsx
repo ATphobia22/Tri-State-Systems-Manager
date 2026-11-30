@@ -140,6 +140,7 @@ export const appRoutes = [
   { path: 'spatial-planes', hydrateFallbackElement: <RouteLoadingFallback label="the spatial data fabric" />, lazy: async () => ({ Component: (await import('../components/TriStateRiverValleyMap')).default }) },
   { path: 'posey-resilience', hydrateFallbackElement: <RouteLoadingFallback label="the Posey resilience platform" />, lazy: async () => ({ Component: (await import('../routes/PoseyResilienceDashboard')).default }) },
   { path: 'ops-dashboard', hydrateFallbackElement: <RouteLoadingFallback label="the operations dashboard" />, lazy: async () => ({ Component: (await import('../routes/OpsDashboardView')).default }) },
+  { path: 'storage', hydrateFallbackElement: <RouteLoadingFallback label="storage management" />, lazy: async () => ({ Component: (await import('../routes/StorageManagementView')).default }) },
   { path: 'facility-status', hydrateFallbackElement: <RouteLoadingFallback label="facility status dashboard" />, lazy: async () => ({ Component: (await import('../routes/FacilityStatusView')).default }) },
   { path: 'updates', hydrateFallbackElement: <RouteLoadingFallback label="project updates" />, lazy: async () => ({ Component: (await import('../routes/ProjectUpdatesView')).default }) },
   { path: '*', element: <NotFoundView /> },
