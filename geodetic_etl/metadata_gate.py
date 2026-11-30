@@ -11,6 +11,7 @@ _SOURCE_HORIZONTAL_EPSG = 3857
 _SOURCE_VERTICAL_EPSG = 5703
 _SOURCE_VERTICAL_DATUM = "NAVD88"
 _REQUIRED_GEOID_MODEL = "GEOID18"
+_ALLOWED_VERTICAL_OPERATIONS = {"NOAA_VDATUM_GEOID18", "NGS_INTG_GEOID18", "NATIVE_GEOID18_VERIFIED"}
 
 
 def _valid_sha256(value: Any) -> bool:
@@ -31,11 +32,14 @@ def is_geodetically_runnable(project: Mapping[str, Any]) -> bool:
         return False
     if project.get("vertical_transform_verified") is not True:
         return False
+    if project.get("vertical_transform_operation") not in _ALLOWED_VERTICAL_OPERATIONS:
+        return False
     return all(
         _valid_sha256(project.get(field))
         for field in (
             "source_metadata_sha256",
             "ept_json_sha256",
+            "vertical_grid_sha256",
             "vertical_reference_evidence_sha256",
         )
     )
