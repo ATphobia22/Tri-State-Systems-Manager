@@ -205,6 +205,7 @@ DROP TRIGGER IF EXISTS provenance_event_no_mutation ON twin.provenance_event;
 CREATE TRIGGER provenance_event_no_mutation
 BEFORE UPDATE OR DELETE ON twin.provenance_event
 FOR EACH ROW EXECUTE FUNCTION twin.enforce_provenance_append_only();
+DROP TRIGGER IF EXISTS provenance_event_no_truncate ON twin.provenance_event;
 CREATE TRIGGER provenance_event_no_truncate
 BEFORE TRUNCATE ON twin.provenance_event
 FOR EACH STATEMENT EXECUTE FUNCTION twin.enforce_provenance_append_only();
