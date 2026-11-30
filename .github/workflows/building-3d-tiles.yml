@@ -93,7 +93,6 @@ on:
       - 'scripts/geospatial/test_validate_building_acceptance_chain.py'
       - 'scripts/geospatial/retry_adjacent_copc_heights.py'
       - 'scripts/geospatial/test_retry_adjacent_copc_heights.py'
-      - '.github/workflows/building-3d-tiles.yml'
       - 'scripts/geospatial/reconstruct_lod2_roofs.py'
       - 'tsm-console/public/data/posey-buildings-derived.geojson'
 
