@@ -24,7 +24,7 @@ from shapely.geometry import shape
 from shapely.ops import unary_union
 
 WBD_HUC12_LAYER = "https://hydrowfs.nationalmap.gov/arcgis/rest/services/wbd/FeatureServer/6"
-PAGE_SIZE = 2000
+PAGE_SIZE = 250
 MAX_RESPONSE_BYTES = 40 * 1024 * 1024
 
 
