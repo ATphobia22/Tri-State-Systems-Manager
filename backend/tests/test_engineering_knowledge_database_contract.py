@@ -12,7 +12,7 @@ class EngineeringKnowledgeDatabaseContractTests(unittest.TestCase):
             "engineering_knowledge_records", "engineering_knowledge_sources",
             "engineering_knowledge_review_events", "record_sha256",
             "source_snapshot_sha256", "BEFORE UPDATE OR DELETE",
-            "REVOKE ALL ON SCHEMA tsm FROM PUBLIC",
+            "REVOKE ALL ON SCHEMA tsm_knowledge FROM PUBLIC",
             "ON DELETE RESTRICT", "pe_authorized_issue",
         ):
             with self.subTest(token=token):
