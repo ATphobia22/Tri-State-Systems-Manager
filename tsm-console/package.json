@@ -42,7 +42,7 @@
     "check:v35.1": "tsc --noEmit -p tsconfig.v35.1.json",
     "check:v35": "npm run check:v35.1",
     "test:geodetic": "node --test tests/geodetic-pipeline.test.mjs",
-    "test:all": "node --experimental-strip-types --test tests/*.test.mjs && vitest run tests/*.test.ts",
+    "test:all": "node --experimental-strip-types --test tests/*.test.mjs && vitest run tests/*.test.ts && npm run test:auth",
     "test:v35.1": "vitest run tests/v35.1-contracts.test.ts",
     "test:v35": "npm run test:v35.1",
     "sign:evidence": "node --experimental-strip-types ../scripts/sign-evidence.ts",
@@ -98,7 +98,8 @@
     "test:technical-release-gates": "node --experimental-strip-types --test tests/technical-release-gates.test.mjs",
     "test:meshlet-batch": "node --experimental-strip-types --test ../scripts/geospatial/test-meshlet-batch.mjs",
     "check:solver-run-manifest": "node ../scripts/hydrology/validate-spatial-solver-run-manifest.mjs ../data/schemas/examples/spatial-solver-run-manifest-v1.example.json",
-    "test:solver-run-manifest": "node --test tests/spatial-solver-run-manifest.test.mjs"
+    "test:solver-run-manifest": "node --test tests/spatial-solver-run-manifest.test.mjs",
+    "test:auth": "node --test server/auth/*.test.mjs"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",

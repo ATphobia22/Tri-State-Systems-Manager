@@ -1,0 +1,41 @@
+name: TSM OIDC Auth Security Tests
+
+on:
+  pull_request:
+    paths:
+      - 'tsm-console/server/auth/**'
+      - 'tsm-console/tests/oidc-bff-discovery.test.mjs'
+      - 'tsm-console/package.json'
+      - '.github/workflows/oidc-auth-security.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tsm-console/server/auth/**'
+      - 'tsm-console/tests/oidc-bff-discovery.test.mjs'
+      - 'tsm-console/package.json'
+      - '.github/workflows/oidc-auth-security.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  oidc-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6.0.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tsm-console/package-lock.json
+      - name: Install locked dependencies
+        working-directory: tsm-console
+        run: npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Run complete console test suite including auth regression tests
+        working-directory: tsm-console
+        run: npm run test:all

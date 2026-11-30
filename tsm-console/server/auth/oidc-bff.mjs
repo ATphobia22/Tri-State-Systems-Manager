@@ -6,6 +6,19 @@ const DISCOVERY_TTL_MS = 300_000;
 const UPSTREAM_TIMEOUT_MS = 30_000;
 let discoveryCache = null;
 
+export function isAllowedOidcEndpoint(value) {
+  if (typeof value !== 'string' || value.length === 0 || value.trim() !== value) return false;
+  try {
+    const endpoint = new URL(value);
+    if (endpoint.username || endpoint.password) return false;
+    if (endpoint.protocol === 'https:') return true;
+    return endpoint.protocol === 'http:' &&
+      (endpoint.hostname === 'localhost' || endpoint.hostname === '127.0.0.1');
+  } catch {
+    return false;
+  }
+}
+
 function config() {
   const issuer = String(process.env.OIDC_ISSUER || '').replace(/\/$/, '');
   const clientId = String(process.env.OIDC_CLIENT_ID || '').trim();
@@ -18,11 +31,11 @@ function config() {
   if (!issuer || !audience || !clientId || !redirectUri || sessionSecret.length < 32 || (String(process.env.TSM_AUTH_MODE || 'required').toLowerCase() !== 'disabled' && clientSecret.length < 16)) {
     throw Object.assign(new Error('OIDC browser session is not configured. Set OIDC_ISSUER, OIDC_AUDIENCE, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_REDIRECT_URI, and TSM_SESSION_SECRET.'), { code: 'AUTH_CONFIGURATION_ERROR', status: 503 });
   }
-  if (!/^https:\/\//i.test(issuer) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(issuer)) {
-    throw Object.assign(new Error('OIDC_ISSUER must use HTTPS outside local development.'), { code: 'AUTH_CONFIGURATION_ERROR', status: 503 });
+  if (!isAllowedOidcEndpoint(issuer)) {
+    throw Object.assign(new Error('OIDC_ISSUER must use HTTPS outside exact localhost/127.0.0.1 development endpoints.'), { code: 'AUTH_CONFIGURATION_ERROR', status: 503 });
   }
-  if (!/^https:\/\//i.test(redirectUri) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(redirectUri)) {
-    throw Object.assign(new Error('OIDC_REDIRECT_URI must use HTTPS outside local development.'), { code: 'AUTH_CONFIGURATION_ERROR', status: 503 });
+  if (!isAllowedOidcEndpoint(redirectUri)) {
+    throw Object.assign(new Error('OIDC_REDIRECT_URI must use HTTPS outside exact localhost/127.0.0.1 development endpoints.'), { code: 'AUTH_CONFIGURATION_ERROR', status: 503 });
   }
   if (!Number.isInteger(maxAge) || maxAge < 300 || maxAge > 3600) throw Object.assign(new Error('TSM_BROWSER_SESSION_MAX_AGE_SEC must be between 300 and 3600 seconds.'), { code: 'AUTH_CONFIGURATION_ERROR', status: 503 });
   if (tokenEndpointAuthMethod !== 'client_secret_basic') throw Object.assign(new Error('OIDC_TOKEN_ENDPOINT_AUTH_METHOD must be client_secret_basic.'), { code: 'AUTH_CONFIGURATION_ERROR', status: 503 });
@@ -36,11 +49,7 @@ async function discovery() {
   if (!response.ok) throw Object.assign(new Error('OIDC discovery endpoint returned HTTP ' + response.status + '.'), { code: 'OIDC_DISCOVERY_UNAVAILABLE', status: 503 });
   const document = await response.json();
   const endpoints = [document.authorization_endpoint, document.token_endpoint, document.jwks_uri];
-  const localHttpAllowed = /^(http:\/\/(localhost|127\.0\.0\.1)(:\\d+)?)/i;
-  const endpointsValid = endpoints.every((value) => {
-    try { const endpoint = new URL(String(value)); return endpoint.protocol === 'https:' || localHttpAllowed.test(endpoint.toString()); }
-    catch { return false; }
-  });
+  const endpointsValid = endpoints.every(isAllowedOidcEndpoint);
   if (document.issuer !== issuer || !document.authorization_endpoint || !document.token_endpoint || !document.jwks_uri || !endpointsValid) {
     throw Object.assign(new Error('OIDC discovery metadata is incomplete, issuer-mismatched, or contains insecure endpoints.'), { code: 'OIDC_DISCOVERY_INVALID', status: 503 });
   }
