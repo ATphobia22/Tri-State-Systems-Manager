@@ -10,7 +10,7 @@ describe('4D workstation source contracts', () => {
     const entry = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
     const workflow = readFileSync(new URL('../../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8');
     expect(router).toContain("VITE_TSM_PAGES_WORKSTATION_HOME === 'true'");
-    expect(router).toContain('<Navigate to="/workstation" replace />');
+    expect(router).toContain("redirect('/workstation')");
     expect(router).toContain("element: <FourDWorkstationView />");
     expect(entry).toContain("./routes/FourDWorkstationView.css");
     expect(workflow).toContain("four-d-workstation-boot.cy.ts");
