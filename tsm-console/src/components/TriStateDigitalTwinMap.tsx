@@ -800,7 +800,8 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     props.onCountyBoundaryStatusChange?.('Requesting all eight exact Census TIGERweb county polygons…');
 
     const loadBoundaries = async (): Promise<void> => {
-      const timeout = window.setTimeout(() => controller.abort(), 20000);
+      let timedOut = false;
+      const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
       try {
         const features = await Promise.all(EIGHT_COUNTY_SCOPE.map(async (county) => {
           const url = new URL(TIGERWEB_COUNTY_QUERY);
@@ -846,7 +847,9 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
         controller.abort();
         if (cancelled) return;
         removeBoundaryOverlay();
-        const message = error instanceof Error ? error.message : 'Unknown boundary acquisition error';
+        const message = timedOut
+          ? 'Census TIGERweb boundary requests exceeded the 20-second limit'
+          : error instanceof Error ? error.message : 'Unknown boundary acquisition error';
         props.onCountyBoundaryStatusChange?.(
           'Boundary overlay unavailable; no partial county set was drawn. ' + message,
         );
