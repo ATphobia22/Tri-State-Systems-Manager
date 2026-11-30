@@ -119,9 +119,9 @@ jobs:
       - name: Typecheck geospatial stream modules
         working-directory: tsm-console
         run: npx --no-install tsc --noEmit
-      - name: Tile-stream unit tests
+      - name: Tile-stream and telemetry source tests
         working-directory: tsm-console
-        run: node --test src/geospatial/tile-stream-controller.test.mjs
+        run: npx --no-install vitest run tests/tile-stream-controller.test.ts tests/tile-stream-runtime.test.ts tests/vram-telemetry.test.ts tests/buildings-service-height.test.ts tests/ifc-alignment-boundary.test.ts
       - name: Exhaustive TypeScript Transvoxel mesher tests
         working-directory: tsm-console
         run: npx --no-install vitest run tests/transvoxel-stitcher.test.ts
