@@ -38,6 +38,7 @@ function sceneLightForHour(hour: number): SceneLight {
 
 export default function FourDWorkstationView(): JSX.Element {
   const [mapSupported] = useState(supportsWebGL2);
+  const pages = import.meta.env.VITE_TSM_PAGES_ATLAS_HOME === 'true';
   const [sceneHour, setSceneHour] = useState(17);
   const [showBoundaries, setShowBoundaries] = useState(false);
   const [boundaryStatus, setBoundaryStatus] = useState('Off. No county geometry has been requested.');
@@ -137,13 +138,13 @@ export default function FourDWorkstationView(): JSX.Element {
         <h2 id="tsm-workstation-river-title">River Watch</h2>
         <p>Request an official USGS observation on demand. A gage height stays on its station reference; it is not a NAVD88 water-surface elevation.</p>
         <PagesUSGSGaugeReader />
-        {import.meta.env.VITE_TSM_API_BASE_URL?.trim() ? (
+        {!pages && import.meta.env.VITE_TSM_API_BASE_URL?.trim() ? (
           <details className="tsm-workstation-advanced-river">
             <summary>Advanced TSM server-backed river board</summary>
             <RiverGaugeBoard />
           </details>
         ) : (
-          <p className="tsm-workstation-method">The advanced TSM server board requires a configured API origin. The static Pages reader above remains available without that backend.</p>
+          <p className="tsm-workstation-method">The server-backed RiverGaugeBoard is intentionally disabled on static Pages, matching the existing River Watch contract. The direct USGS reader above is the public path.</p>
         )}
       </section>
 
