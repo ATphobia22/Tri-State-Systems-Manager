@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS muddi_utility_node (
   quality_level utility_quality_level NOT NULL,
   geom geometry(PointZ, 2966) NOT NULL,
   source_epsg INTEGER,
+  crs_epsg INTEGER CHECK (crs_epsg IS NULL OR crs_epsg = 2966),
   horizontal_crs_verified BOOLEAN NOT NULL DEFAULT false,
   vertical_datum TEXT NOT NULL DEFAULT 'UNKNOWN'
     CHECK (vertical_datum IN ('NAVD88','ELLIPSOIDAL','UNKNOWN')),
@@ -115,12 +116,18 @@ CREATE TABLE IF NOT EXISTS muddi_utility_node (
   CONSTRAINT muddi_ql_a_requires_verified_elevation CHECK (
     quality_level <> 'QL-A' OR (
       elev_navd88_m IS NOT NULL
+      AND crs_epsg = 2966
+      AND crs_epsg = 2966
+      AND crs_epsg = 2966
+      AND crs_epsg = 2966
       AND horizontal_crs_verified
       AND vertical_datum = 'NAVD88'
       AND vertical_datum_verified
       AND geoid_model = 'GEOID18'
       AND vertical_reference_evidence_sha256 IS NOT NULL
       AND vertical_grid_sha256 IS NOT NULL
+      AND vertical_transform_operation IN ('NOAA_VDATUM_GEOID18','NGS_INTG_GEOID18','NATIVE_GEOID18_VERIFIED')
+      AND provenance_sha256 IS NOT NULL
     )
   ),
   CONSTRAINT muddi_node_certification_gate CHECK (
@@ -146,6 +153,7 @@ CREATE TABLE IF NOT EXISTS muddi_utility_segment (
   quality_level utility_quality_level NOT NULL,
   geom geometry(LineStringZ, 2966),
   source_epsg INTEGER,
+  crs_epsg INTEGER CHECK (crs_epsg IS NULL OR crs_epsg = 2966),
   horizontal_crs_verified BOOLEAN NOT NULL DEFAULT false,
   vertical_datum TEXT NOT NULL DEFAULT 'UNKNOWN'
     CHECK (vertical_datum IN ('NAVD88','ELLIPSOIDAL','UNKNOWN')),
@@ -170,6 +178,10 @@ CREATE TABLE IF NOT EXISTS muddi_utility_segment (
     AND geoid_model = 'GEOID18'
     AND vertical_reference_evidence_sha256 IS NOT NULL
     AND vertical_grid_sha256 IS NOT NULL
+    AND vertical_transform_operation IN ('NOAA_VDATUM_GEOID18','NGS_INTG_GEOID18','NATIVE_GEOID18_VERIFIED')
+    AND provenance_sha256 IS NOT NULL
+    AND certification_status = 'CERTIFIED'
+    AND pe_signed
   ) STORED,
   provenance_sha256 CHAR(64),
   certification_status TEXT NOT NULL DEFAULT 'UNVERIFIED'
