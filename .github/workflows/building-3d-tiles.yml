@@ -50,6 +50,8 @@ on:
       - 'backend/tests/test_ohio_wabash_corridor_scope.py'
       - 'scripts/geo/acquire_ohio_wabash_corridor_sources.py'
       - 'backend/tests/test_ohio_wabash_corridor_acquisition.py'
+      - 'scripts/geo/acquire_ohio_wabash_wbd_huc12.py'
+      - 'backend/tests/test_ohio_wabash_wbd_huc12.py'
       - 'scripts/geospatial/reconstruct_lod2_roofs.py'
       - 'scripts/geospatial/validate_building_acceptance_chain.py'
       - 'scripts/geospatial/build-implicit-tileset.py'
@@ -95,6 +97,8 @@ on:
       - 'backend/tests/test_ohio_wabash_corridor_scope.py'
       - 'scripts/geo/acquire_ohio_wabash_corridor_sources.py'
       - 'backend/tests/test_ohio_wabash_corridor_acquisition.py'
+      - 'scripts/geo/acquire_ohio_wabash_wbd_huc12.py'
+      - 'backend/tests/test_ohio_wabash_wbd_huc12.py'
       - 'scripts/geospatial/reconstruct_lod2_roofs.py'
       - 'tsm-console/public/data/posey-buildings-derived.geojson'
 
@@ -128,6 +132,7 @@ jobs:
             scripts/geospatial/retry_adjacent_copc_heights.py \
             scripts/geo/derive_ohio_wabash_county_scope.py \
             scripts/geo/acquire_ohio_wabash_corridor_sources.py \
+            scripts/geo/acquire_ohio_wabash_wbd_huc12.py \
             scripts/geospatial/emit_building_height_gap_evidence.py \
             scripts/geospatial/build-hlod-tileset.py \
             scripts/geospatial/build-implicit-tileset.py \
@@ -142,6 +147,7 @@ jobs:
           python3 -m unittest scripts.geospatial.test_retry_adjacent_copc_heights -v
           python3 -m unittest backend.tests.test_ohio_wabash_corridor_scope -v
           python3 -m unittest backend.tests.test_ohio_wabash_corridor_acquisition -v
+          python3 -m unittest backend.tests.test_ohio_wabash_wbd_huc12 -v
           python3 -m unittest scripts.geospatial.test_building_3d_tiles_provenance -v
       - name: Test geometry, HLOD, preflight, implicit tiling, and repair contracts
         run: |
