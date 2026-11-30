@@ -1,0 +1,64 @@
+export interface EngineeringCounty {
+  readonly name: string;
+  readonly state: 'IN' | 'IL' | 'KY';
+  readonly geoid: string;
+}
+
+/** Exact engineering-eight scope from the committed Census boundary contract. */
+export const EIGHT_COUNTY_SCOPE: readonly EngineeringCounty[] = [
+  { name: 'Posey County', state: 'IN', geoid: '18129' },
+  { name: 'Vanderburgh County', state: 'IN', geoid: '18163' },
+  { name: 'Gibson County', state: 'IN', geoid: '18051' },
+  { name: 'Warrick County', state: 'IN', geoid: '18173' },
+  { name: 'White County', state: 'IL', geoid: '17193' },
+  { name: 'Gallatin County', state: 'IL', geoid: '17059' },
+  { name: 'Henderson County', state: 'KY', geoid: '21101' },
+  { name: 'Union County', state: 'KY', geoid: '21225' },
+] as const;
+
+export const TIGERWEB_COUNTY_QUERY =
+  'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2026/MapServer/82/query';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validateCoordinateTree(value: unknown, count: { value: number }): void {
+  if (!Array.isArray(value)) throw new Error('TIGERweb geometry coordinates must be nested arrays');
+  if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
+    const longitude = value[0];
+    const latitude = value[1];
+    if (!Number.isFinite(longitude) || !Number.isFinite(latitude)
+      || longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) {
+      throw new Error('TIGERweb county geometry contains coordinates outside valid WGS84 longitude/latitude bounds');
+    }
+    count.value += 1;
+    return;
+  }
+  if (value.length === 0) throw new Error('TIGERweb county geometry contains an empty coordinate sequence');
+  for (const child of value) validateCoordinateTree(child, count);
+}
+
+/** Accept one county feature only when its GEOID and WGS84 geometry validate. */
+export function validateCountyBoundaryFeature(payload: unknown, expectedGeoid: string): Record<string, unknown> {
+  if (!/^[0-9]{5}$/.test(expectedGeoid)) throw new Error('Expected county GEOID must contain exactly five digits');
+  if (!isRecord(payload) || payload.type !== 'FeatureCollection' || !Array.isArray(payload.features)) {
+    throw new Error('TIGERweb did not return a GeoJSON FeatureCollection');
+  }
+  if (payload.features.length !== 1) throw new Error('TIGERweb county query must return exactly one feature');
+  const feature = payload.features[0];
+  if (!isRecord(feature) || feature.type !== 'Feature' || !isRecord(feature.properties)) {
+    throw new Error('TIGERweb county response contains an invalid feature');
+  }
+  if (feature.properties.GEOID !== expectedGeoid) {
+    throw new Error('TIGERweb county GEOID mismatch: expected ' + expectedGeoid + ', received ' + String(feature.properties.GEOID));
+  }
+  if (!isRecord(feature.geometry)
+    || !['Polygon', 'MultiPolygon'].includes(String(feature.geometry.type))) {
+    throw new Error('TIGERweb county geometry must be Polygon or MultiPolygon');
+  }
+  const coordinateCount = { value: 0 };
+  validateCoordinateTree(feature.geometry.coordinates, coordinateCount);
+  if (coordinateCount.value < 4) throw new Error('TIGERweb county geometry has fewer than four coordinate positions');
+  return feature;
+}
