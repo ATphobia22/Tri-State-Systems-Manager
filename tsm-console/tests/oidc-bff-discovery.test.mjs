@@ -15,6 +15,7 @@ test('OIDC configuration and discovery reject hostnames that merely begin with a
   assert.equal(isAllowedOidcEndpoint('http://localhost.attacker.example/oauth2/jwks'), false);
   assert.equal(isAllowedOidcEndpoint('http://127.0.0.1.attacker.example/oauth2/jwks'), false);
   assert.equal(isAllowedOidcEndpoint('http://localhost.evil.test:8080/oauth2/jwks'), false);
+  assert.equal(isAllowedOidcEndpoint('http://localhost.:8080/oauth2/jwks'), false);
   assert.equal(isAllowedOidcEndpoint('http://localhost@attacker.example/oauth2/jwks'), false);
   assert.equal(isAllowedOidcEndpoint('http://127.0.0.1@attacker.example/oauth2/jwks'), false);
 });
