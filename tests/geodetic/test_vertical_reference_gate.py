@@ -47,13 +47,13 @@ def test_missing_metadata_never_becomes_runnable() -> None:
 
 def test_wrong_horizontal_or_vertical_epsg_is_rejected() -> None:
     for field, value in (
-        ("source_horizontal_epsg", 26916),
+        ("source_horizontal_epsg", 2966),
         ("source_vertical_epsg", 5702),
     ):
         project = {**VALID_PROJECT, field: value}
         assert not is_geodetically_runnable(project)
     document = valid_ept_document()
-    document["srs"]["horizontal"] = 26916
+    document["srs"]["horizontal"] = 2966
     valid, errors = validate_ept_document(document, VALID_PROJECT)
     assert not valid
     assert "EPT_HORIZONTAL_CRS_MISMATCH" in errors
@@ -109,7 +109,7 @@ def test_pdal_generator_requires_verified_source_and_compound_crs() -> None:
     assert len(readers) == 2
     assert merge["inputs"] == ["ept_source_0", "ept_source_1"]
     assert reprojection["in_srs"] == "EPSG:3857+5703"
-    assert reprojection["out_srs"] == "EPSG:26916+5703"
+    assert reprojection["out_srs"] == "EPSG:2966+5703"
 
 
 def test_pdal_generator_rejects_unverified_source() -> None:
