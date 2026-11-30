@@ -1,6 +1,12 @@
 {
   "region": "ohio-wabash-tri-state",
-  "canonical_epsg": 26916,
-  "cities": ["union-ky", "henderson-ky", "wabash-il", "white-il", "gallatin-il"],
+  "canonical_epsg": 2966,
+  "cities": [
+    "union-ky",
+    "henderson-ky",
+    "wabash-il",
+    "white-il",
+    "gallatin-il"
+  ],
   "deploy": "bash auto-3d-city-builder/pipeline/deploy_tri_state_path.sh"
 }
