@@ -1,0 +1,16 @@
+{
+  "city_id": "henderson-ky",
+  "display_name": "Henderson County, Kentucky",
+  "fips": "21101",
+  "bbox_wgs84": [-87.75, 37.7, -87.35, 38.0],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "ceii_excluded": true,
+  "public_only": true,
+  "inputs": {
+    "ept": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017",
+    "kyfromabove_stac": true,
+    "dem_path": "data/dem/henderson_21101_ground_1m.tif",
+    "parcels_feature_server": "https://services.arcgis.com/Iwwqwcdc5CWG2jt9/ArcGIS/rest/services/HCCGIS_webmap_WFL1/FeatureServer/5"
+  }
+}

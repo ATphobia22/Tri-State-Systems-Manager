@@ -1,0 +1,17 @@
+{
+  "city_id": "white-il",
+  "display_name": "White County, Illinois",
+  "fips": "17193",
+  "bbox_wgs84": [-88.35, 37.9, -87.95, 38.25],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "ceii_excluded": true,
+  "public_only": true,
+  "inputs": {
+    "ept_candidates": [
+      "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
+      "USGS_LPC_IL_District7_Wayne_2014_LAS_2018"
+    ],
+    "note": "Verify EPT bounds intersect county before production DEM"
+  }
+}

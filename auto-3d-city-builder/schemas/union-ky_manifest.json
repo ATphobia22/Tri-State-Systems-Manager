@@ -1,0 +1,17 @@
+{
+  "city_id": "union-ky",
+  "display_name": "Union County, Kentucky",
+  "fips": "21225",
+  "bbox_wgs84": [-88.12, 37.55, -87.75, 37.9],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "ceii_excluded": true,
+  "public_only": true,
+  "inputs": {
+    "ept": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017",
+    "kyfromabove_stac": true,
+    "dem_path": "data/dem/union_21225_ground_1m.tif",
+    "dsm_path": "data/dem/union_21225_dsm_1m.tif",
+    "buildings_laz": "data/lidar/union_21225_buildings.laz"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "city_id": "gallatin-il",
+  "display_name": "Gallatin County, Illinois",
+  "fips": "17059",
+  "bbox_wgs84": [-88.35, 37.6, -88.0, 37.9],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "ceii_excluded": true,
+  "public_only": true,
+  "inputs": {
+    "ept": null,
+    "ilhmp_las": ["2011", "2020"],
+    "portal": "https://clearinghouse.isgs.illinois.edu/data/elevation/lidar/",
+    "runnable_ept": false
+  }
+}

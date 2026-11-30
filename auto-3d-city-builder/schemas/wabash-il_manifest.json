@@ -1,0 +1,14 @@
+{
+  "city_id": "wabash-il",
+  "display_name": "Wabash County, Illinois",
+  "fips": "17185",
+  "bbox_wgs84": [-87.95, 38.2, -87.7, 38.5],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "ceii_excluded": true,
+  "public_only": true,
+  "inputs": {
+    "ept": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
+    "dem_path": "data/dem/wabash_17185_ground_1m.tif"
+  }
+}
