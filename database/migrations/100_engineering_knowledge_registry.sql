@@ -5,7 +5,8 @@ CREATE SCHEMA IF NOT EXISTS tsm_knowledge;
 CREATE TABLE IF NOT EXISTS tsm_knowledge.engineering_knowledge_records (
     record_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     record_key text NOT NULL,
-    version text NOT NULL CHECK (version ~ '^[0-9]+\\.[0-9]+\\.[0-9]+
+    version text NOT NULL CHECK (version ~ '^[0-9]+[.][0-9]+[.][0-9]+$'),
+    title text NOT NULL CHECK (length(btrim(title)) >= 3),
     discipline text[] NOT NULL CHECK (cardinality(discipline) > 0),
     classification text NOT NULL CHECK (classification IN (
         'law_regulation','adopted_code','agency_specification','agency_guidance',
