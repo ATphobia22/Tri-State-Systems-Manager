@@ -2,7 +2,7 @@ name: Building 3D Tiles
 
 concurrency:
   # Superseded PR contract runs are cancelled; production runs are preserved.
-  group: building-3d-tiles-${{ github.event.pull_request.number || github.ref }}
+  group: building-3d-tiles-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # HLOD Pipeline
