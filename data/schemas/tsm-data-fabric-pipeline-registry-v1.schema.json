@@ -154,7 +154,8 @@
           "data_domain",
           "access_protocol",
           "query_profile",
-          "limitations"
+          "limitations",
+          "record_version"
         ],
         "properties": {
           "source_id": {
@@ -203,6 +204,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }
@@ -216,7 +221,8 @@
           "domain",
           "title",
           "source_ids",
-          "required_controls"
+          "required_controls",
+          "record_version"
         ],
         "properties": {
           "fabric_id": {
@@ -239,6 +245,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }
@@ -255,7 +265,8 @@
           "execution_status",
           "source_ids",
           "contract_refs",
-          "notes"
+          "notes",
+          "record_version"
         ],
         "properties": {
           "pipeline_id": {
@@ -287,6 +298,10 @@
           },
           "notes": {
             "type": "string"
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }
@@ -302,7 +317,8 @@
           "review_status",
           "execution_status",
           "source_ids",
-          "contract_refs"
+          "contract_refs",
+          "record_version"
         ],
         "properties": {
           "entrypoint_id": {
@@ -331,6 +347,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }
@@ -345,7 +365,8 @@
           "edition",
           "status",
           "reference_uri",
-          "conformance_claim"
+          "conformance_claim",
+          "record_version"
         ],
         "properties": {
           "standard_id": {
@@ -369,6 +390,10 @@
           },
           "conformance_claim": {
             "const": "NOT_ASSERTED"
+          },
+          "record_version": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }
