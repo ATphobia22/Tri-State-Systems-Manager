@@ -39,6 +39,10 @@ describe('Public 4D workstation production boot', () => {
     cy.intercept('GET', 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2026/MapServer/82/query*', (request) => {
       const params = new URL(request.url).searchParams;
       const match = params.get('where')?.match(/GEOID='([0-9]{5})'/);
+      expect(params.get('outSR')).to.equal('4326');
+      expect(params.get('f')).to.equal('geojson');
+      expect(params.get('returnGeometry')).to.equal('true');
+      expect(params.get('outFields')).to.equal('*');
       expect(match?.[1]).to.be.oneOf(geoids);
       request.reply({
         statusCode: 200,
