@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { EIGHT_COUNTY_SCOPE, validateCountyBoundaryFeature } from '../src/lib/eight-county-scope';
+import { EIGHT_COUNTY_SCOPE, getCountyBoundaryBounds, validateCountyBoundaryFeature } from '../src/lib/eight-county-scope';
 import { buildUniformEventRunoffInput, parsePublicBuildReceipt, parsePublishedBuildingEvidence } from '../src/lib/workstation-models';
 import { computeSCSRunoff } from '../src/lib/hydrology-runoff';
 
@@ -40,6 +40,15 @@ describe('4D workstation source contracts', () => {
       geometry: { type: 'Polygon', coordinates: [[[-88, 37], [-87, 37], [-87, 38], [-88, 37]]] },
     };
     expect(validateCountyBoundaryFeature({ type: 'FeatureCollection', features: [feature] }, '18129')).toEqual(feature);
+  });
+
+  it('derives the map extent from validated WGS84 county polygon coordinates', () => {
+    const feature = {
+      type: 'Feature',
+      properties: { GEOID: '18129' },
+      geometry: { type: 'Polygon', coordinates: [[[-88, 37], [-87, 37], [-87, 38], [-88, 37]]] },
+    };
+    expect(getCountyBoundaryBounds([feature])).toEqual([[-88, 37], [-87, 38]]);
   });
 
   it('rejects a mismatched county, malformed collection, and invalid coordinates', () => {
