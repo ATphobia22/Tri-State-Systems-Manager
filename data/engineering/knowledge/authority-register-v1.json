@@ -343,6 +343,70 @@
       ],
       "review_status": "official_portal_and_rule_document_reviewed_specific_project_applicability_pending",
       "checked": "2026-11-30"
+    },
+    {
+      "id": "PAPER-ALIPOUR-2022-HECRAS-GSA",
+      "authority": "Alipour, Jafarzadegan, Moradkhani",
+      "discipline": [
+        "hydraulics",
+        "uncertainty",
+        "sensitivity_analysis"
+      ],
+      "classification": "peer_reviewed_research",
+      "title": "Global sensitivity analysis in hydrodynamic modeling and flood inundation mapping",
+      "edition": "Environmental Modelling & Software 152 (2022), 105398; DOI 10.1016/j.envsoft.2022.105398",
+      "url": "https://doi.org/10.1016/j.envsoft.2022.105398",
+      "applicability": "Research evidence for HEC-RAS 2D sensitivity to terrain/mesh resolution, roughness and boundary conditions.",
+      "limitations": [
+        "Abstract and publisher summary reviewed; full text not accessed in this workflow.",
+        "Case study-specific influence rankings are not universal parameter priorities or TSM calibration results."
+      ],
+      "review_status": "peer_reviewed_abstract_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "PAPER-LIU-2026-3DEP-BUILDING-HEIGHT",
+      "authority": "Liu, Shavers, Arundel, Qin",
+      "discipline": [
+        "lidar",
+        "building_reconstruction",
+        "height_validation"
+      ],
+      "classification": "peer_reviewed_research",
+      "title": "Evaluating U.S. Geological Survey 3D Elevation Program LiDAR data as a source for building height",
+      "edition": "Photogrammetric Engineering & Remote Sensing; DOI 10.14358/PERS.25-00156R4; 2026 publication",
+      "url": "https://doi.org/10.14358/PERS.25-00156R4",
+      "supporting_urls": [
+        "https://pubs.usgs.gov/publication/70282765"
+      ],
+      "applicability": "Research on deriving roof-to-ground building heights from classified 3DEP lidar and comparing public building-height products.",
+      "limitations": [
+        "Two contrasting urban sites only; not Posey County validation.",
+        "Abstract/USGS record reviewed; full paper not accessed in this workflow.",
+        "Reported R2/MAE values are study results, not TSM acceptance thresholds."
+      ],
+      "review_status": "peer_reviewed_abstract_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "PAPER-PARK-2019-LIDAR-BUILDING-CLASSIFICATION",
+      "authority": "Park and Guldmann",
+      "discipline": [
+        "lidar",
+        "building_reconstruction",
+        "point_classification"
+      ],
+      "classification": "peer_reviewed_research",
+      "title": "Creating 3D city models with building footprints and LIDAR point cloud classification: A machine learning approach",
+      "edition": "Computers, Environment and Urban Systems 75 (2019), 76-89; DOI 10.1016/j.compenvurbsys.2019.01.004",
+      "url": "https://doi.org/10.1016/j.compenvurbsys.2019.01.004",
+      "applicability": "Research on classifying rooftop, wall, ground and high-outlier points for building height extraction using footprints and neighborhood features.",
+      "limitations": [
+        "Columbus, Ohio study results; not automatically transferable to Posey County or other acquisition conditions.",
+        "Abstract/publisher summary reviewed; full paper not accessed in this workflow."
+      ],
+      "review_status": "peer_reviewed_abstract_reviewed",
+      "checked": "2026-11-30"
     }
   ]
 }
