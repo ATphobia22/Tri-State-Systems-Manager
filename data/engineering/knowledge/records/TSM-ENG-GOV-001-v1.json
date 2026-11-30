@@ -114,6 +114,33 @@
       "edition_or_revision": "SP 800-218 v1.1",
       "classification": "government_guidance",
       "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "PAPER-ALIPOUR-2022-HECRAS-GSA",
+      "authority": "Alipour, Jafarzadegan, Moradkhani",
+      "title": "Global sensitivity analysis in hydrodynamic modeling and flood inundation mapping",
+      "url": "https://doi.org/10.1016/j.envsoft.2022.105398",
+      "edition_or_revision": "Environmental Modelling & Software 152 (2022), 105398; DOI 10.1016/j.envsoft.2022.105398",
+      "classification": "peer_reviewed_research",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "PAPER-LIU-2026-3DEP-BUILDING-HEIGHT",
+      "authority": "Liu, Shavers, Arundel, Qin",
+      "title": "Evaluating U.S. Geological Survey 3D Elevation Program LiDAR data as a source for building height",
+      "url": "https://doi.org/10.14358/PERS.25-00156R4",
+      "edition_or_revision": "Photogrammetric Engineering & Remote Sensing; DOI 10.14358/PERS.25-00156R4; 2026 publication",
+      "classification": "peer_reviewed_research",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "PAPER-PARK-2019-LIDAR-BUILDING-CLASSIFICATION",
+      "authority": "Park and Guldmann",
+      "title": "Creating 3D city models with building footprints and LIDAR point cloud classification: A machine learning approach",
+      "url": "https://doi.org/10.1016/j.compenvurbsys.2019.01.004",
+      "edition_or_revision": "Computers, Environment and Urban Systems 75 (2019), 76-89; DOI 10.1016/j.compenvurbsys.2019.01.004",
+      "classification": "peer_reviewed_research",
+      "checked_at": "2026-11-30"
     }
   ],
   "assumptions": [
