@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { EIGHT_COUNTY_SCOPE, validateCountyBoundaryFeature } from '../src/lib/eight-county-scope';
-import { buildUniformEventRunoffInput, parsePublishedBuildingEvidence } from '../src/lib/workstation-models';
+import { buildUniformEventRunoffInput, parsePublicBuildReceipt, parsePublishedBuildingEvidence } from '../src/lib/workstation-models';
 import { computeSCSRunoff } from '../src/lib/hydrology-runoff';
 
 describe('4D workstation source contracts', () => {
@@ -46,6 +46,31 @@ describe('4D workstation source contracts', () => {
     expect(() => buildUniformEventRunoffInput({ curveNumber: '80', watershedAreaSqMi: '0', rainfallInches: '2', durationHours: '1' })).toThrow(/area/);
     expect(() => buildUniformEventRunoffInput({ curveNumber: '80', watershedAreaSqMi: '1', rainfallInches: '-1', durationHours: '1' })).toThrow(/rainfall/);
     expect(() => buildUniformEventRunoffInput({ curveNumber: '80', watershedAreaSqMi: '1', rainfallInches: '2', durationHours: '0' })).toThrow(/duration/);
+  });
+
+  it('validates build receipt inventory and exposes exact artifact digests', () => {
+    const receipt = parsePublicBuildReceipt({
+      schema: 'tsm.cesium.published-release-receipt.v1',
+      classification: 'RELEASE_BYTE_INTEGRITY_ONLY',
+      gitSha: 'a'.repeat(40),
+      githubRunId: '12345',
+      generatedAtUtc: '2026-11-29T22:00:00Z',
+      fileCount: 2,
+      totalAssetBytes: 579,
+      publicationVerification: 'NOT_PERFORMED_BY_BUILD',
+      surveyAccuracyVerified: false,
+      regulatoryAcceptance: false,
+      files: [
+        { path: '3d-tiles/tileset.json', bytes: 123, sha256: 'b'.repeat(64) },
+        { path: '3d-tiles/buildings-3d.json', bytes: 456, sha256: 'c'.repeat(64) },
+      ],
+    });
+    expect(receipt.tilesetSha256).toBe('b'.repeat(64));
+    expect(receipt.tilesetBytes).toBe(123);
+    expect(receipt.buildingsGeoJsonSha256).toBe('c'.repeat(64));
+    expect(receipt.buildingsGeoJsonBytes).toBe(456);
+    expect(receipt.surveyAccuracyVerified).toBe(false);
+    expect(receipt.regulatoryAcceptance).toBe(false);
   });
 
   it('parses the deployed metadata and labels the 22,815 / 23,082 values as counts only', () => {
