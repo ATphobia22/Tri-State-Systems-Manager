@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS twin.county (
   seat text,
   role text,
   bbox_wgs84 geometry(Polygon,4326),
-  bbox_26916 geometry(Polygon,26916),
+  bbox_2966 geometry(Polygon,2966),
   ept_projects text[] NOT NULL DEFAULT '{}',
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS twin.dataset_manifest (
   layer_kind text NOT NULL,
   source_uri text NOT NULL,
   source_epsg integer,
-  epsg integer CHECK (epsg IS NULL OR epsg = 26916),
+  epsg integer CHECK (epsg IS NULL OR epsg = 2966),
   horizontal_crs_verified boolean NOT NULL DEFAULT false,
   vertical_datum text NOT NULL DEFAULT 'UNKNOWN'
     CHECK (vertical_datum IN ('NAVD88','ELLIPSOIDAL','UNKNOWN')),
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS twin.dataset_manifest (
     CHECK (vertical_grid_sha256 IS NULL OR vertical_grid_sha256 ~ '^[0-9a-f]{64}$'),
   CONSTRAINT dataset_pe_signoff_gate CHECK (
     NOT pe_signed OR (
-      epsg = 26916
+      epsg = 2966
       AND horizontal_crs_verified
       AND vertical_datum_verified
       AND vertical_datum = 'NAVD88'
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS twin.dataset_manifest (
   ),
   CONSTRAINT dataset_certification_gate CHECK (
     certification_status <> 'CERTIFIED' OR (
-      epsg = 26916
+      epsg = 2966
       AND horizontal_crs_verified
       AND vertical_datum_verified
       AND vertical_datum = 'NAVD88'
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS twin.structure (
   id bigserial PRIMARY KEY,
   fips char(5) NOT NULL REFERENCES twin.county(fips),
   external_id text,
-  geom_26916 geometry(PolygonZ,26916) NOT NULL,
+  geom_2966 geometry(PolygonZ,2966) NOT NULL,
   horizontal_crs_verified boolean NOT NULL DEFAULT false,
   vertical_datum text NOT NULL DEFAULT 'UNKNOWN'
     CHECK (vertical_datum IN ('NAVD88','ELLIPSOIDAL','UNKNOWN')),
@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS twin.structure (
   )
 );
 
-CREATE INDEX IF NOT EXISTS idx_structure_geom ON twin.structure USING GIST (geom_26916);
+CREATE INDEX IF NOT EXISTS idx_structure_geom ON twin.structure USING GIST (geom_2966);
 
 CREATE TABLE IF NOT EXISTS twin.provenance_event (
   id bigserial PRIMARY KEY,
