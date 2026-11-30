@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KyFromAbove public fabric client (STAC + S3). Native EPSG:3089 → TSM EPSG:26916."""
+"""KyFromAbove public fabric client (STAC + S3). Native EPSG:3089 → TSM engineering EPSG:2966."""
 from __future__ import annotations
 import argparse, json, re, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
@@ -7,7 +7,7 @@ from typing import Any
 STAC_ROOT = "https://spved5ihrl.execute-api.us-west-2.amazonaws.com"
 S3_HTTP = "https://kyfromabove.s3.us-west-2.amazonaws.com"
 NATIVE_CRS = "EPSG:3089"
-CANONICAL_CRS = "EPSG:26916"
+CANONICAL_CRS = "EPSG:2966"
 COUNTY_BBOX_WGS84 = {"21225": [-88.12, 37.55, -87.75, 37.90], "21101": [-87.75, 37.70, -87.35, 38.00]}
 
 def stac_search(bbox, collections=None, limit=50):
