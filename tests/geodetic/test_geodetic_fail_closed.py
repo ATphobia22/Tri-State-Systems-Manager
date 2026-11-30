@@ -9,7 +9,7 @@ FORBIDDEN_BFE = 375.0
 
 def test_manifest_crs_locked():
     data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert data["canonical_horizontal_crs"] == "EPSG:26916"
+    assert data["canonical_horizontal_crs"] == "EPSG:2966"
     assert data["canonical_vertical_datum"] == "NAVD88"
     assert data["ceii_excluded"] is True
 
@@ -46,7 +46,7 @@ def test_pdal_pipelines_have_bounds_and_reproject():
         assert ept.get("bounds") and ept.get("threads", 0) >= 8
         reprojection = next(s for s in pipe["pipeline"] if s.get("type") == "filters.reprojection")
         assert reprojection["in_srs"] == "EPSG:3857+5703"
-        assert reprojection["out_srs"] == "EPSG:26916+5703"
+        assert reprojection["out_srs"] == "EPSG:2966+5703"
 
 
 
