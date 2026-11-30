@@ -40,13 +40,25 @@ def test_site_constants_bfe_not_legacy():
         assert float(m) != FORBIDDEN_BFE
 
 def test_pdal_pipelines_have_bounds_and_reproject():
-    for name in ("pdal_3dep_clip.json", "pdal_3dep_dsm.json", "pdal_3dep_buildings.json"):
+    for name in ("pdal_3dep_preview.json", "pdal_3dep_clip.json", "pdal_3dep_dsm.json", "pdal_3dep_buildings.json"):
         pipe = json.loads((ROOT / "scripts" / "geospatial" / name).read_text(encoding="utf-8"))
         ept = next(s for s in pipe["pipeline"] if s.get("type") == "readers.ept")
         assert ept.get("bounds") and ept.get("threads", 0) >= 8
         reprojection = next(s for s in pipe["pipeline"] if s.get("type") == "filters.reprojection")
         assert reprojection["in_srs"] == "EPSG:3857+5703"
         assert reprojection["out_srs"] == "EPSG:26916+5703"
+
+
+
+def test_operator_scripts_fail_closed_without_verified_geodetic_inputs():
+    lod12 = (ROOT / "auto-3d-city-builder" / "pipeline" / "lod12_from_dem.sh").read_text(encoding="utf-8")
+    runner = (ROOT / "auto-3d-city-builder" / "pipeline" / "run_pdal_then_citygml.sh").read_text(encoding="utf-8")
+    full = (ROOT / "auto-3d-city-builder" / "pipeline" / "run_full_dem_dsm_buildings.sh").read_text(encoding="utf-8")
+    assert "geodetic_etl/verify_ept.py" in lod12
+    assert "geodetic_etl/verify_ept.py" in runner
+    assert "run_pdal_then_citygml.sh" in full
+    assert "|| true" not in lod12 + runner + full
+    assert "mount_vernon_lod1_sample.gml" not in lod12 + runner + full
 
 
 def test_dataset_manifest_schema_cannot_assume_navd88_or_geoid18():
