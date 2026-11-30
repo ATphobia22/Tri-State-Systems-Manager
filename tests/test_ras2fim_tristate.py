@@ -79,14 +79,24 @@ class Ras2FimResilientTests(unittest.TestCase):
         """A catalog entry must never be mistaken for executed hydraulic results."""
         manifest = RUN_ALL.run_chain("contract-rating-not-executed")
         self.assertEqual(manifest["steps"]["ras2fim"]["status"], "BLOCKED")
-        self.assertIn("Windows-only", manifest["steps"]["ras2fim"]["reason"])
+        self.assertIn("generation is not implemented", manifest["steps"]["ras2fim"]["reason"])
         self.assertNotIn(
             "SUCCESS", [record["status"] for record in manifest["steps"].values()]
         )
 
+    def test_hydromt_sfinCS_is_blocked_until_real_solver_execution(self) -> None:
+        """A configured adapter is not a completed or ready hydraulic simulation."""
+        manifest = RUN_ALL.run_chain("contract-hydromt-not-executed")
+        self.assertEqual(manifest["steps"]["HydroMT_SFINCS"]["status"], "BLOCKED")
+        self.assertIn("No solver execution was performed", manifest["steps"]["HydroMT_SFINCS"]["reason"])
+        self.assertNotIn("SUCCESS", [record["status"] for record in manifest["steps"].values()])
+
     def test_forecast_and_hydrofabric_are_queued_not_executed(self) -> None:
         """Queued adapters cannot be reported as actual predictions or observations."""
         manifest = RUN_ALL.run_chain("contract-no-forecast-executed")
+        self.assertEqual(manifest["execution_status"], "PLANNING_ONLY")
+        self.assertIs(manifest["solver_execution_performed"], False)
+        self.assertTrue(all("backend" not in record for record in manifest["steps"].values()))
         self.assertEqual(manifest["steps"]["GEOGLOWS_v2"]["status"], "QUEUED")
         self.assertEqual(manifest["steps"]["OpenHydroNet"]["status"], "QUEUED")
         self.assertEqual(manifest["steps"]["TimesFM_3.0"]["status"], "QUEUED")
