@@ -1,5 +1,5 @@
 /** Tri-State public mapping layer contracts — no invented geometries. */
-export const CANONICAL_EPSG = 26916 as const;
+export const CANONICAL_EPSG = 2966 as const;
 export const KY_FROM_ABOVE = {
   stac: 'https://spved5ihrl.execute-api.us-west-2.amazonaws.com',
   s3Http: 'https://kyfromabove.s3.us-west-2.amazonaws.com',
