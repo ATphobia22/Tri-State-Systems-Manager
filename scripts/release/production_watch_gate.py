@@ -99,6 +99,7 @@ def evaluate_production_watch(
         failures.append("no check runs were captured for the exact-main workflow run attempts")
 
     checks_by_suite: dict[int, int] = {}
+    non_skipped_checks_by_suite: dict[int, int] = {}
     for check in scoped_checks:
         suite_id = check.get("check_suite_id")
         if isinstance(suite_id, int):
@@ -106,14 +107,19 @@ def evaluate_production_watch(
         name = str(check.get("name") or "<unnamed check>")
         if check.get("head_sha") != main_sha:
             failures.append(f"{name}: check-run head SHA does not match exact main")
-        if check.get("status") != "completed" or check.get("conclusion") not in _ACCEPTED_CONCLUSIONS:
+        conclusion = check.get("conclusion")
+        if check.get("status") != "completed" or conclusion not in _ACCEPTED_CONCLUSIONS:
             failures.append(
                 f"{name}: check run is not complete and acceptable "
-                f"(status={check.get('status')!r}, conclusion={check.get('conclusion')!r})"
+                f"(status={check.get('status')!r}, conclusion={conclusion!r})"
             )
+        elif conclusion != "skipped":
+            non_skipped_checks_by_suite[suite_id] = non_skipped_checks_by_suite.get(suite_id, 0) + 1
     for suite_id in sorted(required_suite_ids):
         if checks_by_suite.get(suite_id, 0) == 0:
             failures.append(f"exact-main check suite {suite_id} has no returned check runs")
+        elif non_skipped_checks_by_suite.get(suite_id, 0) == 0:
+            failures.append(f"exact-main check suite {suite_id} contains only skipped checks")
 
     reachable: set[str] = set()
     for line in public_probe_lines:
