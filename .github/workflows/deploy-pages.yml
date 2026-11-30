@@ -45,6 +45,7 @@ jobs:
       CYPRESS_INSTALL_BINARY: '0'
       # Pages-only landing; native and local app roots keep the existing memorial route.
       VITE_TSM_PAGES_ATLAS_HOME: 'true'
+      VITE_TSM_PAGES_WORKSTATION_HOME: 'true'
       VITE_TSM_TERRAIN_RGB_URL_TEMPLATE: https://atphobia22.github.io/Tri-State-Systems-Manager/terrain_3dep/{z}/{x}/{y}.png
       VITE_POSEY_WTHGIS_GEOJSON_URL: https://atphobia22.github.io/Tri-State-Systems-Manager/data/posey-parcels.geojson
       # Opt-in Cesium ion photorealistic 3D view. Baked at build time; when empty the
