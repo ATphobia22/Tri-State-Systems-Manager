@@ -170,6 +170,20 @@ ALTER TABLE twin.provenance_event
   ADD COLUMN IF NOT EXISTS event_sha256 char(64),
   ADD COLUMN IF NOT EXISTS merkle_root_sha256 char(64);
 
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_catalog.pg_constraint
+     WHERE conrelid = 'twin.provenance_event'::regclass
+       AND conname = 'provenance_event_ledger_sequence_key'
+  ) THEN
+    ALTER TABLE twin.provenance_event
+      ADD CONSTRAINT provenance_event_ledger_sequence_key UNIQUE (ledger_sequence);
+  END IF;
+END;
+$$;
+
 ALTER TABLE twin.provenance_event
   DROP CONSTRAINT IF EXISTS provenance_event_event_sha256_check,
   DROP CONSTRAINT IF EXISTS provenance_event_merkle_root_sha256_check;
