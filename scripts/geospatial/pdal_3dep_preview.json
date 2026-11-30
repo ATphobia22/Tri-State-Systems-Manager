@@ -15,16 +15,16 @@
     },
     {
       "type": "filters.reprojection",
-      "out_srs": "EPSG:26916+5703",
+      "out_srs": "EPSG:2966+5703",
       "in_srs": "EPSG:3857+5703"
     },
     {
       "type": "writers.gdal",
       "filename": "data/dem/posey_ground_5m_preview.tif",
       "gdaldriver": "GTiff",
-      "resolution": 5,
+      "resolution": 3.280833333333333,
       "output_type": "idw",
-      "radius": 10,
+      "radius": 8.202083333333333,
       "nodata": -9999,
       "data_type": "float32"
     }
