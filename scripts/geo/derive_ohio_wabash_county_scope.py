@@ -21,7 +21,7 @@ from shapely.geometry import shape
 from shapely.ops import unary_union
 
 RIVER_NAMES = ("Ohio River", "Wabash River")
-STATES = {"IN", "IL", "KY"}
+STATES = {"17", "18", "21"}
 
 
 def sha256_file(path: Path) -> str:
