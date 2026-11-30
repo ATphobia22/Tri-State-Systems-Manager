@@ -79,6 +79,18 @@ describe('building height provenance boundary', () => {
     vi.unstubAllGlobals();
   });
 
+  it('returns a valid empty API result without treating it as a source failure', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ type: 'FeatureCollection', features: [] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await fetchBuildings([0, 0, 1, 1]);
+    expect(result).toEqual({ type: 'FeatureCollection', features: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/gis/buildings?');
+  });
+
   it('does not return an empty collection when both building sources fail', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     await expect(fetchBuildings([0, 0, 1, 1])).rejects.toMatchObject({
