@@ -1,0 +1,17 @@
+{
+  "region_id": "ohio-wabash-confluence",
+  "display_name": "Ohio–Wabash Tri-State (IN–KY–IL)",
+  "canonical_horizontal_crs": "EPSG:26916",
+  "canonical_vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "public_only": true,
+  "ceii_excluded": true,
+  "counties": [
+    {"fips": "18129", "name": "Posey", "state": "IN", "seat": "Mount Vernon", "bbox_wgs84": [-88.12, 37.78, -87.72, 38.20], "bbox_3857": [-9810000, 4548000, -9765000, 4600000], "ept_projects": ["USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016"], "role": "primary_anchor"},
+    {"fips": "21225", "name": "Union", "state": "KY", "seat": "Morganfield", "bbox_wgs84": [-88.12, 37.55, -87.75, 37.90], "bbox_3857": [-9810000, 4518000, -9768000, 4562000], "ept_projects": ["USGS_LPC_KY_Statewide_Phase1_2011_2013"], "role": "ohio_river_south"},
+    {"fips": "21101", "name": "Henderson", "state": "KY", "seat": "Henderson", "bbox_wgs84": [-87.75, 37.70, -87.35, 38.00], "bbox_3857": [-9768000, 4538000, -9725000, 4575000], "ept_projects": ["USGS_LPC_KY_Statewide_Phase1_2011_2013"], "role": "ohio_river_south"},
+    {"fips": "17059", "name": "Gallatin", "state": "IL", "seat": "Shawneetown", "bbox_wgs84": [-88.35, 37.60, -88.00, 37.90], "bbox_3857": [-9835000, 4525000, -9795000, 4562000], "ept_projects": ["USGS_LPC_IL_Southern_2014"], "role": "ohio_wabash_west"},
+    {"fips": "17193", "name": "White", "state": "IL", "seat": "Carmi", "bbox_wgs84": [-88.35, 37.90, -87.95, 38.25], "bbox_3857": [-9835000, 4562000, -9790000, 4605000], "ept_projects": ["USGS_LPC_IL_Southern_2014"], "role": "wabash_west"},
+    {"fips": "17185", "name": "Wabash", "state": "IL", "seat": "Mount Carmel", "bbox_wgs84": [-87.95, 38.20, -87.70, 38.50], "bbox_3857": [-9790000, 4595000, -9760000, 4635000], "ept_projects": ["USGS_LPC_IL_Southern_2014"], "role": "wabash_west"}
+  ]
+}
