@@ -106,7 +106,7 @@ export function getCountyBoundaryBounds(features: readonly Record<string, unknow
   };
 
   for (const feature of features) {
-    if (isRecord(feature.geometry) && isRecord(feature.geometry)) {
+    if (isRecord(feature.geometry)) {
       visit(feature.geometry.coordinates);
     }
   }
