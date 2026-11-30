@@ -841,6 +841,153 @@
           }
         }
       }
+    },
+    "/api/environmental/journal": {
+      "post": {
+        "tags": [
+          "Environmental journal"
+        ],
+        "summary": "Append Environmental Record",
+        "operationId": "append_environmental_record_api_environmental_journal_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentalRecordInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Append Environmental Record Api Environmental Journal Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Environmental journal"
+        ],
+        "summary": "Read Environmental Records",
+        "operationId": "read_environmental_records_api_environmental_journal_get",
+        "parameters": [
+          {
+            "name": "cellId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 15,
+                  "maxLength": 15
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cellid"
+            }
+          },
+          {
+            "name": "beforeRecordedAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 20,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beforerecordedat"
+            }
+          },
+          {
+            "name": "beforeRecordId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beforerecordid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Read Environmental Records Api Environmental Journal Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1296,6 +1443,114 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "EnvironmentalRecordInput": {
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Recordid"
+          },
+          "cellId": {
+            "type": "string",
+            "maxLength": 15,
+            "minLength": 15,
+            "title": "Cellid"
+          },
+          "recordedAt": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 20,
+            "title": "Recordedat"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "weather",
+              "season",
+              "visitation",
+              "environment"
+            ],
+            "title": "Kind"
+          },
+          "evidenceClass": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "derived",
+              "simulated"
+            ],
+            "title": "Evidenceclass"
+          },
+          "sourceUri": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceuri"
+          },
+          "sourceSha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcesha256"
+          },
+          "sourceLicense": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcelicense"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "restricted",
+              "public"
+            ],
+            "title": "Visibility",
+            "default": "restricted"
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recordId",
+          "cellId",
+          "recordedAt",
+          "kind",
+          "evidenceClass"
+        ],
+        "title": "EnvironmentalRecordInput"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }
