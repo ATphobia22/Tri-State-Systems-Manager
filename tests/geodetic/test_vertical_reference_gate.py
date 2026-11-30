@@ -13,6 +13,8 @@ VALID_PROJECT = {
     "source_metadata_sha256": "a" * 64,
     "ept_json_sha256": "b" * 64,
     "vertical_transform_verified": True,
+    "vertical_transform_operation": "NATIVE_GEOID18_VERIFIED",
+    "vertical_grid_sha256": "d" * 64,
     "vertical_reference_evidence_sha256": "c" * 64,
 }
 
@@ -69,6 +71,7 @@ def test_missing_or_malformed_evidence_hashes_are_rejected() -> None:
     for field in (
         "source_metadata_sha256",
         "ept_json_sha256",
+        "vertical_grid_sha256",
         "vertical_reference_evidence_sha256",
     ):
         assert not is_geodetically_runnable({**VALID_PROJECT, field: "not-a-sha256"})
@@ -122,3 +125,7 @@ def test_pdal_generator_rejects_unverified_source() -> None:
         assert "lacks verified CRS/datum evidence" in str(exc)
     else:
         raise AssertionError("unverified EPT source was accepted")
+
+def test_unrecognized_vertical_operation_is_rejected() -> None:
+    project = {**VALID_PROJECT, "vertical_transform_operation": "ASSUMED"}
+    assert not is_geodetically_runnable(project)
