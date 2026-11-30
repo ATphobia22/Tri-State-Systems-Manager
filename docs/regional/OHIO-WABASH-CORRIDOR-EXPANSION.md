@@ -6,12 +6,12 @@ The regional expansion uses two authoritative, source-identified mainstem datase
 - Ohio River mainstem through the Indiana, Illinois, and Kentucky tri-state geography.
 - Wabash River mainstem through the Indiana and Illinois tri-state geography.
 
-The production route extents must be established from current USGS 3D Hydrography Program (3DHP) source records and documented route endpoints. Legacy NHDPlus HR is retained only as a dated fallback/reference when a current 3DHP reach is unavailable; it must not be silently relabelled current. 3DHP's downloadable product is open/non-proprietary, but its own metadata warns that temporal surface changes may occur and that it is not intended for site-specific regulatory determinations.
+The production route extents must be established from current USGS 3D Hydrography Program (3DHP) source records and documented route endpoints. The 3DHP national service is a mixed-vintage product: where elevation-derived hydrography (EDH) has not been collected, it is supplemented by legacy NHD data. Every ingested feature must therefore carry an explicit `EDH` or `NHD_LEGACY` source class and source evidence identifier; a service-level label of 3DHP does not prove that an individual feature is newly elevation-derived. The checked-in TSM adapter currently records new EDH coverage only at HUC8 `0601010403` (Holston River area, Tennessee), not the tri-state AOI; recheck the live USGS service coverage before any regional acquisition. NHDPlus HR remains a dated fallback/reference only where the current service cannot supply required topology or attributes. USGS states that 3DHP is open/non-proprietary, but its own metadata warns that temporal surface changes may occur and that it is not intended for site-specific regulatory determinations.
 
 ## County-scope derivation
 
 `scripts/geo/derive_ohio_wabash_county_scope.py` accepts:
-1. A mainstem-only GeoJSON FeatureCollection with exact `river_name` values (`Ohio River`, `Wabash River`) and stable `source_feature_id` values.
+1. A mainstem-only GeoJSON FeatureCollection with exact `river_name` values (`Ohio River`, `Wabash River`), stable `source_feature_id` values, explicit per-feature `source_class` (`EDH` or `NHD_LEGACY`), and `source_evidence_id` linked to the relevant workunit/metadata evidence.
 2. The exact 2026 TIGER/Line county polygons for Indiana, Illinois, and Kentucky.
 3. Sidecar source manifests whose SHA-256 values are recomputed from the actual input bytes.
 
@@ -21,7 +21,7 @@ The script selects county polygons by exact geometric intersection with the supp
 
 1. Resolve and record source-identified Ohio and Wabash mainstem route extents from 3DHP; record route IDs, source feature IDs, network continuity, publication vintage, and retrieval time.
 2. Derive the bank-county index against 2026 TIGER county polygons and preserve exact boundary checksums.
-3. Expand beyond bank counties using authoritative 3DHP catchments and WBD HUC12 units connected through the mainstem network; include tributaries only through explicit network topology, never by proximity alone.
+3. Expand beyond bank counties using authoritative 3DHP catchments only where the source metadata proves that the catchments and flow-network derivatives exist for the selected reach; otherwise use dated WBD/NHDPlus HR topology as a clearly labelled legacy reference. Join catchments to mainstem features using source IDs and network topology, not name or proximity alone. Do not imply that current EDH catchments cover the tri-state region.
 4. Acquire 3DEP bare-earth DEM and original LAZ/COPC products by exact catchment/county AOI. Preserve each tile's native horizontal CRS, vertical reference, units, epoch, product vintage, classification, and source checksum.
 5. Acquire state/county orthophotography, roads, parcels, structures, flood hazard, levees, bridges, culverts, and utility data only from documented lawful sources. Keep access restrictions and source-specific update cycles.
 6. Build DTM/DSM, terrain and bathymetry, river cross-sections, bank/shoreline geometry, bridges and structures, buildings, vegetation, and semantic 3D Tiles/GLB. Keep observed, derived, estimated, and simulated products distinct.
