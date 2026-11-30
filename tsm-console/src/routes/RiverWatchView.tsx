@@ -1,5 +1,6 @@
 import PagesUSGSGaugeReader from '../components/PagesUSGSGaugeReader';
 import RiverGaugeBoard from '../components/RiverGaugeBoard';
+import EnvironmentalCellJournal from '../components/EnvironmentalCellJournal';
 
 /** Public Pages uses the direct on-demand USGS reader; the server board needs a real TSM API. */
 export default function RiverWatchView(): JSX.Element {
@@ -12,6 +13,7 @@ export default function RiverWatchView(): JSX.Element {
       </header>
       <div style={{ maxWidth: 1100, margin: '0 auto' }}>
         <PagesUSGSGaugeReader />
+        <EnvironmentalCellJournal />
         {!pages && <details style={{ marginTop: 18, padding: 14, background: '#fff', border: '1px solid #cbd5e1', borderRadius: 12 }}>
           <summary style={{ cursor: 'pointer', minHeight: 44, fontWeight: 700 }}>Advanced TSM server observations and NOAA forecasts</summary>
           <p>Requires a running, configured TSM server. No polling; click to request a snapshot.</p>
