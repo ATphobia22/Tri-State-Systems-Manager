@@ -9,7 +9,7 @@
     "base_commit": "1dfe79479428298d958c7cb86afdd3a9648f8d0f",
     "workflow_inventory_count": 190,
     "entrypoint_inventory_count": 97,
-    "source_record_count": 42,
+    "source_record_count": 45,
     "workflow_inventory_complete_for_tree_snapshot": true,
     "entrypoint_inventory_complete_for_named_path_patterns": true,
     "workflow_execution_status": "NOT_ASSERTED"
@@ -372,6 +372,23 @@
       ]
     },
     {
+      "source_id": "indiana-igio-strategic-plan-addendum-2025",
+      "publisher": "Indiana Geographic Information Office",
+      "title": "IGIO Strategic Plan Addendum, Version 3",
+      "canonical_uri": "https://www.in.gov/gis/files/IGIO-Strategic-Plan-Addendum-FINAL.pdf",
+      "authority_class": "OFFICIAL_GOVERNMENT",
+      "verification_status": "OFFICIAL_PUBLICATION_REVIEWED",
+      "data_domain": "governance_metadata_provenance",
+      "access_protocol": "OFFICIAL_PDF_PUBLICATION",
+      "query_profile": "static_publication",
+      "known_parameters": [],
+      "source_registry_ref": "Indiana IGIO Strategic Plan 2022–2027 addendum",
+      "limitations": [
+        "Strategic recommendations are not adopted technical specifications unless separately approved.",
+        "Review update dates and responsible stewards before treating action items as current policy."
+      ]
+    },
+    {
       "source_id": "indiana-parcels-harvest",
       "publisher": "IGIO / County assessors via Data Harvest",
       "title": "Indiana Data Harvest Parcel Boundaries 2025",
@@ -401,6 +418,23 @@
       "source_registry_ref": "data/schemas/tsm-indiana-data-catalog-v1.json",
       "limitations": [
         "Public Land Survey System reference for parcel legal descriptions"
+      ]
+    },
+    {
+      "source_id": "indiana-statewide-dip-2025",
+      "publisher": "Indiana Geographic Information Council / Indiana Geographic Information Office",
+      "title": "2025 Indiana Statewide Data Integration Plan",
+      "canonical_uri": "https://igic.memberclicks.net/assets/docs/Resources/2025%20Indiana%20Statewide%20DIP%20FINAL_20250520.pdf",
+      "authority_class": "OFFICIAL_GOVERNMENT",
+      "verification_status": "OFFICIAL_PLAN_REVIEWED_ADOPTION_STATUS_NOT_VERIFIED",
+      "data_domain": "governance_metadata_provenance",
+      "access_protocol": "OFFICIAL_PDF_PUBLICATION",
+      "query_profile": "static_publication",
+      "known_parameters": [],
+      "source_registry_ref": "IC 4-23-7.3",
+      "limitations": [
+        "IGIC recommendations and plan content do not by themselves prove State GIS Officer adoption under IC 4-23-7.3-14.",
+        "Framework data recommendations are governance inputs, not per-dataset quality or engineering certification."
       ]
     },
     {
@@ -644,6 +678,30 @@
       ]
     },
     {
+      "source_id": "usgs-3dhp-products",
+      "publisher": "U.S. Geological Survey National Geospatial Program",
+      "title": "3D Hydrography Program products and services",
+      "canonical_uri": "https://www.usgs.gov/3d-hydrography-program/access-3dhp-data-products",
+      "authority_class": "OFFICIAL_GOVERNMENT",
+      "verification_status": "OFFICIAL_CATALOG_REVIEWED_NOT_ACQUIRED",
+      "data_domain": "hydrology_hydraulics_flood",
+      "access_protocol": "USGS_WEB_SERVICE_AND_DOWNLOAD",
+      "query_profile": "usgs_3dhp",
+      "known_parameters": [
+        "service_metadata",
+        "collection_or_product_id",
+        "area_of_interest",
+        "vintage",
+        "download_format"
+      ],
+      "source_registry_ref": "https://www.usgs.gov/ngp-standards-and-specifications/3d-hydrography-program-product-specification",
+      "limitations": [
+        "3DHP mixes elevation-derived hydrography with legacy NHD where EDH is not yet available; retain source lineage per feature.",
+        "USGS cautions that data may not reflect current conditions and is not intended for site-specific regulatory determinations.",
+        "Web services are updated quarterly; annual downloadable products have separate vintages."
+      ]
+    },
+    {
       "source_id": "usgs-basemaps",
       "publisher": "UNSPECIFIED",
       "title": "The National Map Cached Basemaps",
@@ -834,7 +892,8 @@
         "usace-nld",
         "usgs-flood-inundation",
         "usgs-streamstats-indiana",
-        "usgs-waterdata-apis"
+        "usgs-waterdata-apis",
+        "usgs-3dhp-products"
       ],
       "required_controls": [
         "observed vs forecast vs model separation",
@@ -4204,6 +4263,33 @@
         "separate observed and forecast product",
         "capture gauge datum and stageflow datum metadata",
         "record issue time, valid time, source model/product and revisions"
+      ]
+    },
+    {
+      "id": "fema_nfhl_arcgis",
+      "dialect": "FEMA NFHL ArcGIS REST MapServer/FeatureServer",
+      "parameters": [
+        "layer_id",
+        "where",
+        "geometry",
+        "geometryType",
+        "inSR",
+        "spatialRel",
+        "outFields",
+        "returnGeometry",
+        "outSR",
+        "resultOffset",
+        "resultRecordCount",
+        "orderByFields",
+        "f",
+        "returnIdsOnly",
+        "returnCountOnly"
+      ],
+      "safety": [
+        "separate effective NFHL, preliminary products, state best-available mapping and local studies",
+        "capture effective date, panel and map revision, layer ID, service metadata and acquisition timestamp",
+        "do not infer no risk from unmapped or unstudied areas",
+        "do not use preliminary products as effective regulatory map"
       ]
     }
   ],
