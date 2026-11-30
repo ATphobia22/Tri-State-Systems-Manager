@@ -20,5 +20,5 @@
 - TUM viz: LoD0 footprint · LoD1 extruded · LoD2 geometry±textures
 
 ## Pipeline
-EPT → class2 DEM + DSM/class6 → LoD1 heights → CityGML → 3DCityDB (SRID 26916) → tiles
+EPT → class2 DEM + DSM/class6 → LoD1 heights → CityGML → 3DCityDB (SRID 2966) → tiles
 LoD3 needs MLS/IFC. Public indoor off.
