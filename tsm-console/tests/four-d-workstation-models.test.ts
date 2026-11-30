@@ -113,6 +113,8 @@ describe('4D workstation source contracts', () => {
     expect(evidence.countDifference).toBe(267);
     expect(evidence.countRatioPercent).toBeCloseTo(98.8433, 4);
     expect(evidence.sourceIdsReconciled).toBe(false);
+    expect(evidence.authorityClass).toBe('DERIVED');
+    expect(evidence.geojsonCountIsNotMeshCount).toBe(true);
     expect(evidence.meshCoverageIndependentlyAccepted).toBe(false);
     expect(evidence.completenessStatus).toBe('PARTIAL_SOURCE_UNVERIFIED');
   });
