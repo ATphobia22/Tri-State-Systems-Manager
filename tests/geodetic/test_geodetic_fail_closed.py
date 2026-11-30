@@ -50,6 +50,16 @@ def test_pdal_pipelines_have_bounds_and_reproject():
 
 
 
+
+def test_provenance_event_ledger_is_append_only_and_hash_chained():
+    schema = (ROOT / "schemas" / "001_tri_state_core.sql").read_text(encoding="utf-8")
+    assert "event_sha256 char(64) NOT NULL UNIQUE" in schema
+    assert "merkle_root_sha256 char(64) NOT NULL" in schema
+    assert "BEFORE UPDATE OR DELETE ON twin.provenance_event" in schema
+    assert "pg_advisory_xact_lock" in schema
+    assert "PROVENANCE_LEDGER_PARENT_MISMATCH" in schema
+
+
 def test_operator_scripts_fail_closed_without_verified_geodetic_inputs():
     lod12 = (ROOT / "auto-3d-city-builder" / "pipeline" / "lod12_from_dem.sh").read_text(encoding="utf-8")
     runner = (ROOT / "auto-3d-city-builder" / "pipeline" / "run_pdal_then_citygml.sh").read_text(encoding="utf-8")
