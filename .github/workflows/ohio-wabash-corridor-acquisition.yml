@@ -19,6 +19,8 @@ on:
       - 'scripts/geo/derive_ohio_wabash_county_scope.py'
       - 'backend/tests/test_ohio_wabash_corridor_acquisition.py'
       - 'backend/tests/test_ohio_wabash_corridor_scope.py'
+      - 'scripts/geo/acquire_ohio_wabash_wbd_huc12.py'
+      - 'backend/tests/test_ohio_wabash_wbd_huc12.py'
       - '.github/workflows/ohio-wabash-corridor-acquisition.yml'
 
 permissions:
