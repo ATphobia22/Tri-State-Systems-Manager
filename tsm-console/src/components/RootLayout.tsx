@@ -158,7 +158,7 @@ export default function RootLayout() {
                   border: isActive ? '1px solid #9accbf' : '1px solid transparent',
                 })}>{item.label}</NavLink>)}
             </div>
-            <details className="tsm-more-tools" style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8 }}>
+            <details className="tsm-more-tools" aria-label="More viewers and tools" style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8 }}>
               <summary style={{ cursor: 'pointer', padding: '0.75rem 0.5rem', minHeight: 44, fontSize: '0.82rem', fontWeight: 700 }}>More viewers and tools</summary>
               {navGroups.map((group) => <details key={group.title} style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 6 }}>
                 <summary style={{ cursor: 'pointer', padding: '0.75rem 0.5rem', minHeight: 44, fontSize: '0.82rem', fontWeight: 600, color: '#17324d' }}>{group.title}</summary>
