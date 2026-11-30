@@ -101,6 +101,10 @@ export interface PublicBuildReceipt {
   publicationVerification: string;
   surveyAccuracyVerified: boolean;
   regulatoryAcceptance: boolean;
+  tilesetSha256: string;
+  tilesetBytes: number;
+  buildingsGeoJsonSha256: string;
+  buildingsGeoJsonBytes: number;
 }
 
 export function parsePublicBuildReceipt(payload: unknown): PublicBuildReceipt {
@@ -117,6 +121,20 @@ export function parsePublicBuildReceipt(payload: unknown): PublicBuildReceipt {
   }
   const fileCount = readCount(receipt.fileCount, 'receipt fileCount');
   const totalAssetBytes = readCount(receipt.totalAssetBytes, 'receipt totalAssetBytes');
+  if (!Array.isArray(receipt.files) || receipt.files.length !== fileCount) {
+    throw new Error('Public release receipt file inventory does not match fileCount');
+  }
+  const readArtifact = (path: string): { sha256: string; bytes: number } => {
+    const entry = receipt.files.find((candidate: unknown) =>
+      typeof candidate === 'object' && candidate !== null && !Array.isArray(candidate)
+      && (candidate as Record<string, unknown>).path === path) as Record<string, unknown> | undefined;
+    if (!entry || typeof entry.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(entry.sha256)) {
+      throw new Error('Public release receipt is missing a valid digest for ' + path);
+    }
+    return { sha256: entry.sha256, bytes: readCount(entry.bytes, path + ' bytes') };
+  };
+  const tileset = readArtifact('3d-tiles/tileset.json');
+  const buildingsGeoJson = readArtifact('3d-tiles/buildings-3d.json');
   if (typeof receipt.generatedAtUtc !== 'string' || Number.isNaN(Date.parse(receipt.generatedAtUtc))) {
     throw new Error('Public release receipt has an invalid generation timestamp');
   }
@@ -130,5 +148,9 @@ export function parsePublicBuildReceipt(payload: unknown): PublicBuildReceipt {
     publicationVerification: typeof receipt.publicationVerification === 'string' ? receipt.publicationVerification : 'UNKNOWN',
     surveyAccuracyVerified: receipt.surveyAccuracyVerified === true,
     regulatoryAcceptance: receipt.regulatoryAcceptance === true,
+    tilesetSha256: tileset.sha256,
+    tilesetBytes: tileset.bytes,
+    buildingsGeoJsonSha256: buildingsGeoJson.sha256,
+    buildingsGeoJsonBytes: buildingsGeoJson.bytes,
   };
 }
