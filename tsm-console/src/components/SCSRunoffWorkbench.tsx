@@ -43,25 +43,25 @@ export default function SCSRunoffWorkbench(): JSX.Element {
         <label>
           Curve Number (0–100)
           <input type="number" min="0.01" max="100" step="0.01" inputMode="decimal"
-            value={form.curveNumber} onChange={update('curveNumber')} required />
+            data-testid="runoff-curve-number" value={form.curveNumber} onChange={update('curveNumber')} required />
         </label>
         <label>
           Watershed area (square miles)
           <input type="number" min="0.000001" step="any" inputMode="decimal"
-            value={form.watershedAreaSqMi} onChange={update('watershedAreaSqMi')} required />
+            data-testid="runoff-area" value={form.watershedAreaSqMi} onChange={update('watershedAreaSqMi')} required />
         </label>
         <label>
           Event rainfall (inches)
           <input type="number" min="0" step="any" inputMode="decimal"
-            value={form.rainfallInches} onChange={update('rainfallInches')} required />
+            data-testid="runoff-rainfall" value={form.rainfallInches} onChange={update('rainfallInches')} required />
         </label>
         <label>
           Event duration (hours)
           <input type="number" min="0.000001" step="any" inputMode="decimal"
-            value={form.durationHours} onChange={update('durationHours')} required />
+            data-testid="runoff-duration" value={form.durationHours} onChange={update('durationHours')} required />
         </label>
         <div className="tsm-runoff-actions">
-          <button type="submit">Calculate SCS runoff</button>
+          <button data-testid="runoff-calculate" type="submit">Calculate SCS runoff</button>
           <button type="button" className="tsm-workstation-secondary" onClick={() => {
             setForm(EMPTY_FORM);
             setResult(null);
@@ -71,7 +71,7 @@ export default function SCSRunoffWorkbench(): JSX.Element {
       </form>
       {error && <p className="tsm-workstation-error" role="alert">{error}</p>}
       {result && (
-        <div className="tsm-runoff-result" aria-live="polite">
+        <div className="tsm-runoff-result" data-testid="runoff-result" aria-live="polite">
           <div><span>Total event runoff depth</span><strong>{result.totalRunoffInches.toFixed(3)} in</strong></div>
           <div><span>Event-average discharge</span><strong>{(result.dischargeCfs[1] ?? 0).toFixed(2)} cfs</strong></div>
           <p>MODELED · DERIVED · {result.provenance.modelVersion}. One uniform-rainfall interval; this is not a routed peak-flow hydrograph.</p>
