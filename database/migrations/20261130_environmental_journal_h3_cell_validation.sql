@@ -1,4 +1,5 @@
 -- Enforce semantic H3 cell-index validity at the database capability boundary.
+-- The SQL predicate is intentionally independent of the HTTP h3-py validator.
 -- The HTTP API is not the only caller: the SECURITY DEFINER append function
 -- is directly executable by the dedicated writer role.
 BEGIN;
