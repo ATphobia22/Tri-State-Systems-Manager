@@ -75,7 +75,7 @@ def main() -> int:
                 record_hash = sha256(canonical_bytes(row))
                 cursor.execute(
                     """
-                    INSERT INTO tsm.engineering_knowledge_sources (
+                    INSERT INTO tsm_knowledge.engineering_knowledge_sources (
                         source_id, source_key, version, authority, title, canonical_uri,
                         edition_or_revision, source_classification, applicability,
                         limitations, review_status, source_content_sha256,
@@ -97,7 +97,7 @@ def main() -> int:
                     continue
                 cursor.execute(
                     """SELECT source_id, register_record_sha256
-                       FROM tsm.engineering_knowledge_sources
+                       FROM tsm_knowledge.engineering_knowledge_sources
                        WHERE source_key=%s AND version=%s""",
                     (row["id"], version),
                 )
