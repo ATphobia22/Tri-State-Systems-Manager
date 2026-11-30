@@ -1,5 +1,5 @@
 {
-  "description": "Optimized EPT → ASPRS class 6 → LAZ (LazPerf). Posey AOI. Source metadata and GEOID18 vertical-reference evidence are mandatory; execute only after geodetic preflight passes.",
+  "description": "Optimized EPT → ASPRS class 6 → LAZ (LazPerf). Posey AOI. Source metadata and GEOID18 vertical-reference evidence are mandatory; execute only after geodetic preflight passes. Source metadata and GEOID18 vertical-reference evidence are mandatory; execute only after geodetic preflight passes.",
   "pipeline": [
     {
       "type": "readers.ept",
@@ -22,7 +22,7 @@
       "type": "writers.las",
       "filename": "data/lidar/posey_buildings.laz",
       "compression": true,
-      "forward": "all"
+      "a_srs": "EPSG:26916+5703"
     }
   ]
 }
