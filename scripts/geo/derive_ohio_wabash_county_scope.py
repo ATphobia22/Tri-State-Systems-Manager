@@ -107,6 +107,10 @@ def derive_scope(
         if river_name not in RIVER_NAMES:
             continue
         source_id = required_text(props, "source_feature_id", f"river feature[{index}]")
+        source_class = required_text(props, "source_class", f"river feature[{index}]")
+        if source_class not in ("EDH", "NHD_LEGACY"):
+            raise ValueError(f"river feature[{index}] source_class must be EDH or NHD_LEGACY")
+        source_evidence_id = required_text(props, "source_evidence_id", f"river feature[{index}]")
         geometry = feature.get("geometry")
         if not isinstance(geometry, dict):
             raise ValueError(f"river feature[{index}] has no geometry")
@@ -115,6 +119,7 @@ def derive_scope(
             raise ValueError(f"river feature[{index}] has invalid or non-linear geometry")
         lines[river_name].append(geom)
         river_ids[river_name].append(source_id)
+        lines[river_name][-1] = (lines[river_name][-1], source_class, source_evidence_id)
 
     missing_rivers = [name for name in RIVER_NAMES if not lines[name]]
     if missing_rivers:
@@ -123,7 +128,16 @@ def derive_scope(
         if len(river_ids[name]) != len(set(river_ids[name])):
             raise ValueError(f"{name} has duplicate source feature identifiers")
 
-    river_union = {name: unary_union(geometries) for name, geometries in lines.items()}
+    river_source_classes = {name: {"EDH": 0, "NHD_LEGACY": 0} for name in RIVER_NAMES}
+    river_evidence_ids: dict[str, list[str]] = {name: [] for name in RIVER_NAMES}
+    normalized_lines: dict[str, list[Any]] = {}
+    for name in RIVER_NAMES:
+        normalized_lines[name] = []
+        for geometry, source_class, evidence_id in lines[name]:
+            normalized_lines[name].append(geometry)
+            river_source_classes[name][source_class] += 1
+            river_evidence_ids[name].append(evidence_id)
+    river_union = {name: unary_union(geometries) for name, geometries in normalized_lines.items()}
     selected: dict[str, dict[str, Any]] = {}
     seen_geoids: set[str] = set()
     for index, feature in enumerate(county_features):
@@ -175,6 +189,8 @@ def derive_scope(
             "river": {**river_manifest, "sha256_verified": True, "file_sha256": sha256_file(rivers_path)},
             "counties": {**county_manifest, "sha256_verified": True, "file_sha256": sha256_file(counties_path)},
             "river_feature_ids": {name: sorted(river_ids[name]) for name in RIVER_NAMES},
+            "river_source_class_counts": river_source_classes,
+            "river_source_evidence_ids": {name: sorted(set(river_evidence_ids[name])) for name in RIVER_NAMES},
         },
         "county_count": len(counties),
         "counties": counties,
