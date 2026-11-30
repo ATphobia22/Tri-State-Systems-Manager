@@ -107,7 +107,7 @@ export const appRoutes = [
   { path: 'login', element: <LoginView /> },
   { path: 'login/callback', element: <LoginCallbackView /> },
   { id: 'root', path: '/', loader: rootLoader, element: <RootLayout />, errorElement: <RouteErrorPage />, children: [
-  { index: true, element: import.meta.env.VITE_TSM_PAGES_WORKSTATION_HOME === 'true' ? <Navigate to="/workstation" replace /> : <MemorialView /> },
+  { index: true, loader: import.meta.env.VITE_TSM_PAGES_WORKSTATION_HOME === 'true' ? async () => null : memorialLoader, element: import.meta.env.VITE_TSM_PAGES_WORKSTATION_HOME === 'true' ? <Navigate to="/workstation" replace /> : <MemorialView /> },
   { path: 'workstation', hydrateFallbackElement: <RouteLoadingFallback label="the public 4D workstation" />, lazy: async () => ({ Component: (await import('../routes/FourDWorkstationView')).default }) },
   { path: 'memorial', loader: memorialLoader, element: <MemorialView /> },
   { path: 'index.html', loader: memorialLoader, element: <MemorialView /> },
