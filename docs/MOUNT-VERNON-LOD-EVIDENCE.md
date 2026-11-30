@@ -43,7 +43,7 @@ The corresponding output is roof-ID.obj plus roof-ID.manifest.json, with input/o
 
 ## Indoor topology gate (not evacuation routing)
 
-Input schema: tsm.indoor.topology.v1, derived from a **documented floor plan**. Required fields are source (https URL, SHA-256, issuer, timezone-aware retrieval timestamp), building_key, EPSG:26916 horizontal coordinates in metres, floors, nodes and links. Nodes must specify their floor, XY coordinates and source SHA-256, plus one kind: ROOM, DOOR, CORRIDOR, STAIR or EXTERIOR_EXIT. Edges specify source SHA-256 and one type: DOORWAY, CORRIDOR, STAIRS, CONNECTOR.
+Input schema: tsm.indoor.topology.v1, derived from a **documented floor plan**. Required fields are source (https URL, SHA-256, issuer, timezone-aware retrieval timestamp), building_key, EPSG:2966 horizontal engineering coordinates in metres, floors, nodes and links. Nodes must specify their floor, XY coordinates and source SHA-256, plus one kind: ROOM, DOOR, CORRIDOR, STAIR or EXTERIOR_EXIT. Edges specify source SHA-256 and one type: DOORWAY, CORRIDOR, STAIRS, CONNECTOR.
 
 Example *structural template only* (not actual indoor data):
 
