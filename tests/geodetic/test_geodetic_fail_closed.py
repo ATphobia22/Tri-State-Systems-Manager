@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json, re
 from pathlib import Path
+from geodetic_etl.metadata_gate import is_geodetically_runnable
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "data" / "counties" / "tri_state_counties.json"
 SITE_CONSTANTS = ROOT / "backend" / "gov" / "site_constants.py"
@@ -18,13 +19,15 @@ def test_ky_il_counties_present():
         assert r in fips
 
 def test_verified_ept_or_explicit_unavailable():
-    for c in json.loads(MANIFEST.read_text(encoding="utf-8"))["counties"]:
-        projects = c.get("ept_projects") or []
+    for county in json.loads(MANIFEST.read_text(encoding="utf-8"))["counties"]:
+        projects = county.get("ept_projects") or []
         if not projects:
-            assert c.get("runnable") is False or "UNAVAILABLE" in (c.get("notes") or "")
+            assert county.get("runnable") is False or "UNAVAILABLE" in (county.get("notes") or "")
             continue
-        for p in projects:
-            assert p.get("ept_json_http") == 200
+        verified = all(is_geodetically_runnable(project) for project in projects)
+        assert county.get("runnable") is verified
+        if not verified:
+            assert "unverified" in (county.get("notes") or "").lower()
 
 def test_posey_and_wabash_live_named():
     by = {c["fips"]: c for c in json.loads(MANIFEST.read_text(encoding="utf-8"))["counties"]}
@@ -41,7 +44,21 @@ def test_pdal_pipelines_have_bounds_and_reproject():
         pipe = json.loads((ROOT / "scripts" / "geospatial" / name).read_text(encoding="utf-8"))
         ept = next(s for s in pipe["pipeline"] if s.get("type") == "readers.ept")
         assert ept.get("bounds") and ept.get("threads", 0) >= 8
-        assert next(s for s in pipe["pipeline"] if s.get("type") == "filters.reprojection")["out_srs"] == "EPSG:26916"
+        reprojection = next(s for s in pipe["pipeline"] if s.get("type") == "filters.reprojection")
+        assert reprojection["in_srs"] == "EPSG:3857+5703"
+        assert reprojection["out_srs"] == "EPSG:26916+5703"
+
+
+def test_dataset_manifest_schema_cannot_assume_navd88_or_geoid18():
+    schema = (ROOT / "schemas" / "001_tri_state_core.sql").read_text(encoding="utf-8")
+    assert "vertical_datum text NOT NULL," in schema
+    assert "geoid_model text NOT NULL," in schema
+    assert "vertical_datum_verified boolean NOT NULL DEFAULT false" in schema
+    assert "horizontal_crs_verified boolean NOT NULL DEFAULT false" in schema
+    assert "certification_status text NOT NULL DEFAULT 'UNVERIFIED'" in schema
+    assert "DEFAULT 'NAVD88'" not in schema
+    assert "DEFAULT 'GEOID18'" not in schema
+    assert "certification_status <> 'CERTIFIED'" in schema
 
 if __name__ == "__main__":
     test_manifest_crs_locked(); test_ky_il_counties_present()
