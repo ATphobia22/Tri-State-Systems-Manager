@@ -30,7 +30,7 @@ fi
 
 (
   cd auto-3d-city-builder/docker
-  CITYDB_SRID=26916 docker compose up -d citydb
+  CITYDB_SRID=2966 docker compose up -d citydb
 )
 bash auto-3d-city-builder/pipeline/import_citygml.sh "$(pwd)/data/citygml" "$(basename "$GML")"
 echo "PDAL and CityDB import completed for $GML"
