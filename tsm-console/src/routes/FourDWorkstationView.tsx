@@ -41,6 +41,7 @@ export default function FourDWorkstationView(): JSX.Element {
   const pages = import.meta.env.VITE_TSM_PAGES_ATLAS_HOME === 'true';
   const [sceneHour, setSceneHour] = useState(17);
   const [showBoundaries, setShowBoundaries] = useState(false);
+  const [showPartialBuildingMeshes, setShowPartialBuildingMeshes] = useState(false);
   const [boundaryStatus, setBoundaryStatus] = useState('Off. No county geometry has been requested.');
   const [mapStatus, setMapStatus] = useState('Map initialization pending.');
 
@@ -87,6 +88,7 @@ export default function FourDWorkstationView(): JSX.Element {
               lightPreset={sceneLightForHour(sceneHour)}
               showIndianaImagery={false}
               showEightCountyBoundaries={showBoundaries}
+              regionalBuildingMeshes={showPartialBuildingMeshes}
               onCountyBoundaryStatusChange={onBoundaryStatus}
               onStatusChange={onMapStatus}
             />
@@ -113,6 +115,11 @@ export default function FourDWorkstationView(): JSX.Element {
                 <li key={county.geoid}><strong>{county.name}</strong><span>{county.state} · GEOID {county.geoid}</span></li>
               ))}
             </ul>
+            <label className="tsm-workstation-mesh-toggle">
+              <input data-testid="tsm-workstation-mesh-toggle" type="checkbox" checked={showPartialBuildingMeshes}
+                onChange={(event) => setShowPartialBuildingMeshes(event.target.checked)} />
+              <span><strong>Posey 3D buildings</strong><small>Explicit opt-in · partial 12,450-tile LoD1 preview · not a complete height-verified census</small></span>
+            </label>
             <button type="button" onClick={() => setShowBoundaries((value) => !value)}>
               {showBoundaries ? 'Hide county boundaries' : 'Load exact eight-county boundaries'}
             </button>
