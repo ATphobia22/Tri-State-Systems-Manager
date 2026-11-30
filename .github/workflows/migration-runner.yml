@@ -5,6 +5,11 @@ on:
       - 'scripts/run_migrations.py'
       - 'backend/tests/test_migration_runner*.py'
       - 'backend/tests/test_environmental_journal_postgres.py'
+      - 'backend/tests/test_engineering_knowledge_database_contract.py'
+      - 'backend/tests/test_engineering_knowledge_import_postgres.py'
+      - 'scripts/engineering/import_authority_register.py'
+      - 'data/engineering/knowledge/**'
+      - 'data/schemas/engineering-knowledge-record-v1.schema.json'
       - 'backend/requirements.txt'
       - 'database/migrations/**'
       - '.github/workflows/migration-runner.yml'
@@ -14,6 +19,11 @@ on:
       - 'scripts/run_migrations.py'
       - 'backend/tests/test_migration_runner*.py'
       - 'backend/tests/test_environmental_journal_postgres.py'
+      - 'backend/tests/test_engineering_knowledge_database_contract.py'
+      - 'backend/tests/test_engineering_knowledge_import_postgres.py'
+      - 'scripts/engineering/import_authority_register.py'
+      - 'data/engineering/knowledge/**'
+      - 'data/schemas/engineering-knowledge-record-v1.schema.json'
       - 'backend/requirements.txt'
       - 'database/migrations/**'
       - '.github/workflows/migration-runner.yml'
@@ -46,3 +56,21 @@ jobs:
           # Disposable test service only; no production credentials or database.
           TSM_TEST_POSTGRES_DSN: postgresql://postgres:${{ github.run_id }}@127.0.0.1:5432/postgres
         run: python -m pytest backend/tests/test_migration_runner.py backend/tests/test_migration_runner_postgres.py backend/tests/test_environmental_journal_postgres.py -q
+
+      - name: Apply isolated engineering knowledge migration and import twice
+        env:
+          TSM_POSTGRES_DSN: postgresql://postgres:${{ github.run_id }}@127.0.0.1:5432/postgres
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg2
+          migration = Path("database/migrations/100_engineering_knowledge_registry.sql").read_text(encoding="utf-8")
+          with psycopg2.connect(os.environ["TSM_POSTGRES_DSN"]) as connection:
+              with connection.cursor() as cursor:
+                  cursor.execute(migration)
+          PY
+          python scripts/engineering/import_authority_register.py
+          python scripts/engineering/import_authority_register.py
+          python -m pytest backend/tests/test_engineering_knowledge_database_contract.py -q
+          python backend/tests/test_engineering_knowledge_import_postgres.py
