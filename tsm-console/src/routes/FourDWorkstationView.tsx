@@ -135,7 +135,7 @@ export default function FourDWorkstationView(): JSX.Element {
 
       <section className="tsm-workstation-panel tsm-workstation-river" aria-labelledby="tsm-workstation-river-title">
         <span className="tsm-workstation-eyebrow">RIVER BOARD · USER-TRIGGERED OBSERVATIONS</span>
-        <h2 id="tsm-workstation-river-title">River Watch</h2>
+        <h2 id="tsm-workstation-river-title">River board</h2>
         <p>Request an official USGS observation on demand. A gage height stays on its station reference; it is not a NAVD88 water-surface elevation.</p>
         <PagesUSGSGaugeReader />
         {!pages && import.meta.env.VITE_TSM_API_BASE_URL?.trim() ? (
