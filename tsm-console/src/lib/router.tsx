@@ -1,6 +1,6 @@
 /** React Router data router for the community-scale engineering console. */
 
-import { createBrowserRouter, redirect, useLoaderData, type ActionFunctionArgs } from 'react-router';
+import { createBrowserRouter, redirect, Navigate, useLoaderData, type ActionFunctionArgs } from 'react-router';
 import { getSession, requireAuthenticatedMutation } from './auth';
 import { SITE } from '../types/site';
 import { appendEvidence, getMerkleState } from './merkle';
@@ -107,7 +107,7 @@ export const appRoutes = [
   { path: 'login', element: <LoginView /> },
   { path: 'login/callback', element: <LoginCallbackView /> },
   { id: 'root', path: '/', loader: rootLoader, element: <RootLayout />, errorElement: <RouteErrorPage />, children: [
-  { index: true, loader: import.meta.env.VITE_TSM_PAGES_ATLAS_HOME === 'true' ? async () => redirect('/workstation') : memorialLoader, element: <MemorialView /> },
+  { index: true, element: import.meta.env.VITE_TSM_PAGES_WORKSTATION_HOME === 'true' ? <Navigate to="/workstation" replace /> : <MemorialView /> },
   { path: 'workstation', hydrateFallbackElement: <RouteLoadingFallback label="the public 4D workstation" />, lazy: async () => ({ Component: (await import('../routes/FourDWorkstationView')).default }) },
   { path: 'memorial', loader: memorialLoader, element: <MemorialView /> },
   { path: 'index.html', loader: memorialLoader, element: <MemorialView /> },
