@@ -35,13 +35,13 @@ class RiverCorridorScopeTests(unittest.TestCase):
         self.counties.write_text(json.dumps({
             "type": "FeatureCollection",
             "features": [
-                {"type": "Feature", "properties": {"GEOID": "18129", "STATEFP": "18", "NAME": "Posey"},
+                {"type": "Feature", "properties": {"GEOID": "18129", "STATE": "18", "NAME": "Posey"},
                  "geometry": mapping(box(0.2, -0.2, 0.8, 0.2))},
-                {"type": "Feature", "properties": {"GEOID": "17193", "STATEFP": "17", "NAME": "White"},
+                {"type": "Feature", "properties": {"GEOID": "17193", "STATE": "17", "NAME": "White"},
                  "geometry": mapping(box(0.2, 0.8, 0.8, 1.2))},
-                {"type": "Feature", "properties": {"GEOID": "21101", "STATEFP": "21", "NAME": "Henderson"},
+                {"type": "Feature", "properties": {"GEOID": "21101", "STATE": "21", "NAME": "Henderson"},
                  "geometry": mapping(box(2, 2, 3, 3))},
-                {"type": "Feature", "properties": {"GEOID": "39001", "STATEFP": "39", "NAME": "Adams"},
+                {"type": "Feature", "properties": {"GEOID": "39001", "STATE": "39", "NAME": "Adams"},
                  "geometry": mapping(box(0, -1, 1, 1))},
             ]
         }), encoding="utf-8")
