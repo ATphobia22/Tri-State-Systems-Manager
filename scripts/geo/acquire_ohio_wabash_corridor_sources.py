@@ -189,10 +189,6 @@ def acquire(output: Path) -> dict[str, Any]:
         raise ValueError("3DHP returned no named Ohio/Wabash river flowlines")
     workunits = query_all(EDH_WORKUNIT_LAYER, {
         "where": "1=1",
-        "geometry": json.dumps(mapping(to_2d(state_union)), separators=(",", ":")),
-        "geometryType": "esriGeometryPolygon",
-        "inSR": "4326",
-        "spatialRel": "esriSpatialRelIntersects",
         "outFields": "*",
     })
     workunit_polygons = []
@@ -205,6 +201,8 @@ def acquire(output: Path) -> dict[str, Any]:
         polygon = shape(geom_data)
         if polygon.is_empty or not polygon.is_valid:
             raise ValueError(f"EDH workunit feature[{index}] has invalid geometry")
+        if not polygon.intersects(state_union):
+            continue
         identifier = str(props.get("globalid") or props.get("edh_wu_name") or props.get("OBJECTID") or "").strip()
         if not identifier:
             raise ValueError(f"EDH workunit feature[{index}] has no stable evidence identifier")
@@ -221,7 +219,7 @@ def acquire(output: Path) -> dict[str, Any]:
         if not isinstance(props, dict) or not isinstance(geom_data, dict):
             raise ValueError(f"flowline feature[{index}] missing properties or geometry")
         river_name = str(props.get("gnisidlabel") or "").strip()
-        if river_name not in RIVERS or props.get("featuretype") != 1:
+        if river_name not in RIVERS or str(props.get("featuretype")) != "1":
             continue
         source_id = str(props.get("id3dhp") or "").strip()
         if not source_id:
