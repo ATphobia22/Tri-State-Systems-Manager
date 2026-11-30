@@ -867,9 +867,6 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     return () => {
       cancelled = true;
       controller.abort();
-      map.off('style.load', onStyleReady);
-      map.off('styledata', onStyleReady);
-      map.off('idle', onStyleReady);
     };
   }, [
     mapReady,
