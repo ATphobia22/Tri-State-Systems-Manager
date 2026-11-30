@@ -34,6 +34,17 @@ describe('Public 4D workstation production boot', () => {
     });
   });
 
+  it('calculates a user-entered SCS event without hidden defaults', () => {
+    cy.visit('workstation/');
+    cy.get('[data-testid="runoff-curve-number"]').type('80');
+    cy.get('[data-testid="runoff-area"]').type('1');
+    cy.get('[data-testid="runoff-rainfall"]').type('3');
+    cy.get('[data-testid="runoff-duration"]').type('3');
+    cy.get('[data-testid="runoff-calculate"]').click();
+    cy.get('[data-testid="runoff-result"]').should('contain.text', '1.250 in');
+    cy.get('[data-testid="runoff-result"]').should('contain.text', 'MODELED · DERIVED');
+  });
+
   it('requests all eight exact county polygons only after the visitor enables them', () => {
     const geoids = ['18129', '18163', '18051', '18173', '17193', '17059', '21101', '21225'];
     cy.intercept('GET', 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2026/MapServer/82/query*', (request) => {
