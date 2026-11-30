@@ -76,6 +76,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=REPOSITORY_ROOT / "data/counties/tri_state_counties.json")
     parser.add_argument("--timeout", type=float, default=15.0)
+    parser.add_argument("--fips", action="append", help="limit verification to one or more five-digit county FIPS codes")
     args = parser.parse_args()
     if not args.timeout > 0:
         parser.error("--timeout must be positive")
@@ -88,7 +89,13 @@ def main() -> int:
     checked = 0
     passed = 0
     unavailable = 0
-    for county in data.get("counties", []):
+    counties = data.get("counties", [])
+    if args.fips:
+        counties = [county for county in counties if county.get("fips") in args.fips]
+        if not counties:
+            print("fail-closed: requested FIPS code is absent from the county manifest", file=sys.stderr)
+            return 2
+    for county in counties:
         projects = county.get("ept_projects") or []
         if not projects:
             print(f"UNAVAILABLE {county.get('fips', '<unknown>')} {county.get('name', '<unknown>')}: no EPT project")
