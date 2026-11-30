@@ -814,14 +814,14 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
           });
           if (!response.ok) throw new Error(county.name + ' returned HTTP ' + response.status);
           const payload: unknown = await response.json();
-          return validateCountyBoundaryFeature(payload, county.geoid) as unknown as GeoJSON.Feature;
+          return validateCountyBoundaryFeature(payload, county.geoid);
         }));
 
         if (cancelled || mapRef.current !== map) return;
         const data = {
           type: 'FeatureCollection' as const,
           features,
-        } as Parameters<GeoJSONSource['setData']>[0];
+        } as unknown as Parameters<GeoJSONSource['setData']>[0];
         map.addSource(EIGHT_COUNTY_SOURCE_ID, { type: 'geojson', data });
         map.addLayer({
           id: EIGHT_COUNTY_LAYER_ID,
