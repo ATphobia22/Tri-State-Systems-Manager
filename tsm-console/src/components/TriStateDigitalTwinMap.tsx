@@ -773,11 +773,11 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map?.isStyleLoaded()) return;
+    if (!mapReady || !map) return;
     const lighting = getCinematicLighting(lightPreset);
     map.setLight(lighting.light);
     map.setSky(lighting.sky);
-  }, [lightPreset]);
+  }, [mapReady, lightPreset]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -859,25 +859,10 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
       }
     };
 
-    // The map's first style.load event can precede this effect because mapReady
-    // is set by the map load callback. Observe styledata/idle as well, and start
-    // only once the style is usable; this avoids losing a one-shot event during
-    // React's post-load render while preserving all-or-nothing boundary loading.
-    let boundaryLoadStarted = false;
-    const onStyleReady = (): void => {
-      if (cancelled || boundaryLoadStarted || !map.isStyleLoaded()) return;
-      boundaryLoadStarted = true;
-      map.off('style.load', onStyleReady);
-      map.off('styledata', onStyleReady);
-      map.off('idle', onStyleReady);
-      void loadBoundaries();
-    };
-    if (map.isStyleLoaded()) onStyleReady();
-    else {
-      map.on('style.load', onStyleReady);
-      map.on('styledata', onStyleReady);
-      map.on('idle', onStyleReady);
-    }
+    // mapReady is set by MapLibre's load event. Do not wait for isStyleLoaded():
+    // that API can remain false while unrelated raster tiles are pending, which
+    // must never suppress the independent Census boundary requests.
+    void loadBoundaries();
 
     return () => {
       cancelled = true;
@@ -894,35 +879,45 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
   ]);
 
   useEffect(() => {
-    const previouslyVisible = previousVisibleRef.current;
-    previousVisibleRef.current = visible;
     const map = mapRef.current;
-    if (!map) return;
-    for (const item of MAP_PLANE_FABRIC) {
-      const enabled = Boolean(visible[item.id]);
-      setLayerVisibility(map, item, enabled);
-      if (item.kind === 'arcgis-feature') {
-        if (enabled && !previouslyVisible[item.id]) void refreshFeatureLayer(map, item);
-        else if (!enabled && previouslyVisible[item.id]) featureRequestsRef.current.cancel(item.id);
+    if (!mapReady || !map) return;
+
+    const applyVisibility = (): void => {
+      if (mapRef.current !== map) return;
+      const previouslyVisible = previousVisibleRef.current;
+      previousVisibleRef.current = visible;
+      for (const item of MAP_PLANE_FABRIC) {
+        const enabled = Boolean(visible[item.id]);
+        setLayerVisibility(map, item, enabled);
+        if (item.kind === 'arcgis-feature') {
+          if (enabled && !previouslyVisible[item.id]) void refreshFeatureLayer(map, item);
+          else if (!enabled && previouslyVisible[item.id]) featureRequestsRef.current.cancel(item.id);
+        }
       }
-    }
-    const terrain = getTerrainRgbStatus();
-    const terrainAllowed = !props.regionalAtlas || Boolean(props.showIndianaImagery);
-    if (terrain.enabled && terrainAllowed && visible['terrain-rgb'] && !map.getTerrain()) {
-      map.setTerrain({ source: TERRAIN_RGB_SOURCE_ID, exaggeration: 1 });
-    } else if ((!terrain.enabled || !terrainAllowed || !visible['terrain-rgb']) && map.getTerrain()) {
-      map.setTerrain(null);
-    }
-    if (map.getLayer('terrain-hillshade')) {
-      map.setLayoutProperty('terrain-hillshade', 'visibility', terrain.enabled && terrainAllowed && visible['terrain-rgb'] ? 'visible' : 'none');
-    }
-    setTerrainEnabled(terrain.enabled && terrainAllowed);
-  }, [refreshFeatureLayer, setLayerVisibility, visible, props.regionalAtlas, props.showIndianaImagery]);
+      const terrain = getTerrainRgbStatus();
+      const terrainAllowed = !props.regionalAtlas || Boolean(props.showIndianaImagery);
+      if (terrain.enabled && terrainAllowed && visible['terrain-rgb'] && !map.getTerrain()) {
+        map.setTerrain({ source: TERRAIN_RGB_SOURCE_ID, exaggeration: 1 });
+      } else if ((!terrain.enabled || !terrainAllowed || !visible['terrain-rgb']) && map.getTerrain()) {
+        map.setTerrain(null);
+      }
+      if (map.getLayer('terrain-hillshade')) {
+        map.setLayoutProperty('terrain-hillshade', 'visibility', terrain.enabled && terrainAllowed && visible['terrain-rgb'] ? 'visible' : 'none');
+      }
+      setTerrainEnabled(terrain.enabled && terrainAllowed);
+    };
+
+    // Initial application occurs only after mapReady; style.load reapplies
+    // visibility after the explicitly labelled neutral-basemap recovery.
+    applyVisibility();
+    map.on('style.load', applyVisibility);
+    return () => map.off('style.load', applyVisibility);
+  }, [mapReady, refreshFeatureLayer, setLayerVisibility, visible, props.regionalAtlas, props.showIndianaImagery]);
 
   useEffect(() => {
     if (!props.regionalAtlas || !props.regionalView) return;
     const map = mapRef.current;
-    if (!map) return;
+    if (!mapReady || !map) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     map.easeTo({
       center: props.regionalView.center,
@@ -931,20 +926,20 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
       bearing: props.regionalView.bearing ?? -15,
       duration: reduced ? 0 : 1400,
     });
-  }, [props.regionalAtlas, props.regionalView]);
+  }, [mapReady, props.regionalAtlas, props.regionalView]);
 
   useEffect(() => {
     if (!props.regionalAtlas) return;
     const map = mapRef.current;
-    if (!map?.isStyleLoaded()) return;
+    if (!mapReady || !map) return;
     const layer = 'indiana-imagery-layer';
     if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', props.showIndianaImagery ? 'visible' : 'none');
-  }, [props.regionalAtlas, props.showIndianaImagery]);
+  }, [mapReady, props.regionalAtlas, props.showIndianaImagery]);
 
   useEffect(() => {
     if (!props.regionalAtlas) return;
     const map = mapRef.current;
-    if (!map?.isStyleLoaded()) return;
+    if (!mapReady || !map) return;
     for (const [key, ids] of [
       ['gauges', ['atlas-usgs-gauge-points']],
       ['surveys', ['atlas-usace-ehydro-fill', 'atlas-usace-ehydro-outline']],
@@ -958,7 +953,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', props.regionalLayers?.[key] ? 'visible' : 'none');
       }
     }
-  }, [props.regionalAtlas, props.regionalLayers]);
+  }, [mapReady, props.regionalAtlas, props.regionalLayers]);
 
   useEffect(() => {
     if (!props.regionalAtlas || !props.regionalLayers?.historic) {
@@ -966,26 +961,26 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
       return;
     }
     const map = mapRef.current;
-    if (map?.isStyleLoaded()) void loadHistoricSites(map);
-  }, [props.regionalAtlas, props.regionalLayers?.historic, loadHistoricSites]);
+    if (mapReady && map) void loadHistoricSites(map);
+  }, [mapReady, props.regionalAtlas, props.regionalLayers?.historic, loadHistoricSites]);
 
   useEffect(() => {
     if (!props.regionalAtlas) return;
     const map = mapRef.current;
-    if (!map?.isStyleLoaded()) return;
+    if (!mapReady || !map) return;
     for (const [kind, enabled] of [['dnr', props.regionalLayers?.dnr], ['preserve', props.regionalLayers?.preserves], ['illinois', props.regionalLayers?.illinois], ['kentucky', props.regionalLayers?.kentucky]] as const) {
       if (enabled) void loadDnrSites(map, kind);
       else civicAbortRef.current[kind]?.abort();
     }
-  }, [props.regionalAtlas, props.regionalLayers?.dnr, props.regionalLayers?.preserves, props.regionalLayers?.illinois, props.regionalLayers?.kentucky, loadDnrSites]);
+  }, [mapReady, props.regionalAtlas, props.regionalLayers?.dnr, props.regionalLayers?.preserves, props.regionalLayers?.illinois, props.regionalLayers?.kentucky, loadDnrSites]);
 
   useEffect(() => {
     if (!props.regionalAtlas) return;
     const map = mapRef.current;
-    if (!map?.isStyleLoaded()) return;
+    if (!mapReady || !map) return;
     const source = map.getSource('atlas-proposals') as GeoJSONSource | undefined;
     if (source) source.setData(props.proposalOverlay ?? { type: 'FeatureCollection', features: [] });
-  }, [props.regionalAtlas, props.proposalOverlay]);
+  }, [mapReady, props.regionalAtlas, props.proposalOverlay]);
 
   useEffect(() => {
     if (!props.regionalAtlas) return;
