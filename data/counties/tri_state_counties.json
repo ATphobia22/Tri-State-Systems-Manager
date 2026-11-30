@@ -37,7 +37,9 @@
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
           "vertical_reference_evidence_sha256": null,
-          "last_observed_http_status": 200
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
         }
       ],
       "role": "primary_anchor",
@@ -74,7 +76,9 @@
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
           "vertical_reference_evidence_sha256": null,
-          "last_observed_http_status": 200
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
         },
         {
           "name": "USGS_LPC_KY_NRCS_Watersheds_2011_LAS_2016",
@@ -88,7 +92,9 @@
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
           "vertical_reference_evidence_sha256": null,
-          "last_observed_http_status": 200
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
         }
       ],
       "role": "ohio_river_south",
@@ -125,7 +131,9 @@
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
           "vertical_reference_evidence_sha256": null,
-          "last_observed_http_status": 200
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
         }
       ],
       "role": "ohio_river_south",
@@ -184,7 +192,9 @@
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
           "vertical_reference_evidence_sha256": null,
-          "last_observed_http_status": 200
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
         },
         {
           "name": "USGS_LPC_IL_District7_Wayne_2014_LAS_2018",
@@ -198,7 +208,9 @@
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
           "vertical_reference_evidence_sha256": null,
-          "last_observed_http_status": 200
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
         }
       ],
       "role": "wabash_west",
@@ -235,7 +247,9 @@
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
           "vertical_reference_evidence_sha256": null,
-          "last_observed_http_status": 200
+          "last_observed_http_status": 200,
+          "vertical_transform_operation": null,
+          "vertical_grid_sha256": null
         }
       ],
       "role": "wabash_west",
