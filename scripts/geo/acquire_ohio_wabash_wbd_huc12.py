@@ -98,7 +98,8 @@ def query_huc12(county_union: Any) -> tuple[list[dict[str, Any]], dict[str, Any]
     if metadata.get("sourceSpatialReference", {}).get("latestWkid") != 4326:
         raise ValueError("USGS WBD HUC12 layer source CRS is not EPSG:4326")
 
-    geometry = json.dumps(county_union.__geo_interface__, separators=(",", ":"))
+    # The envelope is a server-side candidate filter only; exact polygon intersection is applied locally below.
+    geometry = json.dumps(county_union.envelope.__geo_interface__, separators=(",", ":"))
     features: list[dict[str, Any]] = []
     offset = 0
     while True:
@@ -128,8 +129,13 @@ def query_huc12(county_union: Any) -> tuple[list[dict[str, Any]], dict[str, Any]
         offset += len(page)
         if offset > 100_000:
             raise ValueError("WBD pagination exceeded the HUC12 safety limit")
+    features = [
+        feature for feature in features
+        if isinstance(feature.get("geometry"), dict)
+        and shape(feature["geometry"]).intersects(county_union)
+    ]
     if not features:
-        raise ValueError("USGS WBD returned no HUC12 polygons intersecting the tri-state county area")
+        raise ValueError("USGS WBD returned no exact HUC12 polygon intersections with the tri-state county area")
     return features, metadata
 
 
