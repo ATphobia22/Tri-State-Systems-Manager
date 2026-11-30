@@ -187,6 +187,7 @@ Canonical locations:
 - docs/ENGINEERING-KNOWLEDGE-BASE.md — framework and workflow.
 - docs/ENGINEERING-WORKFLOWS-AND-DESIGN-DELIVERABLES.md — package and drawing controls.
 - docs/ENGINEERING-EQUATION-CATALOG.md — sourced equations, hydraulic metrics, uncertainty propagation, and applicability cautions.
+- docs/ENGINEERING-ASSISTANT-OPERATING-CHARTER.md — AI-assisted engineering research, implementation, verification, and professional-review boundaries.
 - data/engineering/knowledge/authority-register-v1.json — machine-readable authority register.
 - data/schemas/engineering-knowledge-record-v1.schema.json — knowledge record contract.
 - data/engineering/knowledge/records/TSM-ENG-GOV-001-v1.json — initial governed engineering policy record, in DRAFT pending human technical review.
