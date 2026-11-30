@@ -1,6 +1,6 @@
 {
   "region_id": "ohio-wabash-confluence",
-  "canonical_horizontal_crs": "EPSG:26916",
+  "canonical_horizontal_crs": "EPSG:2966",
   "canonical_vertical_datum": "NAVD88",
   "geoid_model": "GEOID18",
   "public_only": true,
