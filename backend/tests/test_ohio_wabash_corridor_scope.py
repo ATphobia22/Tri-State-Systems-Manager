@@ -68,6 +68,8 @@ class RiverCorridorScopeTests(unittest.TestCase):
         result = derive_scope(self.rivers, self.river_manifest, self.counties, self.county_manifest)
         self.assertEqual([x["geoid"] for x in result["counties"]], ["17193", "18129"])
         self.assertEqual(result["county_count"], 2)
+        self.assertEqual(result["source_evidence"]["river_source_class_counts"]["Ohio River"]["NHD_LEGACY"], 1)
+        self.assertEqual(result["source_evidence"]["river_source_class_counts"]["Wabash River"]["NHD_LEGACY"], 1)
         self.assertFalse(result["publication_eligible"])
         self.assertFalse(result["engineering_use"])
         self.assertFalse(result["regulatory_use"])
