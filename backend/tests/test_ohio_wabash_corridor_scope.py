@@ -24,11 +24,11 @@ class RiverCorridorScopeTests(unittest.TestCase):
         self.rivers.write_text(json.dumps({
             "type": "FeatureCollection",
             "features": [
-                {"type": "Feature", "properties": {"river_name": "Ohio River", "source_feature_id": "OH-1"},
+                {"type": "Feature", "properties": {"river_name": "Ohio River", "source_feature_id": "OH-1", "source_class": "NHD_LEGACY", "source_evidence_id": "3DHP-WORKUNIT-LEGACY"},
                  "geometry": mapping(LineString([(0, 0), (1, 0)]))},
-                {"type": "Feature", "properties": {"river_name": "Wabash River", "source_feature_id": "WA-1"},
+                {"type": "Feature", "properties": {"river_name": "Wabash River", "source_feature_id": "WA-1", "source_class": "NHD_LEGACY", "source_evidence_id": "3DHP-WORKUNIT-LEGACY"},
                  "geometry": mapping(LineString([(0, 1), (1, 1)]))},
-                {"type": "Feature", "properties": {"river_name": "Other Creek", "source_feature_id": "OT-1"},
+                {"type": "Feature", "properties": {"river_name": "Other Creek", "source_feature_id": "OT-1", "source_class": "NHD_LEGACY", "source_evidence_id": "3DHP-WORKUNIT-LEGACY"},
                  "geometry": mapping(LineString([(0, 2), (1, 2)]))},
             ]
         }), encoding="utf-8")
