@@ -188,8 +188,9 @@ Canonical locations:
 - docs/ENGINEERING-WORKFLOWS-AND-DESIGN-DELIVERABLES.md — package and drawing controls.
 - data/engineering/knowledge/authority-register-v1.json — machine-readable authority register.
 - data/schemas/engineering-knowledge-record-v1.schema.json — knowledge record contract.
+- data/engineering/knowledge/records/TSM-ENG-GOV-001-v1.json — initial governed engineering policy record, in DRAFT pending human technical review.
 - database/migrations/100_engineering_knowledge_registry.sql — isolated append-only PostgreSQL knowledge/source/review registry.
-- scripts/engineering/import_authority_register.py — deterministic, idempotent source-register importer requiring TSM_POSTGRES_DSN.
+- scripts/engineering/import_authority_register.py — deterministic, idempotent importer for authority sources and linked knowledge records; requires TSM_POSTGRES_DSN.
 - backend/tests/test_engineering_knowledge_database_contract.py — static database/importer safety contracts.
 - Existing canonical contracts in data/engineering, data/schemas, contracts/engineering, and existing engineering gate documents.
 
