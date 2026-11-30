@@ -90,10 +90,19 @@ def validate_receipt(receipt: dict, source_sha: str, count: int) -> list[str]:
 def account(source: Path, manifest: Path, receipt: Path | None = None) -> dict:
     """Return a deterministic audit; never modify inputs or generate missing accounts."""
     source_sha = sha256(source)
-    authoritative = source_ids(load_json(source))
+    source_document = load_json(source)
+    authoritative = source_ids(source_document)
+    source_feature_sha256 = {}
+    for feature in source_document["features"]:
+        source_objectid = _identifier(feature["properties"])
+        canonical_feature = json.dumps(
+            feature, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
+        source_feature_sha256[source_objectid] = hashlib.sha256(canonical_feature).hexdigest()
     src = set(authoritative)
     accounts = load_json(manifest)
     violations = []
+    source_feature_checksums_verified = True
     if accounts.get("source_sha256") != source_sha:
         violations.append("accounting manifest does not match exact authoritative source SHA-256")
     rows = accounts.get("records")
@@ -111,6 +120,14 @@ def account(source: Path, manifest: Path, receipt: Path | None = None) -> dict:
             violations.append(f"record[{i}] has invalid source_objectid")
             continue
         seen.append(sid)
+        asset_digest = row.get("asset_sha256")
+        if (not isinstance(asset_digest, str) or len(asset_digest) != 64
+                or any(character not in "0123456789abcdef" for character in asset_digest)):
+            violations.append(f"OBJECTID {sid}: asset_sha256 must be 64 lowercase hexadecimal characters")
+            source_feature_checksums_verified = False
+        elif asset_digest != source_feature_sha256.get(sid):
+            violations.append(f"OBJECTID {sid}: asset_sha256 does not match source feature")
+            source_feature_checksums_verified = False
         status = row.get("reconstruction_status")
         if status not in STATUSES:
             violations.append(f"OBJECTID {sid}: missing/invalid reconstruction_status")
@@ -165,6 +182,7 @@ def account(source: Path, manifest: Path, receipt: Path | None = None) -> dict:
         "reconciliationRatio": len(src.intersection(set(seen))) / len(src),
         "identityReconciled": complete,
         "allHumanReviewed": complete and approved == len(rows),
+        "sourceFeatureSha256Verified": source_feature_checksums_verified and not duplicates and not missing and not extras,
         "reconstructionStatuses": dict(sorted(status_counts.items())),
         "missingSourceObjectIds": missing,
         "nonAuthoritativeObjectIds": extras,
