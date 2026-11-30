@@ -120,7 +120,7 @@ def import_registry(payload: dict[str, Any], raw: bytes, dsn: str) -> dict[str, 
             for row in payload["source_records"]:
                 record_hash = sha256(canonical_bytes(row))
                 params = (
-                    row["source_id"], 1, row["publisher"], row["title"], row["canonical_uri"],
+                    row["source_id"], row["record_version"], row["publisher"], row["title"], row["canonical_uri"],
                     row["authority_class"], row["verification_status"], row["data_domain"],
                     row["access_protocol"], row["query_profile"], row.get("known_parameters", []),
                     row.get("source_registry_ref", ""), Json(row["limitations"]), Json(row),
@@ -135,32 +135,33 @@ def import_registry(payload: dict[str, Any], raw: bytes, dsn: str) -> dict[str, 
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                        ON CONFLICT (source_id,version) DO NOTHING RETURNING record_sha256""",
                     params,
-                    "SELECT record_sha256 FROM tsm_catalog.source_registry WHERE source_id=%s AND version=1",
-                    (row["source_id"],), record_hash, f"source {row['source_id']}",
+                    "SELECT record_sha256 FROM tsm_catalog.source_registry WHERE source_id=%s AND version=%s",
+                    (row["source_id"], row["record_version"]), record_hash, f"source {row['source_id']}",
                 )
                 inserted["sources"] += int(did_insert)
 
+            source_versions = {row["source_id"]: row["record_version"] for row in payload["source_records"]}
             for row in payload["fabrics"]:
                 record_hash = sha256(canonical_bytes(row))
                 did_insert = insert_immutable(
                     cursor,
                     """INSERT INTO tsm_catalog.data_fabrics
                        (fabric_id,version,domain,title,required_controls,record_body,record_sha256,registry_snapshot_sha256)
-                       VALUES (%s,1,%s,%s,%s,%s,%s,%s)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
                        ON CONFLICT (fabric_id,version) DO NOTHING RETURNING record_sha256""",
-                    (row["fabric_id"], row["domain"], row["title"], Json(row["required_controls"]),
+                    (row["fabric_id"], row["record_version"], row["domain"], row["title"], Json(row["required_controls"]),
                      Json(row), record_hash, snapshot_hash),
-                    "SELECT record_sha256 FROM tsm_catalog.data_fabrics WHERE fabric_id=%s AND version=1",
-                    (row["fabric_id"],), record_hash, f"fabric {row['fabric_id']}",
+                    "SELECT record_sha256 FROM tsm_catalog.data_fabrics WHERE fabric_id=%s AND version=%s",
+                    (row["fabric_id"], row["record_version"]), record_hash, f"fabric {row['fabric_id']}",
                 )
                 inserted["fabrics"] += int(did_insert)
                 for source_id in row["source_ids"]:
                     cursor.execute(
                         """INSERT INTO tsm_catalog.fabric_source_bindings
                            (fabric_id,fabric_version,source_id,source_version,relationship)
-                           VALUES (%s,1,%s,1,'supporting') ON CONFLICT DO NOTHING
+                           VALUES (%s,%s,%s,%s,'supporting') ON CONFLICT DO NOTHING
                            RETURNING fabric_id""",
-                        (row["fabric_id"], source_id),
+                        (row["fabric_id"], row["record_version"], source_id, source_versions[source_id]),
                     )
                     inserted["fabric_bindings"] += int(cursor.fetchone() is not None)
 
@@ -179,14 +180,14 @@ def import_registry(payload: dict[str, Any], raw: bytes, dsn: str) -> dict[str, 
                     """INSERT INTO tsm_catalog.pipeline_definitions
                        (pipeline_id,version,inventory_kind,path,domain,review_status,execution_status,
                         source_ids,contract_refs,notes,record_body,record_sha256,registry_snapshot_sha256)
-                       VALUES (%s,1,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                        ON CONFLICT (pipeline_id,version,inventory_kind) DO NOTHING RETURNING record_sha256""",
-                    (pipeline_id, kind, path_value, row["domain"], row["review_status"],
+                    (pipeline_id, row["record_version"], kind, path_value, row["domain"], row["review_status"],
                      row["execution_status"], row.get("source_ids", []), row.get("contract_refs", []),
                      row.get("notes", ""), Json(row), record_hash, snapshot_hash),
                     "SELECT record_sha256 FROM tsm_catalog.pipeline_definitions "
-                    "WHERE pipeline_id=%s AND version=1 AND inventory_kind=%s",
-                    (pipeline_id, kind), record_hash, f"{kind} {path_value}",
+                    "WHERE pipeline_id=%s AND version=%s AND inventory_kind=%s",
+                    (pipeline_id, row["record_version"], kind), record_hash, f"{kind} {path_value}",
                 )
                 inserted["pipelines"] += int(did_insert)
 
@@ -197,12 +198,12 @@ def import_registry(payload: dict[str, Any], raw: bytes, dsn: str) -> dict[str, 
                     """INSERT INTO tsm_catalog.standards_registry
                        (standard_id,version,title,edition,lifecycle_status,reference_uri,usage,
                         conformance_claim,record_body,record_sha256,registry_snapshot_sha256)
-                       VALUES (%s,1,%s,%s,%s,%s,%s,'NOT_ASSERTED',%s,%s,%s)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,'NOT_ASSERTED',%s,%s,%s)
                        ON CONFLICT (standard_id,version) DO NOTHING RETURNING record_sha256""",
-                    (row["standard_id"], row["title"], row["edition"], row["status"],
+                    (row["standard_id"], row["record_version"], row["title"], row["edition"], row["status"],
                      row["reference_uri"], Json(row.get("usage", [])), Json(row), record_hash, snapshot_hash),
-                    "SELECT record_sha256 FROM tsm_catalog.standards_registry WHERE standard_id=%s AND version=1",
-                    (row["standard_id"],), record_hash, f"standard {row['standard_id']}",
+                    "SELECT record_sha256 FROM tsm_catalog.standards_registry WHERE standard_id=%s AND version=%s",
+                    (row["standard_id"], row["record_version"]), record_hash, f"standard {row['standard_id']}",
                 )
                 inserted["standards"] += int(did_insert)
 
