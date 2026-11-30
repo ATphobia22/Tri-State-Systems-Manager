@@ -25,6 +25,12 @@ describe('Public 4D workstation production boot', () => {
   it('resizes the MapLibre canvas when the viewport changes', () => {
     cy.visit('workstation/');
     cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas', { timeout: 30000 }).should('be.visible');
+    cy.get('[data-testid="tsm-workstation-map-status"]', { timeout: 30000 }).should(($status) => {
+      expect($status.text()).to.match(/Map style initialized|Neutral map fallback loaded/);
+    });
+    cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas').should(($canvas) => {
+      expect(($canvas[0] as HTMLCanvasElement).width).to.be.greaterThan(0);
+    });
     cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas').then(($canvas) => {
       const before = ($canvas[0] as HTMLCanvasElement).width;
       cy.viewport(760, 900);
