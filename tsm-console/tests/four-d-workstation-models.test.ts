@@ -5,6 +5,18 @@ import { buildUniformEventRunoffInput, parsePublicBuildReceipt, parsePublishedBu
 import { computeSCSRunoff } from '../src/lib/hydrology-runoff';
 
 describe('4D workstation source contracts', () => {
+  it('keeps the public Pages workstation route and its CSS in the eager application entry', () => {
+    const router = readFileSync(new URL('../src/lib/router.tsx', import.meta.url), 'utf8');
+    const entry = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
+    const workflow = readFileSync(new URL('../../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8');
+    expect(router).toContain("VITE_TSM_PAGES_WORKSTATION_HOME === 'true'");
+    expect(router).toContain('<Navigate to="/workstation" replace />');
+    expect(router).toContain("element: <FourDWorkstationView />");
+    expect(entry).toContain("./routes/FourDWorkstationView.css");
+    expect(workflow).toContain("four-d-workstation-boot.cy.ts");
+    expect(workflow).toContain("dist/workstation/index.html");
+  });
+
   it('matches the committed engineering-eight Census scope exactly', () => {
     const contract = JSON.parse(readFileSync(new URL('../../data/regional/eight-county-exact-spatial-validation-v1.json', import.meta.url), 'utf8'));
     expect(EIGHT_COUNTY_SCOPE.map((item) => item.geoid)).toEqual(contract.counties.map((item: { geoid: string }) => item.geoid));
