@@ -19,3 +19,10 @@ The existing `igio-posey-20261006` release, archived `POSEY-STAGED-2D-23082-2026
 The `posey_official_inventory.py` worker is headless; store exact source responses, checksums, report and immutable acquisition artifacts in Google Drive `Tri-State System Manager/Building Reconstruction/`. The present policy implementation does not itself create photorealistic tiles, migrate databases, or merge unrelated branches. Use a separate verified release gate before publishing any building asset.
 
 This policy supersedes hardcoded counts **for new authoritative inventory reconciliation**. Legacy historical or sample tests may still intentionally pass an explicit expected count for retrospective, nonproduction comparisons.
+
+
+## Exact source-feature digest versus generated-asset digest
+
+In the current disposition manifest, each row's `asset_sha256` is defined as the SHA-256 digest of that building's exact canonical authoritative GeoJSON Feature (all properties and geometry, serialized with sorted keys and compact separators). The validator recomputes this digest from the exact source snapshot and rejects missing, malformed, substituted, or mismatched feature digests. The report exposes this separately as `sourceFeatureSha256Verified`.
+
+This digest is **not** a hash of a generated GLB, glTF, 3D Tiles tile, raster, or hydraulic result. `assetChecksumsVerified` remains false until generated engineering/rendering assets are independently hashed and reconciled against their own manifests. `full3dProductionAcceptance` and `regulatoryCertification` remain false. A `PENDING` human review state is explicit accounting, not approval.
