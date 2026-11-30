@@ -83,7 +83,6 @@ export default function FourDWorkstationView(): JSX.Element {
               regionalAtlas
               regionalView={REGIONAL_VIEW}
               regionalLayers={REGIONAL_LAYERS}
-              visible={{}}
               hideSidebar
               lightPreset={sceneLightForHour(sceneHour)}
               showIndianaImagery={false}
