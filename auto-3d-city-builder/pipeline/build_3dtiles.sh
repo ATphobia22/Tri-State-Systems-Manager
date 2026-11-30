@@ -6,7 +6,7 @@ PORT="${CITYDB_PORT:-5432}"
 DB="${CITYDB_NAME:-postgres}"
 USER="${CITYDB_USERNAME:-postgres}"
 PASS="${CITYDB_PASSWORD:-changeMe}"
-SRID="${CITYDB_SRID:-26916}"
+SRID="${CITYDB_SRID:-2966}"
 mkdir -p "$OUT_DIR"
 if docker image inspect tumgis/citydb-3dtiler:latest >/dev/null 2>&1; then
   docker run --rm --network host -v "$(pwd)/${OUT_DIR}:/out" \
