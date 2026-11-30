@@ -101,7 +101,9 @@ jobs:
             schemas/001_tri_state_core.sql \
             schemas/002_structure_freeboard_views.sql \
             schemas/003_spatial_indexes.sql \
-            schemas/004_geodetic_provenance_certification_gate.sql; do
+            schemas/004_geodetic_provenance_certification_gate.sql \
+            schemas/muddi_asce38.sql \
+            schemas/iec_cim.sql; do
             test -s "$schema"
             psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d tsm_twin_store -f "$schema"
           done
