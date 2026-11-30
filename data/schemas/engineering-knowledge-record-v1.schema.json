@@ -216,6 +216,10 @@
               "null"
             ],
             "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "source_key": {
+            "type": "string",
+            "minLength": 3
           }
         },
         "additionalProperties": false
