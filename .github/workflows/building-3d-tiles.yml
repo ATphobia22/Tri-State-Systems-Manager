@@ -247,7 +247,7 @@ jobs:
           mkdir -p /tmp/tsm-igio
           python3 scripts/geospatial/acquire-and-enrich-igio-posey-buildings.py \
             --output /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
-            --expected-count "$EXPECTED_BUILDINGS"
+            --expected-count "$EXPECTED_BUILDINGS" --require-live
           test "$(python3 -c 'import json; print(len(json.load(open("/tmp/tsm-igio/posey-buildings-igio-enriched.geojson"))["features"]))')" = "$EXPECTED_BUILDINGS"
       - name: Prove acquired footprint IDs exactly match official live count and ID digest
         shell: bash
