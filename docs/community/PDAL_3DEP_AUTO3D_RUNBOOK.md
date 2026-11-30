@@ -28,7 +28,7 @@ bash auto-3d-city-builder/pipeline/run_pdal_then_citygml.sh
 
 The PDAL stages use the compound source and target CRS contracts:
 - Source: `EPSG:3857+5703`
-- Target: `EPSG:26916+5703` (NAD83 / UTM zone 16N + NAVD88)
+- Target: `EPSG:2966+5703` (NAD83 / Indiana West State Plane (US survey feet) + NAVD88)
 
 The CityGML import stage requires an actual measured/provenance-backed `data/citygml/posey_lod1.gml`. There is no sample-GML or synthetic geometry fallback. The current repository does not yet provide a complete IFC/footprint-to-LoD1 CityGML generator; the import workflow therefore fails closed if that artifact is absent.
 
