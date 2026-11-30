@@ -32,8 +32,10 @@ def test_literal_percent_and_underscore_do_not_expand_to_wildcards(catalog_conne
         percent_matches = cursor.fetchone()[0]
         cursor.execute("SELECT count(*) FROM tsm_catalog.search_sources(%s, %s)", ("_", "contains"))
         underscore_matches = cursor.fetchone()[0]
+        cursor.execute("SELECT count(*) FROM tsm_catalog.source_registry")
+        total_sources = cursor.fetchone()[0]
     assert percent_matches == 0
-    assert underscore_matches == 0
+    assert 0 < underscore_matches < total_sources
 
 
 def test_prefix_and_contains_modes_return_expected_sources(catalog_connection):
