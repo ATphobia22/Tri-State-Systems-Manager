@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
+"""Generate PDAL EPT pipelines for Tri-State counties (ASPRS classification)."""
 from __future__ import annotations
 import argparse, json, sys
 from pathlib import Path
 from typing import Any
 USGS_EPT_BASE = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public"
 CANONICAL_CRS = "EPSG:26916"
+GROUND_ONLY = "Classification[2:2]"
+BUILDING_ONLY = "Classification[6:6]"
+FIRST_RETURN = "ReturnNumber[1:1]"
 
 def bounds_string(bbox_3857):
     xmin, ymin, xmax, ymax = bbox_3857
@@ -18,33 +22,37 @@ def project_name(proj):
 
 def stage_ept(county, project):
     return {"type": "readers.ept", "filename": ept_url(project),
-            "bounds": bounds_string(county["bbox_3857"]), "threads": 8, "requests": 24, "ignore_unreadable": False}
+            "bounds": bounds_string(county["bbox_3857"]), "threads": 8, "requests": 24,
+            "ignore_unreadable": False}
 
 def pipeline_ground(county, project):
     fips, name = county["fips"], county["name"].lower().replace(" ", "_")
-    return {"description": f"{county['state']}-{county['name']} ground DEM 1m", "pipeline": [
-        stage_ept(county, project),
-        {"type": "filters.range", "limits": "Classification[2:2]"},
-        {"type": "filters.reprojection", "out_srs": CANONICAL_CRS},
-        {"type": "writers.gdal", "filename": f"data/dem/{name}_{fips}_ground_1m.tif",
-         "gdaldriver": "GTiff", "resolution": 1.0, "output_type": "idw", "radius": 2.5, "nodata": -9999.0, "data_type": "float32"}]}
+    return {"description": f"{county['state']}-{county['name']} ASPRS class 2 ground DEM 1m",
+            "pipeline": [stage_ept(county, project),
+                         {"type": "filters.range", "limits": GROUND_ONLY},
+                         {"type": "filters.reprojection", "out_srs": CANONICAL_CRS},
+                         {"type": "writers.gdal", "filename": f"data/dem/{name}_{fips}_ground_1m.tif",
+                          "gdaldriver": "GTiff", "resolution": 1.0, "output_type": "idw",
+                          "radius": 2.5, "nodata": -9999.0, "data_type": "float32"}]}
 
 def pipeline_dsm(county, project):
     fips, name = county["fips"], county["name"].lower().replace(" ", "_")
-    return {"description": f"{county['state']}-{county['name']} DSM 1m", "pipeline": [
-        stage_ept(county, project),
-        {"type": "filters.range", "limits": "ReturnNumber[1:1]"},
-        {"type": "filters.reprojection", "out_srs": CANONICAL_CRS},
-        {"type": "writers.gdal", "filename": f"data/dem/{name}_{fips}_dsm_1m.tif",
-         "gdaldriver": "GTiff", "resolution": 1.0, "output_type": "max", "radius": 2.0, "nodata": -9999.0, "data_type": "float32"}]}
+    return {"description": f"{county['state']}-{county['name']} first-return DSM 1m",
+            "pipeline": [stage_ept(county, project),
+                         {"type": "filters.range", "limits": FIRST_RETURN},
+                         {"type": "filters.reprojection", "out_srs": CANONICAL_CRS},
+                         {"type": "writers.gdal", "filename": f"data/dem/{name}_{fips}_dsm_1m.tif",
+                          "gdaldriver": "GTiff", "resolution": 1.0, "output_type": "max",
+                          "radius": 2.0, "nodata": -9999.0, "data_type": "float32"}]}
 
 def pipeline_buildings(county, project):
     fips, name = county["fips"], county["name"].lower().replace(" ", "_")
-    return {"description": f"{county['state']}-{county['name']} class 6 LAZ", "pipeline": [
-        stage_ept(county, project),
-        {"type": "filters.range", "limits": "Classification[6:6]"},
-        {"type": "filters.reprojection", "out_srs": CANONICAL_CRS},
-        {"type": "writers.las", "filename": f"data/lidar/{name}_{fips}_buildings.laz", "compression": True, "forward": "all"}]}
+    return {"description": f"{county['state']}-{county['name']} ASPRS class 6 buildings LAZ",
+            "pipeline": [stage_ept(county, project),
+                         {"type": "filters.range", "limits": BUILDING_ONLY},
+                         {"type": "filters.reprojection", "out_srs": CANONICAL_CRS},
+                         {"type": "writers.las", "filename": f"data/lidar/{name}_{fips}_buildings.laz",
+                          "compression": True, "forward": "all"}]}
 
 def main():
     ap = argparse.ArgumentParser()
