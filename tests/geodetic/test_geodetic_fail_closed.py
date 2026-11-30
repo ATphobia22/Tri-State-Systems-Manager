@@ -86,6 +86,9 @@ def test_dataset_manifest_schema_cannot_assume_navd88_or_geoid18():
     assert "vertical_datum text NOT NULL DEFAULT 'UNKNOWN'" in schema
     assert "geoid_model text NOT NULL DEFAULT 'UNKNOWN'" in schema
     assert "vertical_datum_verified boolean NOT NULL DEFAULT false" in schema
+    assert "vertical_transform_operation text" in schema
+    assert "vertical_grid_sha256 char(64)" in schema
+    assert "NGS_INTG_GEOID18" in schema
     assert "horizontal_crs_verified boolean NOT NULL DEFAULT false" in schema
     assert "certification_status text NOT NULL DEFAULT 'UNVERIFIED'" in schema
     assert "DEFAULT 'NAVD88'" not in schema
