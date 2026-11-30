@@ -35,6 +35,9 @@ class EngineeringKnowledgeDatabaseContractTests(unittest.TestCase):
         self.assertEqual(register["status"], "INITIAL_RESEARCH_REGISTER_NOT_PROJECT_COMPLIANCE_CERTIFICATION")
         self.assertGreaterEqual(len(register["sources"]), 10)
         self.assertTrue(all(source["url"].startswith("https://") for source in register["sources"]))
+        migration = (ROOT / "database/migrations/100_engineering_knowledge_registry.sql").read_text()
+        for source in register["sources"]:
+            self.assertIn(source["review_status"], migration)
         record = json.loads((ROOT / "data/engineering/knowledge/records/TSM-ENG-GOV-001-v1.json").read_text())
         self.assertEqual(record["status"], "draft")
         self.assertTrue(all(item["source_key"] in {s["id"] for s in register["sources"]} for item in record["sources"]))
