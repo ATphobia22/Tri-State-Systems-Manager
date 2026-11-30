@@ -319,12 +319,12 @@ jobs:
           if (!cssContent.includes('.tsm-cesium')) {
             throw new Error('CesiumRegionalTwinView stylesheet missing from eager entry CSS');
           }
-          // If Vite still emits a Cesium route CSS chunk, a stale Pages index
-          // can request its hashed name before the CDN has it, breaking /cesium.
+          // If Vite emits a route CSS chunk for either Pages-first view, a stale
+          // index can request its hashed name before the CDN has it and block boot.
           const lazyCss = fs.readdirSync('dist/assets').filter((name) =>
-            /^CesiumRegionalTwinView-[A-Za-z0-9_-]+\.css$/.test(name));
-          if (lazyCss.length) throw new Error('Lazy Cesium CSS chunk must not be emitted: ' + lazyCss.join(', '));
-          console.log('PASS: Pages entry stylesheets exist; MapLibre + Atlas CSS eagerly loaded');
+            /^(?:CesiumRegionalTwinView|FourDWorkstationView)-[A-Za-z0-9_-]+\.css$/.test(name));
+          if (lazyCss.length) throw new Error('Lazy Pages route CSS chunk must not be emitted: ' + lazyCss.join(', '));
+          console.log('PASS: Pages entry stylesheets exist; MapLibre + Atlas + Workstation CSS eagerly loaded');
           NODE
       - name: Upload separately downloadable Cesium release receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
