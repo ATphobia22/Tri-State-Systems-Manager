@@ -145,7 +145,7 @@ def derive_scope(
         if not isinstance(props, dict):
             raise ValueError(f"county feature[{index}] has no properties object")
         geoid = required_text(props, "GEOID", f"county feature[{index}]")
-        state = required_text(props, "STATEFP", f"county feature[{index}]")
+        state = required_text(props, "STATEFP" if props.get("STATEFP") is not None else "STATE", f"county feature[{index}]")
         name = required_text(props, "NAME", f"county feature[{index}]")
         if len(geoid) != 5 or not geoid.isdigit() or geoid[:2] != state:
             raise ValueError(f"county feature[{index}] has invalid GEOID/STATEFP identity")
