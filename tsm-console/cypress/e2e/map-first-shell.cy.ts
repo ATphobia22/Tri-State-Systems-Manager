@@ -12,7 +12,7 @@ describe('TSM light map-first navigation and controls', () => {
     cy.get('#tsm-sidebar').should('not.have.attr', 'inert');
     // The consolidated viewer shell nests route groups under the collapsed
     // "More viewers and tools" disclosure; open that parent before its group.
-    cy.contains('#tsm-sidebar summary', 'More viewers and tools').should('be.visible').click();
+    cy.get('#tsm-sidebar details[aria-label="More viewers and tools"] > summary').should('be.visible').click();
     cy.contains('#tsm-sidebar summary', 'Explore the River Valley').should('be.visible').click();
     cy.contains('#tsm-sidebar a', 'Hydraulic Map').click();
     cy.location('pathname').should('include', '/map');
