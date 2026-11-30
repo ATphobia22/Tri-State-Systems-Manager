@@ -10,6 +10,7 @@ import { BuildingInspectionPanel } from './BuildingInspectionPanel';
 import GeoTruthLayerControl from './GeoTruthLayerControl';
 import { createPoseyScreeningExtrusionLayer } from '../lib/posey-screening-building-style';
 import { TERRAIN_RGB_SOURCE_ID } from '../lib/terrain-rgb-contract';
+import { EIGHT_COUNTY_SCOPE, TIGERWEB_COUNTY_QUERY, validateCountyBoundaryFeature } from '../lib/eight-county-scope';
 import { FeatureLayerRequestCoordinator } from '../lib/feature-layer-request-coordinator';
 import { civicSiteInfo, regionalSiteQuery, type CivicSiteInfo, type CivicSiteKind } from '../lib/regional-civic-sites';
 import { getCinematicLighting, type CinematicLightPreset } from '../lib/cinematic/light-presets';
@@ -30,6 +31,8 @@ const MAX_BOUNDS: [[number, number], [number, number]] = [
 // A separate, explicit regional envelope is used only for the public Atlas.
 // It covers the source-derived eHydro extents; the normal Posey map remains bounded.
 const REGIONAL_MAX_BOUNDS: [[number, number], [number, number]] = [[-89.6, 36.9], [-86.8, 38.8]];
+const EIGHT_COUNTY_SOURCE_ID = 'tsm-eight-county-boundaries';
+const EIGHT_COUNTY_LAYER_ID = 'tsm-eight-county-boundaries-line';
 
 const layerColor = (id: string): string => {
   if (id === 'indiana-parcels') return '#38bdf8';
@@ -233,6 +236,10 @@ export interface TriStateDigitalTwinMapProps {
   regionalLayers?: { gauges: boolean; surveys: boolean; historic: boolean; dnr: boolean; preserves: boolean; illinois: boolean; kentucky: boolean };
   /** Indiana aerial imagery is only offered over its own coverage. */
   showIndianaImagery?: boolean;
+  /** Fetch and display the exact engineering-eight Census county polygons on user request. */
+  showEightCountyBoundaries?: boolean;
+  /** Report whether the complete, exact-GEOID boundary overlay was loaded. */
+  onCountyBoundaryStatusChange?: (status: string) => void;
   /** Human proposed, uncalibrated intervention geometry. Never used as a flood result. */
   proposalOverlay?: Parameters<GeoJSONSource['setData']>[0];
   /** Active drawing class. Map clicks are forwarded as WGS84 waypoints only. */
@@ -447,8 +454,9 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     if (!containerRef.current || mapRef.current) return;
     setBasemapStatus('Initializing MapLibre plane…');
     setStatus('');
+    const mapContainer = containerRef.current;
     const map = new maplibregl.Map({
-      container: containerRef.current,
+      container: mapContainer,
       style: props.regionalAtlas ? 'https://tiles.openfreemap.org/styles/liberty' : baseStyle(),
       center: props.regionalView?.center ?? INITIAL_CENTER,
       zoom: props.regionalView?.zoom ?? 13,
@@ -461,6 +469,17 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
       cooperativeGestures: true,
       fadeDuration: 300,
     });
+    mapRef.current = map;
+    const resizeMap = (): void => {
+      if (mapRef.current !== map || !mapContainer.isConnected
+        || mapContainer.clientWidth === 0 || mapContainer.clientHeight === 0) return;
+      map.resize();
+    };
+    const resizeObserver = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => resizeMap());
+    resizeObserver?.observe(mapContainer);
+    window.addEventListener('resize', resizeMap, { passive: true });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
     // A failed remote style must not leave the public Atlas in "Initializing"
@@ -494,6 +513,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
       if (recoveryTimer) clearTimeout(recoveryTimer);
       mapRef.current = map;
       setMapReady(true);
+      resizeMap();
       const lighting = getCinematicLighting(lightPresetRef.current);
       map.setLight(lighting.light);
       map.setSky(lighting.sky);
@@ -734,6 +754,8 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     });
 
     return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', resizeMap);
       if (recoveryTimer) clearTimeout(recoveryTimer);
       featureRequestsRef.current.cancelAll();
       npsAbortRef.current?.abort();
@@ -741,8 +763,8 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
       for (const kind of ['dnr','preserve','illinois','kentucky'] as const) { civicAbortRef.current[kind]?.abort(); civicLoadedRef.current[kind] = false; }
       floodOverlayRef.current?.dispose();
       floodOverlayRef.current = null;
+      if (mapRef.current === map) mapRef.current = null;
       map.remove();
-      mapRef.current = null;
     };
     // Initial visibility is intentionally captured only when the map is created.
     // Subsequent visibility changes are applied by the separate effect below.
@@ -756,6 +778,91 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     map.setLight(lighting.light);
     map.setSky(lighting.sky);
   }, [lightPreset]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !props.regionalAtlas) return;
+
+    const removeBoundaryOverlay = (): void => {
+      if (map.getLayer(EIGHT_COUNTY_LAYER_ID)) map.removeLayer(EIGHT_COUNTY_LAYER_ID);
+      if (map.getSource(EIGHT_COUNTY_SOURCE_ID)) map.removeSource(EIGHT_COUNTY_SOURCE_ID);
+    };
+
+    if (!props.showEightCountyBoundaries) {
+      removeBoundaryOverlay();
+      props.onCountyBoundaryStatusChange?.('Off. No county geometry is requested or displayed.');
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    removeBoundaryOverlay();
+    props.onCountyBoundaryStatusChange?.('Requesting all eight exact Census TIGERweb county polygons…');
+
+    const loadBoundaries = async (): Promise<void> => {
+      try {
+        const features = await Promise.all(EIGHT_COUNTY_SCOPE.map(async (county) => {
+          const url = new URL(TIGERWEB_COUNTY_QUERY);
+          url.searchParams.set('where', "GEOID='" + county.geoid + "'");
+          url.searchParams.set('outFields', 'GEOID,NAME');
+          url.searchParams.set('returnGeometry', 'true');
+          url.searchParams.set('outSR', '4326');
+          url.searchParams.set('f', 'geojson');
+          const response = await fetch(url.toString(), {
+            signal: controller.signal,
+            headers: { Accept: 'application/geo+json, application/json' },
+          });
+          if (!response.ok) throw new Error(county.name + ' returned HTTP ' + response.status);
+          const payload: unknown = await response.json();
+          return validateCountyBoundaryFeature(payload, county.geoid) as unknown as GeoJSON.Feature;
+        }));
+
+        if (cancelled || mapRef.current !== map) return;
+        const data = {
+          type: 'FeatureCollection' as const,
+          features,
+        } as Parameters<GeoJSONSource['setData']>[0];
+        map.addSource(EIGHT_COUNTY_SOURCE_ID, { type: 'geojson', data });
+        map.addLayer({
+          id: EIGHT_COUNTY_LAYER_ID,
+          type: 'line',
+          source: EIGHT_COUNTY_SOURCE_ID,
+          paint: {
+            'line-color': '#22d3ee',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.2, 12, 2.4],
+            'line-opacity': 0.95,
+          },
+        });
+        props.onCountyBoundaryStatusChange?.(
+          '8/8 exact county polygons loaded from Census TIGERweb ACS2026 layer 82; retrieved ' +
+          new Date().toISOString() + '. This verifies the requested GEOIDs and WGS84 geometry bounds, not survey accuracy or other layer coverage.',
+        );
+      } catch (error) {
+        controller.abort();
+        if (cancelled) return;
+        removeBoundaryOverlay();
+        const message = error instanceof Error ? error.message : 'Unknown boundary acquisition error';
+        props.onCountyBoundaryStatusChange?.(
+          'Boundary overlay unavailable; no partial county set was drawn. ' + message,
+        );
+      }
+    };
+
+    const onStyleLoad = (): void => { void loadBoundaries(); };
+    if (map.isStyleLoaded()) onStyleLoad();
+    else map.once('style.load', onStyleLoad);
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      map.off('style.load', onStyleLoad);
+    };
+  }, [
+    mapReady,
+    props.regionalAtlas,
+    props.showEightCountyBoundaries,
+    props.onCountyBoundaryStatusChange,
+  ]);
 
   useEffect(() => {
     const previouslyVisible = previousVisibleRef.current;
