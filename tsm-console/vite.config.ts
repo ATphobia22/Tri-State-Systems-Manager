@@ -21,6 +21,7 @@ function cspPlugin() {
       const connect = [
         "'self'",
         'https://api.waterdata.usgs.gov',
+        'https://tigerweb.geo.census.gov',
         'https://water.noaa.gov',
         'https://api.water.noaa.gov',
         'https://elevation.nationalmap.gov',

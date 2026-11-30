@@ -45,6 +45,7 @@ jobs:
       CYPRESS_INSTALL_BINARY: '0'
       # Pages-only landing; native and local app roots keep the existing memorial route.
       VITE_TSM_PAGES_ATLAS_HOME: 'true'
+      VITE_TSM_PAGES_WORKSTATION_HOME: 'true'
       VITE_TSM_TERRAIN_RGB_URL_TEMPLATE: https://atphobia22.github.io/Tri-State-Systems-Manager/terrain_3dep/{z}/{x}/{y}.png
       VITE_POSEY_WTHGIS_GEOJSON_URL: https://atphobia22.github.io/Tri-State-Systems-Manager/data/posey-parcels.geojson
       # Opt-in Cesium ion photorealistic 3D view. Baked at build time; when empty the
@@ -223,19 +224,33 @@ jobs:
         working-directory: ${{ env.CONSOLE_DIR }}
         run: |
           node scripts/generate-spa-fallback.mjs --out dist/404.html --base "${{ env.VITE_PAGES_BASE_PATH }}"
-          mkdir -p dist/atlas dist/cesium
+          mkdir -p dist/atlas dist/cesium dist/workstation
           cp dist/index.html dist/atlas/index.html
           cp dist/index.html dist/cesium/index.html
           # GitHub Pages has no server-side SPA rewrite. Publish actual route entries
           # so direct links to memorial, gauges and 3D views work without a 404 hop.
-          for route in memorial river-watch cinematic cinematic-engineering flood-sim map map-plane globe terrain-3d photorealistic-3d twin digital-twin digital-twin-v2 engineering-section spatial-planes platform; do
+          for route in workstation memorial river-watch cinematic cinematic-engineering flood-sim map map-plane globe terrain-3d photorealistic-3d twin digital-twin digital-twin-v2 engineering-section spatial-planes platform; do
             mkdir -p "dist/${route}"
             cp dist/index.html "dist/${route}/index.html"
           done
+      - name: Generate downloadable Cesium source-to-publication receipt
+        id: cesium_receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/release/cesium_published_receipt.py create \
+            --dist tsm-console/dist \
+            --base-url "https://atphobia22.github.io/Tri-State-Systems-Manager/" \
+            --git-sha "${{ github.sha }}" \
+            --run-id "${{ github.run_id }}"
+          python3 scripts/release/cesium_published_receipt.py verify-local \
+            --dist tsm-console/dist --expected-git-sha "${{ github.sha }}"
+          digest="$(cut -d' ' -f1 tsm-console/dist/cesium-release-receipt.json.sha256)"
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
       - name: Install Cypress for the headed Cesium rendering check
         working-directory: ${{ env.CONSOLE_DIR }}
         run: env -u CYPRESS_INSTALL_BINARY node_modules/.bin/cypress install
-      - name: Verify the production Cesium view in headed Chrome
+      - name: Verify the production Pages workstation and Cesium views in headed Chrome
         working-directory: ${{ env.CONSOLE_DIR }}
         shell: bash
         run: |
@@ -246,13 +261,14 @@ jobs:
           curl --silent --show-error --fail --retry 10 --retry-all-errors --retry-delay 1 "http://127.0.0.1:5173${VITE_PAGES_BASE_PATH}cesium/" >/dev/null
           CYPRESS_BASE_URL="http://127.0.0.1:5173${VITE_PAGES_BASE_PATH}" \
             xvfb-run -a --server-args="-screen 0 1440x1000x24" \
-            node_modules/.bin/cypress run --browser chrome --headed --spec cypress/cesium/cesium-pages.cy.ts \
-              --config 'specPattern=cypress/cesium/*.cy.ts,video=false,viewportWidth=1440,viewportHeight=1000'
-      - name: Upload headed Cesium verification images
+            node_modules/.bin/cypress run --browser chrome --headed \
+              --spec 'cypress/cesium/cesium-pages.cy.ts,cypress/e2e/four-d-workstation-boot.cy.ts' \
+              --config 'specPattern=cypress/**/*.cy.ts,video=false,viewportWidth=1440,viewportHeight=1000'
+      - name: Upload headed Pages verification images
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tsm-cesium-render-${{ github.run_id }}
+          name: tsm-pages-headed-render-${{ github.run_id }}
           path: tsm-console/cypress/screenshots/
           if-no-files-found: ignore
       - name: Validate production artifact
@@ -266,6 +282,7 @@ jobs:
           grep -Fq '/Tri-State-Systems-Manager/sw-reset.js' dist/index.html
           test -s dist/404.html
           cmp -s dist/index.html dist/atlas/index.html
+          cmp -s dist/index.html dist/workstation/index.html
           cmp -s dist/index.html dist/memorial/index.html
           cmp -s dist/index.html dist/river-watch/index.html
           cmp -s dist/index.html dist/cinematic/index.html
@@ -296,30 +313,19 @@ jobs:
           if (!cssContent.includes('.tsm-atlas')) {
             throw new Error('TriStateAtlasView stylesheet missing from eager entry CSS');
           }
+          if (!cssContent.includes('.tsm-workstation')) {
+            throw new Error('FourDWorkstationView stylesheet missing from eager entry CSS');
+          }
           if (!cssContent.includes('.tsm-cesium')) {
             throw new Error('CesiumRegionalTwinView stylesheet missing from eager entry CSS');
           }
-          // If Vite still emits a Cesium route CSS chunk, a stale Pages index
-          // can request its hashed name before the CDN has it, breaking /cesium.
+          // If Vite emits a route CSS chunk for either Pages-first view, a stale
+          // index can request its hashed name before the CDN has it and block boot.
           const lazyCss = fs.readdirSync('dist/assets').filter((name) =>
-            /^CesiumRegionalTwinView-[A-Za-z0-9_-]+\.css$/.test(name));
-          if (lazyCss.length) throw new Error('Lazy Cesium CSS chunk must not be emitted: ' + lazyCss.join(', '));
-          console.log('PASS: Pages entry stylesheets exist; MapLibre + Atlas CSS eagerly loaded');
+            /^(?:CesiumRegionalTwinView|FourDWorkstationView)-[A-Za-z0-9_-]+\.css$/.test(name));
+          if (lazyCss.length) throw new Error('Lazy Pages route CSS chunk must not be emitted: ' + lazyCss.join(', '));
+          console.log('PASS: Pages entry stylesheets exist; MapLibre + Atlas + Workstation CSS eagerly loaded');
           NODE
-      - name: Generate downloadable Cesium source-to-publication receipt
-        id: cesium_receipt
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/release/cesium_published_receipt.py create \
-            --dist tsm-console/dist \
-            --base-url "https://atphobia22.github.io/Tri-State-Systems-Manager/" \
-            --git-sha "${{ github.sha }}" \
-            --run-id "${{ github.run_id }}"
-          python3 scripts/release/cesium_published_receipt.py verify-local \
-            --dist tsm-console/dist --expected-git-sha "${{ github.sha }}"
-          digest="$(cut -d' ' -f1 tsm-console/dist/cesium-release-receipt.json.sha256)"
-          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
       - name: Upload separately downloadable Cesium release receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -381,6 +387,8 @@ jobs:
           grep -Fq 'self.registration.unregister()' /tmp/tsm-sw-tombstone.js
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/atlas/" --output /tmp/tsm-pages-atlas.html
           grep -Eiq '<title>[^<]+</title>' /tmp/tsm-pages-atlas.html
+          curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/workstation/" --output /tmp/tsm-pages-workstation.html
+          grep -Eiq '<title>[^<]+</title>' /tmp/tsm-pages-workstation.html
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/cesium/" --output /tmp/tsm-pages-cesium.html
           grep -Eiq '<title>[^<]+</title>' /tmp/tsm-pages-cesium.html
           for asset in data/cesium-regional/terrain/layer.json data/cesium-regional/replay.json data/cesium-regional/screening.json mount-vernon-scene/scene.receipt.json vendor/cesium/Workers/createVerticesFromHeightmap.js; do
