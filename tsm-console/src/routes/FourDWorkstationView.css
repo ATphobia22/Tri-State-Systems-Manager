@@ -1,0 +1,261 @@
+.tsm-workstation {
+  width: min(100% - 2rem, 1480px);
+  margin: 0 auto;
+  padding: 1.5rem 0 3rem;
+  display: grid;
+  gap: 1.25rem;
+  color: #17324d;
+}
+.tsm-workstation-header,
+.tsm-workstation-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.tsm-workstation-header h1 {
+  margin: 0.2rem 0 0.5rem;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  line-height: 1.1;
+}
+.tsm-workstation-header p,
+.tsm-workstation-section-heading p {
+  max-width: 76ch;
+  margin: 0.45rem 0;
+  color: #526879;
+  line-height: 1.55;
+}
+.tsm-workstation-eyebrow {
+  display: block;
+  color: #236b81;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tsm-workstation-meta,
+.tsm-workstation-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+}
+.tsm-workstation-meta span,
+.tsm-workstation-links a {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #c8d8df;
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  background: #fff;
+  color: #17324d;
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.tsm-workstation-links a:hover { background: #e6f3f4; }
+.tsm-workstation-map-section { display: grid; gap: 0.8rem; }
+.tsm-workstation-section-heading h2,
+.tsm-workstation-panel h2 {
+  margin: 0.25rem 0;
+  font-size: 1.35rem;
+}
+.tsm-workstation-map-status {
+  max-width: 44rem;
+  color: #526879;
+  font-size: 0.85rem;
+}
+.tsm-workstation-map-frame {
+  height: min(68vh, 720px);
+  min-height: 560px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #c8d8df;
+  border-radius: 16px;
+  background: #07131d;
+}
+.tsm-workstation-map-frame > section {
+  height: 100% !important;
+  min-height: 100% !important;
+}
+.tsm-workstation-map-fallback {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2rem;
+  text-align: center;
+  color: #e2e8f0;
+}
+.tsm-workstation-map-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(320px, 1.2fr);
+  gap: 0.8rem;
+}
+.tsm-workstation-panel,
+.tsm-release-evidence-card {
+  min-width: 0;
+  border: 1px solid #d4e0e5;
+  border-radius: 14px;
+  background: #fff;
+  padding: 1rem;
+  box-shadow: 0 4px 18px rgba(23, 50, 77, 0.05);
+}
+.tsm-workstation-panel > p,
+.tsm-workstation-panel-heading p {
+  color: #526879;
+  line-height: 1.55;
+}
+.tsm-workstation-time label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 700;
+}
+.tsm-workstation-time input { width: 100%; margin: 1rem 0 0.4rem; }
+.tsm-workstation-time p,
+.tsm-workstation-method {
+  color: #526879;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.tsm-workstation-county h3 { margin: 0.35rem 0 0.6rem; }
+.tsm-workstation-county ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0.5rem 0 0.8rem;
+  padding: 0;
+}
+.tsm-workstation-county li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  border: 1px solid #e1e9ed;
+  border-radius: 8px;
+  padding: 0.5rem;
+  font-size: 0.9rem;
+}
+.tsm-workstation-county li span { color: #526879; font-size: 0.78rem; }
+.tsm-workstation button {
+  min-height: 42px;
+  border: 1px solid #0b7185;
+  border-radius: 9px;
+  padding: 0.55rem 0.9rem;
+  background: #0b7185;
+  color: #fff;
+  font-weight: 750;
+  cursor: pointer;
+}
+.tsm-workstation button:hover { background: #095c6d; }
+.tsm-workstation-county small {
+  display: block;
+  margin-top: 0.65rem;
+  color: #526879;
+  line-height: 1.45;
+}
+.tsm-workstation-history,
+.tsm-workstation-river { display: grid; gap: 0.6rem; }
+.tsm-workstation-history h2,
+.tsm-workstation-river h2 { margin: 0; }
+.tsm-workstation-river > p { margin: 0; }
+.tsm-workstation-advanced-river {
+  border-top: 1px solid #d4e0e5;
+  padding-top: 0.8rem;
+}
+.tsm-workstation-advanced-river summary { cursor: pointer; font-weight: 750; }
+.tsm-runoff-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+.tsm-runoff-form label {
+  display: grid;
+  gap: 0.35rem;
+  color: #334e60;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.tsm-runoff-form input {
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid #9fb4bf;
+  border-radius: 8px;
+  padding: 0.5rem;
+  color: #17324d;
+  background: #fff;
+}
+.tsm-runoff-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tsm-workstation .tsm-workstation-secondary {
+  background: #fff;
+  color: #17324d;
+  border-color: #9fb4bf;
+}
+.tsm-runoff-result {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+.tsm-runoff-result > div {
+  display: grid;
+  gap: 0.2rem;
+  border-radius: 10px;
+  padding: 0.85rem;
+  background: #eef6f7;
+}
+.tsm-runoff-result span { color: #526879; font-size: 0.82rem; }
+.tsm-runoff-result strong { font-size: 1.5rem; color: #17324d; }
+.tsm-runoff-result p { grid-column: 1 / -1; color: #526879; font-size: 0.85rem; }
+.tsm-workstation-error { color: #a61b1b !important; font-weight: 700; }
+.tsm-release-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.tsm-release-evidence-card h3 { margin: 0.2rem 0 0.6rem; }
+.tsm-release-count { display: block; font-size: clamp(1.5rem, 3vw, 2.2rem); color: #17324d; }
+.tsm-release-evidence-card p { color: #526879; line-height: 1.5; }
+.tsm-release-evidence-card dl {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.35rem 0.7rem;
+  margin: 0.8rem 0;
+  font-size: 0.84rem;
+}
+.tsm-release-evidence-card dt { color: #526879; }
+.tsm-release-evidence-card dd { margin: 0; overflow-wrap: anywhere; font-weight: 650; }
+.tsm-release-evidence-card code { overflow-wrap: anywhere; }
+.tsm-workstation-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-top: 1px solid #c8d8df;
+  padding: 1rem 0;
+  color: #526879;
+  font-size: 0.9rem;
+}
+.tsm-workstation-footer strong { color: #17324d; }
+@media (max-width: 900px) {
+  .tsm-workstation-map-tools,
+  .tsm-release-evidence-grid { grid-template-columns: 1fr; }
+  .tsm-runoff-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .tsm-workstation { width: min(100% - 1rem, 1480px); padding-top: 0.75rem; }
+  .tsm-workstation-map-frame { min-height: 480px; height: 60vh; }
+  .tsm-workstation-county ul { grid-template-columns: 1fr; }
+  .tsm-runoff-form,
+  .tsm-runoff-result { grid-template-columns: 1fr; }
+  .tsm-release-evidence-card dl { grid-template-columns: 1fr; }
+}
