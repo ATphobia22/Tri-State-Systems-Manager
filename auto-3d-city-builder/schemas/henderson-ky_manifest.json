@@ -3,7 +3,7 @@
   "display_name": "Henderson County, Kentucky",
   "fips": "21101",
   "bbox_wgs84": [-87.75, 37.7, -87.35, 38.0],
-  "canonical_epsg": 26916,
+  "canonical_epsg": 2966,
   "vertical_datum": "NAVD88",
   "ceii_excluded": true,
   "public_only": true,
