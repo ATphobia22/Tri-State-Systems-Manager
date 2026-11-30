@@ -12,6 +12,8 @@ import 'cesium/Build/Cesium/Widgets/widgets.css';
 // Pages Atlas is a lazy route, but its stylesheet must be in the eager entry CSS.
 // Otherwise Vite injects a route-time preload that can reject after CDN/cache changes.
 import './routes/TriStateAtlasView.css';
+// The Pages root redirects to this lazy route; keep its CSS in the eager entry to avoid stale hashed CSS preloads.
+import './routes/FourDWorkstationView.css';
 // Prevent the Cesium route's hashed CSS chunk from failing to preload after Pages deploy/cache changes.
 import './routes/CesiumRegionalTwinView.css';
 import './styles/shadcn-primitives.css';
