@@ -2,10 +2,30 @@ import { requestJson } from './http-client.mjs';
 import { normalizeSourceRecord } from './normalization.mjs';
 import { recordSourceHealth } from './source-health.mjs';
 
-// USGS Water Data API V1 is the production source. WaterServices is scheduled
-// for decommissioning during NWISWeb Decommission Campaign 3.
+// USGS Water Data API V1 is the production source. WaterServices is retained
+// only for historical fixture/replay compatibility.
 const BASE_URL = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous';
+const ITEMS_URL = new URL(`${BASE_URL}/items`);
 const MONITORING_LOCATIONS_URL = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations';
+const MAX_PAGES = 20;
+const MAX_RECORDS = 10_000;
+const PAGE_SIZE = 100;
+const MAX_PAGE_BYTES = 2_000_000;
+const ALLOWED_API_ORIGIN = 'https://api.waterdata.usgs.gov';
+const ALLOWED_ITEMS_PATH = '/ogcapi/v1/collections/latest-continuous/items';
+
+function normalizeApprovalStatuses(properties) {
+  const raw = properties.approvals_status ?? properties.approval_status ?? [];
+  const values = Array.isArray(raw) ? raw : [raw];
+  return [...new Set(values
+    .filter((value) => typeof value === 'string' && value.trim())
+    .map((value) => value.trim()))];
+}
+
+function normalizeQualifier(value) {
+  if (Array.isArray(value)) return value.find((entry) => typeof entry === 'string' && entry.trim())?.trim() || null;
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
 
 function normalizeModernFeature(feature, retrievedAt) {
   const properties = feature?.properties || {};
@@ -19,8 +39,12 @@ function normalizeModernFeature(feature, retrievedAt) {
   }
   const numeric = Number(rawValue);
   if (!Number.isFinite(numeric)) throw new TypeError('USGS latest-continuous value is not numeric');
-  const approvalStatus = String(properties.approval_status || '').trim();
-  const qualifier = String(properties.qualifier || '').trim() || (approvalStatus.toLowerCase() === 'provisional' ? 'P' : null);
+  const approvalStatuses = normalizeApprovalStatuses(properties);
+  const qualifier = normalizeQualifier(properties.qualifier);
+  const approved = approvalStatuses.some((value) => value.toLowerCase() === 'approved');
+  const provisional = approvalStatuses.some((value) => ['working', 'provisional', 'provisional approval'].includes(value.toLowerCase()))
+    || qualifier?.toUpperCase() === 'P'
+    || !approved;
   const verticalDatum = parameterCode === '00065'
     ? String(properties.vertical_datum_name || properties.vertical_datum || 'GAGE_DATUM')
     : 'not-applicable';
@@ -29,7 +53,7 @@ function normalizeModernFeature(feature, retrievedAt) {
     sourceUri: `${BASE_URL}/items`,
     observedAt,
     retrievedAt,
-    status: approvalStatus.toLowerCase() === 'provisional' || qualifier === 'P' ? 'provisional' : 'current',
+    status: provisional ? 'provisional' : 'current',
     dataClass: 'observation',
     unit,
     crs: 'EPSG:4326',
@@ -37,9 +61,10 @@ function normalizeModernFeature(feature, retrievedAt) {
     value: numeric,
     provenance: {
       provider: 'USGS Water Data API V1',
+      featureId: feature.id == null ? null : String(feature.id),
       stationId,
       parameterCode,
-      approvalStatus: approvalStatus || null,
+      approvalStatuses,
       qualifier,
       lastModified: properties.last_modified || null,
       monitoringLocationId: properties.monitoring_location_id || null,
@@ -54,6 +79,96 @@ export function parseUsgsLatestContinuous(payload, retrievedAt) {
   const features = Array.isArray(payload?.features) ? payload.features : [];
   if (!features.length) throw new TypeError('USGS latest-continuous payload missing features');
   return features.map((feature) => normalizeModernFeature(feature, retrievedAt));
+}
+
+/**
+ * Follow bounded OGC rel=next links. Filters are reapplied because a provider
+ * next link may carry only the pagination cursor. Untrusted cross-origin
+ * pagination targets are rejected before any follow-up request.
+ */
+export async function fetchUsgsLatestContinuous({
+  stationIds,
+  parameterCodes,
+  signal,
+  request = requestJson,
+  maxPages = MAX_PAGES,
+  maxRecords = MAX_RECORDS,
+  pageSize = PAGE_SIZE,
+}) {
+  if (!Array.isArray(stationIds) || stationIds.length === 0
+      || stationIds.some((id) => typeof id !== 'string' || !/^\d{8,15}$/.test(id))) {
+    throw new TypeError('one or more valid USGS monitoring location numbers are required');
+  }
+  if (!Array.isArray(parameterCodes) || parameterCodes.length === 0
+      || parameterCodes.some((code) => typeof code !== 'string' || !/^\d{5}$/.test(code))) {
+    throw new TypeError('one or more valid five-digit USGS parameter codes are required');
+  }
+  if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 100) throw new RangeError('maxPages must be 1..100');
+  if (!Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > 100_000) throw new RangeError('maxRecords must be 1..100000');
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 10_000) throw new RangeError('pageSize must be 1..10000');
+
+  const initialUrl = new URL(ITEMS_URL);
+  initialUrl.searchParams.set('f', 'json');
+  initialUrl.searchParams.set('monitoring_location_id', stationIds.map((id) => `USGS-${id}`).join(','));
+  initialUrl.searchParams.set('parameter_code', parameterCodes.join(','));
+  initialUrl.searchParams.set('limit', String(Math.min(pageSize, maxRecords)));
+  const apiKey = process.env.USGS_API_KEY;
+  if (apiKey) initialUrl.searchParams.set('api_key', apiKey);
+
+  let nextUrl = initialUrl;
+  const seen = new Set();
+  const features = [];
+  let pagesFetched = 0;
+  while (nextUrl) {
+    const requestUrl = nextUrl.toString();
+    if (seen.has(requestUrl)) {
+      const error = new Error('USGS pagination repeated a previously requested URL');
+      error.code = 'USGS_PAGINATION_LOOP';
+      throw error;
+    }
+    seen.add(requestUrl);
+    if (pagesFetched >= maxPages) {
+      const error = new Error('USGS pagination exceeded the configured page limit');
+      error.code = 'USGS_PAGINATION_LIMIT_EXCEEDED';
+      throw error;
+    }
+    const payload = await request(nextUrl, {
+      signal,
+      timeoutMs: 10_000,
+      maxBytes: MAX_PAGE_BYTES,
+      telemetryDomain: 'hydrology',
+      sourceId: 'USGS-NWIS',
+      redirect: 'error',
+    });
+    if (!Array.isArray(payload?.features)) throw new TypeError('USGS latest-continuous response is not a FeatureCollection');
+    pagesFetched += 1;
+    if (features.length + payload.features.length > maxRecords) {
+      const error = new Error('USGS result exceeded the configured record limit; acquisition is incomplete');
+      error.code = 'USGS_RECORD_LIMIT_EXCEEDED';
+      throw error;
+    }
+    features.push(...payload.features);
+    const nextLink = Array.isArray(payload.links)
+      ? payload.links.find((link) => link && link.rel === 'next' && typeof link.href === 'string')
+      : null;
+    if (!nextLink) {
+      nextUrl = null;
+      continue;
+    }
+    const candidate = new URL(nextLink.href, nextUrl);
+    if (candidate.origin !== ALLOWED_API_ORIGIN || candidate.pathname !== ALLOWED_ITEMS_PATH
+        || candidate.username || candidate.password || candidate.hash) {
+      const error = new Error('USGS pagination link escaped the approved API origin or collection');
+      error.code = 'USGS_PAGINATION_TARGET_REJECTED';
+      throw error;
+    }
+    for (const key of ['f', 'monitoring_location_id', 'parameter_code', 'limit']) {
+      if (!candidate.searchParams.has(key)) candidate.searchParams.set(key, initialUrl.searchParams.get(key));
+    }
+    if (apiKey && !candidate.searchParams.has('api_key')) candidate.searchParams.set('api_key', apiKey);
+    nextUrl = candidate;
+  }
+  return { features, pagesFetched };
 }
 
 /** Legacy WaterServices parser retained only for historical fixtures/replay compatibility. */
@@ -79,25 +194,38 @@ export function parseUsgsInstantaneousValues(payload, retrievedAt) {
   return records;
 }
 
-export async function fetchUsgsInstantaneousValues({ stationIds, parameterCodes = ['00065', '00060'], startTime, endTime, signal, request = requestJson }) {
+export async function fetchUsgsInstantaneousValues({
+  stationIds,
+  parameterCodes = ['00065', '00060'],
+  startTime,
+  endTime,
+  signal,
+  request = requestJson,
+  maxPages = MAX_PAGES,
+  maxRecords = MAX_RECORDS,
+}) {
   if (!Array.isArray(stationIds) || stationIds.length === 0) throw new TypeError('at least one USGS stationId is required');
   if (startTime || endTime) {
-    const error = new RangeError('USGS latest-continuous does not support arbitrary historical intervals; use the /continuous collection for replay');
+    const error = new RangeError('USGS latest-continuous does not support arbitrary historical intervals; use the continuous collection for replay');
     error.code = 'USGS_HISTORICAL_QUERY_REQUIRES_CONTINUOUS_API';
     throw error;
   }
-  const url = new URL(`${BASE_URL}/items`);
-  url.searchParams.set('f', 'json');
-  url.searchParams.set('monitoring_location_id', stationIds.map((id) => `USGS-${id}`).join(','));
-  url.searchParams.set('parameter_code', parameterCodes.join(','));
-  url.searchParams.set('limit', '100');
-  if (process.env.USGS_API_KEY) url.searchParams.set('api_key', process.env.USGS_API_KEY);
   const retrievedAt = new Date().toISOString();
   try {
-    const payload = await request(url, { signal, timeoutMs: 10000, maxBytes: 2_000_000, telemetryDomain: 'hydrology', sourceId: 'USGS-NWIS' });
-    const records = parseUsgsLatestContinuous(payload, retrievedAt).filter((record) => stationIds.includes(record.provenance.stationId) && parameterCodes.includes(record.provenance.parameterCode));
+    const pageSet = await fetchUsgsLatestContinuous({
+      stationIds, parameterCodes, signal, request, maxPages, maxRecords,
+    });
+    const records = parseUsgsLatestContinuous({ features: pageSet.features }, retrievedAt)
+      .filter((record) => stationIds.includes(record.provenance.stationId)
+        && parameterCodes.includes(record.provenance.parameterCode));
     if (!records.length) throw new TypeError('USGS latest-continuous returned no requested observations');
-    for (const stationId of stationIds) recordSourceHealth(`USGS-NWIS-${stationId}`, { ok: records.some((r) => r.provenance.stationId === stationId), recordCount: records.filter((r) => r.provenance.stationId === stationId).length });
+    for (const stationId of stationIds) {
+      recordSourceHealth(`USGS-NWIS-${stationId}`, {
+        ok: records.some((record) => record.provenance.stationId === stationId),
+        recordCount: records.filter((record) => record.provenance.stationId === stationId).length,
+        pagesFetched: pageSet.pagesFetched,
+      });
+    }
     return records;
   } catch (error) {
     for (const stationId of stationIds) recordSourceHealth(`USGS-NWIS-${stationId}`, { ok: false, error: error.message });
@@ -106,10 +234,11 @@ export async function fetchUsgsInstantaneousValues({ stationIds, parameterCodes 
 }
 
 export async function fetchUsgsStationMetadata({ stationId, signal, request = requestJson }) {
+  if (typeof stationId !== 'string' || !/^\d{8,15}$/.test(stationId)) throw new TypeError('valid USGS monitoring location number is required');
   const url = new URL(`${MONITORING_LOCATIONS_URL}/items`);
   url.searchParams.set('f', 'json');
   url.searchParams.set('id', `USGS-${stationId}`);
   url.searchParams.set('limit', '1');
-  const payload = await request(url, { signal, timeoutMs: 10000, maxBytes: 1_000_000 });
+  const payload = await request(url, { signal, timeoutMs: 10_000, maxBytes: 1_000_000, redirect: 'error' });
   return { sourceId: `USGS-NWIS-STATION-${stationId}`, stationId, sourceUri: url.toString(), retrievedAt: new Date().toISOString(), dataClass: 'evidence', payload, provenance: { provider: 'USGS Water Data API V1' } };
 }
