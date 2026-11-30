@@ -800,6 +800,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     props.onCountyBoundaryStatusChange?.('Requesting all eight exact Census TIGERweb county polygons…');
 
     const loadBoundaries = async (): Promise<void> => {
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
       try {
         const features = await Promise.all(EIGHT_COUNTY_SCOPE.map(async (county) => {
           const url = new URL(TIGERWEB_COUNTY_QUERY);
@@ -822,7 +823,11 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
           type: 'FeatureCollection' as const,
           features,
         } as unknown as Parameters<GeoJSONSource['setData']>[0];
-        map.addSource(EIGHT_COUNTY_SOURCE_ID, { type: 'geojson', data });
+        map.addSource(EIGHT_COUNTY_SOURCE_ID, {
+          type: 'geojson',
+          data,
+          attribution: 'U.S. Census Bureau TIGERweb ACS2026 County Boundaries',
+        });
         map.addLayer({
           id: EIGHT_COUNTY_LAYER_ID,
           type: 'line',
@@ -845,6 +850,8 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
         props.onCountyBoundaryStatusChange?.(
           'Boundary overlay unavailable; no partial county set was drawn. ' + message,
         );
+      } finally {
+        window.clearTimeout(timeout);
       }
     };
 
