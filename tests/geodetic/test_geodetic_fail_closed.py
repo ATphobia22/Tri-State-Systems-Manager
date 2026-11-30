@@ -52,6 +52,22 @@ def test_pdal_pipelines_have_bounds_and_reproject():
 
 
 
+
+def test_muddi_and_cim_schemas_fail_closed():
+    muddi = (ROOT / "schemas" / "muddi_asce38.sql").read_text(encoding="utf-8")
+    cim = (ROOT / "schemas" / "iec_cim.sql").read_text(encoding="utf-8")
+    assert "geometry(PointZ, 2966)" in muddi
+    assert "geometry(LineStringZ, 2966)" in muddi
+    assert "vertical_datum TEXT NOT NULL DEFAULT 'UNKNOWN'" in muddi
+    assert "AND certification_status = 'CERTIFIED'" in muddi
+    assert "AND pe_signed" in muddi
+    assert "QL-C and QL-D" in muddi
+    assert "geometry(MultiLineString, 2966)" in cim
+    assert "ALTER TABLE cim_ceii.feeder FORCE ROW LEVEL SECURITY" in cim
+    assert "USING (false)" in cim
+    assert "CHECK (scada_read_only)" in cim
+
+
 def test_existing_database_upgrade_installs_same_fail_closed_gates():
     migration = (ROOT / "schemas" / "004_geodetic_provenance_certification_gate.sql").read_text(encoding="utf-8")
     assert "ADD COLUMN IF NOT EXISTS vertical_datum_verified" in migration
