@@ -51,7 +51,10 @@ CREATE TABLE IF NOT EXISTS tsm_knowledge.engineering_knowledge_sources (
     limitations jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(limitations) = 'array'),
     review_status text NOT NULL CHECK (review_status IN (
         'not_reviewed','official_source_page_reviewed','official_publication_index_reviewed',
-        'landing_page_reviewed_area_not_validated','official_portal_linked_specific_sections_not_reviewed',
+        'official_reference_page_reviewed','official_documentation_page_reviewed',
+        'official_standard_page_reviewed','official_publication_page_reviewed',
+        'official_schedule_index_reviewed','landing_page_reviewed_area_not_validated',
+        'official_portal_linked_specific_sections_not_reviewed',
         'official_portal_and_rule_document_reviewed_specific_project_applicability_pending',
         'official_source_page_not_full_technical_review','superseded','rejected'
     )),
