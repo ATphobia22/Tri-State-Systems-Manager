@@ -32,8 +32,8 @@ def test_authority_register_import_is_idempotent_and_append_only():
                 """SELECT lifecycle_status, evidence_class, length(record_sha256),
                           length(source_snapshot_sha256)
                    FROM tsm_knowledge.engineering_knowledge_records
-                   WHERE record_key=%s AND version=1""",
-                (record["record_id"],),
+                   WHERE record_key=%s AND version=%s""",
+                (record["record_id"], record["version"]),
             )
             row = cursor.fetchone()
             assert row == ("draft", "derived", 64, 64)
