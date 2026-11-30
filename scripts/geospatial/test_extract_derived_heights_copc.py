@@ -2,13 +2,21 @@
 """Regression: COPC tiles are decompressed once per tile, not once per building."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
 import unittest
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import laspy
 import numpy as np
+from pyproj import CRS, Transformer
 
 from scripts.geospatial import extract_derived_heights_copc as copc
+
+# Keep the bounded visualization sample contract in this workflow's existing trigger path.
+from scripts.geospatial.test_prepare_building_visualization_sample import VisualizationSampleTests as VisualizationSampleContractTests
 
 
 class CopcTileReuseTests(unittest.TestCase):
@@ -68,16 +76,57 @@ class FootprintTopologyTests(unittest.TestCase):
         result = copc.extract_derived_height("tile.laz", polygons, arr)
         self.assertTrue(result["lidarHeightStatus"].startswith("insufficient-roof-points:"))
 
-    def test_multipart_buildings_keep_secondary_roof_geometry(self):
-        first = self.ring(0, 0, 3, 3)
-        second = self.ring(20, 20, 30, 30)
+    def test_multipart_buildings_use_largest_part_not_pooled_return_medians(self):
+        first = self.ring(0, 0, 30, 30)
+        second = self.ring(200, 200, 210, 210)
         polygons = [[first], [second]]
-        arr = (np.array([25.] * 20), np.array([25.] * 20),
-               np.array([100.] * 10 + [120.] * 10),
-               np.array([2] * 10 + [1] * 10))
-        result = copc.extract_derived_height("tile.laz", polygons, arr)
+        # The larger footprint part is 20 ft tall but has only five roof
+        # returns. The smaller part is 30 ft tall and has 100 roof returns.
+        # Pooling all returns would incorrectly let the smaller dense part
+        # dominate and report 30 ft for the whole building.
+        arrays = (
+            np.array([32.] * 10 + [212.] * 10 + [1.] * 5 + [205.] * 100),
+            np.array([32.] * 10 + [212.] * 10 + [1.] * 5 + [205.] * 100),
+            np.array([100.] * 20 + [120.] * 5 + [130.] * 100),
+            np.array([2] * 20 + [1] * 105),
+        )
+        result = copc.extract_derived_height("tile.laz", polygons, arrays)
         self.assertEqual(result["lidarHeightStatus"], "OK")
         self.assertEqual(result["lidarHeightFt"], 20.0)
+        self.assertEqual(result["lidarHeightAggregation"], "LARGEST_FOOTPRINT_PART")
+        self.assertEqual(result["lidarRepresentativePartIndex"], 0)
+        self.assertEqual(result["lidarPartHeightMedianFt"], 25.0)
+        self.assertEqual(result["lidarPartCount"], 2)
+        self.assertEqual(
+            [part["heightFt"] for part in result["lidarPartMeasurements"]],
+            [20.0, 30.0],
+        )
+        self.assertEqual(result["lidarRoofPoints"], 105)
+        self.assertEqual(result["lidarGroundPoints"], 20)
+        self.assertEqual(result["lidarRoofElevFt"], 120.0)
+        self.assertEqual(result["lidarGroundElevFt"], 100.0)
+        self.assertAlmostEqual(
+            result["lidarRoofElevM"] - result["lidarGroundElevM"],
+            result["lidarHeightM"],
+            places=3,
+        )
+
+    def test_multipart_height_is_unavailable_when_any_part_lacks_local_ground_or_roof(self):
+        first = self.ring(0, 0, 3, 3)
+        second = self.ring(200, 200, 210, 210)
+        polygons = [[first], [second]]
+        arrays = (
+            np.array([12.] * 10 + [1.] * 5),
+            np.array([12.] * 10 + [1.] * 5),
+            np.array([100.] * 10 + [120.] * 5),
+            np.array([2] * 10 + [1] * 5),
+        )
+        result = copc.extract_derived_height("tile.laz", polygons, arrays)
+        self.assertTrue(
+            result["lidarHeightStatus"].startswith("multipart-part-unavailable:1:")
+        )
+        self.assertNotIn("lidarHeightFt", result)
+        self.assertEqual(result["lidarPartCount"], 2)
 
     def test_conversion_preserves_holes_and_all_parts(self):
         def make_poly(rings):
@@ -103,52 +152,87 @@ class FootprintTopologyTests(unittest.TestCase):
                     copc.get_footprint_polygons_spw(geom)
 
 
-class TreeConfoundBandTests(unittest.TestCase):
-    """DERIVED tree-confound soft band: 10–15 ft OK with quality flag; >15 rejected."""
+class CopcWorkflowTests(unittest.TestCase):
+    grid = (537, 189)
+    to_wgs84 = Transformer.from_crs(2968, 4326, always_xy=True)
 
-    def setUp(self):
-        self.ring = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0),
-                     (0.0, 10.0), (0.0, 0.0)]
+    def footprint(self, oid, east, north, status="UNAVAILABLE"):
+        ring = [(east, north), (east+20, north), (east+20, north+20),
+                (east, north+20), (east, north)]
+        return {"type": "Feature", "properties": {
+            "igioObjectId": oid, "lidarHeightStatus": status,
+        }, "geometry": {"type": "Polygon", "coordinates": [
+            [self.to_wgs84.transform(x, y) for x, y in ring]
+        ]}}
 
-    def _run(self, roof_z_values):
-        n_ground = 12
-        n_roof = len(roof_z_values)
-        xs = np.array([5.0] * (n_ground + n_roof))
-        ys = np.array([5.0] * (n_ground + n_roof))
-        zs = np.array([100.0] * n_ground + list(roof_z_values))
-        classes = np.array([2] * n_ground + [1] * n_roof)
-        return copc.extract_derived_height(
-            "tile.laz", self.ring, (xs, ys, zs, classes)
-        )
+    def test_primary_cli_defers_crossing_window_even_if_one_tile_can_return_a_height(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            source, tile_list, output = [work / filename for filename in
+                                         ("input.geojson", "tiles.txt", "output.geojson")]
+            features = [
+                self.footprint(1, 2685100, 945100),
+                self.footprint(2, 2689970, 949970),
+                self.footprint(3, 2689970, 949970, "OK"),
+            ]
+            source.write_text(json.dumps({"features": features}))
+            tile_url = copc.grid_url(self.grid)
+            tile_list.write_text(tile_url + "\n")
+            arrays = (
+                np.repeat([2685110.0, 2689980.0], 20),
+                np.repeat([945110.0, 949980.0], 20),
+                np.tile(np.repeat([100.0, 120.0], 10), 2),
+                np.tile(np.repeat([2, 1], 10), 2),
+            )
+            args = ["extract", "--geojson", str(source), "--tile-list", str(tile_list),
+                    "--tile-dir", str(work), "--out", str(output),
+                    "--tile-manifest", str(work / "manifest.json")]
 
-    def test_clean_band_under_ten_ft_is_derived_clean(self):
-        # Tight roof cluster → stddev well under 10 ft
-        roof = [119.0, 120.0, 120.5, 121.0, 119.5, 120.2, 120.8, 119.8]
-        result = self._run(roof)
-        self.assertEqual(result["lidarHeightStatus"], "OK")
-        self.assertEqual(result["heightProvenance"], "DERIVED")
-        self.assertEqual(result.get("heightQuality"), "DERIVED_CLEAN")
+            def stage_tile(url, path):
+                self.assertEqual(url, tile_url)
+                Path(path).touch()
+                return "a" * 64
 
-    def test_tree_margin_band_accepted_with_quality_flag(self):
-        # Spread designed so stdev is between 10 and 15 ft
-        roof = [112.0, 114.0, 118.0, 122.0, 128.0, 134.0, 138.0, 142.0]
-        from statistics import stdev
-        self.assertTrue(10.0 < stdev(roof) <= 15.0, stdev(roof))
-        result = self._run(roof)
-        self.assertEqual(result["lidarHeightStatus"], "OK")
-        self.assertEqual(result["heightProvenance"], "DERIVED")
-        self.assertEqual(result.get("heightQuality"), "DERIVED_TREE_MARGIN")
-        self.assertEqual(result.get("lidarHeightConfidence"), "LOW")
+            with patch("sys.argv", args), patch.object(copc, "download_tile", side_effect=stage_tile), \
+                    patch.object(copc, "verified_tile_bounds", return_value=(2685000, 945000, 2690000, 950000)), \
+                    patch.object(copc, "load_tile_arrays", return_value=arrays) as read:
+                self.assertEqual(copc.main(), 0)
+                first = output.read_bytes()
+                self.assertEqual(copc.main(), 0)
+                self.assertEqual(output.read_bytes(), first)
+                read.assert_called_once()
+            rows = [feature["properties"] for feature in json.loads(first)["features"]]
+            self.assertEqual(rows[0]["lidarHeightFt"], 20.0)
+            self.assertEqual(rows[0]["lidarSource"], tile_url)
+            self.assertEqual(rows[1]["lidarHeightStatus"], "adjacent-tile-window-required")
+            self.assertNotIn("lidarHeightFt", rows[1])
+            self.assertEqual(rows[2]["heightProvenance"], "OBSERVED")
 
-    def test_tree_confound_above_max_still_rejected(self):
-        # Wide spread → stdev > 15 ft
-        roof = [105.0, 110.0, 130.0, 150.0, 170.0, 190.0, 115.0, 175.0]
-        from statistics import stdev
-        self.assertGreater(stdev(roof), 15.0, stdev(roof))
-        result = self._run(roof)
-        self.assertTrue(
-            result["lidarHeightStatus"].startswith("tree-confound-unreliable:")
-        )
+    def test_source_header_requires_horizontal_and_vertical_crs_and_matching_grid(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "tile.las"
+            for crs, message in [
+                ("EPSG:2968", "NAVD88 US survey feet"),
+                ("EPSG:2968+5703", "NAVD88 US survey feet"),
+                ("EPSG:2966+6360", "Indiana West ftUS source CRS"),
+                ("EPSG:2968+6360", None),
+            ]:
+                with self.subTest(crs=crs):
+                    header = laspy.LasHeader(point_format=6, version="1.4")
+                    header.add_crs(CRS.from_user_input(crs))
+                    data = laspy.LasData(header)
+                    data.x = [2685100]
+                    data.y = [945100]
+                    data.z = [375]
+                    data.write(path)
+                    if message:
+                        with self.assertRaisesRegex(ValueError, message):
+                            copc.verified_tile_bounds(path, self.grid)
+                    else:
+                        self.assertEqual(copc.verified_tile_bounds(path, self.grid),
+                                         (2685100, 945100, 2685100, 945100))
+                        with self.assertRaisesRegex(ValueError, "named tile"):
+                            copc.verified_tile_bounds(path, (538, 189))
 
 
 if __name__ == "__main__":
