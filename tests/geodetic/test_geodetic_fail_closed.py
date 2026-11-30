@@ -68,6 +68,8 @@ def test_provenance_event_ledger_is_append_only_and_hash_chained():
     assert "event_sha256 char(64) NOT NULL UNIQUE" in schema
     assert "merkle_root_sha256 char(64) NOT NULL" in schema
     assert "BEFORE UPDATE OR DELETE ON twin.provenance_event" in schema
+    assert "BEFORE TRUNCATE ON twin.provenance_event" in schema
+    assert "REVOKE UPDATE, DELETE, TRUNCATE ON twin.provenance_event FROM PUBLIC" in schema
     assert "pg_advisory_xact_lock" in schema
     assert "PROVENANCE_LEDGER_PARENT_MISMATCH" in schema
 
