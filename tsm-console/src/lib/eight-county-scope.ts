@@ -23,20 +23,43 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function validateCoordinateTree(value: unknown, count: { value: number }): void {
-  if (!Array.isArray(value)) throw new Error('TIGERweb geometry coordinates must be nested arrays');
-  if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
-    const longitude = value[0];
-    const latitude = value[1];
-    if (!Number.isFinite(longitude) || !Number.isFinite(latitude)
-      || longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) {
-      throw new Error('TIGERweb county geometry contains coordinates outside valid WGS84 longitude/latitude bounds');
-    }
-    count.value += 1;
-    return;
+function validatePosition(value: unknown): [number, number] {
+  if (!Array.isArray(value) || value.length < 2
+    || typeof value[0] !== 'number' || typeof value[1] !== 'number') {
+    throw new Error('TIGERweb polygon ring contains an invalid coordinate position');
   }
-  if (value.length === 0) throw new Error('TIGERweb county geometry contains an empty coordinate sequence');
-  for (const child of value) validateCoordinateTree(child, count);
+  const longitude = value[0];
+  const latitude = value[1];
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)
+    || longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) {
+    throw new Error('TIGERweb county geometry contains coordinates outside valid WGS84 longitude/latitude bounds');
+  }
+  return [longitude, latitude];
+}
+
+function validateLinearRing(value: unknown): void {
+  if (!Array.isArray(value) || value.length < 4) {
+    throw new Error('TIGERweb polygon rings must contain at least four positions');
+  }
+  const positions = value.map(validatePosition);
+  const first = positions[0]!;
+  const last = positions[positions.length - 1]!;
+  if (first[0] !== last[0] || first[1] !== last[1]) {
+    throw new Error('TIGERweb polygon ring is not closed');
+  }
+}
+
+function validatePolygonCoordinates(coordinates: unknown, multiPolygon: boolean): void {
+  const polygons = multiPolygon ? coordinates : [coordinates];
+  if (!Array.isArray(polygons) || polygons.length === 0) {
+    throw new Error('TIGERweb county geometry contains no polygons');
+  }
+  for (const polygon of polygons) {
+    if (!Array.isArray(polygon) || polygon.length === 0) {
+      throw new Error('TIGERweb polygon contains no linear rings');
+    }
+    for (const ring of polygon) validateLinearRing(ring);
+  }
 }
 
 /** Accept one county feature only when its GEOID and WGS84 geometry validate. */
@@ -57,8 +80,6 @@ export function validateCountyBoundaryFeature(payload: unknown, expectedGeoid: s
     || !['Polygon', 'MultiPolygon'].includes(String(feature.geometry.type))) {
     throw new Error('TIGERweb county geometry must be Polygon or MultiPolygon');
   }
-  const coordinateCount = { value: 0 };
-  validateCoordinateTree(feature.geometry.coordinates, coordinateCount);
-  if (coordinateCount.value < 4) throw new Error('TIGERweb county geometry has fewer than four coordinate positions');
+  validatePolygonCoordinates(feature.geometry.coordinates, feature.geometry.type === 'MultiPolygon');
   return feature;
 }
