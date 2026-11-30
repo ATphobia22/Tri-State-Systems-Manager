@@ -233,6 +233,20 @@ jobs:
             mkdir -p "dist/${route}"
             cp dist/index.html "dist/${route}/index.html"
           done
+      - name: Generate downloadable Cesium source-to-publication receipt
+        id: cesium_receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/release/cesium_published_receipt.py create \
+            --dist tsm-console/dist \
+            --base-url "https://atphobia22.github.io/Tri-State-Systems-Manager/" \
+            --git-sha "${{ github.sha }}" \
+            --run-id "${{ github.run_id }}"
+          python3 scripts/release/cesium_published_receipt.py verify-local \
+            --dist tsm-console/dist --expected-git-sha "${{ github.sha }}"
+          digest="$(cut -d' ' -f1 tsm-console/dist/cesium-release-receipt.json.sha256)"
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
       - name: Install Cypress for the headed Cesium rendering check
         working-directory: ${{ env.CONSOLE_DIR }}
         run: env -u CYPRESS_INSTALL_BINARY node_modules/.bin/cypress install
@@ -312,20 +326,6 @@ jobs:
           if (lazyCss.length) throw new Error('Lazy Cesium CSS chunk must not be emitted: ' + lazyCss.join(', '));
           console.log('PASS: Pages entry stylesheets exist; MapLibre + Atlas CSS eagerly loaded');
           NODE
-      - name: Generate downloadable Cesium source-to-publication receipt
-        id: cesium_receipt
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/release/cesium_published_receipt.py create \
-            --dist tsm-console/dist \
-            --base-url "https://atphobia22.github.io/Tri-State-Systems-Manager/" \
-            --git-sha "${{ github.sha }}" \
-            --run-id "${{ github.run_id }}"
-          python3 scripts/release/cesium_published_receipt.py verify-local \
-            --dist tsm-console/dist --expected-git-sha "${{ github.sha }}"
-          digest="$(cut -d' ' -f1 tsm-console/dist/cesium-release-receipt.json.sha256)"
-          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
       - name: Upload separately downloadable Cesium release receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
