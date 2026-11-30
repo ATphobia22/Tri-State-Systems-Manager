@@ -8,8 +8,8 @@ services:
       POSTGRES_USER: citydb
       POSTGRES_PASSWORD: ${CITYDB_PASSWORD:?Set CITYDB_PASSWORD in the environment}
       POSTGRES_DB: citydb
-      SRID: ${CITYDB_SRID:-26916}
-      SRSNAME: ${CITYDB_SRSNAME:-urn:ogc:def:crs:EPSG::26916}
+      SRID: ${CITYDB_SRID:-2966}
+      SRSNAME: ${CITYDB_SRSNAME:-urn:ogc:def:crs:EPSG::2966}
       PROJ_NETWORK: "OFF"
     volumes:
       - citydb_data:/var/lib/postgresql/data
