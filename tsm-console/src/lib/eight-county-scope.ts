@@ -84,3 +84,35 @@ export function validateCountyBoundaryFeature(payload: unknown, expectedGeoid: s
   validatePolygonCoordinates(feature.geometry.coordinates, feature.geometry.type === 'MultiPolygon');
   return feature;
 }
+
+
+/** Return the exact WGS84 extent enclosing the validated county features. */
+export function getCountyBoundaryBounds(features: readonly Record<string, unknown>[]): [[number, number], [number, number]] {
+  let west = Number.POSITIVE_INFINITY;
+  let south = Number.POSITIVE_INFINITY;
+  let east = Number.NEGATIVE_INFINITY;
+  let north = Number.NEGATIVE_INFINITY;
+
+  const visit = (value: unknown): void => {
+    if (!Array.isArray(value)) return;
+    if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
+      west = Math.min(west, value[0]);
+      south = Math.min(south, value[1]);
+      east = Math.max(east, value[0]);
+      north = Math.max(north, value[1]);
+      return;
+    }
+    for (const child of value) visit(child);
+  };
+
+  for (const feature of features) {
+    if (isRecord(feature.geometry) && isRecord(feature.geometry)) {
+      visit(feature.geometry.coordinates);
+    }
+  }
+
+  if (![west, south, east, north].every(Number.isFinite) || west >= east || south >= north) {
+    throw new Error('Validated county features do not produce a non-empty WGS84 extent');
+  }
+  return [[west, south], [east, north]];
+}
