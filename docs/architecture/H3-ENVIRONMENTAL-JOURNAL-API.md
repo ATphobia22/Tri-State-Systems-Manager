@@ -39,6 +39,23 @@ lowercase indexes. Timestamps require an explicit UTC offset and are
 normalized to UTC at microsecond precision; higher precision is rejected,
 not silently truncated.
 
+## Database semantic H3 validation
+
+The PostgreSQL function `tsm.is_valid_h3_cell_id(text)` independently validates
+the H3 index bit layout before the journal CHECK constraint permits a cell ID.
+It checks cell mode, reserved bits, resolution, base-cell range, active
+resolution digits, unused trailing digits, and the pentagon deleted
+subsequence. The SECURITY DEFINER append function and its dedicated writer
+capability therefore cannot rely solely on HTTP-layer `h3-py` validation or
+the lexical 15-character hexadecimal check.
+
+The real PostgreSQL regression includes a valid pentagon descendant whose
+leading active digits are `0,2` and a corresponding invalid deleted-subsequence
+index. It verifies both the validator result and direct writer-role rejection.
+The database constraint also checks pre-existing rows before installation;
+invalid historical rows cause the migration to fail rather than being silently
+rewritten.
+
 ## Required deployment configuration
 
 - `TSM_ENVIRONMENTAL_JOURNAL_READ_DSN`: a separately managed login role
