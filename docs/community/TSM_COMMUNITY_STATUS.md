@@ -4,7 +4,7 @@
 **Rule:** ADR-004 Human-Authority-Final — informs; does not approve permits.
 
 ## Working (software)
-- BFE **369.1 ft NAVD88** · CRS **EPSG:26916** · FoS ≥ 1.500
+- BFE **369.1 ft NAVD88** · CRS **EPSG:2966** · FoS ≥ 1.500
 - Regulatory gates · USGS OGC client · MUDDI/ASCE 38-22 · SDF earthwork
 - Auto-3D City Builder · CityGML LoD policy (public cap LoD3)
 - Community map: `frontend/community_map_collapsible.html`
