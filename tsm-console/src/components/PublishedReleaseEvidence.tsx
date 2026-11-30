@@ -11,20 +11,54 @@ interface LoadState<T> {
   error: string | null;
 }
 
-async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(url, { signal, cache: 'no-cache', headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error('HTTP ' + response.status + ' while reading ' + url);
-  return response.json() as Promise<unknown>;
+interface TilesetTaskResult {
+  evidence: PublishedBuildingEvidence;
+  sha256: string;
 }
 
-async function verifyReceiptDigest(receiptText: string, sidecarText: string): Promise<boolean> {
-  if (!globalThis.crypto?.subtle) throw new Error('Web Crypto is unavailable; receipt digest was not verified');
+interface ReceiptTaskResult {
+  receipt: PublicBuildReceipt;
+  digestVerified: boolean;
+}
+
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  if (!globalThis.crypto?.subtle) throw new Error('Web Crypto is unavailable; artifact digest was not verified');
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
+}
+
+async function verifyReceiptDigest(receiptBytes: ArrayBuffer, sidecarText: string): Promise<boolean> {
   const expected = sidecarText.trim().split(/\s+/)[0];
   if (!/^[0-9a-f]{64}$/.test(expected ?? '')) throw new Error('Receipt SHA-256 sidecar is malformed');
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(receiptText));
-  const actual = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
+  const actual = await sha256Hex(receiptBytes);
   if (actual !== expected) throw new Error('Public release receipt SHA-256 does not match its sidecar');
   return true;
+}
+
+async function fetchTileset(base: string, signal: AbortSignal): Promise<TilesetTaskResult> {
+  const response = await fetch(base + '3d-tiles/tileset.json', {
+    signal,
+    cache: 'no-cache',
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status + ' while reading the published 3D Tiles metadata');
+  const bytes = await response.arrayBuffer();
+  const text = new TextDecoder().decode(bytes);
+  const evidence = parsePublishedBuildingEvidence(JSON.parse(text) as unknown);
+  return { evidence, sha256: await sha256Hex(bytes) };
+}
+
+async function fetchReceipt(base: string, signal: AbortSignal): Promise<ReceiptTaskResult> {
+  const [bodyResponse, sidecarResponse] = await Promise.all([
+    fetch(base + 'cesium-release-receipt.json', { signal, cache: 'no-cache' }),
+    fetch(base + 'cesium-release-receipt.json.sha256', { signal, cache: 'no-cache' }),
+  ]);
+  if (!bodyResponse.ok || !sidecarResponse.ok) throw new Error('Public build receipt or SHA-256 sidecar is unavailable');
+  const [bodyBytes, sidecarText] = await Promise.all([bodyResponse.arrayBuffer(), sidecarResponse.text()]);
+  const digestVerified = await verifyReceiptDigest(bodyBytes, sidecarText);
+  const receiptText = new TextDecoder().decode(bodyBytes);
+  const receipt = parsePublicBuildReceipt(JSON.parse(receiptText) as unknown);
+  return { receipt, digestVerified };
 }
 
 function formatBytes(bytes: number): string {
@@ -37,31 +71,35 @@ function formatBytes(bytes: number): string {
 export default function PublishedReleaseEvidence(): JSX.Element {
   const [tiles, setTiles] = useState<LoadState<PublishedBuildingEvidence>>({ value: null, error: null });
   const [receipt, setReceipt] = useState<LoadState<PublicBuildReceipt & { digestVerified: boolean }>>({ value: null, error: null });
+  const [tilesetByteStatus, setTilesetByteStatus] = useState<'verified' | 'mismatch' | 'unavailable'>('unavailable');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
     const base = import.meta.env.BASE_URL;
     const load = async (): Promise<void> => {
-      const tileTask = fetchJson(base + '3d-tiles/tileset.json', controller.signal)
-        .then((payload) => setTiles({ value: parsePublishedBuildingEvidence(payload), error: null }))
-        .catch((cause: unknown) => {
-          if (!controller.signal.aborted) setTiles({ value: null, error: cause instanceof Error ? cause.message : 'Published tileset metadata unavailable.' });
-        });
-      const receiptTask = Promise.all([
-        fetch(base + 'cesium-release-receipt.json', { signal: controller.signal, cache: 'no-cache' }),
-        fetch(base + 'cesium-release-receipt.json.sha256', { signal: controller.signal, cache: 'no-cache' }),
-      ]).then(async ([bodyResponse, sidecarResponse]) => {
-        if (!bodyResponse.ok || !sidecarResponse.ok) throw new Error('Public build receipt or SHA-256 sidecar is unavailable');
-        const [body, sidecar] = await Promise.all([bodyResponse.text(), sidecarResponse.text()]);
-        const digestVerified = await verifyReceiptDigest(body, sidecar);
-        const parsed = parsePublicBuildReceipt(JSON.parse(body) as unknown);
-        setReceipt({ value: { ...parsed, digestVerified }, error: null });
-      }).catch((cause: unknown) => {
-        if (!controller.signal.aborted) setReceipt({ value: null, error: cause instanceof Error ? cause.message : 'Public build receipt unavailable.' });
-      });
-      await Promise.all([tileTask, receiptTask]);
-      if (!controller.signal.aborted) setLoading(false);
+      const [tileResult, receiptResult] = await Promise.allSettled([
+        fetchTileset(base, controller.signal),
+        fetchReceipt(base, controller.signal),
+      ]);
+      if (controller.signal.aborted) return;
+
+      if (tileResult.status === 'fulfilled') {
+        setTiles({ value: tileResult.value.evidence, error: null });
+      } else {
+        setTiles({ value: null, error: tileResult.reason instanceof Error ? tileResult.reason.message : 'Published tileset metadata unavailable.' });
+      }
+
+      if (receiptResult.status === 'fulfilled') {
+        setReceipt({ value: { ...receiptResult.value.receipt, digestVerified: receiptResult.value.digestVerified }, error: null });
+      } else {
+        setReceipt({ value: null, error: receiptResult.reason instanceof Error ? receiptResult.reason.message : 'Public build receipt unavailable.' });
+      }
+
+      if (tileResult.status === 'fulfilled' && receiptResult.status === 'fulfilled') {
+        setTilesetByteStatus(tileResult.value.sha256 === receiptResult.value.receipt.tilesetSha256 ? 'verified' : 'mismatch');
+      }
+      setLoading(false);
     };
     void load();
     return () => controller.abort();
@@ -101,6 +139,9 @@ export default function PublishedReleaseEvidence(): JSX.Element {
             </>
           ) : <p role="alert">{tiles.error ?? 'Published tileset metadata not yet available.'}</p>}
           <p className="tsm-workstation-method">The count ratio is not geographic coverage, a complete building census, identity reconciliation, or a measured-height acceptance result. GeoJSON feature count is not the 3D mesh count.</p>
+          {tilesetByteStatus === 'verified' && <p role="status"><strong>Published tileset bytes match the SHA-256 in the build receipt.</strong></p>}
+          {tilesetByteStatus === 'mismatch' && <p role="alert"><strong>Published tileset SHA-256 does not match the build receipt.</strong></p>}
+          {tilesetByteStatus === 'unavailable' && <p className="tsm-workstation-method">Published byte comparison awaits an available build receipt and SHA-256 sidecar.</p>}
         </article>
         <article className="tsm-release-evidence-card">
           <h3>Downloadable build receipt</h3>
@@ -121,7 +162,7 @@ export default function PublishedReleaseEvidence(): JSX.Element {
               </dl>
             </>
           ) : <p role="alert">{receipt.error ?? 'Public build receipt not yet available.'}</p>}
-          <p className="tsm-workstation-method">A matching SHA-256 sidecar checks bytes; it is not a digital signature, source-authenticity proof, survey-accuracy result, or regulatory approval.</p>
+          <p className="tsm-workstation-method">The GeoJSON digest is read from the receipt inventory; the browser does not download the full GeoJSON file. A matching SHA-256 sidecar checks receipt bytes; it is not a digital signature, source-authenticity proof, survey-accuracy result, or regulatory approval.</p>
         </article>
       </div>
       <p className="tsm-workstation-method">A successful Pages deploy and a verified build receipt do not convert partial source coverage into complete or certified data.</p>
