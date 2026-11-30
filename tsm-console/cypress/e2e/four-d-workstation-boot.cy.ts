@@ -13,6 +13,8 @@ describe('Public 4D workstation production boot', () => {
     cy.contains('Eight-county engineering scope').should('be.visible');
     cy.contains('Release evidence').should('be.visible');
     cy.get('.tsm-release-count', { timeout: 30000 }).should('be.visible');
+    cy.contains('SHA-256 sidecar matched', { timeout: 30000 }).should('be.visible');
+    cy.contains('Published tileset bytes match the SHA-256 in the build receipt.', { timeout: 30000 }).should('be.visible');
   });
 
   it('resizes the MapLibre canvas when the viewport changes', () => {
