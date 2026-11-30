@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { EIGHT_COUNTY_SCOPE, getCountyBoundaryBounds, TIGERWEB_COUNTY_QUERY, validateCountyBoundaryFeature } from '../src/lib/eight-county-scope';
 import { buildUniformEventRunoffInput, parsePublicBuildReceipt, parsePublishedBuildingEvidence } from '../src/lib/workstation-models';
 import { computeSCSRunoff } from '../src/lib/hydrology-runoff';
+import { isUsgsStationId, parseGaugeStationRegistry, safeUsgsLocationUri } from '../src/lib/usgs-station-registry';
 
 describe('4D workstation source contracts', () => {
   it('keeps the public Pages workstation route and its CSS in the eager application entry', () => {
@@ -28,6 +29,27 @@ describe('4D workstation source contracts', () => {
 
   it('pins the county boundary source to Census TIGERweb ACS2026 layer 82', () => {
     expect(TIGERWEB_COUNTY_QUERY).toBe('https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2026/MapServer/82/query');
+  });
+
+  it('validates the public USGS station registry and restricts external links to official station URLs', () => {
+    const registry = JSON.parse(readFileSync(new URL('../public/data/tsm-river-gauge-locations.geojson', import.meta.url), 'utf8')) as unknown;
+    const stations = parseGaugeStationRegistry(registry);
+    expect(stations.length).toBeGreaterThan(0);
+    expect(stations.every((station) => isUsgsStationId(station.stationId))).toBe(true);
+    expect(stations.every((station) => safeUsgsLocationUri(station.sourceUri, station.stationId) !== null)).toBe(true);
+    expect(isUsgsStationId('03378500')).toBe(true);
+    expect(isUsgsStationId('javascript:alert(1)')).toBe(false);
+    expect(safeUsgsLocationUri('javascript:alert(1)', '03378500')).toBeNull();
+    expect(safeUsgsLocationUri('https://attacker.example/monitoring-location/USGS-03378500/', '03378500')).toBeNull();
+    expect(safeUsgsLocationUri('https://waterdata.usgs.gov/monitoring-location/USGS-03378500/', '03322000')).toBeNull();
+    expect(parseGaugeStationRegistry({
+      type: 'FeatureCollection',
+      features: [
+        { properties: { stationId: '03378500', name: 'Wabash River', river: 'Wabash', sourceUri: 'https://waterdata.usgs.gov/monitoring-location/USGS-03378500/' } },
+        { properties: { stationId: '03378500', name: 'Duplicate', river: 'Wabash', sourceUri: 'https://waterdata.usgs.gov/monitoring-location/USGS-03378500/' } },
+        { properties: { stationId: '03322000', name: 'Unsafe', river: 'Ohio', sourceUri: 'javascript:alert(1)' } },
+      ],
+    })).toHaveLength(1);
   });
 
   it('matches the committed engineering-eight Census scope exactly', () => {
