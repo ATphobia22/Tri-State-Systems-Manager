@@ -1,0 +1,50 @@
+name: TSM CE-C Evidence Packet
+
+on:
+  pull_request:
+    paths:
+      - 'reports/ce_c_packet.typ'
+      - '.github/workflows/ce-c-report.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'reports/ce_c_packet.typ'
+      - '.github/workflows/ce-c-report.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download pinned Typst CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=typst-x86_64-unknown-linux-musl.tar.xz
+          curl --fail --show-error --location --retry 3 \
+            "https://github.com/typst/typst/releases/download/v0.15.1/${archive}" \
+            --output "${RUNNER_TEMP}/${archive}"
+          echo "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c  ${RUNNER_TEMP}/${archive}" | sha256sum --check
+          mkdir -p "${RUNNER_TEMP}/typst"
+          tar -xJf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}/typst"
+          binary="$(find "${RUNNER_TEMP}/typst" -type f -name typst -print -quit)"
+          test -n "${binary}"
+          "${binary}" --version
+          echo "TYPST_BIN=${binary}" >> "${GITHUB_ENV}"
+      - name: Compile evidence packet
+        run: |
+          set -euo pipefail
+          "${TYPST_BIN}" compile reports/ce_c_packet.typ "${RUNNER_TEMP}/ce_c_packet.pdf"
+          test -s "${RUNNER_TEMP}/ce_c_packet.pdf"
+          file "${RUNNER_TEMP}/ce_c_packet.pdf"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tsm-ce-c-evidence-packet
+          path: ${{ runner.temp }}/ce_c_packet.pdf
+          if-no-files-found: error
+          retention-days: 30
