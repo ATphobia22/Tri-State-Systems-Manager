@@ -27,7 +27,6 @@
       "ept_projects": [
         {
           "name": "USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016",
-          "ept_json_http": 200,
           "coverage": "county_primary",
           "source_metadata_verified": false,
           "source_horizontal_epsg": null,
@@ -37,7 +36,8 @@
           "source_metadata_sha256": null,
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
-          "vertical_reference_evidence_sha256": null
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200
         }
       ],
       "role": "primary_anchor",
@@ -64,7 +64,6 @@
       "ept_projects": [
         {
           "name": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017",
-          "ept_json_http": 200,
           "coverage": "regional_candidate_verify_bounds",
           "source_metadata_verified": false,
           "source_horizontal_epsg": null,
@@ -74,11 +73,11 @@
           "source_metadata_sha256": null,
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
-          "vertical_reference_evidence_sha256": null
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200
         },
         {
           "name": "USGS_LPC_KY_NRCS_Watersheds_2011_LAS_2016",
-          "ept_json_http": 200,
           "coverage": "regional_candidate_verify_bounds",
           "source_metadata_verified": false,
           "source_horizontal_epsg": null,
@@ -88,7 +87,8 @@
           "source_metadata_sha256": null,
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
-          "vertical_reference_evidence_sha256": null
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200
         }
       ],
       "role": "ohio_river_south",
@@ -115,7 +115,6 @@
       "ept_projects": [
         {
           "name": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017",
-          "ept_json_http": 200,
           "coverage": "regional_candidate_verify_bounds",
           "source_metadata_verified": false,
           "source_horizontal_epsg": null,
@@ -125,7 +124,8 @@
           "source_metadata_sha256": null,
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
-          "vertical_reference_evidence_sha256": null
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200
         }
       ],
       "role": "ohio_river_south",
@@ -174,7 +174,6 @@
       "ept_projects": [
         {
           "name": "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
-          "ept_json_http": 200,
           "coverage": "adjacent_east_candidate",
           "source_metadata_verified": false,
           "source_horizontal_epsg": null,
@@ -184,11 +183,11 @@
           "source_metadata_sha256": null,
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
-          "vertical_reference_evidence_sha256": null
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200
         },
         {
           "name": "USGS_LPC_IL_District7_Wayne_2014_LAS_2018",
-          "ept_json_http": 200,
           "coverage": "adjacent_north_candidate",
           "source_metadata_verified": false,
           "source_horizontal_epsg": null,
@@ -198,7 +197,8 @@
           "source_metadata_sha256": null,
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
-          "vertical_reference_evidence_sha256": null
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200
         }
       ],
       "role": "wabash_west",
@@ -225,7 +225,6 @@
       "ept_projects": [
         {
           "name": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
-          "ept_json_http": 200,
           "coverage": "county_named",
           "source_metadata_verified": false,
           "source_horizontal_epsg": null,
@@ -235,7 +234,8 @@
           "source_metadata_sha256": null,
           "ept_json_sha256": null,
           "vertical_transform_verified": false,
-          "vertical_reference_evidence_sha256": null
+          "vertical_reference_evidence_sha256": null,
+          "last_observed_http_status": 200
         }
       ],
       "role": "wabash_west",
