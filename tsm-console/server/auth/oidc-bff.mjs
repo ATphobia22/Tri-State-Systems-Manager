@@ -6,6 +6,19 @@ const DISCOVERY_TTL_MS = 300_000;
 const UPSTREAM_TIMEOUT_MS = 30_000;
 let discoveryCache = null;
 
+export function isAllowedOidcEndpoint(value) {
+  if (typeof value !== 'string' || value.length === 0 || value.trim() !== value) return false;
+  try {
+    const endpoint = new URL(value);
+    if (endpoint.username || endpoint.password) return false;
+    if (endpoint.protocol === 'https:') return true;
+    return endpoint.protocol === 'http:' &&
+      (endpoint.hostname === 'localhost' || endpoint.hostname === '127.0.0.1');
+  } catch {
+    return false;
+  }
+}
+
 function config() {
   const issuer = String(process.env.OIDC_ISSUER || '').replace(/\/$/, '');
   const clientId = String(process.env.OIDC_CLIENT_ID || '').trim();
@@ -36,11 +49,7 @@ async function discovery() {
   if (!response.ok) throw Object.assign(new Error('OIDC discovery endpoint returned HTTP ' + response.status + '.'), { code: 'OIDC_DISCOVERY_UNAVAILABLE', status: 503 });
   const document = await response.json();
   const endpoints = [document.authorization_endpoint, document.token_endpoint, document.jwks_uri];
-  const localHttpAllowed = /^(http:\/\/(localhost|127\.0\.0\.1)(:\\d+)?)/i;
-  const endpointsValid = endpoints.every((value) => {
-    try { const endpoint = new URL(String(value)); return endpoint.protocol === 'https:' || localHttpAllowed.test(endpoint.toString()); }
-    catch { return false; }
-  });
+  const endpointsValid = endpoints.every(isAllowedOidcEndpoint);
   if (document.issuer !== issuer || !document.authorization_endpoint || !document.token_endpoint || !document.jwks_uri || !endpointsValid) {
     throw Object.assign(new Error('OIDC discovery metadata is incomplete, issuer-mismatched, or contains insecure endpoints.'), { code: 'OIDC_DISCOVERY_INVALID', status: 503 });
   }
