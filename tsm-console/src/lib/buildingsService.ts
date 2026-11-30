@@ -75,17 +75,40 @@ async function fetchPublishedIgIoBuildings(bbox: BBox): Promise<GeoJSONFeatureCo
   const [xmin, ymin, xmax, ymax] = bbox;
   const features = raw.features
     .filter((feature) => {
-      const rawCoords: unknown = feature.geometry?.coordinates;
-      const coordinates: unknown[] = Array.isArray(rawCoords) ? (rawCoords as unknown[]).flat(2) : [];
-      const xs = coordinates.filter((v): v is number => typeof v === 'number').filter((_: unknown, i: number) => i % 2 === 0);
-      const ys = coordinates.filter((v): v is number => typeof v === 'number').filter((_: unknown, i: number) => i % 2 === 1);
-      if (!xs.length || !ys.length) return false;
-      return (
-        Math.max(...xs) >= xmin &&
-        Math.min(...xs) <= xmax &&
-        Math.max(...ys) >= ymin &&
-        Math.min(...ys) <= ymax
-      );
+      const geometryType = feature.geometry?.type;
+      if (geometryType !== 'Polygon' && geometryType !== 'MultiPolygon') return false;
+      const stack: unknown[] = [feature.geometry.coordinates];
+      let minX = Number.POSITIVE_INFINITY;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxX = Number.NEGATIVE_INFINITY;
+      let maxY = Number.NEGATIVE_INFINITY;
+      let visited = 0;
+      while (stack.length > 0) {
+        const coordinate = stack.pop();
+        if (!Array.isArray(coordinate)) continue;
+        visited += 1;
+        if (visited > 5_000_000) throw new Error('BUILDING_GEOMETRY_COMPLEXITY_LIMIT');
+        if (
+          coordinate.length >= 2 &&
+          typeof coordinate[0] === 'number' &&
+          typeof coordinate[1] === 'number'
+        ) {
+          const x = coordinate[0];
+          const y = coordinate[1];
+          if (Number.isFinite(x) && Number.isFinite(y)) {
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+          }
+          continue;
+        }
+        for (let index = coordinate.length - 1; index >= 0; index -= 1) {
+          stack.push(coordinate[index]);
+        }
+      }
+      if (![minX, minY, maxX, maxY].every(Number.isFinite)) return false;
+      return maxX >= xmin && minX <= xmax && maxY >= ymin && minY <= ymax;
     })
     .map((feature) => ({
       type: 'Feature' as const,
