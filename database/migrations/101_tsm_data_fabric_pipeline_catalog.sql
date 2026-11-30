@@ -272,7 +272,7 @@ BEGIN
     IF p_query IS NULL OR length(btrim(p_query)) = 0 OR length(p_query) > 256 THEN
         RAISE EXCEPTION 'TSM_CATALOG_QUERY_INVALID: query must contain 1..256 characters';
     END IF;
-    IF p_match_mode NOT IN ('exact','prefix','contains') THEN
+    IF p_match_mode IS NULL OR p_match_mode NOT IN ('exact','prefix','contains') THEN
         RAISE EXCEPTION 'TSM_CATALOG_MATCH_MODE_INVALID: allowed modes are exact, prefix, contains';
     END IF;
 
