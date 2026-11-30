@@ -1,21 +1,59 @@
 {
   "source": "ILHMP ISGS + USGS EPT",
   "portal": "https://clearinghouse.isgs.illinois.edu/data/elevation/lidar/",
-  "canonical_crs": "EPSG:26916",
-  "vertical_datum": "NAVD88",
+  "canonical_crs": "EPSG:2966",
+  "vertical_datum": "UNKNOWN",
   "counties": {
     "17059": [
-      {"year": 2011, "product": "LAS", "note": "ILHMP Gallatin 2011"},
-      {"year": 2020, "product": "LAS", "note": "ILHMP Gallatin 2020"}
+      {
+        "year": 2011,
+        "product": "LAS",
+        "note": "ILHMP Gallatin 2011",
+        "source_metadata_verified": false,
+        "vertical_reference_verified": false,
+        "processing_allowed": false
+      },
+      {
+        "year": 2020,
+        "product": "LAS",
+        "note": "ILHMP Gallatin 2020",
+        "source_metadata_verified": false,
+        "vertical_reference_verified": false,
+        "processing_allowed": false
+      }
     ],
     "17185": [
-      {"year": 2014, "product": "EPT", "name": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
-       "ept": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_IL_District7_Wabash_2014_LAS_2017/ept.json", "ept_json_http": 200}
+      {
+        "year": 2014,
+        "product": "EPT",
+        "name": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
+        "ept": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_IL_District7_Wabash_2014_LAS_2017/ept.json",
+        "source_metadata_verified": false,
+        "vertical_reference_verified": false,
+        "processing_allowed": false,
+        "last_observed_http_status": 200
+      }
     ],
     "17193": [
-      {"year": 2014, "product": "EPT_adjacent", "name": "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
-       "ept": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_IL_District7_Edwards_2014_LAS_2017/ept.json", "ept_json_http": 200}
+      {
+        "year": 2014,
+        "product": "EPT_adjacent",
+        "name": "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
+        "ept": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_IL_District7_Edwards_2014_LAS_2017/ept.json",
+        "source_metadata_verified": false,
+        "vertical_reference_verified": false,
+        "processing_allowed": false,
+        "last_observed_http_status": 200
+      }
     ]
   },
-  "gallatin_note": "No usgs-lidar-public EPT; use ILHMP clearinghouse LAS"
+  "gallatin_note": "No usgs-lidar-public EPT; use ILHMP clearinghouse LAS",
+  "source_metadata_status": "UNVERIFIED",
+  "horizontal_crs_verified": false,
+  "vertical_datum_verified": false,
+  "geoid_model": "UNKNOWN",
+  "vertical_reference_status": "UNVERIFIED",
+  "processing_allowed": false,
+  "certification_status": "QUARANTINED",
+  "availability_only": true
 }
