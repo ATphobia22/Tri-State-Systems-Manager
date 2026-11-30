@@ -80,8 +80,8 @@ describe('4D workstation source contracts', () => {
     expect(() => buildUniformEventRunoffInput({ curveNumber: '80', watershedAreaSqMi: '1', rainfallInches: '2', durationHours: '0' })).toThrow(/duration/);
   });
 
-  it('validates build receipt inventory and exposes exact artifact digests', () => {
-    const receipt = parsePublicBuildReceipt({
+  it('validates sorted receipt inventory, byte totals, and exact artifact digests', () => {
+    const rawReceipt = {
       schema: 'tsm.cesium.published-release-receipt.v1',
       classification: 'RELEASE_BYTE_INTEGRITY_ONLY',
       gitSha: 'a'.repeat(40),
@@ -93,16 +93,19 @@ describe('4D workstation source contracts', () => {
       surveyAccuracyVerified: false,
       regulatoryAcceptance: false,
       files: [
-        { path: '3d-tiles/tileset.json', bytes: 123, sha256: 'b'.repeat(64) },
-        { path: '3d-tiles/buildings-3d.json', bytes: 456, sha256: 'c'.repeat(64) },
+        { path: '3d-tiles/buildings-3d.json', bytes: 456, sha256: 'b'.repeat(64) },
+        { path: '3d-tiles/tileset.json', bytes: 123, sha256: 'c'.repeat(64) },
       ],
-    });
-    expect(receipt.tilesetSha256).toBe('b'.repeat(64));
+    };
+    const receipt = parsePublicBuildReceipt(rawReceipt);
+    expect(receipt.tilesetSha256).toBe('c'.repeat(64));
     expect(receipt.tilesetBytes).toBe(123);
-    expect(receipt.buildingsGeoJsonSha256).toBe('c'.repeat(64));
+    expect(receipt.buildingsGeoJsonSha256).toBe('b'.repeat(64));
     expect(receipt.buildingsGeoJsonBytes).toBe(456);
     expect(receipt.surveyAccuracyVerified).toBe(false);
     expect(receipt.regulatoryAcceptance).toBe(false);
+    expect(() => parsePublicBuildReceipt({ ...rawReceipt, files: [...rawReceipt.files].reverse() })).toThrow(/sorted and unique/);
+    expect(() => parsePublicBuildReceipt({ ...rawReceipt, totalAssetBytes: 580 })).toThrow(/totalAssetBytes/);
   });
 
   it('parses the deployed metadata and labels the 22,815 / 23,082 values as counts only', () => {
