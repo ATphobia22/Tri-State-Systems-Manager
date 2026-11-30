@@ -20,7 +20,7 @@ from geodetic_etl.metadata_gate import is_geodetically_runnable
 
 USGS_EPT_BASE = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public"
 CANONICAL_HORIZONTAL_CRS = "EPSG:2966"
-CANONICAL_VERTICAL_CRS = "EPSG:5703"
+CANONICAL_VERTICAL_CRS = "5703"
 SOURCE_COMPOUND_CRS = "EPSG:3857+5703"
 TARGET_COMPOUND_CRS = f"{CANONICAL_HORIZONTAL_CRS}+{CANONICAL_VERTICAL_CRS}"
 GROUND_ONLY = "Classification[2:2]"
@@ -105,9 +105,9 @@ def pipeline_ground(county: dict[str, Any], projects: list[dict[str, Any]]) -> d
         "type": "writers.gdal",
         "filename": f"data/dem/{name}_{fips}_ground_1m.tif",
         "gdaldriver": "GTiff",
-        "resolution": 1.0,
+        "resolution": 3.280833333333333,
         "output_type": "idw",
-        "radius": 2.5,
+        "radius": 8.202083333333333,
         "nodata": -9999.0,
         "data_type": "float32",
         "inputs": ["canonical_compound_crs"],
@@ -126,9 +126,9 @@ def pipeline_dsm(county: dict[str, Any], projects: list[dict[str, Any]]) -> dict
         "type": "writers.gdal",
         "filename": f"data/dem/{name}_{fips}_dsm_1m.tif",
         "gdaldriver": "GTiff",
-        "resolution": 1.0,
+        "resolution": 3.280833333333333,
         "output_type": "max",
-        "radius": 2.0,
+        "radius": 6.561666666666666,
         "nodata": -9999.0,
         "data_type": "float32",
         "inputs": ["canonical_compound_crs"],
