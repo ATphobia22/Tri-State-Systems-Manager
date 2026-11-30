@@ -177,7 +177,7 @@ def acquire(output: Path) -> dict[str, Any]:
             "properties": {"GEOID": geoid, "STATE": state, "NAME": name, "source": "2026 TIGERweb Counties layer 82"},
             "geometry": mapping(to_2d(polygon)),
         })
-    if not all(any(item["STATE"] == state for item in normalized_counties) for state in STATES):
+    if not all(any(item["properties"]["STATE"] == state for item in normalized_counties) for state in STATES):
         raise ValueError("2026 county acquisition did not return counties for all three states")
     state_union = unary_union(county_geometries)
 
