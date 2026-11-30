@@ -3,7 +3,7 @@ name: Building 3D Tiles
 concurrency:
   # Superseded PR contract runs are cancelled; production runs are preserved.
   group: building-3d-tiles-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/fix/restore-posey-building-pipeline-20261129' }}
 
 # HLOD Pipeline
 
@@ -93,12 +93,6 @@ on:
       - 'scripts/geospatial/test_validate_building_acceptance_chain.py'
       - 'scripts/geospatial/retry_adjacent_copc_heights.py'
       - 'scripts/geospatial/test_retry_adjacent_copc_heights.py'
-      - 'scripts/geo/derive_ohio_wabash_county_scope.py'
-      - 'backend/tests/test_ohio_wabash_corridor_scope.py'
-      - 'scripts/geo/acquire_ohio_wabash_corridor_sources.py'
-      - 'backend/tests/test_ohio_wabash_corridor_acquisition.py'
-      - 'scripts/geo/acquire_ohio_wabash_wbd_huc12.py'
-      - 'backend/tests/test_ohio_wabash_wbd_huc12.py'
       - '.github/workflows/building-3d-tiles.yml'
       - 'scripts/geospatial/reconstruct_lod2_roofs.py'
       - 'tsm-console/public/data/posey-buildings-derived.geojson'
