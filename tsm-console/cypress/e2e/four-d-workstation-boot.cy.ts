@@ -4,7 +4,7 @@ describe('Public 4D workstation production boot', () => {
   });
 
   it('starts the complete workstation from the public Pages root without sign-in', () => {
-    cy.visit('');
+    cy.visit('./');
     cy.location('pathname').should('include', '/workstation');
     cy.get('[data-testid="tsm-workstation-root"]', { timeout: 30000 }).should('be.visible');
     cy.contains('h1', 'Tri-State 4D Workstation').should('be.visible');
@@ -12,6 +12,7 @@ describe('Public 4D workstation production boot', () => {
     cy.contains('TSM Console Sign-In').should('not.exist');
     cy.contains('Eight-county engineering scope').should('be.visible');
     cy.contains('Release evidence').should('be.visible');
+    cy.get('.tsm-release-count', { timeout: 30000 }).should('be.visible');
   });
 
   it('resizes the MapLibre canvas when the viewport changes', () => {
@@ -44,7 +45,7 @@ describe('Public 4D workstation production boot', () => {
         },
       });
     }).as('countyBoundary');
-    cy.visit('/workstation');
+    cy.visit('workstation/');
     cy.contains('button', 'Load exact eight-county boundaries').click();
     for (let i = 0; i < 8; i += 1) cy.wait('@countyBoundary');
     cy.get('[data-testid="tsm-workstation-boundary-status"]').should('contain.text', '8/8 exact county polygons');
