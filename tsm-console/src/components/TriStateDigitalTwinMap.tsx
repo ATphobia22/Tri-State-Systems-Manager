@@ -790,7 +790,9 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     // style.load so neutral-basemap recovery restores the requested visibility.
     applyVisibility();
     map.on('style.load', applyVisibility);
-    return () => map.off('style.load', applyVisibility);
+    return () => {
+      map.off('style.load', applyVisibility);
+    };
   }, [mapReady, refreshFeatureLayer, setLayerVisibility, visible, props.regionalAtlas, props.showIndianaImagery]);
 
   useEffect(() => {
