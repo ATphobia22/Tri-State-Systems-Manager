@@ -15,6 +15,8 @@ Built with local communities in mind, **Tri-State Systems Manager (TSM)** helps 
 <p align="center">
   <a href="https://atphobia22.github.io/Tri-State-Systems-Manager/"><strong>Open public console</strong></a>
   &nbsp;·&nbsp;
+  <a href="https://atphobia22.github.io/Tri-State-Systems-Manager/workstation/"><strong>Open 4D Workstation</strong></a>
+  &nbsp;·&nbsp;
   <a href="https://atphobia22.github.io/Tri-State-Systems-Manager/atlas/"><strong>Explore the 4D Atlas</strong></a>
   &nbsp;·&nbsp;
   <a href="https://atphobia22.github.io/Tri-State-Systems-Manager/cesium/"><strong>View Cesium scene</strong></a>
