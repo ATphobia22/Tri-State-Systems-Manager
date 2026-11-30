@@ -13,6 +13,7 @@ from typing import Any
 
 CLEARINGHOUSE = "https://clearinghouse.isgs.illinois.edu"
 LIDAR_PAGE = f"{CLEARINGHOUSE}/data/elevation/lidar/"
+USGS_EPT_BASE = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public"
 CANONICAL_ENGINEERING_CRS = "EPSG:2966"
 COUNTY_COLLECTIONS: dict[str, list[dict[str, Any]]] = {
     "17059": [
@@ -25,7 +26,7 @@ COUNTY_COLLECTIONS: dict[str, list[dict[str, Any]]] = {
             "year": 2014,
             "product": "EPT",
             "name": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
-            "ept": f"{'https://s3-us-west-2.amazonaws.com/usgs-lidar-public'}/USGS_LPC_IL_District7_Wabash_2014_LAS_2017/ept.json",
+            "ept": f"{USGS_EPT_BASE}/USGS_LPC_IL_District7_Wabash_2014_LAS_2017/ept.json",
         },
         {"year": 2012, "product": "Wabash_River_special", "portal": LIDAR_PAGE},
     ],
@@ -34,14 +35,14 @@ COUNTY_COLLECTIONS: dict[str, list[dict[str, Any]]] = {
             "year": 2014,
             "product": "EPT_adjacent",
             "name": "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
-            "ept": f"{'https://s3-us-west-2.amazonaws.com/usgs-lidar-public'}/USGS_LPC_IL_District7_Edwards_2014_LAS_2017/ept.json",
+            "ept": f"{USGS_EPT_BASE}/USGS_LPC_IL_District7_Edwards_2014_LAS_2017/ept.json",
             "note": "adjacent Edwards — verify bounds before use",
         },
         {
             "year": 2014,
             "product": "EPT_adjacent",
             "name": "USGS_LPC_IL_District7_Wayne_2014_LAS_2018",
-            "ept": f"{'https://s3-us-west-2.amazonaws.com/usgs-lidar-public'}/USGS_LPC_IL_District7_Wayne_2014_LAS_2018/ept.json",
+            "ept": f"{USGS_EPT_BASE}/USGS_LPC_IL_District7_Wayne_2014_LAS_2018/ept.json",
         },
     ],
 }
