@@ -132,7 +132,7 @@ def main() -> int:
                 if not existing or str(existing[0]) != str(source_id) or existing[1].strip() != record_hash:
                     raise ValueError(f"immutable source conflict for {row['id']} version {version}")
             record_key = record["record_id"]
-            record_version = int(record["version"].split(".")[0])
+            record_version = record["version"]
             record_id = uuid.uuid5(NAMESPACE, f"{record_key}:{record_version}")
             record_hash = sha256(canonical_bytes(record))
             cursor.execute(
