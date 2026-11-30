@@ -9,6 +9,10 @@ describe('Public 4D workstation production boot', () => {
     cy.get('[data-testid="tsm-workstation-root"]', { timeout: 30000 }).should('be.visible');
     cy.contains('h1', 'Tri-State 4D Workstation').should('be.visible');
     cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas', { timeout: 30000 }).should('be.visible');
+    cy.get('[data-testid="tsm-workstation-map-status"]', { timeout: 30000 }).should(($status) => {
+      expect($status.text()).to.match(/Map style initialized|Neutral map fallback loaded/);
+      expect($status.text()).not.to.match(/Worker failed|Map initialization warning/);
+    });
     cy.contains('TSM Console Sign-In').should('not.exist');
     cy.contains('Eight-county engineering scope').should('be.visible');
     cy.contains('Release evidence').should('be.visible');
