@@ -90,7 +90,7 @@ test('Berm/road/retention sketches remain client-only WGS84 planning geometry', 
 test('Pages root selects the 4D workstation while preserving Atlas and memorial routes', () => {
   assert.match(workflow, /VITE_TSM_PAGES_WORKSTATION_HOME: 'true'/);
   assert.match(router, /VITE_TSM_PAGES_WORKSTATION_HOME/);
-  assert.match(router, /Navigate to="\\/workstation"/);
+  assert.match(router, /Navigate to="\/workstation"/);
   assert.match(router, /path: 'workstation'/);
   assert.match(router, /path: 'memorial'/);
   assert.match(router, /path: 'atlas'/);
