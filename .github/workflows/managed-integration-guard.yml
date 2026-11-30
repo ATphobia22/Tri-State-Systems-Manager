@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Run offline regression tests without credentials
         run: |
           bash -n auto-3d-city-builder/pipeline/import_citygml.sh
