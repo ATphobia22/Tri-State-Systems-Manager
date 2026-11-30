@@ -19,7 +19,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
 from geodetic_etl.metadata_gate import is_geodetically_runnable
 
 USGS_EPT_BASE = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public"
-CANONICAL_HORIZONTAL_CRS = "EPSG:26916"
+CANONICAL_HORIZONTAL_CRS = "EPSG:2966"
 CANONICAL_VERTICAL_CRS = "EPSG:5703"
 SOURCE_COMPOUND_CRS = "EPSG:3857+5703"
 TARGET_COMPOUND_CRS = f"{CANONICAL_HORIZONTAL_CRS}+{CANONICAL_VERTICAL_CRS}"
@@ -113,7 +113,7 @@ def pipeline_ground(county: dict[str, Any], projects: list[dict[str, Any]]) -> d
         "inputs": ["canonical_compound_crs"],
     })
     return {
-        "description": f"{county['state']}-{county['name']} ground DTM; EPSG:26916 + NAVD88/GEOID18 evidence-gated",
+        "description": f"{county['state']}-{county['name']} ground DTM; EPSG:2966 + NAVD88/GEOID18 evidence-gated",
         "pipeline": stages,
     }
 
@@ -134,7 +134,7 @@ def pipeline_dsm(county: dict[str, Any], projects: list[dict[str, Any]]) -> dict
         "inputs": ["canonical_compound_crs"],
     })
     return {
-        "description": f"{county['state']}-{county['name']} first-return DSM; EPSG:26916 + NAVD88/GEOID18 evidence-gated",
+        "description": f"{county['state']}-{county['name']} first-return DSM; EPSG:2966 + NAVD88/GEOID18 evidence-gated",
         "pipeline": stages,
     }
 
@@ -151,7 +151,7 @@ def pipeline_buildings(county: dict[str, Any], projects: list[dict[str, Any]]) -
         "inputs": ["canonical_compound_crs"],
     })
     return {
-        "description": f"{county['state']}-{county['name']} ASPRS class 6 buildings; EPSG:26916 + NAVD88/GEOID18 evidence-gated",
+        "description": f"{county['state']}-{county['name']} ASPRS class 6 buildings; EPSG:2966 + NAVD88/GEOID18 evidence-gated",
         "pipeline": stages,
     }
 
@@ -195,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if manifest.get("canonical_horizontal_crs") != CANONICAL_HORIZONTAL_CRS:
-        print("fail-closed: canonical horizontal CRS is not EPSG:26916", file=sys.stderr)
+        print("fail-closed: canonical horizontal CRS is not EPSG:2966", file=sys.stderr)
         return 2
     if manifest.get("canonical_vertical_datum") != "NAVD88" or manifest.get("geoid_model") != "GEOID18":
         print("fail-closed: canonical vertical reference must be NAVD88/GEOID18", file=sys.stderr)
