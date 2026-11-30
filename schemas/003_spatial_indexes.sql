@@ -1,0 +1,14 @@
+BEGIN;
+CREATE INDEX IF NOT EXISTS idx_structure_geom_gist ON twin.structure USING GIST (geom_26916);
+CREATE INDEX IF NOT EXISTS idx_county_bbox_wgs84_gist ON twin.county USING GIST (bbox_wgs84) WHERE bbox_wgs84 IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_county_bbox_26916_gist ON twin.county USING GIST (bbox_26916) WHERE bbox_26916 IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_structure_fips_scenario ON twin.structure (fips, scenario_id);
+CREATE INDEX IF NOT EXISTS idx_structure_freeboard_neg ON twin.structure (freeboard_m) WHERE freeboard_m IS NOT NULL AND freeboard_m < 0;
+CREATE INDEX IF NOT EXISTS idx_structure_lod ON twin.structure (lod);
+CREATE INDEX IF NOT EXISTS idx_dataset_manifest_fips_kind ON twin.dataset_manifest (fips, layer_kind);
+CREATE INDEX IF NOT EXISTS idx_provenance_subject ON twin.provenance_event (subject_sha256);
+ANALYZE twin.structure;
+ANALYZE twin.county;
+ANALYZE twin.dataset_manifest;
+ANALYZE twin.provenance_event;
+COMMIT;
