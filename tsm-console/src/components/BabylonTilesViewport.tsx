@@ -21,6 +21,7 @@ type TilesetDocument = {
 type BabylonTilesViewportProps = {
   tilesetUrl: string;
   height?: number;
+  gpuMemoryBudgetBytes?: number;
 };
 
 const sectionStyle = {
@@ -55,7 +56,11 @@ function getRegionCenter(region: readonly [number, number, number, number, numbe
   };
 }
 
-export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: BabylonTilesViewportProps): JSX.Element {
+export default function BabylonTilesViewport({
+  tilesetUrl,
+  height = 520,
+  gpuMemoryBudgetBytes = DEFAULT_GPU_MEMORY_BUDGET_BYTES,
+}: BabylonTilesViewportProps): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [status, setStatus] = useState('Babylon.js viewport waiting for initialization');
 
@@ -145,7 +150,7 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
       const light = new HemisphericLight('tsm-babylon-ambient', up, createdScene);
       light.intensity = 0.9;
 
-      const created = createTsmBabylonTilesRenderer(tilesetUrl, createdScene);
+      const created = createTsmBabylonTilesRenderer(tilesetUrl, createdScene, undefined, gpuMemoryBudgetBytes);
       renderer = created.renderer;
       disposeCompatibility = created.disposeCompatibility;
       loadErrorHandler = (event) => setStatus('Babylon tile load failed: ' + event.url + ' · ' + event.error.message);
@@ -187,7 +192,7 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
           setStatus('TSM guard (' + reasons.join(' + ') + '): Babylon scene payload ' + value + '; feature state-word degradation awaits metadata parity');
         },
         () => estimateBabylonSceneGpuMemoryBytes(createdScene),
-        DEFAULT_GPU_MEMORY_BUDGET_BYTES,
+        gpuMemoryBudgetBytes,
       );
       monitor.start();
 
@@ -215,7 +220,7 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
       disposed = true;
       disposeResources();
     };
-  }, [tilesetUrl]);
+  }, [tilesetUrl, gpuMemoryBudgetBytes]);
 
   return (
     <section style={{ ...sectionStyle, height }} aria-label="Babylon.js 3D Tiles migration preview">
