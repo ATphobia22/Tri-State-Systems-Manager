@@ -52,11 +52,11 @@ A fresh CI audit on December 2 reported three additional findings outside the tw
 | Package path | Vulnerable version | Locked remediation | Advisory |
 |---|---:|---:|---|
 | node_modules/cross-spawn | 7.0.6 | 7.1.0 | [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) — Windows batch-file command injection |
-| node_modules/tar | 7.5.22 | 8.0.0 | [GHSA-25mm-r35j-6hgm](https://github.com/advisories/GHSA-25mm-r35j-6hgm) and [GHSA-mhqm-9wj8-w7r4](https://github.com/advisories/GHSA-mhqm-9wj8-w7r4) — archive extraction correctness and symlink containment |
+| node_modules/tar | 7.5.22 | 8.0.5 | [GHSA-25mm-r35j-6hgm](https://github.com/advisories/GHSA-25mm-r35j-6hgm) and [GHSA-mhqm-9wj8-w7r4](https://github.com/advisories/GHSA-mhqm-9wj8-w7r4) — archive extraction correctness and symlink containment |
 | node_modules/ws | 7.5.13 | 7.5.14 | [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) — unbounded automatic pong responses |
 | node_modules/mqtt/node_modules/ws | 8.22.2 | 8.23.0 | [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) — unbounded automatic pong responses |
 
-The tar major-version override is deliberately accompanied by an executable integration test. The repository's locked @capacitor/cli@8.6.2 implementation imports the named extract function and awaits file-based extraction; the test creates a real tar archive, calls Capacitor's actual extractTemplate helper, and verifies the extracted file. The project requires Node.js 22+, matching tar 8's declared engine.
+The tar major-version override is pinned to 8.0.5, the latest published security-fixed release on December 2, and is deliberately accompanied by an executable integration test. The repository's locked @capacitor/cli@8.6.2 implementation imports the named extract function and awaits file-based extraction; the test creates a real tar archive, calls Capacitor's actual extractTemplate helper, and verifies the extracted file. The project requires Node.js 22+, matching tar 8's declared engine.
 
 These overrides do not suppress npm audit findings. CI still runs npm audit --audit-level=high --json and applies only the pre-existing, time-limited braces/picomatch policy above. The lockfile contract test checks the exact patched versions, registry URLs, and integrity metadata. Any future dependency or API incompatibility must fail tests rather than be waived.
 
