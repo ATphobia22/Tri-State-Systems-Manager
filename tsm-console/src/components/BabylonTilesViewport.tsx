@@ -236,6 +236,9 @@ export default function BabylonTilesViewport({
       const cacheBudgetBytes = Math.floor(gpuMemoryBudgetBytes * 0.6);
       renderer.lruCache.maxBytesSize = cacheBudgetBytes;
       renderer.lruCache.minBytesSize = Math.floor(cacheBudgetBytes * 0.75);
+      const maxTileCount = Math.max(512, Math.min(4_000, Math.floor(gpuMemoryBudgetBytes / (256 * 1024))));
+      renderer.lruCache.maxSize = maxTileCount;
+      renderer.lruCache.minSize = Math.floor(maxTileCount * 0.75);
     }
     monitorRef.current?.setGpuMemoryBudgetBytes(gpuMemoryBudgetBytes);
   }, [gpuMemoryBudgetBytes]);
