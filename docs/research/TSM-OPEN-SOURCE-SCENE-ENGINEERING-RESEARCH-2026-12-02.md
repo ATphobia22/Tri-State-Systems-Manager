@@ -81,9 +81,18 @@ A NeRF or Gaussian splat may be visually convincing without being metrically val
 
 Babylon.js 3D Tiles support is an adapter path through the 3D Tiles renderer ecosystem. It does not justify adding a second independent traversal/culling pipeline to the current TSM map renderer.
 
-### Lumen and Path Tracer
+### Lumen, Path Tracing, and Open-Source Alternatives
 
-Epic's Lumen documentation describes dynamic global illumination and reflections integrated with Nanite, World Partition and Virtual Shadow Maps. Epic's Path Tracer is an offline/high-quality rendering path. These are useful in an optional native Unreal workflow, but Unreal is source-available under Epic's engine license, not an OSI open-source engine. Neither Lumen nor the Unreal Path Tracer is a drop-in browser API. Validate exact engine, exporter and target-GPU versions before promising performance.
+Epic's Lumen documentation describes dynamic global illumination and reflections integrated with Nanite, World Partition and Virtual Shadow Maps. Epic's Path Tracer is an offline/high-quality rendering path. These are useful in an optional native Unreal workflow, but Unreal is source-available under Epic's engine license, not an OSI open-source engine. Neither Lumen nor the Unreal Path Tracer is a drop-in browser API.
+
+Open-source high-end rendering alternatives have different deployment roles:
+
+- [Blender Cycles](https://github.com/blender/blender) — GPL-3.0-or-later physically based offline path tracer. Excellent reference-render and asset-validation pipeline; GPL obligations must be reviewed before distributing linked binaries or modifications.
+- [Mitsuba 3](https://github.com/mitsuba-renderer/mitsuba3) — BSD-3-Clause research-grade physically based renderer with CPU/GPU variants. Strong for material, lighting and sensor/render validation; not a real-time browser renderer.
+- [OSPRay](https://github.com/RenderKit/OSPRay) — Apache-2.0 scalable CPU ray-tracing and scientific visualization framework; useful for native engineering visualization, not a direct browser replacement.
+- [Intel Embree](https://github.com/RenderKit/embree) — Apache-2.0 high-performance CPU ray-tracing kernels that can accelerate native renderers; it is not a standalone path tracer.
+
+For TSM, keep Babylon.js as the interactive browser scene engine and treat Cycles/Mitsuba as optional offline reference-render pipelines. OSPRay/Embree are native acceleration/visualization candidates. Do not bundle any of these into the browser runtime without a separate performance, deployment and license review. Validate exact engine, exporter and target-GPU versions before promising performance.
 
 ### Water, foliage and crowds
 
@@ -209,6 +218,10 @@ The user-directed browser 3D runtime target is **Babylon.js**, while MapLibre re
 - [Open3D](https://github.com/isl-org/Open3D)
 - [Epic Lumen](https://dev.epicgames.com/documentation/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine)
 - [Epic Path Tracer](https://dev.epicgames.com/documentation/unreal-engine/path-tracer-in-unreal-engine)
+- [Blender Cycles](https://github.com/blender/blender)
+- [Mitsuba 3](https://github.com/mitsuba-renderer/mitsuba3)
+- [OSPRay](https://github.com/RenderKit/OSPRay)
+- [Intel Embree](https://github.com/RenderKit/embree)
 - [OpenDroneMap docs](https://docs.opendronemap.org/)
 - [COLMAP docs](https://colmap.github.io/)
 - [OpenMVG docs](https://openmvg.readthedocs.io/)
