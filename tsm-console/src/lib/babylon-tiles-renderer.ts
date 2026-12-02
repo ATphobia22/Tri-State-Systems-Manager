@@ -2,7 +2,7 @@ import { TilesRenderer as BabylonTilesRenderer } from '3d-tiles-renderer/babylon
 import { TilesFadePlugin } from '3d-tiles-renderer/babylonjs/plugins';
 import { ImplicitTilingPlugin } from '3d-tiles-renderer/core/plugins';
 import { LRUCache } from '3d-tiles-renderer/core';
-import type { Scene } from '@babylonjs/core/scene';
+import type { Scene } from '@babylonjs/core/scene.js';
 import { DEFAULT_GPU_MEMORY_BUDGET_BYTES, estimateBabylonSceneGpuMemoryBytes } from './vram-telemetry';
 import { Wgs84RegionBoundingSphere, type Wgs84Region } from './babylon-geospatial';
 
