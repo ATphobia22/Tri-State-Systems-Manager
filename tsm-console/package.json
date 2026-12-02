@@ -1,6 +1,6 @@
 {
   "name": "tsm-console",
-  "version": "0.2.1",
+  "version": "0.3.0-preview.1",
   "private": true,
   "description": "Tri-State Systems Manager — government engineering decision-support console",
   "type": "module",
