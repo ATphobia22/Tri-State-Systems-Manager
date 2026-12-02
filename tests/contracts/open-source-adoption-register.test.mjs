@@ -17,6 +17,11 @@ test('open-source candidates are gated and Babylon is preview-only', () => {
   assert.deepEqual(babylon.packages, ['@babylonjs/core@9.26.1', '@babylonjs/loaders@9.26.1', 'babylonjs-gltf2interface@9.26.1']);
   assert.equal(register.policy.previewIntegrationMustRemainNonAuthoritative, true);
   assert.equal(register.policy.productionReplacementRequiresFeatureMetadataAndStateWordParity, true);
+  const pathTracingLicenses = new Map(register.candidates.map((candidate) => [candidate.id, candidate.license]));
+  assert.equal(pathTracingLicenses.get('blender-cycles'), 'GPL-3.0-or-later');
+  assert.equal(pathTracingLicenses.get('mitsuba3'), 'BSD-3-Clause');
+  assert.equal(pathTracingLicenses.get('ospray'), 'Apache-2.0');
+  assert.equal(pathTracingLicenses.get('embree'), 'Apache-2.0');
 });
 
 test('review preserves licensing and engineering validation gates', () => {
