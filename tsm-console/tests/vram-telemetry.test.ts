@@ -90,6 +90,19 @@ describe('TSM GPU memory budget telemetry', () => {
     );
   });
 
+  it('estimates Babylon TransformNode tile roots through getChildMeshes', () => {
+    const vertices = new Float32Array(12);
+    const mesh = {
+      getVerticesDataKinds: () => ['position'],
+      getVerticesData: () => vertices,
+      getIndices: () => null,
+      getActiveMeshes: () => [],
+      material: null,
+    };
+    const tileRoot = { getChildMeshes: () => [mesh] };
+    expect(estimateBabylonSceneGpuMemoryBytes(tileRoot)).toBe(vertices.byteLength);
+  });
+
   it('includes generated Babylon mip levels even when the internal texture reports one base level', () => {
     const texture = {
       generateMipMaps: true,
