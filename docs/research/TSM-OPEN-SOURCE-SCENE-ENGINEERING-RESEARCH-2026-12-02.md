@@ -56,15 +56,19 @@ Runtime rules:
 | Project | Main role | TSM recommendation |
 |---|---|---|
 | [OpenMVG](https://github.com/openMVG/openMVG) | Structure-from-Motion, camera intrinsics/extrinsics and sparse point cloud | Candidate camera-geometry stage; pin upstream revision and test camera models |
-| [OpenMVS](https://github.com/cdcseacave/openMVS) | Multi-view stereo, dense cloud, mesh and texture reconstruction | Pair with a validated SfM stage; verify scale, GCP fit, topology and reprojection |
+| [OpenMVS](https://github.com/cdcseacave/openMVS) | Multi-view stereo, dense cloud, mesh and texture reconstruction; AGPL-3.0 | Pair with a validated SfM stage; isolate the worker and review AGPL obligations; verify scale, GCP fit, topology and reprojection |
 | [COLMAP](https://github.com/colmap/colmap) | SfM/MVS, sparse/dense reconstruction and repeatable CLI; BSD-3-Clause for COLMAP with third-party notices | Priority local reconstruction baseline |
 | [AliceVision / Meshroom](https://alicevision.org/) | Node-based photogrammetry and artist-facing reconstruction graph; project uses MPL-2.0 | Evaluate for reproducible DCC workflow and cacheable graph outputs |
 | [Nerfstudio](https://docs.nerf.studio/) | NeRF and neural scene reconstruction | Appearance-derived visualization only; not a surveyed DTM or certified surface |
 | [MicMac](https://github.com/micmacIGN/micmac) | Metric photogrammetry and geospatial mapping workflows | Evaluate against GCP/checkpoint benchmarks and pinned build/license |
-| [OpenDroneMap / ODM](https://github.com/OpenDroneMap/ODM) | Drone imagery to orthophoto, point cloud, DSM/DTM and textured model; AGPL-3.0 | Strong local batch candidate; isolate worker and review copyleft obligations |
-| [WebODM](https://github.com/WebODM/WebODM) | User-facing ODM processing workspace; AGPL-3.0 | Optional self-hosted authoring tool, not required browser runtime |
+| [OpenDroneMap / ODM](https://github.com/OpenDroneMap/ODM) | Separate drone imagery pipeline to orthophoto, point cloud, DSM/DTM and textured model; AGPL-3.0 | Evaluate as an independent engine; do not assume it is the current WebODM processing backend |
+| [ODX](https://github.com/WebODM/ODX) | WebODM ecosystem photogrammetry engine; AGPL-3.0; OpenSfM 1.0, GPU feature matching and checkpoint support | Priority current batch-engine candidate; supports georeferenced imagery/point-cloud/DEM/model outputs and optional 3D Tiles, COG and COPC; isolate worker and review copyleft |
+| [WebODM](https://github.com/WebODM/WebODM) | Independent AGPL-3.0 web application (no longer affiliated with OpenDroneMap as of 2026); supports ODX, MicMac and LGT engines | Preferred user-facing authoring/workflow candidate; pin engine and container digests, GCP/checkpoint and provenance gates |
+| [OpenSplat](https://github.com/WebODM/OpenSplat) | AGPL-3.0 CPU/GPU Gaussian Splatting; accepts ODX/OpenSfM/COLMAP/OpenMVG/Nerfstudio projects; exports PLY/SPLAT/SPZ/RAD | Optional appearance-only output; upstream estimates ~2 GB GPU per million Gaussians, so require tiled/LOD streaming and explicit VRAM-budget tests |
 
-Required pipeline: rights-cleared overlapping imagery + camera metadata + surveyed GCP/checkpoints → SfM camera solution/sparse cloud → dense MVS/point cloud/mesh → orthophoto + DSM + DTM + textured mesh → horizontal CRS and vertical datum/unit/geoid validation → checkpoint residual report → source hash and transform receipt → derived 3D Tiles/GLB.
+Required pipeline: rights-cleared overlapping imagery + camera metadata + surveyed GCP/checkpoints → ODX/OpenMVG/COLMAP/MicMac camera solution and sparse cloud → OpenMVS/ODX dense MVS/point cloud/mesh → orthophoto + DSM + DTM + textured mesh → horizontal CRS and vertical datum/unit/geoid validation → checkpoint residual report → source hash and transform receipt → derived 3D Tiles/GLB. OpenSplat is a separate optional branch from camera poses + sparse points to appearance-only PLY/SPLAT/SPZ/RAD; never substitute it for surveyed elevation or hydraulic evidence.
+
+WebODM's current ecosystem has changed: it is no longer affiliated with OpenDroneMap and does not use ODM; the 2026 WebODM application supports ODX, MicMac and LGT processing engines. ODX is the separate AGPL-3.0 photogrammetry engine, while OpenSplat is an AGPL-3.0 CPU/GPU Gaussian-splat trainer in that ecosystem. Do not treat WebODM as an ODM user interface or collapse these separate projects into one dependency.
 
 A NeRF or Gaussian splat may be visually convincing without being metrically valid. Preserve source imagery, camera solution, point cloud, raster products and independent checkpoints. Do not use appearance-only reconstruction for certified elevations or flood determinations.
 
@@ -237,7 +241,7 @@ This section separates measured results and paper claims from TSM engineering de
 1. Correct false VRAM telemetry and test scene-allocation estimation plus B/D invariance.
 2. Complete the Scene Studio route and expose only controls wired to existing renderer capabilities; label visual-only effects.
 3. Build a local asset manifest with license/source hashes and DERIVED/AUTHORITATIVE classification.
-4. Implement local COLMAP/OpenMVS and OpenDroneMap adapters with GCP/CRS/vertical-datum gates.
+4. Implement isolated ODX/WebODM, COLMAP/OpenMVS and MicMac adapters with GCP/CRS/vertical-datum gates; evaluate OpenSplat only as a tiled, non-authoritative visual branch.
 5. Implement IFC/CityJSON/STEP intake with property/coordinate preservation tests.
 6. Benchmark KTX2 and Draco/Meshopt against the current 3D Tiles renderer and browser matrix.
 7. Evaluate crowd, vehicle, foliage and water simulation as bounded scene layers.
