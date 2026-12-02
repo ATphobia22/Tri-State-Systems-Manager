@@ -346,6 +346,17 @@
       "runtimeFit": "high-performance CPU ray tracing kernels",
       "decision": "native rendering accelerator component; not a standalone path tracer or browser runtime",
       "status": "not-integrated"
+    },
+    {
+      "id": "av2-avm",
+      "name": "AOMedia AV2 / AVM reference software",
+      "status": "not-integrated",
+      "license": "BSD-3-Clause-Clear-code; separate AOMedia patent-license review required",
+      "repository": "https://github.com/AOMediaCodec/avm",
+      "specification": "https://av2.aomedia.org/v1.0.0/",
+      "version": "v1.0.0",
+      "role": "Next-generation video codec reference encoder/decoder; optional media pipeline only, not geometry or texture compression",
+      "integrationGate": "Verify browser decoder availability through WebCodecs on each target device; benchmark AV1 vs AV2 encode/decode latency, quality, bitrate, CPU/GPU power, and confirm applicable patent licensing before distribution"
     }
   ]
 }
