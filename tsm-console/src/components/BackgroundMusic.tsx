@@ -44,9 +44,18 @@ export default function BackgroundMusic(): React.JSX.Element {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [trackIndex, setTrackIndex] = useState<number>(() => readStoredIndex());
   const [playing, setPlaying] = useState(false);
+  const [playbackError, setPlaybackError] = useState('');
   const [minimized, setMinimized] = useState(true);
 
   const track = TRACKS[trackIndex];
+
+  const requestPlay = useCallback((element: HTMLAudioElement): void => {
+    setPlaybackError('');
+    void element.play().then(() => setPlaying(true)).catch((reason: unknown) => {
+      setPlaying(false);
+      setPlaybackError(reason instanceof Error ? reason.message : 'The browser blocked audio playback.');
+    });
+  }, []);
 
   const playIndex = useCallback((idx: number, autoplay: boolean) => {
     const el = audioRef.current;
@@ -54,10 +63,30 @@ export default function BackgroundMusic(): React.JSX.Element {
     const next = ((idx % TRACKS.length) + TRACKS.length) % TRACKS.length;
     setTrackIndex(next);
     try { localStorage.setItem(STORAGE_KEY, String(next)); } catch { /* storage unavailable */ }
+    setPlaybackError('');
     el.src = `${import.meta.env.BASE_URL}audio/${TRACKS[next].file}`;
-    if (autoplay) {
-      void el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-    }
+    if (autoplay) requestPlay(el);
+    else setPlaying(false);
+  }, [requestPlay]);
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    const onPlay = (): void => { setPlaying(true); setPlaybackError(''); };
+    const onPause = (): void => setPlaying(false);
+    const onError = (): void => {
+      setPlaying(false);
+      const detail = el.error?.message || `Media error code ${el.error?.code ?? 'unknown'}`;
+      setPlaybackError(detail);
+    };
+    el.addEventListener('play', onPlay);
+    el.addEventListener('pause', onPause);
+    el.addEventListener('error', onError);
+    return () => {
+      el.removeEventListener('play', onPlay);
+      el.removeEventListener('pause', onPause);
+      el.removeEventListener('error', onError);
+    };
   }, []);
 
   // Advance automatically when a track ends.
@@ -77,9 +106,9 @@ export default function BackgroundMusic(): React.JSX.Element {
       setPlaying(false);
     } else {
       if (!el.src) el.src = `${import.meta.env.BASE_URL}audio/${track.file}`;
-      void el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+      requestPlay(el);
     }
-  }, [playing, track.file]);
+  }, [playing, track.file, requestPlay]);
 
   const btn: React.CSSProperties = {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -100,7 +129,7 @@ export default function BackgroundMusic(): React.JSX.Element {
         boxShadow: '0 4px 16px rgba(0,0,0,0.45)', maxWidth: 'calc(100vw - 1.5rem)',
       }}
     >
-      <audio ref={audioRef} preload="none" aria-hidden="true" />
+      <audio ref={audioRef} data-testid="background-music-audio" preload="none" aria-hidden="true" />
       <button type="button" style={{ ...btn, minWidth: 70, fontSize: '0.8rem', fontWeight: 700 }}
         aria-controls="tsm-music-expanded-controls" aria-expanded={!minimized}
         aria-label={minimized ? 'Expand music controls' : 'Collapse music controls'}
@@ -113,10 +142,15 @@ export default function BackgroundMusic(): React.JSX.Element {
       </button>
       <button type="button" style={btn} aria-label="Next track" onClick={() => playIndex(trackIndex + 1, playing)}>⏭</button>
       <div style={{ padding: '0 0.4rem', minWidth: 0 }}>
-        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: t.color.text.body, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '11rem' }} title={track.title}>
+        <div data-testid="background-music-track" style={{ fontSize: '0.7rem', fontWeight: 700, color: t.color.text.body, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '11rem' }} title={track.title}>
           {playing ? '♪ ' : ''}{track.title}
         </div>
         <div style={{ fontSize: '0.6rem', color: t.color.text.secondary, whiteSpace: 'nowrap' }}>Anthony Tucker</div>
+        <small data-testid="background-music-status" data-state={playbackError ? 'error' : playing ? 'playing' : 'paused'}
+          role={playbackError ? 'alert' : 'status'} aria-live="polite"
+          style={{ display: 'block', color: playbackError ? '#fca5a5' : t.color.text.secondary, fontSize: '0.58rem', maxWidth: '13rem', whiteSpace: 'normal' }}>
+          {playbackError ? `Audio error: ${playbackError}` : playing ? 'Playing' : 'Paused'}
+        </small>
       </div>
       </div>
     </div>
