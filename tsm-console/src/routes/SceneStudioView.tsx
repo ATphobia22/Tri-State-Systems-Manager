@@ -163,7 +163,7 @@ export default function SceneStudioView(): JSX.Element {
         </section>
         <section style={sectionStyle}>
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Water, shadows and terrain editing</h2>
-          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>The current weather overlay is presentation-only. Physical water must be driven by validated HEC-RAS/SWMM results; dynamic shadows and high-end path tracing belong to the optional native Unreal path.</p>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>The current weather overlay is presentation-only. Physical water must be driven by validated HEC-RAS/SWMM results. Babylon shadow generators are the browser target once the 3D migration is complete; high-end path tracing remains an optional native Unreal workflow.</p>
           <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Terrain sculpting is not enabled in this route yet. The next implementation must write versioned design proposals and cut/fill deltas without overwriting surveyed or authoritative terrain.</p>
         </section>
         <section style={sectionStyle}>
