@@ -49,6 +49,9 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(sceneStudio, /GPU budget guard/);
   assert.match(sceneStudio, /Babylon.js migration target/);
   assert.match(sceneStudio, /BabylonTilesViewport/);
+  const babylonViewport = readFileSync(new URL('src/components/BabylonTilesViewport.tsx', root), 'utf8');
+  assert.match(babylonViewport, /planetRadius: 6_378_137/);
+  assert.match(babylonViewport, /new GeospatialCamera/);
   assert.match(sceneStudio, /3d-tiles\/buildings-lidar-12450\/tileset.json/);
   assert.match(sceneStudio, /Babylon scene estimator and per-tile cache-accounting plugin are wired/);
   assert.match(sceneStudio, /SUMO/);
