@@ -112,6 +112,8 @@ export const appRoutes = [
   { path: 'index.html', loader: memorialLoader, element: <MemorialView /> },
   { path: 'architecture', loader: architectureLoader, element: <ArchitectureView /> },
   { path: 'atlas', hydrateFallbackElement: <RouteLoadingFallback label="the real-world 4D engineering atlas" />, lazy: async () => ({ Component: (await import('../routes/AtlasGraphicsGuard')).default }) },
+  { path: 'experiences', hydrateFallbackElement: <RouteLoadingFallback label="interactive experiences" />, lazy: async () => ({ Component: (await import('../routes/ExperiencesView')).default }) },
+  { path: 'scene-studio', hydrateFallbackElement: <RouteLoadingFallback label="scene studio" />, lazy: async () => ({ Component: (await import('../routes/SceneStudioView')).default }) },
   { path: 'data-fabric', element: <PublicDataFabricDashboard /> },
   { path: 'river-watch', element: <RiverWatchView /> },
   { path: 'engineering-section', element: <EngineeringSectionView /> },
