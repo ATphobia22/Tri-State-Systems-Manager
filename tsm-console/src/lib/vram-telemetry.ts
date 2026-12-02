@@ -175,6 +175,170 @@ export function estimateSceneGpuMemoryBytes(root: unknown): number | null {
   return Number.isSafeInteger(totalBytes) && totalBytes >= 0 ? totalBytes : null;
 }
 
+type BabylonTextureLike = {
+  getSize?: () => unknown;
+  getInternalTexture?: () => unknown;
+  generateMipMaps?: boolean;
+  isCube?: boolean;
+  is3D?: boolean;
+};
+
+function numericArrayBytes(value: unknown): number {
+  if (ArrayBuffer.isView(value)) return (value as ArrayBufferView).byteLength;
+  if (Array.isArray(value) && value.every((item) => typeof item === 'number')) return value.length * 4;
+  return 0;
+}
+
+/**
+ * Estimate Babylon.js scene geometry/texture payload without pretending to
+ * read physical VRAM. Unknown compressed texture sizes fail closed to null.
+ */
+export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | null {
+  if (!isRecord(scene)) return null;
+  const meshes = Array.isArray(scene.meshes)
+    ? scene.meshes
+    : typeof scene.getMeshes === 'function'
+      ? (scene.getMeshes as () => unknown[])()
+      : null;
+  if (!Array.isArray(meshes)) return null;
+
+  const seenBuffers = new Set<object>();
+  const seenTextures = new Set<object>();
+  let totalBytes = 0;
+  let unknownAllocation = false;
+
+  const addArray = (value: unknown): void => {
+    if (ArrayBuffer.isView(value)) {
+      const view = value as ArrayBufferView;
+      const backing = view.buffer as object;
+      if (seenBuffers.has(backing)) return;
+      seenBuffers.add(backing);
+      totalBytes += view.buffer.byteLength;
+      return;
+    }
+    totalBytes += numericArrayBytes(value);
+  };
+
+  const readTextureSize = (value: unknown): { width: number; height: number; depth: number } | null => {
+    if (!isRecord(value)) return null;
+    const width = Number(value.width);
+    const height = Number(value.height);
+    const depth = Number(value.depth ?? 1);
+    if (![width, height, depth].every(Number.isSafeInteger) || width <= 0 || height <= 0 || depth <= 0) return null;
+    return { width, height, depth };
+  };
+
+  const addTexture = (value: unknown): void => {
+    if (!isRecord(value)) return;
+    const texture = value as BabylonTextureLike;
+    let internal: unknown = null;
+    try {
+      internal = texture.getInternalTexture?.() ?? null;
+    } catch {
+      unknownAllocation = true;
+      return;
+    }
+    const identity = isRecord(internal) ? internal : value;
+    if (seenTextures.has(identity)) return;
+    seenTextures.add(identity);
+
+    let size: { width: number; height: number; depth: number } | null = null;
+    try {
+      size = readTextureSize(internal) ?? readTextureSize(texture.getSize?.());
+    } catch {
+      unknownAllocation = true;
+      return;
+    }
+    if (!size) {
+      unknownAllocation = true;
+      return;
+    }
+    if (isRecord(internal) && internal.isCompressed === true && typeof internal.byteSize !== 'number') {
+      unknownAllocation = true;
+      return;
+    }
+
+    const textureType = isRecord(internal) ? Number(internal.type) : 0;
+    const bytesPerChannel = textureType === 1 ? 4 : textureType === 2 ? 2 : 1;
+    const cube = texture.isCube === true || (isRecord(internal) && internal.isCube === true);
+    const depth = texture.is3D === true || (isRecord(internal) && internal.is3D === true) ? size.depth : 1;
+    const faces = cube ? 6 : 1;
+    const explicitBytes = isRecord(internal) && typeof internal.byteSize === 'number' &&
+      Number.isSafeInteger(internal.byteSize) && internal.byteSize >= 0 ? internal.byteSize : null;
+    if (explicitBytes !== null) {
+      totalBytes += explicitBytes;
+      return;
+    }
+
+    let width = size.width;
+    let height = size.height;
+    let mipDepth = depth;
+    const mipLevelCount = isRecord(internal) && Number.isSafeInteger(internal.mipLevelCount)
+      ? Number(internal.mipLevelCount)
+      : texture.generateMipMaps === true ? 0 : 1;
+    const addMip = (): void => {
+      totalBytes += width * height * mipDepth * faces * 4 * bytesPerChannel;
+      width = Math.max(1, Math.floor(width / 2));
+      height = Math.max(1, Math.floor(height / 2));
+      mipDepth = Math.max(1, Math.floor(mipDepth / 2));
+    };
+    if (mipLevelCount > 1) {
+      for (let level = 0; level < mipLevelCount; level++) addMip();
+    } else {
+      addMip();
+      if (mipLevelCount === 0) {
+        while (width > 1 || height > 1 || mipDepth > 1) addMip();
+      }
+    }
+  };
+
+  const addThinInstanceBuffer = (mesh: Record<string, unknown>, kind: string): void => {
+    if (typeof mesh.thinInstanceGetBuffer !== 'function') return;
+    try {
+      const buffer = (mesh.thinInstanceGetBuffer as (name: string) => unknown)(kind);
+      if (isRecord(buffer) && typeof buffer.getData === 'function') {
+        addArray((buffer.getData as () => unknown)());
+      } else {
+        addArray(buffer);
+      }
+    } catch {
+      unknownAllocation = true;
+    }
+  };
+
+  try {
+    addTexture(scene.environmentTexture);
+    for (const texture of Array.isArray(scene.textures) ? scene.textures : []) addTexture(texture);
+    for (const candidate of meshes) {
+      if (!isRecord(candidate)) continue;
+      if (typeof candidate.getVerticesDataKinds === 'function' && typeof candidate.getVerticesData === 'function') {
+        const kinds = (candidate.getVerticesDataKinds as () => unknown[])();
+        if (!Array.isArray(kinds)) {
+          unknownAllocation = true;
+        } else {
+          for (const kind of kinds) {
+            if (typeof kind !== 'string') continue;
+            addArray((candidate.getVerticesData as (name: string) => unknown)(kind));
+          }
+        }
+      }
+      if (typeof candidate.getIndices === 'function') addArray((candidate.getIndices as () => unknown)());
+      addThinInstanceBuffer(candidate, 'matrix');
+      addThinInstanceBuffer(candidate, 'instanceColor');
+      if (Array.isArray(candidate.instances)) totalBytes += candidate.instances.length * 16 * Float32Array.BYTES_PER_ELEMENT;
+      if (isRecord(candidate.skeleton)) addTexture(candidate.skeleton.boneTexture);
+      const material = candidate.material;
+      if (isRecord(material) && typeof material.getActiveTextures === 'function') {
+        const textures = (material.getActiveTextures as () => unknown[])();
+        if (Array.isArray(textures)) for (const texture of textures) addTexture(texture);
+      }
+    }
+  } catch {
+    return null;
+  }
+  return !unknownAllocation && Number.isSafeInteger(totalBytes) && totalBytes >= 0 ? totalBytes : null;
+}
+
 /** Physical VRAM usage is unavailable in the current browser platform. */
 export async function getVramUsage(): Promise<number | null> {
   return null;
