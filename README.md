@@ -92,7 +92,7 @@ For audited geospatial reference rather than concept art, inspect the [source-de
 
 | Platform | Technologies / project location | Availability and proof |
 |---|---|---|
-| **Public web (desktop, tablet, phone)** | [React, TypeScript, Vite, MapLibre, Cesium](tsm-console/) | GitHub Pages console and visual tests; some layers need online agency sources or configured services. |
+| **Public web (desktop, tablet, phone)** | [React, TypeScript, Vite, MapLibre, Cesium](tsm-console/); Babylon.js 9.26.1 isolated Scene Studio preview on the development branch | Existing Pages console; Babylon preview remains PR-only until metadata/state-word parity and CI/browser acceptance. |
 | **Geospatial and scientific processing** | [Python and GIS scripts](scripts/geospatial/), [scientific code](tsm-console/src/lib/), [government adapters](packages/government/) | Designed for **headless** ingestion, calculations, provenance and CI; exact dataset validity varies. |
 | **Windows desktop packaging** | [Tauri](tsm-console/src-tauri/) and [desktop workflow](.github/workflows/tsm-desktop.yml) | Cross-platform packaging workflows exist; this is different from the UE5.8 native Shipping release. |
 | **Windows 11 native 3D** | [Unreal Engine 5.8 / C++](tsm-native/) and [native build scripts](scripts/native/) | Source and build automation exist; do **not** infer an independently verified, air-gapped Windows Shipping executable. |
@@ -126,6 +126,20 @@ The formulas, limitations and code links are in [Section 4](#4-math-and-science-
 | **DERIVED** | A result calculated from identified inputs and a stated method. |
 | **SCENARIO** | An illustrative what-if model with assumptions, not a forecast. |
 | **REGULATORY** | An actual decision or action issued by an authorized agency; **TSM never manufactures this status**. |
+
+### December 2, 2026 — Scene Studio, renderer migration and open-source adoption
+
+**Console preview version:** `0.3.0-preview.1` (not a production release).
+
+The current development branch adds a Babylon.js 9.26.1 geometry-only 3D Tiles preview in Scene Studio alongside the existing production renderer. It loads the repository's local Posey implicit-tiling tileset, uses a WGS84/ECEF region-bound adapter, and applies a separate application allocation budget and LRU tile-cache cap. The preview is not yet the authoritative feature inspector: `EXT_mesh_features`, `EXT_structural_metadata`, property-table identity, and the TSM B/D/C/T/S/R state-word contract must be implemented and accepted before the Three.js feature adapter can be retired.
+
+The browser guard reports **estimated application GPU payload**, not physical VRAM. JavaScript heap pressure is a separate diagnostic. GPU and network pressure are separate signals; the preview does not claim driver-level VRAM telemetry or certification-grade memory measurement.
+
+The [open-source adoption register](integrations/open-source-candidate-register.json) and [Scene Engineering Research](docs/research/TSM-OPEN-SOURCE-SCENE-ENGINEERING-RESEARCH-2026-12-02.md) record evaluated options for asset pipelines, crowds/vehicles/vegetation, photogrammetry (OpenMVG, Nerfstudio, MicMac and WebODM), codecs, terrain/water rendering, simulation, and CAD/BIM interoperability. Research status is not an installation or an implemented workflow. The [Consensus literature review](docs/research/consensus/Produce%20an%20evidence-based%20open-source%20technology%20and%20implementation%20survey%20for%20T.md) is a discovery aid, not a substitute for project-specific benchmark evidence.
+
+**Engineering boundaries:** Datasmith `.udatasmith` import and Direct Link, Revit/ArchiCAD/SketchUp/Rhino/3ds Max/Cinema 4D/SOLIDWORKS/Navisworks connectors, Unreal Lumen/Path Tracer runtime, physical water simulation, editable terrain sculpting, dynamic shadow authoring, and third-party asset libraries are not represented as completed browser features. The optional Unreal workflow remains separate from the browser console. No synthetic terrain or unverified engineering output is promoted to an authoritative source.
+
+**Release gate:** this preview branch is not merged or deployed until strict typecheck, the full console tests, open-source register contracts, production build, geospatial and native acceptance workflows, and the required main-branch Pages checks pass. Consult the current [Actions runs](https://github.com/ATphobia22/Tri-State-Systems-Manager/actions) and [PR #798](https://github.com/ATphobia22/Tri-State-Systems-Manager/pull/798) for live status.
 
 ### November 22, 2026 — source-alignment and release-gate update
 
