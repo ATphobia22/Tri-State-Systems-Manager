@@ -5,7 +5,7 @@
 
 ## Executive architecture decisions
 
-1. Keep the existing browser production path: MapLibre GL JS, Three.js, NASA-AMMOS 3D Tiles Renderer, Cesium 3D Tiles 1.1, and local PBR/GLB packaging. Babylon.js is an isolated candidate, not a replacement engine.
+1. Keep MapLibre GL JS as the geospatial source-layer viewport and migrate the 3D scene runtime to Babylon.js with NASA-AMMOS 3D Tiles Renderer and local PBR/GLB packaging. The existing Three.js adapter is migration debt, not the target for new 3D work.
 2. Use Blender as the local scene-authoring hub and glTF 2.0/GLB as the browser delivery format. Retain source asset identity, license, attribution, source URL, content hash, transforms, units, material channels, and derivation history.
 3. Separate measured engineering layers from artistic scene dressing. Crowds, traffic, foliage, grass, cinematic water, sky and props may enrich the scene but must never overwrite surveyed terrain, survey control, observed river stage, FEMA layers, or HEC-RAS/SWMM results.
 4. Treat photogrammetry as an offline source-data pipeline. Camera reconstruction and dense models are not automatically engineering-grade elevations. Require GCP/checkpoint validation, explicit CRS, vertical datum, units, geoid model/epoch where applicable, residual report, and SHA-256 provenance.
@@ -17,14 +17,14 @@
 ## Existing TSM foundation
 
 The current repository already includes:
-- MapLibre and Three.js scene rendering.
+- MapLibre geospatial rendering and Babylon.js scene rendering; the Three.js 3D Tiles adapter is legacy migration debt.
 - Cesium 3D Tiles 1.1 and the NASA-AMMOS 3D Tiles Renderer.
 - Adaptive screen-space-error refinement, WebGL2 depth-query occlusion, and WebGPU capability probes.
 - Local PBR/GLB packaging and Blender-oriented material baking.
 - Scene lighting presets and visual-only weather overlays in the 4D Atlas.
 - A 5D scene-manifest contract whose title defines 3D spatial + UTC time + scenario.
 
-A confirmed telemetry defect was found in the existing VRAM monitor: it read performance.memory (JavaScript heap) and treated that as a physical VRAM proxy, although WebGPU does not expose total physical VRAM. The new branch removes that false claim, estimates geometry and texture payloads from the active Three.js scene, compares that estimate to an explicit 512 MiB TSM application budget (configurable per renderer), and keeps JS heap pressure diagnostic-only. This estimate is not a driver-reported VRAM reading; it excludes browser compositor allocations, render targets not reachable from the scene graph, driver overhead, other tabs and other GPU clients.
+A confirmed telemetry defect was found in the existing VRAM monitor: it read performance.memory (JavaScript heap) and treated that as a physical VRAM proxy, although WebGPU does not expose total physical VRAM. The branch removes that false claim, estimates geometry and texture payloads from the active legacy Three.js scene and the Babylon preview scene, compares those estimates to an explicit 512 MiB TSM application budget (configurable per renderer), and keeps JS heap pressure diagnostic-only. The Babylon adapter also supplies a per-tile cache accounting plugin with a 32 MiB conservative fallback when a tile's GPU payload cannot be inspected. These are application allocation estimates, not driver-reported VRAM readings; they exclude browser compositor allocations, render targets not reachable from the scene graph, driver overhead, other tabs and other GPU clients.
 
 ## Asset libraries and scene dressing
 
@@ -74,7 +74,7 @@ A NeRF or Gaussian splat may be visually convincing without being metrically val
 |---|---|---|
 | [Three.js](https://github.com/mrdoob/three.js) | MIT; already used | Current browser 3D runtime |
 | [NASA-AMMOS 3D Tiles Renderer JS](https://github.com/NASA-AMMOS/3DTilesRendererJS) | Apache-2.0; already used | Keep one owner for tileset traversal, SSE refinement and tile lifecycle |
-| [Babylon.js](https://github.com/BabylonJS/Babylon.js) | Apache-2.0 | Isolated scene-authoring/rendering adapter candidate; test 3D Tiles transforms, shared GPU context and duplicate package instances |
+| [Babylon.js](https://github.com/BabylonJS/Babylon.js) | Apache-2.0 | Installed in the local console bundle and wired to a geometry-only 3D Tiles migration preview; structural metadata/state-word parity remains a production gate |
 | [CesiumJS](https://github.com/CesiumGS/cesium) | Apache-2.0 | Existing geospatial globe/3D Tiles option |
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | BSD-3-Clause | Existing 2D/terrain/custom-layer host |
 | [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD) | Apache-2.0 | Native/DCC scene interchange; not a browser delivery replacement |
@@ -108,7 +108,7 @@ AV1 does not compress GLB geometry or PBR textures. Do not use lossy video codec
 
 ## Orthogonal GPU memory guard
 
-Browser APIs do not reliably report total physical VRAM. TSM therefore uses an estimated application GPU payload (unique geometry backing buffers and texture image/mipmap bytes discovered in the active Three.js scene) divided by a configurable TSM budget. This is explicitly not physical VRAM telemetry. FPS/frame-time and network downlink remain independent signals.
+Browser APIs do not reliably report total physical VRAM. TSM therefore uses estimated application GPU payloads (deduplicated geometry backing buffers, morph/instance/skeleton buffers, scene textures and mip levels) divided by a configurable TSM budget. The Babylon adapter also overrides the upstream per-tile byte-accounting gap through a cache plugin. These are explicitly not physical VRAM telemetry. FPS/frame-time and network downlink remain independent signals.
 
 | State | Trigger | Action | Invariant |
 |---|---|---|---|
@@ -194,7 +194,7 @@ The user-directed browser 3D runtime target is **Babylon.js**, while MapLibre re
 5. Implement IFC/CityJSON/STEP intake with property/coordinate preservation tests.
 6. Benchmark KTX2 and Draco/Meshopt against the current 3D Tiles renderer and browser matrix.
 7. Evaluate crowd, vehicle, foliage and water simulation as bounded scene layers.
-8. Evaluate Babylon.js only after the current renderer's acceptance suite remains green; keep Unreal as an optional native path.
+8. Finish Babylon metadata/state-word parity, OBB and cache validation, camera/CRS synchronization, and desktop/mobile acceptance; then retire the Three.js adapter. Keep Unreal as an optional native path.
 
 ## Primary references
 
