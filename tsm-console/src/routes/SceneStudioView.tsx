@@ -21,6 +21,7 @@ const buttonStyle: CSSProperties = { minHeight: 40, padding: '8px 12px', borderR
 
 export default function SceneStudioView(): JSX.Element {
   const [hour, setHour] = useState(17);
+  const [gpuBudgetMiB, setGpuBudgetMiB] = useState(512);
   const [weather, setWeather] = useState<WeatherPreview>('clear');
   const [layerVisibility, setLayerVisibility] = useState<Record<string, boolean>>(defaultMapPlaneVisibility);
   const [mapStatus, setMapStatus] = useState('MapLibre scene initializing');
@@ -97,7 +98,9 @@ export default function SceneStudioView(): JSX.Element {
           </section>
           <section style={sectionStyle} aria-labelledby="scene-gpu-heading">
             <h2 id="scene-gpu-heading" style={{ margin: 0, fontSize: '1.05rem' }}>GPU budget guard</h2>
-            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Active renderer policy: 512 MiB default TSM application payload budget, configurable per renderer instance. This is an estimated scene allocation, not physical VRAM telemetry.</p>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Babylon preview application payload budget: {gpuBudgetMiB} MiB. Sixty percent is assigned to the tile LRU cache; the remaining forty percent is reserved for other scene and renderer allocations. This is an estimated application budget, not physical VRAM telemetry.</p>
+            <label style={labelStyle} htmlFor="tsm-babylon-gpu-budget">Babylon preview budget: {gpuBudgetMiB} MiB</label>
+            <input id="tsm-babylon-gpu-budget" type="range" min="256" max="2048" step="64" value={gpuBudgetMiB} onChange={(event) => setGpuBudgetMiB(Number(event.target.value))} />
             <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Above 85% estimated pressure, the current renderer reduces texture/component quality (T→1, C→0); low bandwidth reduces semantic payload (S→1). Base geometry and datum dimensions (B/D) are preserved. The Babylon preview uses the same explicit allocation estimate and an isolated tile-cache budget; state-word degradation remains gated on metadata parity.</p>
             <a href="https://developer.mozilla.org/en-US/docs/Web/API/GPUAdapter/limits" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Why WebGPU limits are not VRAM telemetry</a>
           </section>
@@ -128,7 +131,7 @@ export default function SceneStudioView(): JSX.Element {
         <h2 id="babylon-preview-heading" style={{ margin: 0, fontSize: '1.1rem' }}>Babylon.js 3D Tiles migration preview</h2>
         <p style={{ margin: 0, color: '#64788b', lineHeight: 1.55, fontSize: '.86rem' }}>This is a separate Babylon.js geospatial viewport loading the repository's local 3D Tiles 1.1 implicit tileset. It uses WGS84 region bounds and an isolated byte-accounted tile cache. Feature-property tables and TSM state-word styling are not yet ported, so this is a geometry migration preview—not an authoritative feature inspector or a replacement for the current evidence map.</p>
         <Suspense fallback={<p role="status" style={{ color: '#64788b' }}>Loading the local Babylon.js runtime…</p>}>
-          <BabylonTilesViewport tilesetUrl={`${import.meta.env.BASE_URL}3d-tiles/buildings-lidar-12450/tileset.json`} height={560} />
+          <BabylonTilesViewport tilesetUrl={`${import.meta.env.BASE_URL}3d-tiles/buildings-lidar-12450/tileset.json`} height={560} gpuMemoryBudgetBytes={gpuBudgetMiB * 1024 * 1024} />
         </Suspense>
       </section>
 
