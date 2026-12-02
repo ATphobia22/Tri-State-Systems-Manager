@@ -20,10 +20,10 @@ test('every primary experience navigation destination has a route', () => {
 });
 
 test('all primary live-console navigation links resolve to registered routes', () => {
-  const navLinks = [...layout.matchAll(/to:\\s*['"]([^'"]+)['"]/g)]
+  const navLinks = [...layout.matchAll(/to:\s*['"]([^'"]+)['"]/g)]
     .map((match) => match[1])
     .filter((path) => path.startsWith('/'));
-  const routePaths = new Set([...router.matchAll(/path:\\s*['"]([^'"]+)['"]/g)].map((match) => {
+  const routePaths = new Set([...router.matchAll(/path:\s*['"]([^'"]+)['"]/g)].map((match) => {
     const path = match[1];
     return path.startsWith('/') ? path : '/' + path;
   }));
