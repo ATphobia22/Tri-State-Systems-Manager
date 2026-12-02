@@ -170,12 +170,19 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
 
       monitor = new VramTelemetryMonitor(
         2_000,
-        (degraded) => {
-          if (degraded) {
-            const bytes = estimateBabylonSceneGpuMemoryBytes(scene);
-            const value = bytes === null ? 'unknown' : (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
-            setStatus('GPU budget guard: Babylon scene payload ' + value + '; preview quality is not yet state-word degraded');
+        (degraded, telemetry) => {
+          if (!degraded) return;
+          const reasons: string[] = [];
+          if (telemetry.gpuMemoryPressureRatio !== null && telemetry.gpuMemoryPressureRatio > 0.85) {
+            reasons.push('GPU payload budget');
           }
+          if (telemetry.bandwidthMbps !== null && telemetry.bandwidthMbps < 10) {
+            reasons.push('network budget');
+          }
+          if (reasons.length === 0) return;
+          const bytes = estimateBabylonSceneGpuMemoryBytes(scene);
+          const value = bytes === null ? 'unknown' : (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
+          setStatus('TSM guard (' + reasons.join(' + ') + '): Babylon scene payload ' + value + '; feature state-word degradation awaits metadata parity');
         },
         () => estimateBabylonSceneGpuMemoryBytes(scene),
         DEFAULT_GPU_MEMORY_BUDGET_BYTES,
