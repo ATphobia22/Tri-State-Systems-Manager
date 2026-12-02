@@ -73,7 +73,7 @@ export default function BackgroundMusic(): React.JSX.Element {
     const el = audioRef.current;
     if (!el) return;
     const onPlay = (): void => { setPlaying(true); setPlaybackError(''); };
-    const onPause = (): void => setPlaying(false);
+    const onPause = (): void => { if (el.paused) setPlaying(false); };
     const onError = (): void => {
       setPlaying(false);
       const detail = el.error?.message || `Media error code ${el.error?.code ?? 'unknown'}`;
