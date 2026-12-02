@@ -189,6 +189,32 @@ describe('TSM GPU memory budget telemetry', () => {
     expect(decodeStateWord(result.degradedWord, 'T')).toBe(3);
   });
 
+  it('updates the GPU application budget while the monitor is running', async () => {
+    vi.useFakeTimers();
+    try {
+      const snapshots: number[] = [];
+      const degradation: boolean[] = [];
+      const monitor = new VramTelemetryMonitor(
+        100,
+        (degraded, telemetry) => {
+          degradation.push(degraded);
+          snapshots.push(telemetry.gpuMemoryBudgetBytes);
+        },
+        () => 900,
+        1000,
+      );
+      monitor.start();
+      await vi.advanceTimersByTimeAsync(100);
+      monitor.setGpuMemoryBudgetBytes(2000);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(snapshots).toEqual([1000, 2000]);
+      expect(degradation).toEqual([true, false]);
+      monitor.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('stops its sampling interval without emitting later telemetry callbacks', async () => {
     vi.useFakeTimers();
     try {
