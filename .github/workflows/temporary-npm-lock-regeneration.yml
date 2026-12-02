@@ -1,0 +1,57 @@
+name: Temporary npm lockfile regeneration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tsm-console/package.json'
+      - 'tsm-console/tests/npm-security-overrides.test.mjs'
+      - '.github/workflows/temporary-npm-lock-regeneration.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate-lock:
+    name: Regenerate and verify patched npm dependency lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tsm-console
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.3.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Pin npm CLI
+        run: npm install --global npm@10.9.2 --no-audit --no-fund
+      - name: Configure public registry
+        run: npm config set registry https://registry.npmjs.org
+      - name: Regenerate lockfile from explicit security overrides
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify locked dependency installation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify package versions and Capacitor archive extraction
+        run: |
+          node --test tests/npm-security-overrides.test.mjs
+          mkdir -p artifacts
+          set +e
+          npm audit --audit-level=high --json > artifacts/npm-audit.json
+          status=$?
+          set -e
+          node ../scripts/ci/validate-npm-audit.mjs artifacts/npm-audit.json "$status"
+      - name: Upload regenerated lockfile and audit evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        with:
+          name: regenerated-npm-lock-and-audit
+          path: |
+            tsm-console/package-lock.json
+            tsm-console/artifacts/npm-audit.json
+          if-no-files-found: error
+          retention-days: 2
