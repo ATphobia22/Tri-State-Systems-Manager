@@ -1,0 +1,173 @@
+# TSM open-source scene, reconstruction and interoperability research
+
+**Research date:** 2026-12-02  
+**Scope:** Extend the existing Tri-State Systems Manager console and geospatial 4D/5D scene pipeline. Candidate discovery does not imply that a package, asset pack, exporter, or runtime adapter has been installed.
+
+## Executive architecture decisions
+
+1. Keep the existing browser production path: MapLibre GL JS, Three.js, NASA-AMMOS 3D Tiles Renderer, Cesium 3D Tiles 1.1, and local PBR/GLB packaging. Babylon.js is an isolated candidate, not a replacement engine.
+2. Use Blender as the local scene-authoring hub and glTF 2.0/GLB as the browser delivery format. Retain source asset identity, license, attribution, source URL, content hash, transforms, units, material channels, and derivation history.
+3. Separate measured engineering layers from artistic scene dressing. Crowds, traffic, foliage, grass, cinematic water, sky and props may enrich the scene but must never overwrite surveyed terrain, survey control, observed river stage, FEMA layers, or HEC-RAS/SWMM results.
+4. Treat photogrammetry as an offline source-data pipeline. Camera reconstruction and dense models are not automatically engineering-grade elevations. Require GCP/checkpoint validation, explicit CRS, vertical datum, units, geoid model/epoch where applicable, residual report, and SHA-256 provenance.
+5. Keep video, mesh and texture compression separate: AV1 is video; Draco/Meshopt are geometry; KTX2/Basis Universal are textures.
+6. Treat Lumen and Unreal Path Tracer as native Unreal capabilities under Epic's engine license, not open-source browser libraries. Lumen is real-time GI/reflections; Path Tracer is an offline/high-quality render path.
+7. Treat Datasmith as a versioned native Unreal interoperability option. Import, Direct Link, Auto Sync and viewport-camera synchronization differ by source application and exporter version; they are not universal one-click capabilities.
+8. Keep the 5D manifest's existing dimensions intact: 3D spatial + UTC time + scenario. GPU resource budgeting is orthogonal to those dimensions, not a new spatial axis.
+
+## Existing TSM foundation
+
+The current repository already includes:
+- MapLibre and Three.js scene rendering.
+- Cesium 3D Tiles 1.1 and the NASA-AMMOS 3D Tiles Renderer.
+- Adaptive screen-space-error refinement, WebGL2 depth-query occlusion, and WebGPU capability probes.
+- Local PBR/GLB packaging and Blender-oriented material baking.
+- Scene lighting presets and visual-only weather overlays in the 4D Atlas.
+- A 5D scene-manifest contract whose title defines 3D spatial + UTC time + scenario.
+
+A confirmed telemetry defect was found in the existing VRAM monitor: it read performance.memory (JavaScript heap) and treated that as a physical VRAM proxy, although WebGPU does not expose total physical VRAM. The new branch removes that false claim, estimates geometry and texture payloads from the active Three.js scene, compares that estimate to an explicit 512 MiB TSM application budget (configurable per renderer), and keeps JS heap pressure diagnostic-only. This estimate is not a driver-reported VRAM reading; it excludes browser compositor allocations, render targets not reachable from the scene graph, driver overhead, other tabs and other GPU clients.
+
+## Asset libraries and scene dressing
+
+| Candidate | Published terms / role | TSM decision |
+|---|---|---|
+| [ambientCG](https://ambientcg.com/) | CC0 material, texture, HDRI and model assets | Preferred PBR source after per-asset license/source receipt and SHA-256 capture |
+| [Poly Haven](https://polyhaven.com/) | CC0 HDRIs, textures and 3D models | Preferred environment/material source; mirror locally after provenance capture |
+| [Kenney](https://kenney.nl/assets) | CC0 asset packs; predominantly stylized props, vehicles and characters | Suitable for stylized set dressing, not a photorealistic source |
+| [Quaternius](https://quaternius.com/) | Modular buildings, vehicles, foliage and animated characters; verify pack-level terms | Evaluate pack-by-pack; never assume all packs share one license |
+| [OpenGameArt](https://opengameart.org/) | Mixed per-asset licenses and attribution | Supplementary only; reject ambiguous licensing |
+| [Blender](https://www.blender.org/) | GPL-licensed authoring application; exported asset licensing is separate | Local DCC hub for Geometry Nodes, procedural vegetation, crowds/vehicles staging, PBR baking and GLB/USD export |
+
+Catalog categories to implement: buildings/facades/roofs, roads and street furniture, vehicles, pedestrians/crowds, trees, shrubs, grass, rocks, ground cover, water materials, sky/HDRI, decals, PBR surfaces and animation clips.
+
+Runtime rules:
+- Static props: instancing, spatial batching, LOD and shared materials.
+- Vehicles and people: fixed-step deterministic simulation, bounded pools, route/network constraints and collision budgets.
+- Vegetation: clustered instancing, distance-based density, wind animation and seasonal variants.
+- Water: separate visual surface plus measured hydraulic fields; never invent WSE/depth/velocity.
+- Materials: glTF PBR, KTX2/Basis Universal, material atlases and reproducible bake settings.
+- Every asset: source URL, license/SPDX, attribution, source SHA-256, package SHA-256, version, format, dimensions, units, category, author, and DERIVED/AUTHORITATIVE classification.
+
+## Photogrammetry and reconstruction
+
+| Project | Main role | TSM recommendation |
+|---|---|---|
+| [OpenMVG](https://github.com/openMVG/openMVG) | Structure-from-Motion, camera intrinsics/extrinsics and sparse point cloud | Candidate camera-geometry stage; pin upstream revision and test camera models |
+| [OpenMVS](https://github.com/cdcseacave/openMVS) | Multi-view stereo, dense cloud, mesh and texture reconstruction | Pair with a validated SfM stage; verify scale, GCP fit, topology and reprojection |
+| [COLMAP](https://github.com/colmap/colmap) | SfM/MVS, sparse/dense reconstruction and repeatable CLI; BSD-3-Clause for COLMAP with third-party notices | Priority local reconstruction baseline |
+| [AliceVision / Meshroom](https://alicevision.org/) | Node-based photogrammetry and artist-facing reconstruction graph; project uses MPL-2.0 | Evaluate for reproducible DCC workflow and cacheable graph outputs |
+| [Nerfstudio](https://docs.nerf.studio/) | NeRF and neural scene reconstruction | Appearance-derived visualization only; not a surveyed DTM or certified surface |
+| [MicMac](https://github.com/micmacIGN/micmac) | Metric photogrammetry and geospatial mapping workflows | Evaluate against GCP/checkpoint benchmarks and pinned build/license |
+| [OpenDroneMap / ODM](https://github.com/OpenDroneMap/ODM) | Drone imagery to orthophoto, point cloud, DSM/DTM and textured model; AGPL-3.0 | Strong local batch candidate; isolate worker and review copyleft obligations |
+| [WebODM](https://github.com/WebODM/WebODM) | User-facing ODM processing workspace; AGPL-3.0 | Optional self-hosted authoring tool, not required browser runtime |
+
+Required pipeline: rights-cleared overlapping imagery + camera metadata + surveyed GCP/checkpoints → SfM camera solution/sparse cloud → dense MVS/point cloud/mesh → orthophoto + DSM + DTM + textured mesh → horizontal CRS and vertical datum/unit/geoid validation → checkpoint residual report → source hash and transform receipt → derived 3D Tiles/GLB.
+
+A NeRF or Gaussian splat may be visually convincing without being metrically valid. Preserve source imagery, camera solution, point cloud, raster products and independent checkpoints. Do not use appearance-only reconstruction for certified elevations or flood determinations.
+
+## Rendering and advanced graphics
+
+| Technology | License/status | Appropriate role |
+|---|---|---|
+| [Three.js](https://github.com/mrdoob/three.js) | MIT; already used | Current browser 3D runtime |
+| [NASA-AMMOS 3D Tiles Renderer JS](https://github.com/NASA-AMMOS/3DTilesRendererJS) | Apache-2.0; already used | Keep one owner for tileset traversal, SSE refinement and tile lifecycle |
+| [Babylon.js](https://github.com/BabylonJS/Babylon.js) | Apache-2.0 | Isolated scene-authoring/rendering adapter candidate; test 3D Tiles transforms, shared GPU context and duplicate package instances |
+| [CesiumJS](https://github.com/CesiumGS/cesium) | Apache-2.0 | Existing geospatial globe/3D Tiles option |
+| [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | BSD-3-Clause | Existing 2D/terrain/custom-layer host |
+| [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD) | Apache-2.0 | Native/DCC scene interchange; not a browser delivery replacement |
+
+Babylon.js 3D Tiles support is an adapter path through the 3D Tiles renderer ecosystem. It does not justify adding a second independent traversal/culling pipeline to the current TSM map renderer.
+
+### Lumen and Path Tracer
+
+Epic's Lumen documentation describes dynamic global illumination and reflections integrated with Nanite, World Partition and Virtual Shadow Maps. Epic's Path Tracer is an offline/high-quality rendering path. These are useful in an optional native Unreal workflow, but Unreal is source-available under Epic's engine license, not an OSI open-source engine. Neither Lumen nor the Unreal Path Tracer is a drop-in browser API. Validate exact engine, exporter and target-GPU versions before promising performance.
+
+### Water, foliage and crowds
+
+- Water: use HEC-RAS/SWMM outputs for physical extent, depth and velocity. Render those fields with depth-aware absorption, flow vectors and shoreline blending. A separate shallow-water solver is a research/sandbox tool until calibrated and independently benchmarked.
+- Grass/foliage: use Blender Geometry Nodes or procedural instancing for authoring; export clustered assets or instanced feature data. Keep land-cover/species source metadata separate from decorative scattering.
+- Crowds/vehicles: fixed-step deterministic simulation, instancing, pooled animation, bounded collision/route calculations and regional LOD. Avoid one heavyweight skeletal actor per person in the regional view.
+- Materials/textures: glTF PBR; KTX2/Basis Universal; shared material atlases; retain original maps and bake recipe.
+
+## Codecs and delivery
+
+| Technology | Compresses | TSM use |
+|---|---|---|
+| [AV1](https://aomedia.org/av1/) via [SVT-AV1](https://github.com/AOMediaCodec/SVT-AV1), [rav1e](https://github.com/xiph/rav1e), [libaom](https://aomedia.googlesource.com/aom/) or [dav1d](https://code.videolan.org/videolan/dav1d) | Video frames | Optional walkthroughs, time-lapse and training media; feature-detect browser decode support |
+| [Draco](https://github.com/google/draco) | Mesh geometry attributes | GLB/3D Tiles geometry where exact decoder/extension is supported |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | Mesh index/vertex payload and GPU-friendly layout | Benchmark for fast decode and cache-friendly geometry |
+| [KTX-Software / Basis Universal](https://github.com/KhronosGroup/KTX-Software) | Texture payload | KTX2 packaging and transcode to supported GPU texture formats |
+| [PMTiles](https://github.com/protomaps/PMTiles) / [COG](https://www.cogeo.org/) | Geospatial tiles and raster delivery | Offline/range-readable imagery and vector/raster distribution |
+
+AV1 does not compress GLB geometry or PBR textures. Do not use lossy video codecs for source rasters, survey data or hydraulic grids.
+
+## Orthogonal GPU memory guard
+
+Browser APIs do not reliably report total physical VRAM. TSM therefore uses an estimated application GPU payload (unique geometry backing buffers and texture image/mipmap bytes discovered in the active Three.js scene) divided by a configurable TSM budget. This is explicitly not physical VRAM telemetry. FPS/frame-time and network downlink remain independent signals.
+
+| State | Trigger | Action | Invariant |
+|---|---|---|---|
+| Normal | Below 70% of app budget | Normal quality | No source data mutation |
+| Watch | 70–85% | Future scheduler should reduce prefetch/concurrency | Do not claim omitted data is absent |
+| Soft limit | Above 85% | Existing state-word policy T→1 and C→0; existing FPS controller raises SSE under load | B and D remain untouched |
+| Hard limit | Budget reached/exceeded | Stop admitting optional assets; future asset manager evicts unpinned LRU visual assets | Never delete source/evidence files |
+| Device loss | WebGL context or WebGPU device lost | Stop dispatch, release owned resources, restore from scene manifest | Preserve provenance and source data |
+
+The current branch implements active-scene geometry/texture estimation, explicit 512 MiB default app budget, JS heap diagnostic-only reporting and unknown-state behavior. Full LRU eviction, render-target accounting, device-tier profiling and real browser benchmark acceptance remain unimplemented follow-on work; do not mark them complete until wired and tested.
+
+## CAD/BIM and Datasmith workflows
+
+Datasmith is an Epic native Unreal integration, not an open-source library. Epic's Unreal Engine 5.9 supported-software matrix is version-specific:
+
+| Application | UE Datasmith/CAD path | Current documentation note |
+|---|---|---|
+| Revit | Datasmith exporter; .udatasmith and Direct Link where supported | Epic lists 2016.3–2023 exporter versions; Autodesk manages the newer 2024+ plugin |
+| ArchiCAD | Datasmith exporter | 23–28 listed beta/experimental in the UE matrix |
+| SketchUp Pro | Datasmith exporter and Direct Link | 2019–2025; preserve companion _Assets folder with .udatasmith |
+| Rhino | Datasmith exporter and direct .3dm import | Up to Rhino 8 |
+| 3ds Max | Datasmith exporter | 2016–2026 |
+| Cinema 4D | Direct C4D importer | Production-ready in the UE matrix; do not infer Direct Link parity |
+| SOLIDWORKS | Direct CAD importer; Datasmith exporter separately beta/experimental | Direct CAD up to 2025; Datasmith exporter 2020–2025 experimental |
+| Navisworks | Datasmith exporter | 2019–2026; supported-apps matrix lists file import, not universal Direct Link |
+
+A .udatasmith file must travel with its companion _Assets directory. Direct Link, Auto Sync, camera synchronization and file import are different capabilities and vary by application/version. The current UE matrix should be checked against the actual TSM Unreal target before installing exporters.
+
+Recommended open interchange boundary:
+- IFC/IFCZIP (buildingSMART) + [IfcOpenShell](https://github.com/IfcOpenShell/IfcOpenShell) for BIM property/relationship preservation; review LGPL and component notices.
+- STEP AP203/AP214/AP242 for mechanical CAD exchange where appropriate.
+- [CityJSON](https://www.cityjson.org/) for semantic 3D city objects.
+- [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD) for native/DCC scene assembly.
+- glTF/GLB for browser delivery.
+- Optional [FreeCAD](https://github.com/FreeCAD/FreeCAD) for local CAD conversion after dependency/license review.
+
+Every conversion must preserve source identity, semantic properties, CRS, vertical datum, units, axis order, origin/transform, source hash and conversion version. Geometry parsing alone is not a successful BIM import if property sets or georeferencing are lost.
+
+## Implementation sequence
+
+1. Correct false VRAM telemetry and test scene-allocation estimation plus B/D invariance.
+2. Complete the Scene Studio route and expose only controls wired to existing renderer capabilities; label visual-only effects.
+3. Build a local asset manifest with license/source hashes and DERIVED/AUTHORITATIVE classification.
+4. Implement local COLMAP/OpenMVS and OpenDroneMap adapters with GCP/CRS/vertical-datum gates.
+5. Implement IFC/CityJSON/STEP intake with property/coordinate preservation tests.
+6. Benchmark KTX2 and Draco/Meshopt against the current 3D Tiles renderer and browser matrix.
+7. Evaluate crowd, vehicle, foliage and water simulation as bounded scene layers.
+8. Evaluate Babylon.js only after the current renderer's acceptance suite remains green; keep Unreal as an optional native path.
+
+## Primary references
+
+- [Epic Datasmith supported software and file types](https://dev.epicgames.com/documentation/unreal-engine/datasmith-supported-software-and-file-types)
+- [Epic Datasmith Direct Link](https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-direct-link-in-unreal-engine)
+- [Epic Lumen](https://dev.epicgames.com/documentation/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine)
+- [Epic Path Tracer](https://dev.epicgames.com/documentation/unreal-engine/path-tracer-in-unreal-engine)
+- [OpenDroneMap docs](https://docs.opendronemap.org/)
+- [COLMAP docs](https://colmap.github.io/)
+- [OpenMVG docs](https://openmvg.readthedocs.io/)
+- [Nerfstudio docs](https://docs.nerf.studio/)
+- [MicMac repository](https://github.com/micmacIGN/micmac)
+- [Khronos glTF](https://www.khronos.org/gltf/)
+- [KTX-Software](https://github.com/KhronosGroup/KTX-Software)
+- [WebGPU specification](https://www.w3.org/TR/webgpu/)
+- [MDN video codec guide](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Video_codecs)
+
+## Explicit non-claims
+
+This research does not install external tools, import third-party assets, certify reconstructed elevations, enable a new renderer, or certify a BIM/geospatial transformation. All candidates remain subject to exact-version license review, dependency/SBOM review, reproducible tests and human engineering approval.
