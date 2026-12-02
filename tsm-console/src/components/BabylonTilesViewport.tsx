@@ -116,20 +116,22 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
         Math.sin(center.latitude),
       );
 
-      engine = new Engine(canvas, true, {
+      const createdEngine = new Engine(canvas, true, {
         useLargeWorldRendering: true,
         preserveDrawingBuffer: false,
         stencil: true,
         doNotHandleContextLost: false,
       });
-      engine.setHardwareScalingLevel(1 / Math.max(1, Math.min(window.devicePixelRatio || 1, 2)));
+      engine = createdEngine;
+      createdEngine.setHardwareScalingLevel(1 / Math.max(1, Math.min(window.devicePixelRatio || 1, 2)));
       const { Scene } = await import('@babylonjs/core/scene.js');
       if (disposed) return;
-      scene = new Scene(engine);
-      scene.useRightHandedSystem = true;
-      scene.clearColor = new Color4(0.035, 0.065, 0.10, 1);
+      const createdScene = new Scene(createdEngine);
+      scene = createdScene;
+      createdScene.useRightHandedSystem = true;
+      createdScene.clearColor = new Color4(0.035, 0.065, 0.10, 1);
 
-      const camera = new GeospatialCamera('tsm-babylon-camera', scene);
+      const camera = new GeospatialCamera('tsm-babylon-camera', createdScene);
       camera.center = new Vector3(ecef.x, ecef.y, ecef.z);
       camera.radius = Math.max(1_500, Math.min(100_000, bounds.radius * 2.1));
       camera.pitch = 1.18;
@@ -140,17 +142,17 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
       camera.addBehavior(new GeospatialClippingBehavior());
       camera.attachControl(true);
 
-      const light = new HemisphericLight('tsm-babylon-ambient', up, scene);
+      const light = new HemisphericLight('tsm-babylon-ambient', up, createdScene);
       light.intensity = 0.9;
 
-      const created = createTsmBabylonTilesRenderer(tilesetUrl, scene);
+      const created = createTsmBabylonTilesRenderer(tilesetUrl, createdScene);
       renderer = created.renderer;
       disposeCompatibility = created.disposeCompatibility;
       loadErrorHandler = (event) => setStatus('Babylon tile load failed: ' + event.url + ' · ' + event.error.message);
       renderer.addEventListener('load-error', loadErrorHandler);
 
       let frame = 0;
-      renderObserver = scene.onBeforeRenderObservable.add(() => {
+      renderObserver = createdScene.onBeforeRenderObservable.add(() => {
         try {
           renderer?.update();
           frame += 1;
@@ -180,23 +182,23 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
             reasons.push('network budget');
           }
           if (reasons.length === 0) return;
-          const bytes = estimateBabylonSceneGpuMemoryBytes(scene);
+          const bytes = estimateBabylonSceneGpuMemoryBytes(createdScene);
           const value = bytes === null ? 'unknown' : (bytes / (1024 * 1024)).toFixed(1) + ' MiB';
           setStatus('TSM guard (' + reasons.join(' + ') + '): Babylon scene payload ' + value + '; feature state-word degradation awaits metadata parity');
         },
-        () => estimateBabylonSceneGpuMemoryBytes(scene),
+        () => estimateBabylonSceneGpuMemoryBytes(createdScene),
         DEFAULT_GPU_MEMORY_BUDGET_BYTES,
       );
       monitor.start();
 
-      const callback = (): void => scene?.render();
+      const callback = (): void => createdScene.render();
       renderCallback = callback;
-      engine.runRenderLoop(callback);
+      createdEngine.runRenderLoop(callback);
       if (typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(() => engine?.resize());
+        resizeObserver = new ResizeObserver(() => createdEngine.resize());
         resizeObserver.observe(canvas);
       } else {
-        resizeHandler = () => engine?.resize();
+        resizeHandler = () => createdEngine.resize();
         window.addEventListener('resize', resizeHandler);
       }
       setStatus('Babylon.js loaded the WGS84 region; requesting 3D Tiles content');
