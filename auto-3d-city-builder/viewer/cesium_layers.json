@@ -1,13 +1,14 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "city_id": "mount-vernon-in",
   "canonical_epsg": 26916,
   "vertical_datum": "NAVD88",
   "layers": [
-    {"id": "buildings-3dtiles", "type": "3D_TILES", "url": "./tiles/tileset.json", "name": "Buildings (3D Tiles 1.1)"},
-    {"id": "terrain-dem", "type": "TERRAIN", "url": "./terrain/", "name": "3DEP / Transvoxel terrain"},
-    {"id": "flood-bfe-context", "type": "GEOJSON", "url": "./overlays/bfe_context.geojson", "name": "BFE 369.1 NAVD88 context"}
+    {"id": "buildings-3dtiles-local", "type": "3D_TILES", "url": "./tiles/tileset.json", "name": "Buildings (local 3D Tiles)", "options": {"maximumScreenSpaceError": 16, "skipLevelOfDetail": true}},
+    {"id": "buildings-ion-lod2", "type": "ION_3D_TILES", "assetId": 6204792, "name": "Mount Vernon LOD2 Compressed (ion)", "options": {"maximumScreenSpaceError": 16}},
+    {"id": "terrain-ion", "type": "ION_TERRAIN", "assetId": 6155964, "name": "Posey terrain (ion)"},
+    {"id": "ortho", "type": "IMAGERY", "url": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer", "name": "Basemap imagery"},
+    {"id": "nwi-screening", "type": "GEOJSON", "url": "./overlays/nwi_context.geojson", "name": "NWI wetlands screening", "style": {"color": "#22c55e", "opacity": 0.3}}
   ],
-  "camera": {"longitude": -88.0142, "latitude": 37.8348, "height": 2500},
-  "notes": ["Do not publish CEII on public clients", "Regulatory BFE is 369.1 ft bare NAVD88"]
+  "camera": {"longitude": -87.8981, "latitude": 37.9323, "height": 2500}
 }

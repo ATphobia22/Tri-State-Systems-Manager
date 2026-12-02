@@ -1,0 +1,26 @@
+{
+  "city_id": "mount-vernon-in",
+  "display_name": "Mount Vernon, Posey County, Indiana",
+  "fips": "18129",
+  "bbox_wgs84": [-88.12, 37.78, -87.72, 38.20],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "ceii_excluded": true,
+  "public_only": true,
+  "inputs": {
+    "ept": "USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016",
+    "dem_path": "data/dem/posey_18129_ground_1m.tif",
+    "dsm_path": "data/dem/posey_18129_dsm_1m.tif",
+    "buildings_laz": "data/lidar/posey_18129_buildings.laz",
+    "footprints_path": "data/footprints/posey_buildings_26916.geojson",
+    "citygml_path": "data/citygml/posey_lod1.gml"
+  },
+  "lod_policy": {
+    "buildings": "LoD1 extrusion from footprints + measuredHeight; LoD2 when roof planes from LiDAR",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT",
+    "roads": "OpenDRIVE via rtron when available"
+  },
+  "tileset_root": "tiles/tileset.json",
+  "ion_assets": { "buildings_lod2": 6204792, "terrain_posey": 6155964 },
+  "deploy": "bash auto-3d-city-builder/pipeline/bootstrap_host.sh"
+}
