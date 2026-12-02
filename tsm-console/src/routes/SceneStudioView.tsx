@@ -136,6 +136,7 @@ export default function SceneStudioView(): JSX.Element {
       <section style={{ ...sectionStyle, marginTop: 20 }} aria-labelledby="babylon-preview-heading">
         <h2 id="babylon-preview-heading" style={{ margin: 0, fontSize: '1.1rem' }}>Babylon.js 3D Tiles migration preview</h2>
         <p style={{ margin: 0, color: '#64788b', lineHeight: 1.55, fontSize: '.86rem' }}>This is a separate Babylon.js geospatial viewport loading the repository's local 3D Tiles 1.1 implicit tileset. It uses WGS84 region bounds and an isolated byte-accounted tile cache. Feature-property tables and TSM state-word styling are not yet ported, so this is a geometry migration preview—not an authoritative feature inspector or a replacement for the current evidence map.</p>
+        <p style={{ margin: 0, color: '#64788b', fontSize: '.82rem' }}>WebGL2 is required. Context-loss and restoration events are reported in the viewport status; the browser's physical VRAM remains undisclosed.</p>
         <Suspense fallback={<p role="status" style={{ color: '#64788b' }}>Loading the local Babylon.js runtime…</p>}>
           <BabylonTilesViewport tilesetUrl={`${import.meta.env.BASE_URL}3d-tiles/buildings-lidar-12450/tileset.json`} height={560} gpuMemoryBudgetBytes={gpuBudgetMiB * 1024 * 1024} />
         </Suspense>
