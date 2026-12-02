@@ -150,6 +150,15 @@ export default function SceneStudioView(): JSX.Element {
           <a href="https://www.blender.org/" target="_blank" rel="noreferrer">Blender · local authoring and procedural asset pipeline</a>
         </section>
         <section style={sectionStyle}>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Video codecs and playback</h2>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Offline AV1 encoding candidates are not installed. For browser playback, prefer WebCodecs and hardware decode when the target browser reports support.</p>
+          <a href="https://ffmpeg.org/" target="_blank" rel="noreferrer">FFmpeg · LGPL/GPL depending on build configuration</a>
+          <a href="https://github.com/AOMediaCodec/SVT-AV1" target="_blank" rel="noreferrer">SVT-AV1 · BSD-3-Clause-Clear encoder</a>
+          <a href="https://github.com/xiph/rav1e" target="_blank" rel="noreferrer">rav1e · BSD-2-Clause encoder</a>
+          <a href="https://aomedia.googlesource.com/aom/" target="_blank" rel="noreferrer">libaom · AV1 reference encoder/decoder</a>
+          <a href="https://github.com/videolan/dav1d" target="_blank" rel="noreferrer">dav1d · BSD-2-Clause decoder</a>
+        </section>
+        <section style={sectionStyle}>
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Photogrammetry tools</h2>
           <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Local processing candidates; each output still requires GCP, CRS and vertical-datum QA.</p>
           <a href="https://github.com/openMVG/openMVG" target="_blank" rel="noreferrer">OpenMVG · camera solution / SfM</a>
