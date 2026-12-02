@@ -45,9 +45,9 @@ vitest@5.1.0
 
 The observed `npm audit` itself **continues to report 12 high advisories**; `waiverApplied: true` means an explicitly tracked, temporary risk was accepted by this repository's policy, not that 12 vulnerabilities were remediated. Do not describe this as a zero-vulnerability or externally audited release. Patch upstream or replace the affected dependency chain when a verified compatible fix exists; remove this exception rather than extending it silently.
 
-## December 2, 2026 — newly published dependency advisories remediated
+## December 2, 2026 — patched dependency versions pinned; CI verification pending
 
-A fresh CI audit on December 2 reported three additional findings outside the two documented exceptions above. TSM pins compatible patched releases in the root tsm-console/package.json overrides and regenerates the npm lockfile with public registry tarball URLs and SHA-512 integrity values:
+A fresh CI audit on December 2 reported three additional findings outside the two documented exceptions above. TSM pins compatible patched releases in the root tsm-console/package.json overrides and updates the npm lockfile entries with public registry tarball URLs and SHA-512 integrity values. The updated dependency graph still requires a clean npm ci and npm audit run on the final PR head:
 
 | Package path | Vulnerable version | Locked remediation | Advisory |
 |---|---:|---:|---|
@@ -56,7 +56,7 @@ A fresh CI audit on December 2 reported three additional findings outside the tw
 | node_modules/ws | 7.5.13 | 7.5.14 | [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) — unbounded automatic pong responses |
 | node_modules/mqtt/node_modules/ws | 8.22.2 | 8.23.0 | [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) — unbounded automatic pong responses |
 
-The tar major-version override is pinned to 8.0.5, the latest published security-fixed release on December 2, and is deliberately accompanied by an executable integration test. The repository's locked @capacitor/cli@8.6.2 implementation imports the named extract function and awaits file-based extraction; the test creates a real tar archive, calls Capacitor's actual extractTemplate helper, and verifies the extracted file. The project requires Node.js 22+, matching tar 8's declared engine.
+The tar major-version override is pinned to 8.0.5, the latest published release on December 2 that is outside the newly disclosed affected ranges, and is deliberately accompanied by an executable integration test. The repository's locked @capacitor/cli@8.6.2 implementation imports the named extract function and awaits file-based extraction; the test creates a real tar archive, calls Capacitor's actual extractTemplate helper, and verifies the extracted file. The project requires Node.js 22+, matching tar 8's declared engine.
 
 These overrides do not suppress npm audit findings. CI still runs npm audit --audit-level=high --json and applies only the pre-existing, time-limited braces/picomatch policy above. The lockfile contract test checks the exact patched versions, registry URLs, and integrity metadata. Any future dependency or API incompatibility must fail tests rather than be waived.
 
