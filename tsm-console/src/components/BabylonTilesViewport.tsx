@@ -62,6 +62,9 @@ export default function BabylonTilesViewport({
   gpuMemoryBudgetBytes = DEFAULT_GPU_MEMORY_BUDGET_BYTES,
 }: BabylonTilesViewportProps): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rendererRef = useRef<ReturnType<typeof createTsmBabylonTilesRenderer>['renderer'] | null>(null);
+  const monitorRef = useRef<VramTelemetryMonitor | null>(null);
+  const gpuBudgetRef = useRef(gpuMemoryBudgetBytes);
   const [status, setStatus] = useState('Babylon.js viewport waiting for initialization');
 
   useEffect(() => {
@@ -94,6 +97,8 @@ export default function BabylonTilesViewport({
       resizeObserver = null;
       resizeHandler = null;
       monitor = null;
+      monitorRef.current = null;
+      rendererRef.current = null;
       renderObserver = null;
       renderer = null;
       disposeCompatibility = null;
@@ -150,8 +155,9 @@ export default function BabylonTilesViewport({
       const light = new HemisphericLight('tsm-babylon-ambient', up, createdScene);
       light.intensity = 0.9;
 
-      const created = createTsmBabylonTilesRenderer(tilesetUrl, createdScene, undefined, gpuMemoryBudgetBytes);
+      const created = createTsmBabylonTilesRenderer(tilesetUrl, createdScene, undefined, gpuBudgetRef.current);
       renderer = created.renderer;
+      rendererRef.current = renderer;
       disposeCompatibility = created.disposeCompatibility;
       loadErrorHandler = (event) => setStatus('Babylon tile load failed: ' + event.url + ' · ' + event.error.message);
       renderer.addEventListener('load-error', loadErrorHandler);
@@ -192,8 +198,9 @@ export default function BabylonTilesViewport({
           setStatus('TSM guard (' + reasons.join(' + ') + '): Babylon scene payload ' + value + '; feature state-word degradation awaits metadata parity');
         },
         () => estimateBabylonSceneGpuMemoryBytes(createdScene),
-        gpuMemoryBudgetBytes,
+        gpuBudgetRef.current,
       );
+      monitorRef.current = monitor;
       monitor.start();
 
       const callback = (): void => createdScene.render();
@@ -220,7 +227,18 @@ export default function BabylonTilesViewport({
       disposed = true;
       disposeResources();
     };
-  }, [tilesetUrl, gpuMemoryBudgetBytes]);
+  }, [tilesetUrl]);
+
+  useEffect(() => {
+    gpuBudgetRef.current = gpuMemoryBudgetBytes;
+    const renderer = rendererRef.current;
+    if (renderer) {
+      const cacheBudgetBytes = Math.floor(gpuMemoryBudgetBytes * 0.6);
+      renderer.lruCache.maxBytesSize = cacheBudgetBytes;
+      renderer.lruCache.minBytesSize = Math.floor(cacheBudgetBytes * 0.75);
+    }
+    monitorRef.current?.setGpuMemoryBudgetBytes(gpuMemoryBudgetBytes);
+  }, [gpuMemoryBudgetBytes]);
 
   return (
     <section style={{ ...sectionStyle, height }} aria-label="Babylon.js 3D Tiles migration preview">
