@@ -273,8 +273,11 @@ export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | nul
     let width = size.width;
     let height = size.height;
     let mipDepth = depth;
-    const mipLevelCount = isRecord(internal) && Number.isSafeInteger(internal.mipLevelCount)
+    const reportedMipLevels = isRecord(internal) && Number.isSafeInteger(internal.mipLevelCount)
       ? Number(internal.mipLevelCount)
+      : 1;
+    const mipLevelCount = reportedMipLevels > 1
+      ? reportedMipLevels
       : texture.generateMipMaps === true ? 0 : 1;
     const addMip = (): void => {
       totalBytes += width * height * mipDepth * faces * 4 * bytesPerChannel;
