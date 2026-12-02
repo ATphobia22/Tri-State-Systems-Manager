@@ -38,4 +38,6 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(sceneStudio, /SUMO/);
   assert.match(sceneStudio, /Recast Navigation/);
   assert.match(sceneStudio, /Terrain sculpting is not enabled/i);
+  assert.match(sceneStudio, /Dynamic shadow controls and editable terrain sculpting are not live/i);
+  assert.match(sceneStudio, /Thin instances for grass, foliage and crowds/);
 });
