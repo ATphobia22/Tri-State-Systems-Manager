@@ -267,7 +267,7 @@ export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | nul
     }
 
     const textureType = isRecord(internal) ? Number(internal.type) : 0;
-    const bytesPerChannel = textureType === 1 ? 4 : textureType === 2 ? 2 : 1;
+    const bytesPerChannel = !Number.isFinite(textureType) || textureType === 0 ? 1 : textureType === 2 ? 2 : 4;
     const cube = texture.isCube === true || (isRecord(internal) && internal.isCube === true);
     const layeredTexture = texture.is3D === true || texture.is2DArray === true ||
       (isRecord(internal) && (internal.is3D === true || internal.is2DArray === true));
