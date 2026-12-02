@@ -1,0 +1,72 @@
+import { TilesRenderer as BabylonTilesRenderer } from '3d-tiles-renderer/babylonjs';
+import { TilesFadePlugin } from '3d-tiles-renderer/babylonjs/plugins';
+import { ImplicitTilingPlugin } from '3d-tiles-renderer/core/plugins';
+import type { Scene } from '@babylonjs/core/scene';
+import { estimateBabylonSceneGpuMemoryBytes } from './vram-telemetry';
+import { Wgs84RegionBoundingSphere, type Wgs84Region } from './babylon-geospatial';
+
+export const UNKNOWN_BABYLON_TILE_ESTIMATE_BYTES = 32 * 1024 * 1024;
+
+type TileLike = {
+  boundingVolume?: { region?: readonly number[] };
+  engineData?: { boundingVolume?: unknown; scene?: unknown };
+};
+type PreprocessNode = (tile: unknown, tilesetDirectory: string, parentTile?: unknown) => void;
+type RendererInternals = {
+  preprocessNode: PreprocessNode;
+};
+
+export type TSMBabylonTilesRenderer = BabylonTilesRenderer & {
+  errorTarget: number;
+};
+
+export function createTsmBabylonTilesRenderer(
+  tilesetUrl: string,
+  scene: Scene,
+  unknownTileEstimateBytes = UNKNOWN_BABYLON_TILE_ESTIMATE_BYTES,
+): { renderer: TSMBabylonTilesRenderer; disposeCompatibility: () => void } {
+  if (!Number.isSafeInteger(unknownTileEstimateBytes) || unknownTileEstimateBytes <= 0) {
+    throw new RangeError('Unknown Babylon tile estimate must be a positive safe integer');
+  }
+
+  const renderer = new BabylonTilesRenderer(tilesetUrl, scene) as TSMBabylonTilesRenderer;
+  renderer.errorTarget = 20;
+  renderer.registerPlugin(new ImplicitTilingPlugin());
+  renderer.registerPlugin(new TilesFadePlugin({ fadeDuration: 250 }));
+
+  const internals = renderer as unknown as RendererInternals;
+  const originalPreprocessNode = internals.preprocessNode;
+  if (typeof originalPreprocessNode !== 'function') {
+    renderer.dispose();
+    throw new Error('Pinned 3D Tiles Renderer Babylon adapter does not expose preprocessNode');
+  }
+
+  const wrappedPreprocessNode: PreprocessNode = function (tile, tilesetDirectory, parentTile): void {
+    originalPreprocessNode.call(this, tile, tilesetDirectory, parentTile);
+    const typedTile = tile as TileLike;
+    const region = typedTile.boundingVolume?.region;
+    if (!region) return;
+    if (!typedTile.engineData) {
+      throw new Error('Babylon tile preprocessing did not initialize engineData');
+    }
+    typedTile.engineData.boundingVolume = new Wgs84RegionBoundingSphere(region as Wgs84Region);
+  };
+  internals.preprocessNode = wrappedPreprocessNode;
+
+  const memoryAccountingPlugin = {
+    calculateBytesUsed(_tile: unknown, tileScene: unknown): number {
+      return estimateBabylonSceneGpuMemoryBytes(tileScene) ?? unknownTileEstimateBytes;
+    },
+  };
+  renderer.registerPlugin(memoryAccountingPlugin);
+
+  let disposed = false;
+  const disposeCompatibility = (): void => {
+    if (disposed) return;
+    disposed = true;
+    internals.preprocessNode = originalPreprocessNode;
+    renderer.unregisterPlugin(memoryAccountingPlugin);
+  };
+
+  return { renderer, disposeCompatibility };
+}
