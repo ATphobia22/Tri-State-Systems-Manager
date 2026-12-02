@@ -1,3 +1,14 @@
+function setRangeValue(selector: string, value: number): void {
+  cy.get(selector).then(($input) => {
+    const input = $input[0] as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    if (!setter) throw new Error('Native input value setter is unavailable');
+    setter.call(input, String(value));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
 describe('Production Cesium WebGL2 time and regional travel', () => {
   it('requires WebGL2 and applies date and scene-time controls to the live scene clock', () => {
     cy.viewport(1440, 1000);
@@ -8,7 +19,7 @@ describe('Production Cesium WebGL2 time and regional travel', () => {
 
     cy.get('[data-testid="cesium-tools-toggle"]').click();
     cy.contains('summary', 'Lighting').click();
-    cy.get('#cesium-light').invoke('val', '8').trigger('input').trigger('change');
+    setRangeValue('#cesium-light', 8);
     cy.get('[data-testid="cesium-time-sync"]', { timeout: 15000 }).should(($status) => {
       expect($status.attr('data-synced')).to.equal('true');
       expect($status.attr('data-time')).to.match(/T08:00$/);
@@ -16,7 +27,7 @@ describe('Production Cesium WebGL2 time and regional travel', () => {
 
     cy.contains('summary', 'April 2025 river replay').click();
     cy.get('[data-testid="cesium-time-sync"]').invoke('attr', 'data-time').then((before) => {
-      cy.get('#cesium-day').invoke('val', '1').trigger('input').trigger('change');
+      setRangeValue('#cesium-day', 1);
       cy.get('[data-testid="cesium-time-sync"]').should(($status) => {
         expect($status.attr('data-time')).not.to.equal(before);
         expect($status.attr('data-time')).to.match(/T08:00$/);
