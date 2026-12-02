@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_GPU_MEMORY_BUDGET_BYTES,
+  captureTelemetry,
+  estimateSceneGpuMemoryBytes,
+  evaluateDegradation,
+  getVramUsage,
+} from '../src/lib/vram-telemetry';
+import { decodeStateWord, encodeStateWord } from '../src/lib/state-word-codec';
+
+const BASE_WORD = encodeStateWord({ B: 2, D: 3, C: 3, T: 3, S: 3 });
+
+describe('TSM GPU memory budget telemetry', () => {
+  it('never reports JavaScript heap usage as physical VRAM', async () => {
+    expect(await getVramUsage()).toBeNull();
+    const snapshot = await captureTelemetry(() => 64, 1024);
+    expect(snapshot.vramUsageRatio).toBeNull();
+    expect(snapshot.gpuMemoryEstimateBytes).toBe(64);
+    expect(snapshot.gpuMemoryPressureRatio).toBeCloseTo(0.0625);
+    expect(snapshot.gpuMemoryBudgetBytes).toBe(1024);
+  });
+
+  it('returns unknown when no inspectable scene graph is available', () => {
+    expect(estimateSceneGpuMemoryBytes(null)).toBeNull();
+    expect(estimateSceneGpuMemoryBytes({})).toBeNull();
+  });
+
+  it('counts unique geometry backing buffers and texture payloads once', () => {
+    const geometryBuffer = new Float32Array(30);
+    const indexBuffer = new Uint16Array(6);
+    const imageBuffer = new Uint8Array(4 * 4 * 4);
+    const texture = { isTexture: true, image: { data: imageBuffer, width: 4, height: 4 }, generateMipmaps: false };
+    const geometry = {
+      attributes: { position: { array: geometryBuffer }, normal: { array: geometryBuffer } },
+      index: { array: indexBuffer },
+    };
+    const scene = { traverse(callback: (node: unknown) => void) { callback({ geometry, material: { map: texture, normalMap: texture } }); } };
+    expect(estimateSceneGpuMemoryBytes(scene)).toBe(geometryBuffer.byteLength + indexBuffer.byteLength + imageBuffer.byteLength);
+  });
+
+  it('uses a conservative full mip-chain estimate for browser image objects', () => {
+    const scene = { traverse(callback: (node: unknown) => void) {
+      callback({ material: { map: { isTexture: true, image: { width: 4, height: 4 }, generateMipmaps: true } } });
+    } };
+    expect(estimateSceneGpuMemoryBytes(scene)).toBe(4 * 4 * 4 + 2 * 2 * 4 + 1 * 1 * 4);
+  });
+
+  it('fails closed to unknown if scene traversal throws', () => {
+    expect(estimateSceneGpuMemoryBytes({ traverse() { throw new Error('scene disposed'); } })).toBeNull();
+  });
+
+  it('degrades texture and components above the soft budget without changing B or D', async () => {
+    const result = evaluateDegradation(BASE_WORD, await captureTelemetry(() => 900, 1000));
+    expect(result.degraded).toBe(true);
+    expect(decodeStateWord(result.degradedWord, 'B')).toBe(2);
+    expect(decodeStateWord(result.degradedWord, 'D')).toBe(3);
+    expect(decodeStateWord(result.degradedWord, 'C')).toBe(0);
+    expect(decodeStateWord(result.degradedWord, 'T')).toBe(1);
+    expect(decodeStateWord(result.degradedWord, 'S')).toBe(3);
+  });
+
+  it('degrades semantic payload independently under low bandwidth', () => {
+    const result = evaluateDegradation(BASE_WORD, {
+      vramUsageRatio: null, gpuMemoryEstimateBytes: null,
+      gpuMemoryBudgetBytes: DEFAULT_GPU_MEMORY_BUDGET_BYTES,
+      gpuMemoryPressureRatio: null, jsHeapPressureRatio: 0.99,
+      bandwidthMbps: 2, timestamp: 1,
+    });
+    expect(result.degraded).toBe(true);
+    expect(decodeStateWord(result.degradedWord, 'B')).toBe(2);
+    expect(decodeStateWord(result.degradedWord, 'D')).toBe(3);
+    expect(decodeStateWord(result.degradedWord, 'S')).toBe(1);
+    expect(decodeStateWord(result.degradedWord, 'T')).toBe(3);
+  });
+
+  it('does not infer GPU pressure from JavaScript heap pressure', () => {
+    const result = evaluateDegradation(BASE_WORD, {
+      vramUsageRatio: null, gpuMemoryEstimateBytes: null,
+      gpuMemoryBudgetBytes: DEFAULT_GPU_MEMORY_BUDGET_BYTES,
+      gpuMemoryPressureRatio: null, jsHeapPressureRatio: 0.99,
+      bandwidthMbps: null, timestamp: 1,
+    });
+    expect(result.degraded).toBe(false);
+    expect(result.degradedWord).toBe(BASE_WORD);
+  });
+});
