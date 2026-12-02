@@ -39,6 +39,9 @@ export function createTsmBabylonTilesRenderer(
   renderer.lruCache = new LRUCache();
   renderer.lruCache.maxBytesSize = Math.floor(gpuMemoryBudgetBytes * 0.6);
   renderer.lruCache.minBytesSize = Math.floor(renderer.lruCache.maxBytesSize * 0.75);
+  const maxTileCount = Math.max(512, Math.min(4_000, Math.floor(gpuMemoryBudgetBytes / (256 * 1024))));
+  renderer.lruCache.maxSize = maxTileCount;
+  renderer.lruCache.minSize = Math.floor(maxTileCount * 0.75);
   renderer.registerPlugin(new ImplicitTilingPlugin());
   renderer.registerPlugin(new TilesFadePlugin({ fadeDuration: 250 }));
 
