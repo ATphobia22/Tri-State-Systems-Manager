@@ -214,7 +214,7 @@
     {
       "id": "ktx-software",
       "url": "https://github.com/KhronosGroup/KTX-Software",
-      "license": "Apache-2.0",
+      "license": "mixed-open-source-licenses; repository-wide per-file notices; optional ETC decoder exception",
       "runtimeFit": "KTX2-Basis-Universal-texture-compression",
       "decision": "priority-texture-pipeline-evaluation",
       "status": "not-integrated"
@@ -257,6 +257,54 @@
       "license": "Epic-Unreal-Engine-license-not-OSI-open-source",
       "runtimeFit": "optional-native-Unreal-CAD-BIM-import-and-Direct-Link",
       "decision": "native-engine-only-version-pinned-workflow",
+      "status": "not-integrated"
+    },
+    {
+      "id": "sumo",
+      "url": "https://github.com/eclipse-sumo/sumo",
+      "license": "EPL-2.0; GPL-2.0-or-later-secondary-option",
+      "runtimeFit": "microscopic-traffic-and-pedestrian-flow-simulation",
+      "decision": "priority-offline-traffic-scenario-engine; export-trajectories-for-instanced-rendering",
+      "status": "not-integrated"
+    },
+    {
+      "id": "recastnavigation",
+      "url": "https://github.com/recastnavigation/recastnavigation",
+      "license": "Zlib",
+      "runtimeFit": "navigation-mesh-pathfinding-and-DetourCrowd-agent-steering",
+      "decision": "priority-bounded-pedestrian-and-vehicle-navigation-library",
+      "status": "not-integrated"
+    },
+    {
+      "id": "carla",
+      "url": "https://github.com/carla-simulator/carla",
+      "license": "MIT-code; CC-BY-assets; Unreal-Engine-license-and-optional-third-party-SDK-notices",
+      "runtimeFit": "high-fidelity-vehicle-sensor-and-environment-simulation",
+      "decision": "optional-native-simulation-lab-only; not-browser-runtime",
+      "status": "not-integrated"
+    },
+    {
+      "id": "open3d",
+      "url": "https://github.com/isl-org/Open3D",
+      "license": "MIT",
+      "runtimeFit": "point-cloud-registration-processing-mesh-and-3D-data-QA",
+      "decision": "priority-offline-photogrammetry-and-LiDAR-QA-utility",
+      "status": "not-integrated"
+    },
+    {
+      "id": "ffmpeg",
+      "url": "https://ffmpeg.org/",
+      "license": "LGPL-2.1-or-later-or-GPL-2.0-or-later-depending-build-and-components",
+      "runtimeFit": "offline-video-transcode-and-AV1-media-packaging",
+      "decision": "optional-local-media-pipeline; pin build configuration and codec patent review",
+      "status": "not-integrated"
+    },
+    {
+      "id": "libaom",
+      "url": "https://aomedia.googlesource.com/aom/",
+      "license": "BSD-2-Clause-plus-AOM-patent-license-terms",
+      "runtimeFit": "AV1-reference-encoder-and-decoder",
+      "decision": "benchmark-quality-and-throughput-against-SVT-AV1-and-rav1e",
       "status": "not-integrated"
     }
   ]
