@@ -101,7 +101,6 @@ export default function BabylonTilesViewport({
       monitor = null;
       monitorRef.current = null;
       rendererRef.current = null;
-      setWebglVersion(0);
       renderObserver = null;
       renderer = null;
       disposeCompatibility = null;
