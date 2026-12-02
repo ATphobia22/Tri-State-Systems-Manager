@@ -58,6 +58,7 @@ export function createTsmBabylonTilesRenderer(
   internals.preprocessNode = wrappedPreprocessNode;
 
   const memoryAccountingPlugin = {
+    name: 'TSMBabylonMemoryAccounting',
     calculateBytesUsed(_tile: unknown, tileScene: unknown): number {
       return estimateBabylonSceneGpuMemoryBytes(tileScene) ?? unknownTileEstimateBytes;
     },
