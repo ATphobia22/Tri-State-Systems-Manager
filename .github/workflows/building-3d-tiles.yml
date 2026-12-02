@@ -54,6 +54,10 @@ on:
       - 'scripts/geospatial/validate_feature_linkage.py'
       - '.github/workflows/building-3d-tiles.yml'
       - 'tsm-console/public/data/posey-buildings-derived.geojson'
+      - 'tsm-console/**'
+      - 'docs/research/**'
+      - 'integrations/open-source-candidate-register.json'
+      - 'tests/contracts/open-source-adoption-register.test.mjs'
   push:
     branches: [main]
     paths:
@@ -114,6 +118,36 @@ jobs:
           python3 -m unittest scripts.geospatial.test_build_hlod_geometric_error -v
           python3 scripts/geospatial/test-hlod-tileset.py
           python3 scripts/geospatial/test-validate-building-tiles-preflight.py
+
+  console-checks:
+    name: TSM console typecheck, tests, and production build
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tsm-console
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.3.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tsm-console/package-lock.json
+      - name: Install locked console dependencies
+        run: npm ci
+      - name: TypeScript strict typecheck
+        run: npm run check:type
+      - name: Console unit and contract tests
+        run: npm run test:all
+      - name: Open-source adoption register contract
+        run: node --test ../tests/contracts/open-source-adoption-register.test.mjs
+      - name: Production browser bundle
+        run: npm run build
 
   build-tiles:
     if: ${{ github.event_name != 'pull_request' }}
