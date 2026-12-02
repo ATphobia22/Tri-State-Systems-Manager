@@ -267,11 +267,10 @@ export class Tiles3DRendererLayer implements maplibregl.CustomLayerInterface {
     // the live Three.js scene against an explicit TSM application budget.
     // This controller is orthogonal to the 3D/time/scenario scene dimensions.
     this.vramMonitor = new VramTelemetryMonitor(5000, (degraded, telemetry) => {
+      const enteredDegradedState = degraded && !this.telemetryDegraded;
       this.telemetryDegraded = degraded;
       this.lastTelemetry = telemetry;
-      if (degraded) {
-        console.info('[Tiles3D] Telemetry degradation active:', telemetry);
-      }
+      if (enteredDegradedState) console.info('[Tiles3D] GPU budget/network degradation active:', telemetry);
     }, () => estimateSceneGpuMemoryBytes(this.mapScene?.scene), this.config.gpuMemoryBudgetBytes);
   }
 
