@@ -57,6 +57,8 @@ describe('TSM Babylon 3D Tiles adapter', () => {
     try {
       expect(renderer.lruCache.maxBytesSize).toBe(Math.floor(4096 * 0.6));
       expect(renderer.lruCache.minBytesSize).toBe(Math.floor(4096 * 0.6 * 0.75));
+      expect(renderer.lruCache.maxSize).toBe(512);
+      expect(renderer.lruCache.minSize).toBe(384);
     } finally {
       disposeCompatibility();
       renderer.dispose();
@@ -78,6 +80,8 @@ describe('TSM Babylon 3D Tiles adapter', () => {
       expect(renderer.errorTarget).toBe(20);
       expect(renderer.lruCache.maxBytesSize).toBe(Math.floor(DEFAULT_GPU_MEMORY_BUDGET_BYTES * 0.6));
       expect(renderer.lruCache.minBytesSize).toBe(Math.floor(renderer.lruCache.maxBytesSize * 0.75));
+      expect(renderer.lruCache.maxSize).toBe(2048);
+      expect(renderer.lruCache.minSize).toBe(1536);
       const plugin = renderer.getPluginByName('TSMBabylonMemoryAccounting') as {
         calculateBytesUsed: (tile: unknown, tileScene: unknown) => number;
       };
