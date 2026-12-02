@@ -138,6 +138,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: tsm-console/package-lock.json
+      - name: Configure public npm registry
+        run: npm config set registry https://registry.npmjs.org
       - name: Install locked console dependencies
         run: npm ci
       - name: TypeScript strict typecheck
