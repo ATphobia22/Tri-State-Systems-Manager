@@ -34,10 +34,13 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(sceneStudio, /No third-party pack is downloaded/i);
   assert.match(sceneStudio, /GPU budget guard/);
   assert.match(sceneStudio, /Babylon.js migration target/);
+  assert.match(sceneStudio, /BabylonTilesViewport/);
+  assert.match(sceneStudio, /3d-tiles\/buildings-lidar-12450\/tileset.json/);
   assert.match(sceneStudio, /Babylon scene estimator is implemented/);
   assert.match(sceneStudio, /SUMO/);
   assert.match(sceneStudio, /Recast Navigation/);
   assert.match(sceneStudio, /Terrain sculpting is not enabled/i);
   assert.match(sceneStudio, /Dynamic shadow controls and editable terrain sculpting are not live/i);
+  assert.match(sceneStudio, /not an authoritative feature inspector/i);
   assert.match(sceneStudio, /Thin instances for grass, foliage and crowds/);
 });
