@@ -35,6 +35,10 @@ A confirmed telemetry defect was found in the existing VRAM monitor: it read per
 | [Kenney](https://kenney.nl/assets) | CC0 asset packs; predominantly stylized props, vehicles and characters | Suitable for stylized set dressing, not a photorealistic source |
 | [Quaternius](https://quaternius.com/) | Modular buildings, vehicles, foliage and animated characters; verify pack-level terms | Evaluate pack-by-pack; never assume all packs share one license |
 | [OpenGameArt](https://opengameart.org/) | Mixed per-asset licenses and attribution | Supplementary only; reject ambiguous licensing |
+| [SUMO](https://github.com/eclipse-sumo/sumo) | EPL-2.0, with GPL-2.0-or-later as a secondary option; microscopic traffic and pedestrian simulation | Priority offline traffic/scenario engine; export trajectories for instanced browser vehicles |
+| [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | Zlib; navmesh/pathfinding and DetourCrowd agent steering | Priority for bounded pedestrian/vehicle navigation, not crowd animation or asset rendering |
+| [CARLA](https://github.com/carla-simulator/carla) | MIT code, CC-BY assets, Unreal Engine license and optional third-party SDK notices | Optional native vehicle/sensor simulation lab; too heavyweight for browser runtime |
+| [Open3D](https://github.com/isl-org/Open3D) | MIT; point-cloud registration, processing and 3D QA | Priority offline photogrammetry/LiDAR QA utility |
 | [Blender](https://www.blender.org/) | GPL-licensed authoring application; exported asset licensing is separate | Local DCC hub for Geometry Nodes, procedural vegetation, crowds/vehicles staging, PBR baking and GLB/USD export |
 
 Catalog categories to implement: buildings/facades/roofs, roads and street furniture, vehicles, pedestrians/crowds, trees, shrubs, grass, rocks, ground cover, water materials, sky/HDRI, decals, PBR surfaces and animation clips.
@@ -95,7 +99,9 @@ Epic's Lumen documentation describes dynamic global illumination and reflections
 | [AV1](https://aomedia.org/av1/) via [SVT-AV1](https://github.com/AOMediaCodec/SVT-AV1), [rav1e](https://github.com/xiph/rav1e), [libaom](https://aomedia.googlesource.com/aom/) or [dav1d](https://code.videolan.org/videolan/dav1d) | Video frames | Optional walkthroughs, time-lapse and training media; feature-detect browser decode support |
 | [Draco](https://github.com/google/draco) | Mesh geometry attributes | GLB/3D Tiles geometry where exact decoder/extension is supported |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | Mesh index/vertex payload and GPU-friendly layout | Benchmark for fast decode and cache-friendly geometry |
-| [KTX-Software / Basis Universal](https://github.com/KhronosGroup/KTX-Software) | Texture payload | KTX2 packaging and transcode to supported GPU texture formats |
+| [KTX-Software / Basis Universal](https://github.com/KhronosGroup/KTX-Software) | Texture payload; mixed repository-wide licenses, including per-file third-party notices | KTX2 packaging and transcode to supported GPU texture formats; exclude the optional non-open-source ETC decoder component if building a strict OSS bundle |
+| [FFmpeg](https://ffmpeg.org/) | Media container/transcoding framework; LGPL/GPL obligations depend on build flags and linked components | Optional local AV1 media packaging; pin build configuration and review codec patent terms |
+| [libaom](https://aomedia.googlesource.com/aom/) | AV1 reference encoder/decoder; BSD-2-Clause plus AOM patent-license terms | Benchmark against SVT-AV1 and rav1e for offline media
 | [PMTiles](https://github.com/protomaps/PMTiles) / [COG](https://www.cogeo.org/) | Geospatial tiles and raster delivery | Offline/range-readable imagery and vector/raster distribution |
 
 AV1 does not compress GLB geometry or PBR textures. Do not use lossy video codecs for source rasters, survey data or hydraulic grids.
@@ -121,12 +127,12 @@ Datasmith is an Epic native Unreal integration, not an open-source library. Epic
 | Application | UE Datasmith/CAD path | Current documentation note |
 |---|---|---|
 | Revit | Datasmith exporter; .udatasmith and Direct Link where supported | Epic lists 2016.3–2023 exporter versions; Autodesk manages the newer 2024+ plugin |
-| ArchiCAD | Datasmith exporter | 23–28 listed beta/experimental in the UE matrix |
+| ArchiCAD | Datasmith exporter | 23–28 in the UE 5.9 matrix; verify exact plugin/engine compatibility and test Direct Link separately |
 | SketchUp Pro | Datasmith exporter and Direct Link | 2019–2025; preserve companion _Assets folder with .udatasmith |
 | Rhino | Datasmith exporter and direct .3dm import | Up to Rhino 8 |
 | 3ds Max | Datasmith exporter | 2016–2026 |
 | Cinema 4D | Direct C4D importer | Production-ready in the UE matrix; do not infer Direct Link parity |
-| SOLIDWORKS | Direct CAD importer; Datasmith exporter separately beta/experimental | Direct CAD up to 2025; Datasmith exporter 2020–2025 experimental |
+| SOLIDWORKS | Export Plugin to CAD importer (up to 2025) and a separate Direct Datasmith importer route (2020–2025) | Epic documents .udatasmith export and a Direct Link preview workflow; do not conflate the CAD and Datasmith importer paths |
 | Navisworks | Datasmith exporter | 2019–2026; supported-apps matrix lists file import, not universal Direct Link |
 
 A .udatasmith file must travel with its companion _Assets directory. Direct Link, Auto Sync, camera synchronization and file import are different capabilities and vary by application/version. The current UE matrix should be checked against the actual TSM Unreal target before installing exporters.
@@ -155,7 +161,14 @@ Every conversion must preserve source identity, semantic properties, CRS, vertic
 ## Primary references
 
 - [Epic Datasmith supported software and file types](https://dev.epicgames.com/documentation/unreal-engine/datasmith-supported-software-and-file-types)
-- [Epic Datasmith Direct Link](https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-direct-link-in-unreal-engine)
+- [Epic Datasmith Direct Link](https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-direct-link-in-unreal-engine) — UE 5.9 docs mark Direct Link Beta
+- [Epic 3ds Max Direct Link and Auto Sync](https://dev.epicgames.com/documentation/unreal-engine/using-direct-link-to-synchronize-3ds-max-and-unreal-engine)
+- [Epic SOLIDWORKS Datasmith workflow](https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-with-solidworks-in-unreal-engine)
+- [MDN GPUAdapter limits](https://developer.mozilla.org/en-US/docs/Web/API/GPUAdapter/limits) — capability limits are tiered, not physical memory telemetry
+- [Recast Navigation](https://github.com/recastnavigation/recastnavigation)
+- [Eclipse SUMO](https://github.com/eclipse-sumo/sumo)
+- [CARLA license and simulator](https://github.com/carla-simulator/carla)
+- [Open3D](https://github.com/isl-org/Open3D)
 - [Epic Lumen](https://dev.epicgames.com/documentation/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine)
 - [Epic Path Tracer](https://dev.epicgames.com/documentation/unreal-engine/path-tracer-in-unreal-engine)
 - [OpenDroneMap docs](https://docs.opendronemap.org/)
