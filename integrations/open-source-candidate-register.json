@@ -1,14 +1,16 @@
 {
   "schemaVersion": "1.0.0",
   "reviewDate": "2026-12-02",
-  "status": "research-only-no-dependencies-added",
+  "status": "controlled-babylon-preview-only",
   "policy": {
     "canonicalUpstreamRequired": true,
     "licenseMustBeVerified": true,
     "lockfileRequired": true,
     "securityReviewRequired": true,
     "independentValidationRequiredForEngineeringAlgorithms": true,
-    "searchRankingIsNotEvidence": true
+    "searchRankingIsNotEvidence": true,
+    "previewIntegrationMustRemainNonAuthoritative": true,
+    "productionReplacementRequiresFeatureMetadataAndStateWordParity": true
   },
   "candidates": [
     {
@@ -185,7 +187,13 @@
       "license": "Apache-2.0",
       "runtimeFit": "optional-browser-scene-authoring-rendering-adapter",
       "decision": "target-browser-3D-runtime; migrate the existing Three.js 3D-Tiles adapter only after porting feature metadata, state-word controls, geospatial transforms, and cache byte accounting; no new Three.js-only features",
-      "status": "not-integrated"
+      "status": "preview-integrated",
+      "integrationScope": "Scene Studio geometry-only 3D Tiles migration preview; no structural-metadata/property-table or TSM state-word inspector parity",
+      "packages": [
+        "@babylonjs/core@9.26.1",
+        "@babylonjs/loaders@9.26.1",
+        "babylonjs-gltf2interface@9.26.1"
+      ]
     },
     {
       "id": "openusd",
