@@ -56,6 +56,8 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(babylonViewport, /new GeospatialCamera/);
   assert.match(babylonViewport, /monitorRef\.current\?\.setGpuMemoryBudgetBytes/);
   assert.match(babylonViewport, /renderer\.lruCache\.maxBytesSize/);
+  assert.match(babylonViewport, /cache\.itemSet\.size/);
+  assert.match(babylonViewport, /cache\.isFull\(\)/);
   assert.match(sceneStudio, /3d-tiles\/buildings-lidar-12450\/tileset.json/);
   assert.match(sceneStudio, /Babylon scene estimator and per-tile cache-accounting plugin are wired/);
   assert.match(sceneStudio, /SUMO/);
