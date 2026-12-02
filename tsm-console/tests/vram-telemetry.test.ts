@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_GPU_MEMORY_BUDGET_BYTES,
   captureTelemetry,
   estimateSceneGpuMemoryBytes,
   evaluateDegradation,
   getVramUsage,
+  VramTelemetryMonitor,
 } from '../src/lib/vram-telemetry';
 import { decodeStateWord, encodeStateWord } from '../src/lib/state-word-codec';
 
@@ -45,6 +46,28 @@ describe('TSM GPU memory budget telemetry', () => {
     expect(estimateSceneGpuMemoryBytes(scene)).toBe(4 * 4 * 4 + 2 * 2 * 4 + 1 * 1 * 4);
   });
 
+  it('counts scene environment, background, morph, instanced, and skeleton GPU resources', () => {
+    const environment = { isTexture: true, image: { width: 8, height: 4 }, generateMipmaps: false };
+    const background = { isTexture: true, image: { width: 2, height: 2 }, generateMipmaps: false };
+    const boneTexture = { isTexture: true, image: { width: 4, height: 4 }, generateMipmaps: false };
+    const morphBuffer = new Float32Array(9);
+    const instanceBuffer = new Float32Array(16 * 3);
+    const scene = {
+      environment,
+      background,
+      traverse(callback: (node: unknown) => void) {
+        callback({
+          geometry: { morphAttributes: { position: [{ array: morphBuffer }] } },
+          instanceMatrix: { array: instanceBuffer },
+          skeleton: { boneTexture },
+        });
+      },
+    };
+    expect(estimateSceneGpuMemoryBytes(scene)).toBe(
+      8 * 4 * 4 + 2 * 2 * 4 + 4 * 4 * 4 + morphBuffer.byteLength + instanceBuffer.byteLength,
+    );
+  });
+
   it('fails closed to unknown if scene traversal throws', () => {
     expect(estimateSceneGpuMemoryBytes({ traverse() { throw new Error('scene disposed'); } })).toBeNull();
   });
@@ -71,6 +94,22 @@ describe('TSM GPU memory budget telemetry', () => {
     expect(decodeStateWord(result.degradedWord, 'D')).toBe(3);
     expect(decodeStateWord(result.degradedWord, 'S')).toBe(1);
     expect(decodeStateWord(result.degradedWord, 'T')).toBe(3);
+  });
+
+  it('stops its sampling interval without emitting later telemetry callbacks', async () => {
+    vi.useFakeTimers();
+    try {
+      const changes: boolean[] = [];
+      const monitor = new VramTelemetryMonitor(100, (degraded) => changes.push(degraded), () => 900, 1000);
+      monitor.start();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(changes).toEqual([true]);
+      monitor.stop();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(changes).toEqual([true]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not infer GPU pressure from JavaScript heap pressure', () => {
