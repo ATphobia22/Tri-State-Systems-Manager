@@ -130,9 +130,9 @@ Datasmith is an Epic native Unreal integration, not an open-source library. Epic
 | ArchiCAD | Datasmith exporter | 23–28 in the UE 5.9 matrix; verify exact plugin/engine compatibility and test Direct Link separately |
 | SketchUp Pro | Datasmith exporter and Direct Link | 2019–2025; preserve companion _Assets folder with .udatasmith |
 | Rhino | Datasmith exporter and direct .3dm import | Up to Rhino 8 |
-| 3ds Max | Datasmith exporter | 2016–2026 |
+| 3ds Max | Datasmith exporter; Direct Link and Auto Sync are explicitly documented | 2016–2026; synchronize or export .udatasmith |
 | Cinema 4D | Direct C4D importer | Production-ready in the UE matrix; do not infer Direct Link parity |
-| SOLIDWORKS | Export Plugin to CAD importer (up to 2025) and a separate Direct Datasmith importer route (2020–2025) | Epic documents .udatasmith export and a Direct Link preview workflow; do not conflate the CAD and Datasmith importer paths |
+| SOLIDWORKS | Export Plugin to CAD importer (up to 2025) and a separate Direct Datasmith importer route (2020–2025) | Epic documents .udatasmith export and Direct Link preview; do not conflate the CAD and Datasmith importer paths |
 | Navisworks | Datasmith exporter | 2019–2026; supported-apps matrix lists file import, not universal Direct Link |
 
 A .udatasmith file must travel with its companion _Assets directory. Direct Link, Auto Sync, camera synchronization and file import are different capabilities and vary by application/version. The current UE matrix should be checked against the actual TSM Unreal target before installing exporters.
