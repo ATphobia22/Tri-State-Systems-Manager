@@ -131,7 +131,7 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
       createdScene.useRightHandedSystem = true;
       createdScene.clearColor = new Color4(0.035, 0.065, 0.10, 1);
 
-      const camera = new GeospatialCamera('tsm-babylon-camera', createdScene);
+      const camera = new GeospatialCamera('tsm-babylon-camera', createdScene, { planetRadius: 6_378_137 });
       camera.center = new Vector3(ecef.x, ecef.y, ecef.z);
       camera.radius = Math.max(1_500, Math.min(100_000, bounds.radius * 2.1));
       camera.pitch = 1.18;
