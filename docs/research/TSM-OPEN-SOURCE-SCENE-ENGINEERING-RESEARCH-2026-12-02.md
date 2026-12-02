@@ -194,6 +194,31 @@ The user-directed browser 3D runtime target is **Babylon.js**, while MapLibre re
 - [Babylon.js procedural textures](https://doc.babylonjs.com/features/featuresDeepDive/materials/using/proceduralTextures)
 - [Babylon.js thin instances](https://doc.babylonjs.com/features/featuresDeepDive/mesh/copies/thinInstances)
 
+## Research evidence and design implications
+
+This section separates measured results and paper claims from TSM engineering decisions. Preprints are not treated as independent validation, and reported performance is not generalized beyond each study's hardware, datasets, and test protocol.
+
+### Web mapping, 3D Tiles 1.1 and semantic tiling
+
+- [Seto et al., Assessment of Display Performance and Comparative Evaluation of Web Map Libraries for Extensive 3D Geospatial Data (arXiv:2602.23660)](https://arxiv.org/abs/2602.23660) compares CesiumJS and MapLibre GL JS with 3D Tiles 1.1, Mapbox Vector Tiles, and deck.gl on PLATEAU building models and VIRTUAL SHIZUOKA point clouds. In the reported setup, MapLibre MVT building display achieved FCP 0.8 s and TBT 0 ms; MapLibre + deck.gl point-cloud display reported TBT below 3 ms, while the CesiumJS point-cloud configuration reported 21,357 ms for the 10 km grid. These are study-specific Lighthouse results, not a universal renderer ranking. TSM should benchmark its own Posey County tiles and point-cloud workloads on identical devices and camera paths.
+- [Usta et al., Visualization of Urban Digital Twins on the web with attribute-driven adaptive tiling (Environmental Modelling & Software, 2026, DOI 10.1016/j.envsoft.2026.106863)](https://doi.org/10.1016/j.envsoft.2026.106863) describes a CityJSON-to-3D-Tiles-1.1 pipeline with a WebGPU viewer, attribute-prioritized tiling, implicit tiling, and glTF 2.0 feature/structural metadata. The design is closely aligned with TSM's semantic state-word approach: prioritize the attributes needed by a view, but preserve feature identity and interoperable metadata in the tileset rather than baking semantics into colors alone.
+
+### Photogrammetry, NeRF and Gaussian Splatting
+
+- [Maikos et al., Large-scale Photorealistic Outdoor 3D Scene Reconstruction from UAV Imagery Using Gaussian Splatting Techniques (arXiv:2602.20342)](https://arxiv.org/abs/2602.20342) presents an end-to-end UAV pipeline with RTMP video, timestamped sensor fusion, camera-pose estimation, SfM/MVS initialization, 3D Gaussian Splatting optimization, and WebSocket delivery of incremental updates. The paper reports visual-quality results within 4–7% of its high-fidelity offline references. Its evaluation is a visual/novel-view reconstruction result; it does not establish survey-grade horizontal or vertical accuracy for engineering terrain or hydraulic boundaries.
+- [Dahal et al., Gaussian Splatting for Real-Time Scene Reconstruction: Methods, Systems, and Trade-offs (arXiv:2610.17513)](https://arxiv.org/abs/2610.17513) surveys pruning, quantization, hierarchical LoD, streaming and memory management. Its reported examples include approximately 90% Gaussian/serialized-byte reduction for PUP 3D-GS and 92.66% model-size reduction for Compact3D on the survey's shared baseline. The survey also shows that fewer Gaussians do not automatically mean higher frame rates: visibility, projected footprint, memory access and rasterizer implementation remain important. It recommends task-specific end-to-end timing because papers often report only a fast sub-stage rather than capture-to-render latency.
+- [Digital Twin Generation from Visual Data: A Survey (arXiv:2504.13159)](https://arxiv.org/abs/2504.13159) describes convergence toward hybrid systems combining explicit geometry and semantics with neural representations. It identifies unresolved conversion between learned representations and standard formats such as USD/glTF/meshes, and continuing gaps in physically consistent lighting/materials and temporal/semantic consistency.
+
+### TSM decisions derived from this evidence
+
+1. **Engineering truth remains explicit and georeferenced.** Surveyed terrain, LiDAR, 3D Tiles 1.1, CityJSON/IFC, feature IDs, property tables, CRS, vertical datum and source provenance remain authoritative. NeRF/3DGS output is a visual-context layer until independently checked against GCPs, control networks and reference surfaces.
+2. **Keep hybrid geometry and appearance separate.** Use Babylon.js for interactive geospatial meshes and PBR materials; evaluate Gaussian splats as an optional appearance layer. Do not use splat opacity, view-dependent color or inferred geometry as a substitute for building feature IDs, terrain breaklines, flood extents or hydraulic model results.
+3. **Benchmark by workload, not brand.** Compare MapLibre + MVT for semantic building layers, deck.gl for dense point clouds, and the Babylon/Cesium 3D Tiles paths for immersive geometry. Use the same device matrix, data, camera path, cache state and test duration.
+4. **Measure the whole pipeline.** Record FCP, LCP, Speed Index, TBT, INP, steady-state FPS, p50/p95 frame time, tile download and parse latency, cache bytes, estimated geometry/texture allocations, network downlink, device/browser/GPU backend and whether the run was cold or warm cache.
+5. **Bound memory and degrade by semantic priority.** Use byte-accounted LRU caches, screen-space-error/LoD selection, progressive loading, and the TSM B/D/C/T/S/R policy. Do not equate browser heap, WebGPU adapter limits or application allocation estimates with physical VRAM.
+6. **Keep live video and scene delivery separate.** For UAV or field-capture workflows, evaluate RTMP/WebSocket or equivalent telemetry/video transport independently from tile delivery. Compare AV1 encoders with H.264/H.265 based on hardware support, latency, bitrate, decoder availability and licensing; use browser WebCodecs when supported rather than bundling a software decoder into the scene renderer.
+7. **Photogrammetry acceptance requires geospatial QA.** Preserve raw imagery, camera calibration/poses, GCPs, CRS and vertical datum; report checkpoint residuals, reprojection error, point density, completeness, and mesh/DSM/DTM accuracy before publishing derived tiles.
+
 ## Implementation sequence
 
 1. Correct false VRAM telemetry and test scene-allocation estimation plus B/D invariance.
