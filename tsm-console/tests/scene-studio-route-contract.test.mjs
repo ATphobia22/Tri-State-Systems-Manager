@@ -47,6 +47,8 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(sceneStudio, /not changed/i);
   assert.match(sceneStudio, /No third-party pack is downloaded/i);
   assert.match(sceneStudio, /GPU budget guard/);
+  assert.match(sceneStudio, /tsm-babylon-gpu-budget/);
+  assert.match(sceneStudio, /gpuMemoryBudgetBytes=\{gpuBudgetMiB \* 1024 \* 1024\}/);
   assert.match(sceneStudio, /Babylon.js migration target/);
   assert.match(sceneStudio, /BabylonTilesViewport/);
   const babylonViewport = readFileSync(new URL('src/components/BabylonTilesViewport.tsx', root), 'utf8');
