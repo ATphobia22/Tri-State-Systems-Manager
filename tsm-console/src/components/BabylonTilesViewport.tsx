@@ -101,6 +101,7 @@ export default function BabylonTilesViewport({
       monitor = null;
       monitorRef.current = null;
       rendererRef.current = null;
+      setWebglVersion(0);
       renderObserver = null;
       renderer = null;
       disposeCompatibility = null;
@@ -135,6 +136,7 @@ export default function BabylonTilesViewport({
         doNotHandleContextLost: false,
       });
       engine = createdEngine;
+      setWebglVersion(createdEngine.version);
       if (createdEngine.version < 2) {
         throw new Error('WebGL2 is required for the Babylon 3D Tiles preview; this browser created a WebGL1 context.');
       }
