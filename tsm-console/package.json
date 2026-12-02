@@ -1,6 +1,6 @@
 {
   "name": "tsm-console",
-  "version": "0.2.1",
+  "version": "0.3.0-preview.1",
   "private": true,
   "description": "Tri-State Systems Manager — government engineering decision-support console",
   "type": "module",
@@ -127,7 +127,10 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "^8.5.2",
-    "three": "0.178.0"
+    "three": "0.178.0",
+    "@babylonjs/core": "9.26.1",
+    "@babylonjs/loaders": "9.26.1",
+    "babylonjs-gltf2interface": "9.26.1"
   },
   "optionalDependencies": {
     "lightningcss-darwin-arm64": "1.33.0",
@@ -157,6 +160,12 @@
     "source-map-js": "^1.2.2",
     "three": "0.178.0",
     "@cesium/engine": "26.4.0",
-    "@cesium/widgets": "16.3.0"
+    "@cesium/widgets": "16.3.0",
+    "cross-spawn": "7.1.0",
+    "tar": "8.0.5",
+    "ws": "7.5.14",
+    "mqtt": {
+      "ws": "8.23.0"
+    }
   }
 }

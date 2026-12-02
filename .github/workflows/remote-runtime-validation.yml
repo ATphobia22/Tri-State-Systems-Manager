@@ -84,6 +84,26 @@ jobs:
           set -euo pipefail
           test -f public/3d-tiles/tileset.json || (echo "Missing tileset.json" && exit 1)
           test -f public/3d-tiles/buildings-3d.json || (echo "Missing buildings-3d.json" && exit 1)
+          test -f public/3d-tiles/buildings-lidar-12450/tileset.json || (echo "Missing Babylon 3D Tiles 1.1 tileset" && exit 1)
+          test -d public/3d-tiles/buildings-lidar-12450/content || (echo "Missing Babylon tileset content directory" && exit 1)
+          test -d public/3d-tiles/buildings-lidar-12450/subtrees || (echo "Missing Babylon implicit subtree directory" && exit 1)
+          find public/3d-tiles/buildings-lidar-12450/content -type f -name '*.glb' -print -quit | grep -q . || (echo "Babylon tileset has no GLB content" && exit 1)
+          find public/3d-tiles/buildings-lidar-12450/subtrees -type f -name '*.subtree' -print -quit | grep -q . || (echo "Babylon tileset has no implicit subtree payload" && exit 1)
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const path = 'public/3d-tiles/buildings-lidar-12450/tileset.json';
+          const tileset = JSON.parse(fs.readFileSync(path, 'utf8'));
+          const region = tileset.root?.boundingVolume?.region;
+          const implicit = tileset.root?.implicitTiling;
+          if (tileset.asset?.version !== '1.1') throw new Error('Babylon preview tileset must be 3D Tiles 1.1');
+          if (!Array.isArray(region) || region.length !== 6 || !region.every(Number.isFinite)) {
+            throw new Error('Babylon preview tileset must define a six-value WGS84 region');
+          }
+          if (implicit?.subdivisionScheme !== 'QUADTREE' || !Number.isInteger(implicit.availableLevels) || implicit.availableLevels < 1) {
+            throw new Error('Babylon preview tileset must define valid QUADTREE implicit tiling');
+          }
+          console.log('Babylon 3D Tiles 1.1 implicit tileset contract valid');
+          NODE
           echo "3D Tiles artifacts present"
       - name: Validate Docker Compose configuration
         run: docker compose -f docker-compose.yml config >/tmp/tsm-compose.yml

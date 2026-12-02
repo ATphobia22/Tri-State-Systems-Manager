@@ -148,6 +148,10 @@ export function mountCesiumRegionalScene(
   });
   const { scene, camera } = widget;
   const gl = widget.canvas.getContext('webgl2');
+  if (!gl) {
+    widget.destroy();
+    throw new Error('WebGL2 is required for the Tri-State regional Cesium scene.');
+  }
   const recovery = new ContextRecoveryManager({
     onStateChange(state) {
       if (stopped) return;

@@ -11,7 +11,7 @@ import { TourOnboardingHint } from './TourOnboardingHint';
 import BackgroundMusic from './BackgroundMusic';
 
 const nav = [
-  { to: '/atlas', label: '4D Engineering Atlas' },
+  { to: '/atlas', label: '4D Engineering Atlas' }, { to: '/scene-studio', label: 'Scene Studio' },
   { to: '/memorial', label: 'Beverly Ann Tucker Memorial', end: true }, { to: '/architecture', label: 'Trust Planes' }, { to: '/experiences', label: 'Experiences' },
   { to: '/cinematic', label: '3D Cinema' }, { to: '/cesium', label: 'Cesium 3D Buildings' },
   { to: '/cinematic-engineering', label: 'Cinema Eng' }, { to: '/workspaces', label: 'Workspaces' },
@@ -25,7 +25,7 @@ const nav = [
 
 const navGroups = [
   { title: 'Explore the River Valley', routes: ['/atlas', '/map', '/globe', '/terrain-3d', '/twin', '/digital-twin-v2'] },
-  { title: 'Engineering & Simulation', routes: ['/engineering-section', '/flood-sim', '/cinematic', '/cesium', '/cinematic-engineering', '/river-watch', '/eoc'] },
+  { title: 'Engineering & Simulation', routes: ['/engineering-section', '/flood-sim', '/cinematic', '/cesium', '/cinematic-engineering', '/river-watch', '/eoc', '/scene-studio'] },
   { title: 'Data & Evidence', routes: ['/data-fabric', '/lineage', '/ledger', '/architecture'] },
   { title: 'Community & Platform', routes: ['/memorial', '/experiences', '/workspaces', '/needs', '/benefit', '/platform'] },
 ] as const;
