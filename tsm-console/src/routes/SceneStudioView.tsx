@@ -111,6 +111,10 @@ export default function SceneStudioView(): JSX.Element {
             <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Babylon.js is the browser 3D target. TSM now supplies WGS84 region handling and a tile byte-accounting plugin around the NASA-AMMOS adapter; TSM feature-metadata/state-word parity remains the production migration gate. Native optional path: Unreal Engine Lumen for real-time GI/reflections and Path Tracer for offline-quality output. These are Epic-licensed engine features, not browser APIs or OSI open-source components.</p>
             <a href="https://dev.epicgames.com/documentation/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Epic Lumen documentation</a>
             <a href="https://dev.epicgames.com/documentation/unreal-engine/path-tracer-in-unreal-engine" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Epic Path Tracer documentation</a>
+            <a href="https://github.com/blender/blender" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Blender Cycles · GPL-3.0-or-later offline path tracer</a>
+            <a href="https://github.com/mitsuba-renderer/mitsuba3" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Mitsuba 3 · BSD-3-Clause offline path tracer</a>
+            <a href="https://github.com/RenderKit/OSPRay" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>OSPRay · Apache-2.0 CPU ray tracing</a>
+            <a href="https://github.com/RenderKit/embree" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Embree · Apache-2.0 ray tracing kernels</a>
           </section>
         </aside>
 
