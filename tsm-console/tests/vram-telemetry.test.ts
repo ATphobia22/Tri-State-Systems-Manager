@@ -3,6 +3,7 @@ import {
   DEFAULT_GPU_MEMORY_BUDGET_BYTES,
   captureTelemetry,
   estimateSceneGpuMemoryBytes,
+  estimateBabylonSceneGpuMemoryBytes,
   evaluateDegradation,
   getVramUsage,
   VramTelemetryMonitor,
@@ -65,6 +66,27 @@ describe('TSM GPU memory budget telemetry', () => {
     };
     expect(estimateSceneGpuMemoryBytes(scene)).toBe(
       8 * 4 * 4 + 2 * 2 * 4 + 4 * 4 * 4 + morphBuffer.byteLength + instanceBuffer.byteLength,
+    );
+  });
+
+  it('estimates Babylon mesh, thin-instance, texture, and scene-environment allocations', () => {
+    const positions = new Float32Array(9);
+    const indices = new Uint16Array(3);
+    const instanceMatrices = new Float32Array(32);
+    const texture = {
+      getSize: () => ({ width: 4, height: 4, depth: 1 }),
+      getInternalTexture: () => ({ width: 4, height: 4, depth: 1, type: 0, isCube: false, is3D: false, mipLevelCount: 1 }),
+    };
+    const mesh = {
+      getVerticesDataKinds: () => ['position', 'normal'],
+      getVerticesData: (kind: string) => kind === 'position' || kind === 'normal' ? positions : null,
+      getIndices: () => indices,
+      thinInstanceGetBuffer: (kind: string) => kind === 'matrix' ? instanceMatrices : null,
+      material: { getActiveTextures: () => [texture] },
+    };
+    const scene = { meshes: [mesh], textures: [texture], environmentTexture: texture };
+    expect(estimateBabylonSceneGpuMemoryBytes(scene)).toBe(
+      positions.byteLength + indices.byteLength + instanceMatrices.byteLength + 4 * 4 * 4,
     );
   });
 
