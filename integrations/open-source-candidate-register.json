@@ -120,7 +120,7 @@
     {
       "id": "openmvg",
       "url": "https://github.com/openMVG/openMVG",
-      "license": "verify-SPDX-at-pinned-revision",
+      "license": "MPL-2.0",
       "runtimeFit": "structure-from-motion-camera-solution-sparse-cloud",
       "decision": "evaluate-as-camera-geometry-stage",
       "status": "not-integrated"
@@ -128,7 +128,7 @@
     {
       "id": "openmvs",
       "url": "https://github.com/cdcseacave/openMVS",
-      "license": "verify-SPDX-at-pinned-revision",
+      "license": "AGPL-3.0",
       "runtimeFit": "multi-view-stereo-dense-cloud-mesh-texture",
       "decision": "pair-with-validated-SfM-and-review-license",
       "status": "not-integrated"
@@ -171,7 +171,8 @@
       "license": "AGPL-3.0",
       "runtimeFit": "orthophoto-point-cloud-DSM-DTM-textured-model-pipeline",
       "decision": "evaluate-as-isolated-local-worker-and-review-copyleft",
-      "status": "not-integrated"
+      "status": "not-integrated",
+      "integrationGate": "OpenDroneMap/ODM is a separate AGPL-3.0 project; do not assume it is the engine behind current WebODM. Evaluate the project independently and review copyleft obligations."
     },
     {
       "id": "webodm",
@@ -179,7 +180,9 @@
       "license": "AGPL-3.0",
       "runtimeFit": "self-hosted-drone-processing-interface",
       "decision": "optional-authoring-workspace-not-runtime-dependency",
-      "status": "not-integrated"
+      "status": "not-integrated",
+      "role": "Independent AGPL-3.0 photogrammetry web application; as of 2026 it is no longer affiliated with OpenDroneMap and uses ODX, MicMac, or LGT processing engines",
+      "integrationGate": "Treat WebODM and OpenDroneMap/ODM as separate projects. Evaluate ODX/MicMac/LGT engine API, GCP/checkpoint workflow, source hashes, CRS/vertical datum and export fidelity; AGPL-3.0 network/service obligations require legal review."
     },
     {
       "id": "babylonjs",
@@ -357,6 +360,24 @@
       "version": "v1.0.0",
       "role": "Next-generation video codec reference encoder/decoder; optional media pipeline only, not geometry or texture compression",
       "integrationGate": "Verify browser decoder availability through WebCodecs on each target device; benchmark AV1 vs AV2 encode/decode latency, quality, bitrate, CPU/GPU power, and confirm applicable patent licensing before distribution"
+    },
+    {
+      "id": "odx",
+      "name": "ODX photogrammetry engine",
+      "status": "not-integrated",
+      "license": "AGPL-3.0",
+      "repository": "https://github.com/WebODM/ODX",
+      "role": "WebODM ecosystem engine for aerial/ground imagery; OpenSfM 1.0, GPU feature matching, georeferenced orthophotos, point clouds, DEMs, textured models and optional 3D Tiles/COG/COPC outputs",
+      "integrationGate": "Pin engine and container digests; validate GCP/checkpoint residuals, camera/CRS/vertical datum, source identity and all output hashes. AGPL-3.0 obligations require legal review."
+    },
+    {
+      "id": "opensplat",
+      "name": "OpenSplat Gaussian Splatting",
+      "status": "not-integrated",
+      "license": "AGPL-3.0",
+      "repository": "https://github.com/WebODM/OpenSplat",
+      "role": "Offline CPU/GPU 3D Gaussian Splatting from ODX/OpenSfM/COLMAP/OpenMVG/Nerfstudio camera poses and sparse points; exports PLY, SPLAT, SPZ and RAD",
+      "integrationGate": "Treat output as derived appearance-only content. Upstream estimates approximately 2 GB GPU memory per million Gaussians; require tiled/LOD streaming, memory benchmarks, camera/CRS provenance and AGPL-3.0 review before adoption."
     }
   ]
 }
