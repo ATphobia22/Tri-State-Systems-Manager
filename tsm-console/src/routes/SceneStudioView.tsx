@@ -156,6 +156,8 @@ export default function SceneStudioView(): JSX.Element {
           <a href="https://github.com/AOMediaCodec/SVT-AV1" target="_blank" rel="noreferrer">SVT-AV1 · BSD-3-Clause-Clear encoder</a>
           <a href="https://github.com/xiph/rav1e" target="_blank" rel="noreferrer">rav1e · BSD-2-Clause encoder</a>
           <a href="https://aomedia.googlesource.com/aom/" target="_blank" rel="noreferrer">libaom · AV1 reference encoder/decoder</a>
+          <a href="https://av2.aomedia.org/v1.0.0/" target="_blank" rel="noreferrer">AV2 v1.0.0 specification · 2026-05-28</a>
+          <a href="https://github.com/AOMediaCodec/avm/tree/v1.0.0" target="_blank" rel="noreferrer">AVM · AV2 reference software (BSD-3-Clause-Clear; patent review required)</a>
           <a href="https://github.com/videolan/dav1d" target="_blank" rel="noreferrer">dav1d · BSD-2-Clause decoder</a>
         </section>
         <section style={sectionStyle}>
