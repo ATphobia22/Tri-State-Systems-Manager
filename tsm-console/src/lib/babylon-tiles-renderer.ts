@@ -6,7 +6,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import { DEFAULT_GPU_MEMORY_BUDGET_BYTES, estimateBabylonSceneGpuMemoryBytes } from './vram-telemetry';
 import { Wgs84RegionBoundingSphere, type Wgs84Region } from './babylon-geospatial';
 
-export const UNKNOWN_BABYLON_TILE_ESTIMATE_BYTES = 32 * 1024 * 1024;
+export const UNKNOWN_BABYLON_TILE_ESTIMATE_BYTES = 128 * 1024 * 1024;
 
 type TileLike = {
   boundingVolume?: { region?: readonly number[] };
