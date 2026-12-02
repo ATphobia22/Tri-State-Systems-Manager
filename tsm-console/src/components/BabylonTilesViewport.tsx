@@ -194,6 +194,8 @@ export default function BabylonTilesViewport({
             };
             const cacheMiB = cache.cachedBytes / (1024 * 1024);
             const cacheLimitMiB = cache.maxBytesSize / (1024 * 1024);
+            setCachedTileCount(cache.itemSet.size);
+            setCacheLimitMiBState(Math.round(cacheLimitMiB));
             const cacheFull = cache.isFull() ? ' · cache cap reached; LOD refinement paused' : '';
             setStatus(
               'Babylon.js · ' + renderer.visibleTiles.size + ' visible · ' +
