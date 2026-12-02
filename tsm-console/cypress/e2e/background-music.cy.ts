@@ -17,6 +17,8 @@ describe('Production browser audio playback', () => {
       const audio = $audio[0] as HTMLAudioElement;
       expect(audio.paused).to.equal(false);
       expect(audio.currentTime).to.be.greaterThan(0);
+      expect(audio.muted).to.equal(false);
+      expect(audio.volume).to.be.greaterThan(0);
       expect(audio.currentSrc).to.include('monster-down.mp3');
     });
 
