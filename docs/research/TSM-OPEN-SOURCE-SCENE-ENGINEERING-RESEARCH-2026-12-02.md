@@ -157,7 +157,7 @@ Datasmith is an Epic native Unreal integration, not an open-source library. Epic
 | SOLIDWORKS | Export Plugin to CAD importer (up to 2025) and a separate Direct Datasmith importer route (2020–2025) | Epic documents .udatasmith export and Direct Link preview; do not conflate the CAD and Datasmith importer paths |
 | Navisworks | Datasmith exporter | 2019–2026; supported-apps matrix lists file import, not universal Direct Link |
 
-A .udatasmith file must travel with its companion _Assets directory. Direct Link, Auto Sync, camera synchronization and file import are different capabilities and vary by application/version. The current UE matrix should be checked against the actual TSM Unreal target before installing exporters.
+A .udatasmith file must travel with its companion _Assets directory. Epic's UE 5.9 documentation labels Datasmith Direct Link Beta and advises caution before shipping; it supports incremental geometry updates but is not a universal production guarantee. Direct Link, Auto Sync, camera synchronization and file import are different capabilities and vary by application/version. The current UE matrix should be checked against the actual TSM Unreal target before installing exporters. Epic also documents Datasmith metadata as geometry-only and read-only in the editor, with imported keys and values represented as strings. TSM must therefore map, type-check and validate Datasmith properties before they can populate semantic feature metadata or the B/D/C/T/S/R state word.
 
 Recommended open interchange boundary:
 - IFC/IFCZIP (buildingSMART) + [IfcOpenShell](https://github.com/IfcOpenShell/IfcOpenShell) for BIM property/relationship preservation; review LGPL and component notices.
@@ -246,7 +246,8 @@ This section separates measured results and paper claims from TSM engineering de
 ## Primary references
 
 - [Epic Datasmith supported software and file types](https://dev.epicgames.com/documentation/unreal-engine/datasmith-supported-software-and-file-types)
-- [Epic Datasmith Direct Link](https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-direct-link-in-unreal-engine) — UE 5.9 docs mark Direct Link Beta
+- [Epic Datasmith Direct Link](https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-direct-link-in-unreal-engine)
+- [Epic Datasmith metadata](https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-metadata-in-unreal-engine) — UE 5.9 docs mark Direct Link Beta
 - [Epic 3ds Max Direct Link and Auto Sync](https://dev.epicgames.com/documentation/unreal-engine/using-direct-link-to-synchronize-3ds-max-and-unreal-engine)
 - [Epic SOLIDWORKS Datasmith workflow](https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-with-solidworks-in-unreal-engine)
 - [MDN GPUAdapter limits](https://developer.mozilla.org/en-US/docs/Web/API/GPUAdapter/limits) — capability limits are tiered, not physical memory telemetry
