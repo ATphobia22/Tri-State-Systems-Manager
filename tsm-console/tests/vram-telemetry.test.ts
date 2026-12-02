@@ -90,6 +90,28 @@ describe('TSM GPU memory budget telemetry', () => {
     );
   });
 
+  it('counts Babylon morph-target and CPU skeleton animation buffers', () => {
+    const morphPositions = new Float32Array(9);
+    const morphNormals = new Float32Array(9);
+    const boneMatrices = new Float32Array(32);
+    const morphTarget = {
+      getPositions: () => morphPositions,
+      getNormals: () => morphNormals,
+      getTangents: () => null,
+      getUVs: () => null,
+    };
+    const mesh = {
+      getVerticesDataKinds: () => [],
+      getVerticesData: () => null,
+      getIndices: () => null,
+      morphTargetManager: { numTargets: 1, getTarget: () => morphTarget },
+      skeleton: { boneTexture: null, getTransformMatrices: () => boneMatrices },
+    };
+    expect(estimateBabylonSceneGpuMemoryBytes({ meshes: [mesh] })).toBe(
+      morphPositions.byteLength + morphNormals.byteLength + boneMatrices.byteLength,
+    );
+  });
+
   it('counts Babylon 2D-array texture layers', () => {
     const texture = {
       is2DArray: true,
