@@ -172,7 +172,10 @@ export default function SceneStudioView(): JSX.Element {
           <a href="https://alicevision.org/" target="_blank" rel="noreferrer">AliceVision / Meshroom</a>
           <a href="https://docs.nerf.studio/" target="_blank" rel="noreferrer">Nerfstudio · appearance reconstruction</a>
           <a href="https://github.com/micmacIGN/micmac" target="_blank" rel="noreferrer">MicMac · metric photogrammetry</a>
-          <a href="https://docs.opendronemap.org/" target="_blank" rel="noreferrer">OpenDroneMap / WebODM · geospatial products</a>
+          <a href="https://github.com/WebODM/ODX" target="_blank" rel="noreferrer">ODX · AGPL-3.0 photogrammetry engine (3D Tiles/COG/COPC exports)</a>
+          <a href="https://docs.webodm.org/" target="_blank" rel="noreferrer">WebODM · AGPL-3.0 authoring app (ODX, MicMac, LGT engines)</a>
+          <a href="https://github.com/WebODM/OpenSplat" target="_blank" rel="noreferrer">OpenSplat · AGPL-3.0 Gaussian splatting (derived appearance only)</a>
+          <a href="https://github.com/OpenDroneMap/ODM" target="_blank" rel="noreferrer">OpenDroneMap / ODM · separate AGPL-3.0 project</a>
         </section>
         <section style={sectionStyle}>
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Crowds, vehicles and vegetation</h2>
