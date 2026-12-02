@@ -33,6 +33,8 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(sceneStudio, /not changed/i);
   assert.match(sceneStudio, /No third-party pack is downloaded/i);
   assert.match(sceneStudio, /GPU budget guard/);
+  assert.match(sceneStudio, /Babylon.js migration target/);
+  assert.match(sceneStudio, /Babylon scene estimator is implemented/);
   assert.match(sceneStudio, /SUMO/);
   assert.match(sceneStudio, /Recast Navigation/);
   assert.match(sceneStudio, /Terrain sculpting is not enabled/i);
