@@ -168,11 +168,20 @@ export default function BabylonTilesViewport({
           renderer?.update();
           frame += 1;
           if (frame % 90 === 0 && renderer) {
-            const cachedBytes = (renderer.lruCache as unknown as { cachedBytes: number }).cachedBytes;
-            const cacheMiB = cachedBytes / (1024 * 1024);
+            const cache = renderer.lruCache as unknown as {
+              cachedBytes: number;
+              itemSet: Map<unknown, unknown>;
+              maxBytesSize: number;
+              maxSize: number;
+              isFull: () => boolean;
+            };
+            const cacheMiB = cache.cachedBytes / (1024 * 1024);
+            const cacheLimitMiB = cache.maxBytesSize / (1024 * 1024);
+            const cacheFull = cache.isFull() ? ' · cache cap reached; LOD refinement paused' : '';
             setStatus(
-              'Babylon.js · ' + renderer.visibleTiles.size + ' visible tiles · ' +
-              cacheMiB.toFixed(1) + ' MiB estimated tile cache',
+              'Babylon.js · ' + renderer.visibleTiles.size + ' visible · ' +
+              cache.itemSet.size + '/' + cache.maxSize + ' cached tiles · ' +
+              cacheMiB.toFixed(1) + '/' + cacheLimitMiB.toFixed(0) + ' MiB' + cacheFull,
             );
           }
         } catch (error) {
