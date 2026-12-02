@@ -90,6 +90,23 @@ describe('TSM GPU memory budget telemetry', () => {
     );
   });
 
+  it('counts Babylon 2D-array texture layers', () => {
+    const texture = {
+      is2DArray: true,
+      getSize: () => ({ width: 2, height: 2, depth: 3 }),
+      getInternalTexture: () => ({ width: 2, height: 2, depth: 3, type: 0, is2DArray: true, mipLevelCount: 1 }),
+    };
+    expect(estimateBabylonSceneGpuMemoryBytes({ meshes: [], textures: [texture] })).toBe(2 * 2 * 3 * 4);
+  });
+
+  it('fails closed when a compressed Babylon texture has no byte-size metadata', () => {
+    const texture = {
+      getSize: () => ({ width: 64, height: 64, depth: 1 }),
+      getInternalTexture: () => ({ width: 64, height: 64, depth: 1, isCompressed: true, mipLevelCount: 1 }),
+    };
+    expect(estimateBabylonSceneGpuMemoryBytes({ meshes: [], textures: [texture] })).toBeNull();
+  });
+
   it('estimates Babylon TransformNode tile roots through getChildMeshes', () => {
     const vertices = new Float32Array(12);
     const mesh = {
