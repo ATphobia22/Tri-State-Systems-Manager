@@ -272,8 +272,8 @@ export default function BabylonTilesViewport({
 
   return (
     <section style={{ ...sectionStyle, height }} aria-label="Babylon.js 3D Tiles migration preview">
-      <canvas ref={canvasRef} style={canvasStyle} aria-label="Interactive Babylon.js 3D Tiles viewport" />
-      <div role="status" aria-live="polite" style={{
+      <canvas ref={canvasRef} data-testid="babylon-scene-canvas" data-webgl-version={webglVersion} style={canvasStyle} aria-label="Interactive Babylon.js 3D Tiles viewport" />
+      <div data-testid="babylon-tiles-status" data-cached-tiles={cachedTileCount} data-cache-limit-mib={cacheLimitMiBState} role="status" aria-live="polite" style={{
         position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 2,
         padding: '8px 12px', borderRadius: 8, color: '#f1f5f9',
         background: 'rgba(10, 24, 40, .82)', fontSize: '.78rem',
