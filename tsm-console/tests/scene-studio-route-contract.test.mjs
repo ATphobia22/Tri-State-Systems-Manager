@@ -54,6 +54,9 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   const babylonViewport = readFileSync(new URL('src/components/BabylonTilesViewport.tsx', root), 'utf8');
   assert.match(babylonViewport, /planetRadius: 6_378_137/);
   assert.match(babylonViewport, /new GeospatialCamera/);
+  assert.match(babylonViewport, /createdEngine\.version < 2/);
+  assert.match(babylonViewport, /webglcontextlost/);
+  assert.match(babylonViewport, /webglcontextrestored/);
   assert.match(babylonViewport, /monitorRef\.current\?\.setGpuMemoryBudgetBytes/);
   assert.match(babylonViewport, /renderer\.lruCache\.maxBytesSize/);
   assert.match(babylonViewport, /cache\.itemSet\.size/);
