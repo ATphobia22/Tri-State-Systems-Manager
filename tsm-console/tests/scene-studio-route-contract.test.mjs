@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const root = new URL('../', import.meta.url);
+const router = readFileSync(new URL('src/lib/router.tsx', root), 'utf8');
+const layout = readFileSync(new URL('src/components/RootLayout.tsx', root), 'utf8');
+const experiences = readFileSync(new URL('src/routes/ExperiencesView.tsx', root), 'utf8');
+const sceneStudio = readFileSync(new URL('src/routes/SceneStudioView.tsx', root), 'utf8');
+
+test('every primary experience navigation destination has a route', () => {
+  assert.match(layout, /to: '\/experiences'/);
+  assert.match(router, /path: 'experiences'.*ExperiencesView/s);
+  assert.match(router, /path: 'experience\/living-river'/);
+  assert.match(router, /path: 'experience\/scenario-sandbox'/);
+  assert.match(router, /path: 'experience\/evidence-storyboard'/);
+  assert.match(experiences, /experience\/living-river/);
+  assert.match(experiences, /experience\/scenario-sandbox/);
+  assert.match(experiences, /experience\/evidence-storyboard/);
+});
+
+test('Scene Studio route is reachable from primary navigation', () => {
+  assert.match(layout, /to: '\/scene-studio'/);
+  assert.match(layout, /routes: \[[^\]]*'\/scene-studio'/s);
+  assert.match(router, /path: 'scene-studio'.*SceneStudioView/s);
+});
+
+test('Scene Studio uses existing source-backed map layers and labels visual-only controls', () => {
+  assert.match(sceneStudio, /MAP_PLANE_FABRIC/);
+  assert.match(sceneStudio, /TriStateDigitalTwinMap/);
+  assert.match(sceneStudio, /Visual weather effect/);
+  assert.match(sceneStudio, /not live weather observations/i);
+  assert.match(sceneStudio, /not changed/i);
+  assert.match(sceneStudio, /No third-party pack is downloaded/i);
+});
