@@ -86,6 +86,8 @@ export default function BabylonTilesViewport({
     const disposeResources = (): void => {
       resizeObserver?.disconnect();
       if (resizeHandler) window.removeEventListener('resize', resizeHandler);
+      if (contextLostHandler) canvas.removeEventListener('webglcontextlost', contextLostHandler, false);
+      if (contextRestoredHandler) canvas.removeEventListener('webglcontextrestored', contextRestoredHandler, false);
       monitor?.stop();
       if (scene && renderObserver) scene.onBeforeRenderObservable.remove(renderObserver);
       if (engine && renderCallback) engine.stopRenderLoop(renderCallback);
@@ -133,6 +135,20 @@ export default function BabylonTilesViewport({
         doNotHandleContextLost: false,
       });
       engine = createdEngine;
+      if (createdEngine.version < 2) {
+        throw new Error('WebGL2 is required for the Babylon 3D Tiles preview; this browser created a WebGL1 context.');
+      }
+      contextLostHandler = (event: Event): void => {
+        event.preventDefault();
+        setStatus('WebGL2 context lost; waiting for browser restoration');
+      };
+      contextRestoredHandler = (): void => {
+        createdEngine.resize();
+        renderer?.update();
+        setStatus('WebGL2 context restored; resuming 3D Tiles rendering');
+      };
+      canvas.addEventListener('webglcontextlost', contextLostHandler, false);
+      canvas.addEventListener('webglcontextrestored', contextRestoredHandler, false);
       createdEngine.setHardwareScalingLevel(1 / Math.max(1, Math.min(window.devicePixelRatio || 1, 2)));
       const { Scene } = await import('@babylonjs/core/scene.js');
       if (disposed) return;
