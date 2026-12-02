@@ -251,7 +251,6 @@ export function evaluateDegradation(stateWord: number, telemetry: TelemetrySnaps
 /** Periodic monitor with single-flight sampling and deterministic teardown. */
 export class VramTelemetryMonitor {
   private intervalId: ReturnType<typeof setInterval> | null = null;
-  private lastDegraded = false;
   private inFlight = false;
   private generation = 0;
 
@@ -277,13 +276,9 @@ export class VramTelemetryMonitor {
         const pressure = telemetry.gpuMemoryPressureRatio;
         const degraded = (pressure !== null && pressure > GPU_MEMORY_SOFT_LIMIT_RATIO) ||
           (telemetry.bandwidthMbps !== null && telemetry.bandwidthMbps < LOW_BANDWIDTH_THRESHOLD_MBPS);
-        if (degraded !== this.lastDegraded) {
-          this.lastDegraded = degraded;
-          this.onDegradationChange?.(degraded, telemetry);
-        }
+        this.onDegradationChange?.(degraded, telemetry);
       } catch {
-        if (generation === this.generation && this.lastDegraded) {
-          this.lastDegraded = false;
+        if (generation === this.generation) {
           this.onDegradationChange?.(false, {
             vramUsageRatio: null,
             gpuMemoryEstimateBytes: null,
@@ -295,7 +290,7 @@ export class VramTelemetryMonitor {
           });
         }
       } finally {
-        this.inFlight = false;
+        if (generation === this.generation) this.inFlight = false;
       }
     }, this.checkIntervalMs);
   }
