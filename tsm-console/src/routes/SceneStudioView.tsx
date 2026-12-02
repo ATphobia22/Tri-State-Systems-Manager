@@ -84,7 +84,7 @@ export default function SceneStudioView(): JSX.Element {
           <section style={sectionStyle} aria-labelledby="scene-babylon-heading">
             <h2 id="scene-babylon-heading" style={{ margin: 0, fontSize: '1.05rem' }}>Babylon.js migration target</h2>
             <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>MapLibre remains the geospatial base map. Babylon.js is the target 3D runtime for assets, PBR/Node materials, vegetation, vehicles, crowds, and water presentation. No new Three.js-only scene features are planned.</p>
-            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>The upstream Babylon 3D Tiles adapter currently has incomplete tile byte accounting and lacks TSM structural-metadata/state-word parity. It must pass the migration gates in the research report before replacing the existing adapter.</p>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>The Babylon scene estimator is implemented for mesh buffers, thin instances, skeleton textures, environment textures, and mip chains. It is not yet connected to a Babylon renderer; the upstream adapter still has incomplete tile byte accounting and lacks TSM structural-metadata/state-word parity. It must pass the migration gates in the research report before replacing the existing adapter.</p>
             <a href="https://github.com/NASA-AMMOS/3DTilesRendererJS/tree/master/src/babylonjs/renderer" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Babylon 3D Tiles renderer source</a>
             <a href="https://doc.babylonjs.com/features/featuresDeepDive/materials/using/introToPBR" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>PBR material workflow</a>
             <a href="https://doc.babylonjs.com/features/featuresDeepDive/materials/node_material" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Node Material Editor</a>
@@ -93,7 +93,7 @@ export default function SceneStudioView(): JSX.Element {
           <section style={sectionStyle} aria-labelledby="scene-gpu-heading">
             <h2 id="scene-gpu-heading" style={{ margin: 0, fontSize: '1.05rem' }}>GPU budget guard</h2>
             <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Active renderer policy: 512 MiB default TSM application payload budget, configurable per renderer instance. This is an estimated scene allocation, not physical VRAM telemetry.</p>
-            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Above 85% estimated pressure, the renderer reduces texture/component quality (T→1, C→0); low bandwidth reduces semantic payload (S→1). Base geometry and datum dimensions (B/D) are preserved.</p>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Above 85% estimated pressure, the current renderer reduces texture/component quality (T→1, C→0); low bandwidth reduces semantic payload (S→1). Base geometry and datum dimensions (B/D) are preserved. A separate Babylon scene estimator is ready for migration wiring.</p>
             <a href="https://developer.mozilla.org/en-US/docs/Web/API/GPUAdapter/limits" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Why WebGPU limits are not VRAM telemetry</a>
           </section>
 
