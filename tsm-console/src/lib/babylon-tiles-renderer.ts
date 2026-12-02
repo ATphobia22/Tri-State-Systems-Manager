@@ -25,15 +25,19 @@ export function createTsmBabylonTilesRenderer(
   tilesetUrl: string,
   scene: Scene,
   unknownTileEstimateBytes = UNKNOWN_BABYLON_TILE_ESTIMATE_BYTES,
+  gpuMemoryBudgetBytes = DEFAULT_GPU_MEMORY_BUDGET_BYTES,
 ): { renderer: TSMBabylonTilesRenderer; disposeCompatibility: () => void } {
   if (!Number.isSafeInteger(unknownTileEstimateBytes) || unknownTileEstimateBytes <= 0) {
     throw new RangeError('Unknown Babylon tile estimate must be a positive safe integer');
+  }
+  if (!Number.isSafeInteger(gpuMemoryBudgetBytes) || gpuMemoryBudgetBytes <= 0) {
+    throw new RangeError('Babylon GPU memory budget must be a positive safe integer');
   }
 
   const renderer = new BabylonTilesRenderer(tilesetUrl, scene) as TSMBabylonTilesRenderer;
   renderer.errorTarget = 20;
   renderer.lruCache = new LRUCache();
-  renderer.lruCache.maxBytesSize = Math.floor(DEFAULT_GPU_MEMORY_BUDGET_BYTES * 0.6);
+  renderer.lruCache.maxBytesSize = Math.floor(gpuMemoryBudgetBytes * 0.6);
   renderer.lruCache.minBytesSize = Math.floor(renderer.lruCache.maxBytesSize * 0.75);
   renderer.registerPlugin(new ImplicitTilingPlugin());
   renderer.registerPlugin(new TilesFadePlugin({ fadeDuration: 250 }));
