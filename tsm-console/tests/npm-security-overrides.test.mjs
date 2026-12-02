@@ -13,13 +13,13 @@ const capacitorTemplate = require('../node_modules/@capacitor/cli/dist/util/temp
 
 test('security overrides and lockfile resolve only patched dependency versions', () => {
   assert.equal(packageJson.overrides['cross-spawn'], '7.1.0');
-  assert.equal(packageJson.overrides.tar, '8.0.0');
+  assert.equal(packageJson.overrides.tar, '8.0.5');
   assert.equal(packageJson.overrides.ws, '7.5.14');
   assert.equal(packageJson.overrides.mqtt.ws, '8.23.0');
 
   const expected = new Map([
     ['node_modules/cross-spawn', '7.1.0'],
-    ['node_modules/tar', '8.0.0'],
+    ['node_modules/tar', '8.0.5'],
     ['node_modules/ws', '7.5.14'],
     ['node_modules/mqtt/node_modules/ws', '8.23.0'],
   ]);
