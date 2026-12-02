@@ -195,11 +195,18 @@ function numericArrayBytes(value: unknown): number {
  */
 export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | null {
   if (!isRecord(scene)) return null;
-  const meshes = Array.isArray(scene.meshes)
-    ? scene.meshes
-    : typeof scene.getMeshes === 'function'
-      ? (scene.getMeshes as () => unknown[])()
-      : null;
+  let meshes: unknown[] | null = null;
+  try {
+    if (Array.isArray(scene.meshes)) {
+      meshes = scene.meshes;
+    } else if (typeof scene.getMeshes === 'function') {
+      meshes = (scene.getMeshes as () => unknown[])();
+    } else if (typeof scene.getChildMeshes === 'function') {
+      meshes = (scene.getChildMeshes as (directDescendantsOnly?: boolean) => unknown[])(false);
+    }
+  } catch {
+    return null;
+  }
   if (!Array.isArray(meshes)) return null;
 
   const seenBuffers = new Set<object>();
