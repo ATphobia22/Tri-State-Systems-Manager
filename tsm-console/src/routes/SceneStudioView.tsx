@@ -1,0 +1,141 @@
+import { useMemo, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router';
+import TriStateDigitalTwinMap, { defaultMapPlaneVisibility } from '../components/TriStateDigitalTwinMap';
+import { MAP_PLANE_FABRIC, type MapPlaneLayer } from '../lib/map-plane-fabric';
+import type { CinematicLightPreset } from '../lib/cinematic/light-presets';
+
+type WeatherPreview = 'clear' | 'mist' | 'rain';
+const RENDERABLE_LAYERS: readonly MapPlaneLayer[] = MAP_PLANE_FABRIC.filter((layer) => layer.mapRenderable);
+
+function lightForHour(hour: number): CinematicLightPreset {
+  if (hour < 6 || hour >= 20) return 'night';
+  if (hour >= 16) return 'golden';
+  return 'day';
+}
+
+const sectionStyle: CSSProperties = { border: '1px solid #d6e0e8', borderRadius: 12, padding: 16, background: '#fff', display: 'flex', flexDirection: 'column', gap: 10 };
+const labelStyle: CSSProperties = { color: '#29445d', fontWeight: 700, fontSize: '.88rem' };
+const buttonStyle: CSSProperties = { minHeight: 40, padding: '8px 12px', borderRadius: 8, border: '1px solid #9db3c3', background: '#f7fafc', color: '#17324d', fontWeight: 700, cursor: 'pointer' };
+
+export default function SceneStudioView(): JSX.Element {
+  const [hour, setHour] = useState(17);
+  const [weather, setWeather] = useState<WeatherPreview>('clear');
+  const [layerVisibility, setLayerVisibility] = useState<Record<string, boolean>>(defaultMapPlaneVisibility);
+  const [mapStatus, setMapStatus] = useState('MapLibre scene initializing');
+  const lightPreset = useMemo(() => lightForHour(hour), [hour]);
+  const atmosphereStyle = useMemo<CSSProperties>(() => ({
+    position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2,
+    backgroundImage: weather === 'mist'
+      ? 'linear-gradient(180deg, rgba(220,232,240,.10), rgba(220,232,240,.36))'
+      : weather === 'rain'
+        ? 'repeating-linear-gradient(112deg, transparent 0 13px, rgba(205,225,245,.18) 14px 15px), linear-gradient(rgba(34,53,73,.08), rgba(34,53,73,.18))'
+        : 'none',
+  }), [weather]);
+
+  const setPreset = (preset: CinematicLightPreset): void => setHour(preset === 'day' ? 12 : preset === 'golden' ? 18 : 22);
+
+  return (
+    <main style={{ padding: 'clamp(1rem, 2.5vw, 2rem)', color: '#17324d', maxWidth: 1600, margin: '0 auto' }}>
+      <p style={{ color: '#287d85', fontWeight: 800, letterSpacing: '.12em', fontSize: '.72rem' }}>TSM SCENE AUTHORING</p>
+      <h1 style={{ margin: '0 0 8px' }}>Scene Studio</h1>
+      <p style={{ color: '#526477', maxWidth: 900, lineHeight: 1.6 }}>Control the existing regional scene, inspect source layers, and review the local asset and reconstruction pipelines. Environmental effects are presentation-only unless explicitly connected to an authoritative observation or model.</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '16px 0 20px' }}>
+        <span style={{ background: '#e6f3f4', color: '#145e68', borderRadius: 999, padding: '6px 10px', fontSize: '.78rem', fontWeight: 800 }}>MapLibre + Three.js</span>
+        <span style={{ background: '#eef2f7', color: '#29445d', borderRadius: 999, padding: '6px 10px', fontSize: '.78rem', fontWeight: 800 }}>Visual preview only</span>
+        <span style={{ background: '#eef2f7', color: '#29445d', borderRadius: 999, padding: '6px 10px', fontSize: '.78rem', fontWeight: 800 }}>No synthetic terrain</span>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 16 }}>
+        <aside style={{ flex: '0 1 360px', minWidth: 280, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <section style={sectionStyle} aria-labelledby="scene-light-heading">
+            <h2 id="scene-light-heading" style={{ margin: 0, fontSize: '1.05rem' }}>Lighting and time</h2>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {(['day', 'golden', 'night'] as const).map((preset) => (
+                <button key={preset} type="button" style={{ ...buttonStyle, background: lightPreset === preset ? '#d8eff0' : '#f7fafc', borderColor: lightPreset === preset ? '#287d85' : '#9db3c3' }} aria-pressed={lightPreset === preset} onClick={() => setPreset(preset)}>{preset === 'day' ? 'Day' : preset === 'golden' ? 'Golden hour' : 'Night'}</button>
+              ))}
+            </div>
+            <label style={labelStyle} htmlFor="tsm-scene-hour">Presentation time: {String(hour).padStart(2, '0')}:00</label>
+            <input id="tsm-scene-hour" type="range" min="0" max="23" step="1" value={hour} onChange={(event) => setHour(Number(event.target.value))} />
+            <small style={{ color: '#64788b', lineHeight: 1.45 }}>Changes MapLibre's presentation light/sky preset. It does not alter observation timestamps or simulate solar irradiance.</small>
+          </section>
+
+          <section style={sectionStyle} aria-labelledby="scene-weather-heading">
+            <h2 id="scene-weather-heading" style={{ margin: 0, fontSize: '1.05rem' }}>Atmosphere preview</h2>
+            <label style={labelStyle} htmlFor="tsm-scene-weather">Visual weather effect</label>
+            <select id="tsm-scene-weather" value={weather} onChange={(event) => setWeather(event.target.value as WeatherPreview)} style={{ minHeight: 42, borderRadius: 8, border: '1px solid #9db3c3', padding: 8 }}>
+              <option value="clear">Clear</option><option value="mist">Mist overlay</option><option value="rain">Rain overlay</option>
+            </select>
+            <small style={{ color: '#64788b', lineHeight: 1.45 }}>These overlays are illustrative only. They are not live weather observations, forecasts, rainfall inputs or hydraulic boundary conditions.</small>
+          </section>
+
+          <section style={sectionStyle} aria-labelledby="scene-layers-heading">
+            <h2 id="scene-layers-heading" style={{ margin: 0, fontSize: '1.05rem' }}>Source-backed map layers</h2>
+            <p style={{ margin: 0, color: '#64788b', fontSize: '.82rem' }}>Toggle the existing Map Plane Fabric. Layer names and authorities come from the repository registry.</p>
+            <div style={{ maxHeight: 320, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {RENDERABLE_LAYERS.map((layer) => (
+                <label key={layer.id} style={{ display: 'grid', gridTemplateColumns: '20px 1fr', gap: 8, alignItems: 'start', color: '#29445d', fontSize: '.83rem' }}>
+                  <input type="checkbox" checked={Boolean(layerVisibility[layer.id])} onChange={(event) => setLayerVisibility((current) => ({ ...current, [layer.id]: event.target.checked }))} />
+                  <span><strong>{layer.title}</strong><small style={{ display: 'block', color: '#64788b' }}>{layer.authority}</small></span>
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section style={sectionStyle} aria-labelledby="scene-runtime-heading">
+            <h2 id="scene-runtime-heading" style={{ margin: 0, fontSize: '1.05rem' }}>Rendering backends</h2>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Browser production path: MapLibre + Three.js + 3D Tiles Renderer. Babylon.js remains an isolated evaluation candidate.</p>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Native optional path: Unreal Engine Lumen for real-time GI/reflections and Path Tracer for offline-quality output. These are Epic-licensed engine features, not browser APIs or OSI open-source components.</p>
+            <a href="https://dev.epicgames.com/documentation/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Epic Lumen documentation</a>
+            <a href="https://dev.epicgames.com/documentation/unreal-engine/path-tracer-in-unreal-engine" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Epic Path Tracer documentation</a>
+          </section>
+        </aside>
+
+        <section style={{ flex: '1 1 700px', minWidth: 300, minHeight: 620, display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="Live regional scene viewport">
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+            <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Regional viewport</h2>
+            <span role="status" aria-live="polite" style={{ color: '#64788b', fontSize: '.8rem' }}>{mapStatus}</span>
+          </div>
+          <div style={{ position: 'relative', flex: 1, minHeight: 580, border: '1px solid #b9c9d6', borderRadius: 12, overflow: 'hidden', background: '#e8eef2' }}>
+            <TriStateDigitalTwinMap hideSidebar visible={layerVisibility} onVisibleChange={setLayerVisibility} lightPreset={lightPreset} onStatusChange={setMapStatus} />
+            <div aria-hidden="true" style={atmosphereStyle} />
+          </div>
+          <small style={{ color: '#64788b' }}>Map layers remain source-backed. The weather overlay and lighting are visual settings only; the map's engineering evidence and elevations are not changed.</small>
+        </section>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14, marginTop: 20 }}>
+        <section style={sectionStyle}>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Asset catalog sources</h2>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Discovery only. No third-party pack is downloaded or presented as installed in this build.</p>
+          <a href="https://ambientcg.com/" target="_blank" rel="noreferrer">ambientCG · CC0 materials and HDRIs</a>
+          <a href="https://polyhaven.com/" target="_blank" rel="noreferrer">Poly Haven · CC0 HDRIs, textures and models</a>
+          <a href="https://kenney.nl/assets" target="_blank" rel="noreferrer">Kenney · CC0 stylized assets</a>
+          <a href="https://quaternius.com/" target="_blank" rel="noreferrer">Quaternius · verify each pack's license</a>
+          <a href="https://www.blender.org/" target="_blank" rel="noreferrer">Blender · local authoring and procedural asset pipeline</a>
+        </section>
+        <section style={sectionStyle}>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Photogrammetry tools</h2>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Local processing candidates; each output still requires GCP, CRS and vertical-datum QA.</p>
+          <a href="https://github.com/openMVG/openMVG" target="_blank" rel="noreferrer">OpenMVG · camera solution / SfM</a>
+          <a href="https://github.com/colmap/colmap" target="_blank" rel="noreferrer">COLMAP · SfM / MVS</a>
+          <a href="https://github.com/cdcseacave/openMVS" target="_blank" rel="noreferrer">OpenMVS · dense reconstruction</a>
+          <a href="https://alicevision.org/" target="_blank" rel="noreferrer">AliceVision / Meshroom</a>
+          <a href="https://docs.nerf.studio/" target="_blank" rel="noreferrer">Nerfstudio · appearance reconstruction</a>
+          <a href="https://github.com/micmacIGN/micmac" target="_blank" rel="noreferrer">MicMac · metric photogrammetry</a>
+          <a href="https://docs.opendronemap.org/" target="_blank" rel="noreferrer">OpenDroneMap / WebODM · geospatial products</a>
+        </section>
+        <section style={sectionStyle}>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>CAD / BIM interchange</h2>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Datasmith is native Unreal tooling. Import and Direct Link capabilities depend on the source application and exact exporter version.</p>
+          <a href="https://dev.epicgames.com/documentation/unreal-engine/datasmith-supported-software-and-file-types" target="_blank" rel="noreferrer">Datasmith supported software matrix</a>
+          <a href="https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-direct-link-in-unreal-engine" target="_blank" rel="noreferrer">Datasmith Direct Link workflow</a>
+          <a href="https://github.com/IfcOpenShell/IfcOpenShell" target="_blank" rel="noreferrer">IfcOpenShell · IFC processing</a>
+          <a href="https://www.cityjson.org/" target="_blank" rel="noreferrer">CityJSON · semantic city objects</a>
+          <a href="https://github.com/PixarAnimationStudios/OpenUSD" target="_blank" rel="noreferrer">OpenUSD · scene interchange</a>
+          <a href="https://www.khronos.org/gltf/" target="_blank" rel="noreferrer">glTF · browser delivery</a>
+        </section>
+      </div>
+      <p style={{ color: '#64788b', fontSize: '.82rem', marginTop: 16 }}>For the complete technology assessment and adoption decisions, see <Link to="/platform" style={{ color: '#145e68' }}>Platform Capabilities</Link> and the repository research record.</p>
+    </main>
+  );
+}
