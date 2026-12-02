@@ -339,7 +339,27 @@ export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | nul
       addThinInstanceBuffer(candidate, 'matrix');
       addThinInstanceBuffer(candidate, 'instanceColor');
       if (Array.isArray(candidate.instances)) totalBytes += candidate.instances.length * 16 * Float32Array.BYTES_PER_ELEMENT;
-      if (isRecord(candidate.skeleton)) addTexture(candidate.skeleton.boneTexture);
+
+      const morphManager = candidate.morphTargetManager;
+      if (isRecord(morphManager) && typeof morphManager.getTarget === 'function' &&
+        Number.isSafeInteger(morphManager.numTargets)) {
+        const targetCount = Number(morphManager.numTargets);
+        for (let targetIndex = 0; targetIndex < targetCount; targetIndex++) {
+          const target = (morphManager.getTarget as (index: number) => unknown)(targetIndex);
+          if (!isRecord(target)) continue;
+          for (const accessorName of ['getPositions', 'getNormals', 'getTangents', 'getUVs', 'getColors']) {
+            const accessor = target[accessorName];
+            if (typeof accessor === 'function') addArray((accessor as () => unknown).call(target));
+          }
+        }
+      }
+
+      if (isRecord(candidate.skeleton)) {
+        addTexture(candidate.skeleton.boneTexture);
+        if (!candidate.skeleton.boneTexture && typeof candidate.skeleton.getTransformMatrices === 'function') {
+          addArray((candidate.skeleton.getTransformMatrices as (mesh: unknown) => unknown)(candidate));
+        }
+      }
       const material = candidate.material;
       if (isRecord(material) && typeof material.getActiveTextures === 'function') {
         const textures = (material.getActiveTextures as () => unknown[])();
