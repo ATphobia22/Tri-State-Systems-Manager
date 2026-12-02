@@ -472,10 +472,15 @@ export class VramTelemetryMonitor {
     private readonly checkIntervalMs = 5000,
     private readonly onDegradationChange?: (degraded: boolean, telemetry: TelemetrySnapshot) => void,
     private readonly getGpuMemoryEstimate?: () => number | null,
-    private readonly gpuMemoryBudgetBytes = DEFAULT_GPU_MEMORY_BUDGET_BYTES,
+    private gpuMemoryBudgetBytes = DEFAULT_GPU_MEMORY_BUDGET_BYTES,
   ) {
     assertPositiveSafeInteger(checkIntervalMs, 'checkIntervalMs');
     assertPositiveSafeInteger(gpuMemoryBudgetBytes, 'gpuMemoryBudgetBytes');
+  }
+
+  setGpuMemoryBudgetBytes(bytes: number): void {
+    assertPositiveSafeInteger(bytes, 'gpuMemoryBudgetBytes');
+    this.gpuMemoryBudgetBytes = bytes;
   }
 
   start(): void {
