@@ -1,0 +1,22 @@
+{
+  "type": "FeatureCollection",
+  "crs": { "type": "name", "properties": { "name": "EPSG:26916" } },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "id": "mv_courthouse_block", "measuredHeight": 12.5 },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[421450.0, 4198200.0], [421520.0, 4198200.0], [421520.0, 4198280.0], [421450.0, 4198280.0], [421450.0, 4198200.0]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "mv_main_st_row", "measuredHeight": 8.0 },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[421530.0, 4198210.0], [421620.0, 4198210.0], [421620.0, 4198240.0], [421530.0, 4198240.0], [421530.0, 4198210.0]]]
+      }
+    }
+  ]
+}
