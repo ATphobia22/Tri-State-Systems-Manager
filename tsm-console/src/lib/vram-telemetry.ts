@@ -181,6 +181,7 @@ type BabylonTextureLike = {
   generateMipMaps?: boolean;
   isCube?: boolean;
   is3D?: boolean;
+  is2DArray?: boolean;
 };
 
 function numericArrayBytes(value: unknown): number {
@@ -268,7 +269,9 @@ export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | nul
     const textureType = isRecord(internal) ? Number(internal.type) : 0;
     const bytesPerChannel = textureType === 1 ? 4 : textureType === 2 ? 2 : 1;
     const cube = texture.isCube === true || (isRecord(internal) && internal.isCube === true);
-    const depth = texture.is3D === true || (isRecord(internal) && internal.is3D === true) ? size.depth : 1;
+    const layeredTexture = texture.is3D === true || texture.is2DArray === true ||
+      (isRecord(internal) && (internal.is3D === true || internal.is2DArray === true));
+    const depth = layeredTexture ? size.depth : 1;
     const faces = cube ? 6 : 1;
     const explicitBytes = isRecord(internal) && typeof internal.byteSize === 'number' &&
       Number.isSafeInteger(internal.byteSize) && internal.byteSize >= 0 ? internal.byteSize : null;
