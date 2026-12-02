@@ -60,6 +60,10 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(sceneStudio, /Babylon scene estimator and per-tile cache-accounting plugin are wired/);
   assert.match(sceneStudio, /SUMO/);
   assert.match(sceneStudio, /Recast Navigation/);
+  assert.match(sceneStudio, /Video codecs and playback/);
+  assert.match(sceneStudio, /SVT-AV1/);
+  assert.match(sceneStudio, /rav1e/);
+  assert.match(sceneStudio, /dav1d/);
   assert.match(sceneStudio, /Terrain sculpting is not enabled/i);
   assert.match(sceneStudio, /Dynamic shadow controls and editable terrain sculpting are not live/i);
   assert.match(sceneStudio, /not an authoritative feature inspector/i);
