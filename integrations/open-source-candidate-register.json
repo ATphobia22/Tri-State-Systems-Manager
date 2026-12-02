@@ -185,7 +185,7 @@
       "license": "Apache-2.0",
       "runtimeFit": "optional-browser-scene-authoring-rendering-adapter",
       "decision": "target-browser-3D-runtime; migrate the existing Three.js 3D-Tiles adapter only after porting feature metadata, state-word controls, geospatial transforms, and cache byte accounting; no new Three.js-only features",
-      "status": "migration-target"
+      "status": "not-integrated"
     },
     {
       "id": "openusd",
