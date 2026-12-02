@@ -36,7 +36,7 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(sceneStudio, /Babylon.js migration target/);
   assert.match(sceneStudio, /BabylonTilesViewport/);
   assert.match(sceneStudio, /3d-tiles\/buildings-lidar-12450\/tileset.json/);
-  assert.match(sceneStudio, /Babylon scene estimator is implemented/);
+  assert.match(sceneStudio, /Babylon scene estimator and per-tile cache-accounting plugin are wired/);
   assert.match(sceneStudio, /SUMO/);
   assert.match(sceneStudio, /Recast Navigation/);
   assert.match(sceneStudio, /Terrain sculpting is not enabled/i);
