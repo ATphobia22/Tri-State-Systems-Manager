@@ -32,7 +32,7 @@ import { decodeFeatureStateWord, type MeshFeaturesReader, type StructuralMetadat
 import { WebGL2DepthOcclusionController } from './webgl2-depth-occlusion';
 import { AdaptiveSseBudget } from './adaptive-sse-budget';
 import { normalizeTilesetUrl as normalizeSafeTilesetUrl } from './tileset-url';
-import { VramTelemetryMonitor, evaluateDegradation, type TelemetrySnapshot } from './vram-telemetry';
+import { DEFAULT_GPU_MEMORY_BUDGET_BYTES, VramTelemetryMonitor, estimateSceneGpuMemoryBytes, evaluateDegradation, type TelemetrySnapshot } from './vram-telemetry';
 import { LiveSSEEvaluator } from './live-sse-evaluator';
 
 export {
@@ -198,6 +198,8 @@ export interface Tiles3DRendererLayerConfig {
   minFps?: number;
   /** FPS recovery hysteresis above minFps. Default 8. */
   fpsRecoveryMargin?: number;
+  /** Explicit application GPU payload budget; not physical VRAM. Default 512 MiB. */
+  gpuMemoryBudgetBytes?: number;
 }
 
 const isSafeUrl = (u: string): boolean =>
@@ -245,6 +247,7 @@ export class Tiles3DRendererLayer implements maplibregl.CustomLayerInterface {
       maxSse: config.maxSse ?? 16,
       minFps: config.minFps ?? 30,
       fpsRecoveryMargin: config.fpsRecoveryMargin ?? 8,
+      gpuMemoryBudgetBytes: config.gpuMemoryBudgetBytes ?? DEFAULT_GPU_MEMORY_BUDGET_BYTES,
     };
     if (!Number.isFinite(this.config.minFps) || this.config.minFps <= 0) {
       throw new RangeError('minFps must be a finite number greater than zero');
@@ -252,21 +255,24 @@ export class Tiles3DRendererLayer implements maplibregl.CustomLayerInterface {
     if (!Number.isFinite(this.config.fpsRecoveryMargin) || this.config.fpsRecoveryMargin < 0) {
       throw new RangeError('fpsRecoveryMargin must be a finite non-negative number');
     }
+    if (!Number.isSafeInteger(this.config.gpuMemoryBudgetBytes) || this.config.gpuMemoryBudgetBytes <= 0) {
+      throw new RangeError('gpuMemoryBudgetBytes must be a positive safe integer');
+    }
     this.adaptiveSseBudget = new AdaptiveSseBudget({
       baseSse: this.config.maxSse,
       minFps: this.config.minFps,
       recoveryFps: this.config.minFps + this.config.fpsRecoveryMargin,
     });
-    // VRAM/bandwidth telemetry supplements FPS-based degradation.
-    // When memory pressure or bandwidth congestion is detected, state-words
-    // are degraded via evaluateDegradation (T→1, C→0, S→1; D never touched).
+    // The browser does not expose physical VRAM. Estimate the GPU payload of
+    // the live Three.js scene against an explicit TSM application budget.
+    // This controller is orthogonal to the 3D/time/scenario scene dimensions.
     this.vramMonitor = new VramTelemetryMonitor(5000, (degraded, telemetry) => {
       this.telemetryDegraded = degraded;
       this.lastTelemetry = telemetry;
       if (degraded) {
         console.info('[Tiles3D] Telemetry degradation active:', telemetry);
       }
-    });
+    }, () => estimateSceneGpuMemoryBytes(this.mapScene?.scene), this.config.gpuMemoryBudgetBytes);
   }
 
   onAdd(map: maplibregl.Map, gl: WebGLRenderingContext): void {
