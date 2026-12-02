@@ -26,6 +26,12 @@ test('open-source candidates are gated and Babylon is preview-only', () => {
   assert.equal(pathTracingLicenses.get('rav1e'), 'BSD-2-Clause');
   assert.equal(pathTracingLicenses.get('dav1d'), 'BSD-2-Clause');
   assert.equal(pathTracingLicenses.get('av2-avm'), 'BSD-3-Clause-Clear-code; separate AOMedia patent-license review required');
+  assert.equal(pathTracingLicenses.get('openmvg'), 'MPL-2.0');
+  assert.equal(pathTracingLicenses.get('openmvs'), 'AGPL-3.0');
+  assert.equal(pathTracingLicenses.get('odx'), 'AGPL-3.0');
+  assert.equal(pathTracingLicenses.get('opensplat'), 'AGPL-3.0');
+  const webodm = register.candidates.find((candidate) => candidate.id === 'webodm');
+  assert.match(webodm.role, /independent.*OpenDroneMap.*ODX/i);
 });
 
 test('review preserves licensing and engineering validation gates', () => {
