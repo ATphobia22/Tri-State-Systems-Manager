@@ -147,6 +147,44 @@ Recommended open interchange boundary:
 
 Every conversion must preserve source identity, semantic properties, CRS, vertical datum, units, axis order, origin/transform, source hash and conversion version. Geometry parsing alone is not a successful BIM import if property sets or georeferencing are lost.
 
+## Babylon.js migration target and non-negotiable compatibility gates
+
+The user-directed browser 3D runtime target is **Babylon.js**, while MapLibre remains the geospatial base-map and source-layer viewport. New 3D scene, asset, vegetation, vehicle, crowd, material, and water-rendering work must target Babylon.js; do not add new Three.js-only features. The existing MapLibre/Three.js 3D Tiles adapter is migration debt until the Babylon path passes the acceptance gates below.
+
+### Verified upstream capabilities
+
+- NASA-AMMOS 3D Tiles Renderer 0.5.4 ships a Babylon adapter at \`3d-tiles-renderer/babylonjs\`, with \`TilesRenderer\`, a Babylon GLTF loader, and a \`TilesFadePlugin\`. Its package declares optional peer dependencies on \`@babylonjs/core\` and \`@babylonjs/loaders\`; the fade plugin requires Babylon.js 9.26.1 or later.
+- The Babylon renderer requires a right-handed scene. Its current README documents important limitations: axis-aligned bounding-box frustum tests instead of OBBs, no 3D Tiles \`boundingRegion\`, limited tile caching, and no I3DM or PNTS support.
+- The current Babylon renderer's \`calculateBytesUsed(tile)\` implementation returns the constant \`1\` (source: \`src/babylonjs/renderer/tiles/TilesRenderer.js\`). This is not acceptable for TSM's memory budget or LRU policy; implement real per-tile geometry/texture accounting before production adoption.
+- The upstream \`EXT_mesh_features\` / \`EXT_structural_metadata\` implementation is in the Three.js plugin path. The Babylon adapter does not currently provide an equivalent metadata plugin. TSM must port feature IDs, property tables, and the TSM B/D/C/T/S/R state-word contract before replacing the current renderer.
+- The existing TSM tile adapter applies validated feature metadata, per-feature material degradation, and occlusion behavior. These semantics must remain invariant across the migration; do not silently fall back to object-wide metadata or fabricated feature IDs.
+
+### Target integration
+
+1. Use Babylon.js \`Engine\`, \`Scene\`, \`PBRMaterial\`, \`NodeMaterial\`, and the local \`3d-tiles-renderer/babylonjs\` package entry. Keep all Babylon packages locally bundled; do not load engine code from the Babylon CDN in production.
+2. Keep MapLibre responsible for authoritative geospatial basemaps, source layers, camera location context, and map interaction. Use an explicit WGS84/ECEF/ENU transform contract to synchronize the Babylon camera and local engineering frame; never treat EPSG:3857 display coordinates as engineering coordinates.
+3. Port \`EXT_mesh_features\` and \`EXT_structural_metadata\` into a tested Babylon glTF loader extension. Preserve feature ID → property-table row → stateWord identity and per-feature materials.
+4. Replace the upstream constant tile byte estimate with deduplicated vertex/index/instance/morph/skeleton buffers and texture/mipmap accounting. Feed the same explicit TSM GPU payload budget and telemetry policy; browser physical VRAM remains unknown.
+5. Validate bounding-volume behavior and LRU eviction against TSM's actual 3D Tiles 1.1 outputs. Add OBB and \`boundingRegion\` support if the committed datasets require them. Confirm whether I3DM/PNTS are present before treating their absence as acceptable.
+6. Only after Babylon passes desktop/mobile visual, feature metadata, state-word, camera/CRS, memory-pressure, tile eviction, context-loss, and teardown acceptance may the legacy Three.js adapter be retired.
+
+### Scene dressing and environmental systems
+
+- **Materials and textures:** Babylon PBR materials and Node Material Editor support physically based and node-authored materials; use glTF metallic-roughness conventions and local KTX2/Basis textures with license and color-space metadata.
+- **Foliage and 3D grass:** use thin instances for repeated grass/trees and a local procedural vegetation mesh/material pipeline. Babylon's procedural Grass texture is a texture primitive, not a complete 3D grass asset; geometry still needs instancing and wind animation.
+- **Water:** Babylon's WaterMaterial supplies reflective/refractive presentation. It is not a hydraulic solver. Physical water extents, depths, and velocities must be driven by validated HEC-RAS/SWMM outputs and their CRS/vertical-datum provenance.
+- **Crowds and vehicles:** use SUMO for reproducible pedestrian/traffic trajectories and Recast Navigation/DetourCrowd for bounded local agent navigation; render repeated agents with thin instances. CARLA remains an optional native sensor/vehicle simulation lab, not a browser dependency.
+- **Lighting and shadows:** use Babylon scene lights, shadow generators, environment textures, and PBR image-based lighting. Treat weather and sun controls as visual settings unless linked to authoritative observations and model boundary conditions.
+
+### Official implementation references
+
+- [3D Tiles Renderer Babylon.js adapter](https://github.com/NASA-AMMOS/3DTilesRendererJS/tree/master/src/babylonjs/renderer)
+- [Babylon.js PBR materials](https://doc.babylonjs.com/features/featuresDeepDive/materials/using/introToPBR)
+- [Babylon.js Node Material](https://doc.babylonjs.com/features/featuresDeepDive/materials/node_material)
+- [Babylon.js Water Material](https://doc.babylonjs.com/toolsAndResources/assetLibraries/materialsLibrary/waterMat)
+- [Babylon.js procedural textures](https://doc.babylonjs.com/features/featuresDeepDive/materials/using/proceduralTextures)
+- [Babylon.js thin instances](https://doc.babylonjs.com/features/featuresDeepDive/mesh/copies/thinInstances)
+
 ## Implementation sequence
 
 1. Correct false VRAM telemetry and test scene-allocation estimation plus B/D invariance.
