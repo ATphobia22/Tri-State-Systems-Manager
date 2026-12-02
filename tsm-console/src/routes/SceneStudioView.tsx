@@ -81,6 +81,13 @@ export default function SceneStudioView(): JSX.Element {
             </div>
           </section>
 
+          <section style={sectionStyle} aria-labelledby="scene-gpu-heading">
+            <h2 id="scene-gpu-heading" style={{ margin: 0, fontSize: '1.05rem' }}>GPU budget guard</h2>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Active renderer policy: 512 MiB default TSM application payload budget, configurable per renderer instance. This is an estimated scene allocation, not physical VRAM telemetry.</p>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Above 85% estimated pressure, the renderer reduces texture/component quality (T→1, C→0); low bandwidth reduces semantic payload (S→1). Base geometry and datum dimensions (B/D) are preserved.</p>
+            <a href="https://developer.mozilla.org/en-US/docs/Web/API/GPUAdapter/limits" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Why WebGPU limits are not VRAM telemetry</a>
+          </section>
+
           <section style={sectionStyle} aria-labelledby="scene-runtime-heading">
             <h2 id="scene-runtime-heading" style={{ margin: 0, fontSize: '1.05rem' }}>Rendering backends</h2>
             <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Browser production path: MapLibre + Three.js + 3D Tiles Renderer. Babylon.js remains an isolated evaluation candidate.</p>
@@ -125,8 +132,21 @@ export default function SceneStudioView(): JSX.Element {
           <a href="https://docs.opendronemap.org/" target="_blank" rel="noreferrer">OpenDroneMap / WebODM · geospatial products</a>
         </section>
         <section style={sectionStyle}>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Crowds, vehicles and vegetation</h2>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Simulation candidates, not yet connected as live TSM scene actors. Their outputs should be deterministic and bounded, then rendered as instanced scene assets.</p>
+          <a href="https://github.com/eclipse-sumo/sumo" target="_blank" rel="noreferrer">Eclipse SUMO · microscopic traffic and pedestrian flow</a>
+          <a href="https://github.com/recastnavigation/recastnavigation" target="_blank" rel="noreferrer">Recast Navigation · navmesh and DetourCrowd steering</a>
+          <a href="https://github.com/carla-simulator/carla" target="_blank" rel="noreferrer">CARLA · native vehicle and sensor simulation (MIT code; CC-BY assets)</a>
+          <a href="https://www.blender.org/features/geometry-nodes/" target="_blank" rel="noreferrer">Blender Geometry Nodes · procedural vegetation and asset authoring</a>
+        </section>
+        <section style={sectionStyle}>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Water, shadows and terrain editing</h2>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>The current weather overlay is presentation-only. Physical water must be driven by validated HEC-RAS/SWMM results; dynamic shadows and high-end path tracing belong to the optional native Unreal path.</p>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Terrain sculpting is not enabled in this route yet. The next implementation must write versioned design proposals and cut/fill deltas without overwriting surveyed or authoritative terrain.</p>
+        </section>
+        <section style={sectionStyle}>
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>CAD / BIM interchange</h2>
-          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Datasmith is native Unreal tooling. Import and Direct Link capabilities depend on the source application and exact exporter version.</p>
+          <p style={{ margin: 0, color: '#64788b', fontSize: '.84rem' }}>Datasmith is native Unreal tooling. Direct Link is marked Beta in Unreal Engine 5.9; import, Auto Sync and camera synchronization depend on the source application and exact exporter version.</p>
           <a href="https://dev.epicgames.com/documentation/unreal-engine/datasmith-supported-software-and-file-types" target="_blank" rel="noreferrer">Datasmith supported software matrix</a>
           <a href="https://dev.epicgames.com/documentation/unreal-engine/using-datasmith-direct-link-in-unreal-engine" target="_blank" rel="noreferrer">Datasmith Direct Link workflow</a>
           <a href="https://github.com/IfcOpenShell/IfcOpenShell" target="_blank" rel="noreferrer">IfcOpenShell · IFC processing</a>
