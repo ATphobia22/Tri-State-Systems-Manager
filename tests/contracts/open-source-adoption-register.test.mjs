@@ -25,6 +25,7 @@ test('open-source candidates are gated and Babylon is preview-only', () => {
   assert.equal(pathTracingLicenses.get('svt-av1'), 'BSD-3-Clause-Clear');
   assert.equal(pathTracingLicenses.get('rav1e'), 'BSD-2-Clause');
   assert.equal(pathTracingLicenses.get('dav1d'), 'BSD-2-Clause');
+  assert.equal(pathTracingLicenses.get('av2-avm'), 'BSD-3-Clause-Clear-code; separate AOMedia patent-license review required');
 });
 
 test('review preserves licensing and engineering validation gates', () => {
