@@ -90,6 +90,17 @@ describe('TSM GPU memory budget telemetry', () => {
     );
   });
 
+  it('includes generated Babylon mip levels even when the internal texture reports one base level', () => {
+    const texture = {
+      generateMipMaps: true,
+      getSize: () => ({ width: 4, height: 4, depth: 1 }),
+      getInternalTexture: () => ({ width: 4, height: 4, depth: 1, type: 0, mipLevelCount: 1 }),
+    };
+    expect(estimateBabylonSceneGpuMemoryBytes({ meshes: [], textures: [texture] })).toBe(
+      4 * 4 * 4 + 2 * 2 * 4 + 1 * 1 * 4,
+    );
+  });
+
   it('fails closed to unknown if scene traversal throws', () => {
     expect(estimateSceneGpuMemoryBytes({ traverse() { throw new Error('scene disposed'); } })).toBeNull();
   });
