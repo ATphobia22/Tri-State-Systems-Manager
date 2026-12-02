@@ -121,6 +121,14 @@ describe('TSM GPU memory budget telemetry', () => {
     expect(estimateBabylonSceneGpuMemoryBytes({ meshes: [], textures: [texture] })).toBe(2 * 2 * 3 * 4);
   });
 
+  it('uses the correct per-channel byte width for float Babylon textures', () => {
+    const texture = {
+      getSize: () => ({ width: 2, height: 2, depth: 1 }),
+      getInternalTexture: () => ({ width: 2, height: 2, depth: 1, type: 1, mipLevelCount: 1 }),
+    };
+    expect(estimateBabylonSceneGpuMemoryBytes({ meshes: [], textures: [texture] })).toBe(2 * 2 * 16);
+  });
+
   it('fails closed when a compressed Babylon texture has no byte-size metadata', () => {
     const texture = {
       getSize: () => ({ width: 64, height: 64, depth: 1 }),
