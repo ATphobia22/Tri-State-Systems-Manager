@@ -9,6 +9,8 @@
   "public_only": true,
   "inputs": {
     "ept": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
-    "dem_path": "data/dem/wabash_17185_ground_1m.tif"
+    "dem_path": "data/dem/wabash_17185_ground_1m.tif",
+    "footprints_path": "data/footprints/wabash-il_buildings_26916.geojson",
+    "citygml_path": "data/citygml/wabash-il_lod1.gml"
   }
 }

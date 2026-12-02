@@ -11,6 +11,8 @@
     "ept": "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017",
     "kyfromabove_stac": true,
     "dem_path": "data/dem/henderson_21101_ground_1m.tif",
-    "parcels_feature_server": "https://services.arcgis.com/Iwwqwcdc5CWG2jt9/ArcGIS/rest/services/HCCGIS_webmap_WFL1/FeatureServer/5"
+    "parcels_feature_server": "https://services.arcgis.com/Iwwqwcdc5CWG2jt9/ArcGIS/rest/services/HCCGIS_webmap_WFL1/FeatureServer/5",
+    "footprints_path": "data/footprints/henderson-ky_buildings_26916.geojson",
+    "citygml_path": "data/citygml/henderson-ky_lod1.gml"
   }
 }

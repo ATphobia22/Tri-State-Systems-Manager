@@ -12,6 +12,8 @@
     "kyfromabove_stac": true,
     "dem_path": "data/dem/union_21225_ground_1m.tif",
     "dsm_path": "data/dem/union_21225_dsm_1m.tif",
-    "buildings_laz": "data/lidar/union_21225_buildings.laz"
+    "buildings_laz": "data/lidar/union_21225_buildings.laz",
+    "footprints_path": "data/footprints/union-ky_buildings_26916.geojson",
+    "citygml_path": "data/citygml/union-ky_lod1.gml"
   }
 }

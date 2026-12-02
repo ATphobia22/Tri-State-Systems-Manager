@@ -12,6 +12,7 @@
       "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
       "USGS_LPC_IL_District7_Wayne_2014_LAS_2018"
     ],
-    "note": "Verify EPT bounds intersect county before production DEM"
+    "footprints_path": "data/footprints/white-il_buildings_26916.geojson",
+    "citygml_path": "data/citygml/white-il_lod1.gml"
   }
 }

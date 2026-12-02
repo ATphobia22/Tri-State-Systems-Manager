@@ -11,6 +11,8 @@
     "ept": null,
     "ilhmp_las": ["2011", "2020"],
     "portal": "https://clearinghouse.isgs.illinois.edu/data/elevation/lidar/",
-    "runnable_ept": false
+    "runnable_ept": false,
+    "footprints_path": "data/footprints/gallatin-il_buildings_26916.geojson",
+    "citygml_path": "data/citygml/gallatin-il_lod1.gml"
   }
 }
