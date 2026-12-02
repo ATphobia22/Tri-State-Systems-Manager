@@ -314,6 +314,38 @@
       "runtimeFit": "AV1-reference-encoder-and-decoder",
       "decision": "benchmark-quality-and-throughput-against-SVT-AV1-and-rav1e",
       "status": "not-integrated"
+    },
+    {
+      "id": "blender-cycles",
+      "url": "https://github.com/blender/blender",
+      "license": "GPL-3.0-or-later",
+      "runtimeFit": "offline physically based path tracing and cinematic reference renders",
+      "decision": "native/offline reference renderer; evaluate GPL distribution obligations and export fidelity; not browser runtime",
+      "status": "not-integrated"
+    },
+    {
+      "id": "mitsuba3",
+      "url": "https://github.com/mitsuba-renderer/mitsuba3",
+      "license": "BSD-3-Clause",
+      "runtimeFit": "research-grade physically based path tracing with CPU/GPU variants",
+      "decision": "offline reference renderer for material and lighting validation; not browser runtime",
+      "status": "not-integrated"
+    },
+    {
+      "id": "ospray",
+      "url": "https://github.com/RenderKit/OSPRay",
+      "license": "Apache-2.0",
+      "runtimeFit": "scalable CPU ray tracing and scientific visualization",
+      "decision": "native offline engineering visualization option; not a browser renderer",
+      "status": "not-integrated"
+    },
+    {
+      "id": "embree",
+      "url": "https://github.com/RenderKit/embree",
+      "license": "Apache-2.0",
+      "runtimeFit": "high-performance CPU ray tracing kernels",
+      "decision": "native rendering accelerator component; not a standalone path tracer or browser runtime",
+      "status": "not-integrated"
     }
   ]
 }
