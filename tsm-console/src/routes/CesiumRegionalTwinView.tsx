@@ -42,6 +42,8 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
   const [error, setError] = useState('');
   const [graphicsPaused, setGraphicsPaused] = useState(false);
   const [sceneVersion, setSceneVersion] = useState(0);
+  const [sceneTimeSynced, setSceneTimeSynced] = useState('');
+  const [travelStatus, setTravelStatus] = useState<'idle' | 'flying' | 'arrived' | 'cancelled'>('idle');
   const [place, setPlace] = useState(0);
   const [tour, setTour] = useState(false);
   const previousTour = useRef(false);
@@ -137,6 +139,8 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
     window.clearTimeout(contextLossTimeout.current);
     window.clearTimeout(healthTimeout.current);
     setStatus({});
+    setSceneTimeSynced('');
+    setTravelStatus('idle');
     setImageryError(false);
     const pause = () => {
       window.clearTimeout(timer.current);
@@ -246,7 +250,9 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
   }, [copDocument, ready, sceneVersion]);
 
   useEffect(() => {
-    if (ready) scene.current?.setTime(date, hour, replay);
+    if (!ready || !scene.current) return;
+    scene.current.setTime(date, hour, replay);
+    setSceneTimeSynced(`${date}T${String(hour).padStart(2, '0')}:00`);
   }, [date, hour, replay, ready, sceneVersion]);
 
   useEffect(() => {
@@ -309,6 +315,7 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
     window.clearTimeout(timer.current);
     scene.current?.stopFlight();
     setTour(false);
+    setTravelStatus('cancelled');
   }
 
   function choosePlace(index: number) {
@@ -317,7 +324,10 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
     setShotPlayStart(null);
     setPlace(index);
     setPicked(null);
-    scene.current?.fly(index, reducedMotion ? 0 : 1.6);
+    setTravelStatus('flying');
+    scene.current?.fly(index, reducedMotion ? 0 : 1.6,
+      () => setTravelStatus('arrived'),
+      () => setTravelStatus('cancelled'));
   }
 
   function startTour() {
@@ -328,15 +338,21 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
     setShotPlayStart(null);
     setTour(true);
     setPicked(null);
+    setTravelStatus('flying');
     const advance = (step: number) => {
       const index = order[step];
       if (index === undefined) { setTour(false); return; }
       setPlace(index);
+      setTravelStatus('flying');
       scene.current?.fly(index, step === 0 ? 0.7 : 2.4,
-        () => { timer.current = window.setTimeout(() => advance(step + 1), 1200); },
+        () => {
+          setTravelStatus('arrived');
+          timer.current = window.setTimeout(() => advance(step + 1), 1200);
+        },
         () => {
           window.clearTimeout(timer.current);
           setTour(false);
+          setTravelStatus('cancelled');
         });
     };
     advance(0);
@@ -384,7 +400,10 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
           <div className="tsm-cesium-viewport" ref={host} aria-label="Interactive Cesium globe"
             onPointerDown={() => setShotPlayStart(null)} />
           <div className="tsm-cesium-place">
-            <strong>{CESIUM_VIEWS[place]?.name}</strong>
+            <strong data-testid="cesium-current-place">{CESIUM_VIEWS[place]?.name}</strong>
+            <small data-testid="cesium-webgl2-status" data-state={error ? 'error' : graphicsPaused ? 'lost' : ready ? 'ready' : 'loading'} aria-live="polite">{error || (graphicsPaused ? 'WebGL2 context lost; waiting for recovery' : ready ? 'WebGL2 ready' : 'Initializing WebGL2')}</small>
+            <small data-testid="cesium-time-sync" data-time={sceneTimeSynced} data-synced={sceneTimeSynced ? 'true' : 'false'} aria-live="polite">{sceneTimeSynced ? `Scene clock ${sceneTimeSynced}` : 'Scene clock waiting for WebGL2'}</small>
+            <small data-testid="cesium-travel-status" data-state={travelStatus} aria-live="polite">Region travel: {travelStatus}</small>
             <small>Posey building layer: {!visible.buildings ? 'hidden' : status.buildings?.state === 'ready' ? 'ready' : status.buildings?.state === 'loading' ? 'loading' : status.buildings?.state === 'unavailable' ? 'source unavailable' : 'awaiting status'} · Online OSM: {ION_ENABLED ? 'opt-in' : 'unavailable without ion token'}</small>
             {picked && <p>{picked.title}<small>{picked.detail}</small></p>}
           </div>
@@ -562,7 +581,7 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
             <summary>Camera</summary>
             <section>
             <label htmlFor="cesium-place">Location</label>
-            <select id="cesium-place" value={place} disabled={!ready} onChange={(event) => choosePlace(Number(event.target.value))}>
+            <select id="cesium-place" data-testid="cesium-region-travel" value={place} disabled={!ready} onChange={(event) => choosePlace(Number(event.target.value))}>
               {CESIUM_VIEWS.map((view, index) => <option value={index} key={view.name}>{view.name}</option>)}
             </select>
             <button type="button" disabled={!ready || reducedMotion} onClick={startTour}>
@@ -690,7 +709,7 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
             <summary>April 2025 river replay</summary>
             <section>
             <label htmlFor="cesium-day">Observation date <output>{date}</output></label>
-            <input id="cesium-day" type="range" min={0} max={REPLAY_DATES.length - 1} value={day}
+            <input id="cesium-day" data-testid="cesium-day-control" type="range" min={0} max={REPLAY_DATES.length - 1} value={day}
               onChange={(event) => { setPlaying(false); setDay(Number(event.target.value)); }} />
             {!reducedMotion && <button type="button" disabled={!replay.length} onClick={() => {
               if (!playing && day === REPLAY_DATES.length - 1) setDay(0);
@@ -726,7 +745,7 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
             <summary>Lighting</summary>
             <section>
             <label htmlFor="cesium-light">Scene time (CDT) <output>{String(hour).padStart(2, '0')}:00</output></label>
-            <input id="cesium-light" type="range" min={0} max={23} value={hour} onChange={(event) => setHour(Number(event.target.value))} />
+            <input id="cesium-light" data-testid="cesium-hour-control" type="range" min={0} max={23} value={hour} onChange={(event) => setHour(Number(event.target.value))} />
           </section>
           </details>
           <details className="tsm-cesium-accordion">
