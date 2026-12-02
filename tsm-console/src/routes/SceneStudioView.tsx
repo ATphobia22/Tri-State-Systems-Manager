@@ -40,7 +40,7 @@ export default function SceneStudioView(): JSX.Element {
       <h1 style={{ margin: '0 0 8px' }}>Scene Studio</h1>
       <p style={{ color: '#526477', maxWidth: 900, lineHeight: 1.6 }}>Control the existing regional scene, inspect source layers, and review the local asset and reconstruction pipelines. Environmental effects are presentation-only unless explicitly connected to an authoritative observation or model.</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '16px 0 20px' }}>
-        <span style={{ background: '#e6f3f4', color: '#145e68', borderRadius: 999, padding: '6px 10px', fontSize: '.78rem', fontWeight: 800 }}>MapLibre + Three.js</span>
+        <span style={{ background: '#e6f3f4', color: '#145e68', borderRadius: 999, padding: '6px 10px', fontSize: '.78rem', fontWeight: 800 }}>MapLibre geospatial viewport</span>
         <span style={{ background: '#eef2f7', color: '#29445d', borderRadius: 999, padding: '6px 10px', fontSize: '.78rem', fontWeight: 800 }}>Visual preview only</span>
         <span style={{ background: '#eef2f7', color: '#29445d', borderRadius: 999, padding: '6px 10px', fontSize: '.78rem', fontWeight: 800 }}>No synthetic terrain</span>
       </div>
@@ -81,6 +81,15 @@ export default function SceneStudioView(): JSX.Element {
             </div>
           </section>
 
+          <section style={sectionStyle} aria-labelledby="scene-babylon-heading">
+            <h2 id="scene-babylon-heading" style={{ margin: 0, fontSize: '1.05rem' }}>Babylon.js migration target</h2>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>MapLibre remains the geospatial base map. Babylon.js is the target 3D runtime for assets, PBR/Node materials, vegetation, vehicles, crowds, and water presentation. No new Three.js-only scene features are planned.</p>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>The upstream Babylon 3D Tiles adapter currently has incomplete tile byte accounting and lacks TSM structural-metadata/state-word parity. It must pass the migration gates in the research report before replacing the existing adapter.</p>
+            <a href="https://github.com/NASA-AMMOS/3DTilesRendererJS/tree/master/src/babylonjs/renderer" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Babylon 3D Tiles renderer source</a>
+            <a href="https://doc.babylonjs.com/features/featuresDeepDive/materials/using/introToPBR" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>PBR material workflow</a>
+            <a href="https://doc.babylonjs.com/features/featuresDeepDive/materials/node_material" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Node Material Editor</a>
+            <a href="https://doc.babylonjs.com/toolsAndResources/assetLibraries/materialsLibrary/waterMat" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Water Material (visual only)</a>
+          </section>
           <section style={sectionStyle} aria-labelledby="scene-gpu-heading">
             <h2 id="scene-gpu-heading" style={{ margin: 0, fontSize: '1.05rem' }}>GPU budget guard</h2>
             <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Active renderer policy: 512 MiB default TSM application payload budget, configurable per renderer instance. This is an estimated scene allocation, not physical VRAM telemetry.</p>
@@ -90,8 +99,8 @@ export default function SceneStudioView(): JSX.Element {
 
           <section style={sectionStyle} aria-labelledby="scene-runtime-heading">
             <h2 id="scene-runtime-heading" style={{ margin: 0, fontSize: '1.05rem' }}>Rendering backends</h2>
-            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Browser production path: MapLibre + Three.js + 3D Tiles Renderer. Babylon.js remains an isolated evaluation candidate.</p>
-            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Native optional path: Unreal Engine Lumen for real-time GI/reflections and Path Tracer for offline-quality output. These are Epic-licensed engine features, not browser APIs or OSI open-source components.</p>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Browser architecture target: MapLibre for geospatial source layers + Babylon.js for 3D scene rendering. The existing Three.js 3D Tiles adapter is migration debt; this Scene Studio viewport does not load it.</p>
+            <p style={{ margin: 0, color: '#526477', lineHeight: 1.5, fontSize: '.86rem' }}>Babylon.js is the browser 3D target. The NASA-AMMOS Babylon adapter still needs TSM feature-metadata and tile-byte-accounting work before production migration. Native optional path: Unreal Engine Lumen for real-time GI/reflections and Path Tracer for offline-quality output. These are Epic-licensed engine features, not browser APIs or OSI open-source components.</p>
             <a href="https://dev.epicgames.com/documentation/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Epic Lumen documentation</a>
             <a href="https://dev.epicgames.com/documentation/unreal-engine/path-tracer-in-unreal-engine" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Epic Path Tracer documentation</a>
           </section>
