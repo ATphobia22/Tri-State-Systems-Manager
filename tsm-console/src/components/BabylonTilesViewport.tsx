@@ -72,6 +72,29 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
     let resizeObserver: ResizeObserver | null = null;
     let renderCallback: (() => void) | null = null;
     let renderObserver: import('@babylonjs/core/Misc/observable.js').Observer<import('@babylonjs/core/scene.js').Scene> | null = null;
+    let resizeHandler: (() => void) | null = null;
+    let loadErrorHandler: ((event: { error: Error; url: string | URL }) => void) | null = null;
+
+    const disposeResources = (): void => {
+      resizeObserver?.disconnect();
+      if (resizeHandler) window.removeEventListener('resize', resizeHandler);
+      monitor?.stop();
+      if (scene && renderObserver) scene.onBeforeRenderObservable.remove(renderObserver);
+      if (engine && renderCallback) engine.stopRenderLoop(renderCallback);
+      if (renderer && loadErrorHandler) renderer.removeEventListener('load-error', loadErrorHandler);
+      disposeCompatibility?.();
+      renderer?.dispose();
+      scene?.dispose();
+      engine?.dispose();
+      resizeObserver = null;
+      resizeHandler = null;
+      monitor = null;
+      renderObserver = null;
+      renderer = null;
+      disposeCompatibility = null;
+      scene = null;
+      engine = null;
+    };
 
     const initialize = async (): Promise<void> => {
       setStatus('Loading the source tileset and Babylon.js scene');
@@ -123,6 +146,8 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
       const created = createTsmBabylonTilesRenderer(tilesetUrl, scene);
       renderer = created.renderer;
       disposeCompatibility = created.disposeCompatibility;
+      loadErrorHandler = (event) => setStatus('Babylon tile load failed: ' + event.url + ' · ' + event.error.message);
+      renderer.addEventListener('load-error', loadErrorHandler);
 
       let frame = 0;
       renderObserver = scene.onBeforeRenderObservable.add(() => {
@@ -160,27 +185,26 @@ export default function BabylonTilesViewport({ tilesetUrl, height = 520 }: Babyl
       const callback = (): void => scene?.render();
       renderCallback = callback;
       engine.runRenderLoop(callback);
-      resizeObserver = new ResizeObserver(() => engine?.resize());
-      resizeObserver.observe(canvas);
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => engine?.resize());
+        resizeObserver.observe(canvas);
+      } else {
+        resizeHandler = () => engine?.resize();
+        window.addEventListener('resize', resizeHandler);
+      }
       setStatus('Babylon.js loaded the WGS84 region; requesting 3D Tiles content');
     };
 
     void initialize().catch((error: unknown) => {
       if (disposed) return;
       const message = error instanceof Error ? error.message : String(error);
+      disposeResources();
       setStatus('Babylon preview unavailable: ' + message);
     });
 
     return () => {
       disposed = true;
-      resizeObserver?.disconnect();
-      monitor?.stop();
-      if (scene && renderObserver) scene.onBeforeRenderObservable.remove(renderObserver);
-      if (engine && renderCallback) engine.stopRenderLoop(renderCallback);
-      disposeCompatibility?.();
-      renderer?.dispose();
-      scene?.dispose();
-      engine?.dispose();
+      disposeResources();
     };
   }, [tilesetUrl]);
 
