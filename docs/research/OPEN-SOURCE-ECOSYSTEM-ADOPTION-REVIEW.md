@@ -53,4 +53,4 @@
 
 ## Explicit non-claims
 
-No new geospatial runtime dependency was installed by this review. No model output was recalculated, no AOI was approved, and no external source was elevated to engineering authority. Candidates remain proposals until a separate, tested adapter implementation is accepted.
+The only runtime candidate installed for this review is Babylon.js 9.26.1, isolated to the Scene Studio geometry-only migration preview. It is not an authoritative feature inspector and does not replace the current production renderer until structural-metadata/property-table, TSM state-word, CRS/camera, memory, and mobile acceptance gates pass. No model output was recalculated, no AOI was approved, and no external source was elevated to engineering authority. All other candidates remain proposals until a separate, tested adapter implementation is accepted.
