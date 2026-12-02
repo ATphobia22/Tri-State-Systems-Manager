@@ -7,12 +7,16 @@ const register = JSON.parse(readFileSync(new URL('integrations/open-source-candi
 const review = readFileSync(new URL('docs/research/OPEN-SOURCE-ECOSYSTEM-ADOPTION-REVIEW.md', root), 'utf8');
 
 test('open-source candidates are research-only and not runtime integrations', () => {
-  assert.equal(register.status, 'research-only-no-dependencies-added');
+  assert.equal(register.status, 'controlled-babylon-preview-only');
   assert.equal(register.policy.canonicalUpstreamRequired, true);
   assert.equal(register.policy.licenseMustBeVerified, true);
   assert.equal(register.policy.independentValidationRequiredForEngineeringAlgorithms, true);
   assert.ok(register.candidates.length >= 5);
-  assert.ok(register.candidates.every((candidate) => candidate.status === 'not-integrated'));
+  assert.ok(register.candidates.every((candidate) => candidate.id === 'babylonjs' ? candidate.status === 'preview-integrated' : candidate.status === 'not-integrated'));
+  const babylon = register.candidates.find((candidate) => candidate.id === 'babylonjs');
+  assert.deepEqual(babylon.packages, ['@babylonjs/core@9.26.1', '@babylonjs/loaders@9.26.1', 'babylonjs-gltf2interface@9.26.1']);
+  assert.equal(register.policy.previewIntegrationMustRemainNonAuthoritative, true);
+  assert.equal(register.policy.productionReplacementRequiresFeatureMetadataAndStateWordParity, true);
 });
 
 test('review preserves licensing and engineering validation gates', () => {
