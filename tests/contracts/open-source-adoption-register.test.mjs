@@ -6,7 +6,7 @@ const root = new URL('../../', import.meta.url);
 const register = JSON.parse(readFileSync(new URL('integrations/open-source-candidate-register.json', root), 'utf8'));
 const review = readFileSync(new URL('docs/research/OPEN-SOURCE-ECOSYSTEM-ADOPTION-REVIEW.md', root), 'utf8');
 
-test('open-source candidates are research-only and not runtime integrations', () => {
+test('open-source candidates are gated and Babylon is preview-only', () => {
   assert.equal(register.status, 'controlled-babylon-preview-only');
   assert.equal(register.policy.canonicalUpstreamRequired, true);
   assert.equal(register.policy.licenseMustBeVerified, true);
@@ -23,5 +23,6 @@ test('review preserves licensing and engineering validation gates', () => {
   assert.match(review, /Do not add a dependency merely because it is popular/i);
   assert.match(review, /GPL-3\.0/);
   assert.match(review, /independent cross-checks/i);
-  assert.match(review, /No new geospatial runtime dependency was installed/i);
+  assert.match(review, /only runtime candidate installed for this review is Babylon\.js 9\.26\.1/i);
+  assert.match(review, /not an authoritative feature inspector/i);
 });
