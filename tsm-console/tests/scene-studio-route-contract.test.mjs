@@ -19,6 +19,20 @@ test('every primary experience navigation destination has a route', () => {
   assert.match(experiences, /experience\/evidence-storyboard/);
 });
 
+test('all primary live-console navigation links resolve to registered routes', () => {
+  const navLinks = [...layout.matchAll(/to:\\s*['"]([^'"]+)['"]/g)]
+    .map((match) => match[1])
+    .filter((path) => path.startsWith('/'));
+  const routePaths = new Set([...router.matchAll(/path:\\s*['"]([^'"]+)['"]/g)].map((match) => {
+    const path = match[1];
+    return path.startsWith('/') ? path : '/' + path;
+  }));
+  assert.ok(navLinks.length > 0, 'primary navigation should expose routes');
+  for (const path of navLinks) {
+    assert.ok(routePaths.has(path), 'navigation path has no registered route: ' + path);
+  }
+});
+
 test('Scene Studio route is reachable from primary navigation', () => {
   assert.match(layout, /to: '\/scene-studio'/);
   assert.match(layout, /routes: \[[^\]]*'\/scene-studio'/s);
