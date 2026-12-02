@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "cityId": "mount-vernon-in",
+  "sun": {
+    "timeOfDayHours": 14.5,
+    "dayOfYear": 172,
+    "sunAzimuthDeg": null,
+    "sunElevationDeg": null,
+    "exposure": 0.0,
+    "atmosphereIntensity": 1.0,
+    "rayleighScale": 1.0
+  },
+  "weather": {
+    "cloudCover": 0.25,
+    "rainMmPerHour": 0,
+    "fogDensity": 0.05,
+    "windSpeedMps": 3.5,
+    "windDirectionDeg": 220,
+    "temperatureC": 22,
+    "season": "summer"
+  },
+  "terrain": {
+    "elevationExaggeration": 1.0,
+    "showElevationRamp": false,
+    "showSlopeDegrees": false,
+    "slopeThresholdDeg": 15,
+    "surfaceMaterialId": "soil_loam",
+    "sculptBrushRadiusM": 25,
+    "sculptStrengthM": 0.5,
+    "sculptEnabled": false
+  },
+  "water": {
+    "enabled": true,
+    "waveAmplitudeM": 0.15,
+    "waveLengthM": 12,
+    "flowDirectionDeg": 180,
+    "flowSpeedMps": 0.4,
+    "shorelineBlendM": 3,
+    "floodDepthMaxM": 5,
+    "showFloodDepthOverlay": false,
+    "waterSurfaceSource": "none",
+    "scenarioId": null
+  },
+  "vegetation": {
+    "density": 0.6,
+    "speciesPreset": "ohio_valley_mixed",
+    "seasonalBlend": 1.0,
+    "grassHeightM": 0.12,
+    "windResponse": 0.7,
+    "showCanopy": true
+  },
+  "crowdTraffic": {
+    "pedestrianDensity": 0.2,
+    "pedestrianSpeedMps": 1.3,
+    "vehicleDensity": 0.15,
+    "vehicleMix": { "passenger": 0.75, "lightTruck": 0.2, "heavy": 0.05 },
+    "trafficBehavior": "normal",
+    "seed": 47620
+  },
+  "built": {
+    "buildingMaterialPreset": "brick_midwest",
+    "facadeVariant": 0,
+    "roofStyle": "gable_asphalt",
+    "roadMaterialPreset": "asphalt_worn",
+    "streetFurnitureDensity": 0.4,
+    "showUtilitiesOverlay": false
+  },
+  "render": {
+    "shadows": true,
+    "shadowSoftness": 0.35,
+    "reflections": true,
+    "ambientOcclusion": true,
+    "aoRadiusM": 1.5,
+    "quality": "preview",
+    "maxFps": 60,
+    "rtcEnabled": true
+  }
+}
