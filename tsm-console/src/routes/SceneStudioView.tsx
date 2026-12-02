@@ -89,6 +89,9 @@ export default function SceneStudioView(): JSX.Element {
             <a href="https://doc.babylonjs.com/features/featuresDeepDive/materials/using/introToPBR" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>PBR material workflow</a>
             <a href="https://doc.babylonjs.com/features/featuresDeepDive/materials/node_material" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Node Material Editor</a>
             <a href="https://doc.babylonjs.com/toolsAndResources/assetLibraries/materialsLibrary/waterMat" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Water Material (visual only)</a>
+            <a href="https://doc.babylonjs.com/features/featuresDeepDive/mesh/copies/thinInstances" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Thin instances for grass, foliage and crowds</a>
+            <a href="https://doc.babylonjs.com/features/featuresDeepDive/materials/using/proceduralTextures" target="_blank" rel="noreferrer" style={{ color: '#145e68', fontWeight: 700 }}>Procedural grass textures</a>
+            <small style={{ color: '#64788b', lineHeight: 1.45 }}>Dynamic shadow controls and editable terrain sculpting are not live in this viewport yet. They are gated on the Babylon scene and geospatial metadata migration; no shadow or terrain edits are being simulated here.</small>
           </section>
           <section style={sectionStyle} aria-labelledby="scene-gpu-heading">
             <h2 id="scene-gpu-heading" style={{ margin: 0, fontSize: '1.05rem' }}>GPU budget guard</h2>
