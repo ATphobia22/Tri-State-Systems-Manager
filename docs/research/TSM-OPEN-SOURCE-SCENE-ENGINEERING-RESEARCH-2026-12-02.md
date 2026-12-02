@@ -101,11 +101,24 @@ For TSM, keep Babylon.js as the interactive browser scene engine and treat Cycle
 - Crowds/vehicles: fixed-step deterministic simulation, instancing, pooled animation, bounded collision/route calculations and regional LOD. Avoid one heavyweight skeletal actor per person in the regional view.
 - Materials/textures: glTF PBR; KTX2/Basis Universal; shared material atlases; retain original maps and bake recipe.
 
+## Neural rendering and WebGPU research update
+
+Recent research points toward **hierarchical, streamed, memory-bounded scene representations**, not monolithic splat uploads:
+
+- [WebSplatter: Enabling Cross-Device Efficient Gaussian Splatting in Web Browsers via WebGPU](https://arxiv.org/abs/2602.03207) (Han et al., 2026) proposes a wait-free hierarchical radix sort, opacity-aware geometry culling, and dynamic splat sizing. The paper reports 1.18×–4.5× speedups against its tested web-viewer baselines and reports memory-related failures in competing implementations on some mobile hardware. These results are hardware- and scene-specific; its paper lists an anonymized code artifact, not a stable, verified upstream package for TSM to adopt.
+- [HiGS: A Hierarchical Architecture for Fast Differentiable 3D Gaussian Splatting](https://arxiv.org/abs/2611.31918) (NVIDIA, 2026-11-24) studies decoupling the spatial partitioning and rasterization workloads. It is relevant to TSM's future GPU scheduling, but is not yet a dependency or a benchmark result on TSM hardware.
+- [Atlas: Algorithm-Hardware Co-Design for On-Device City-Scale 3D Gaussian Splatting in VR](https://arxiv.org/abs/2609.02352) (2026) describes hierarchical LoD trees, temporal-aware traversal, and moving Gaussian attributes between GPU memory, CPU memory and local storage. This is a research architecture; TSM should validate its principles with measured regional data before implementing a separate splat runtime.
+- [MobileSplat: Real-Time Streaming and Rendering of City-Scale 3D Scenes for Mobile Platforms](https://consensus.app/papers/liang-liu-mobilesplat-realtime-streaming-and-rendering-of/w:2c309207-79ce-4d69-b117-2b86da51ee0c/?utm_source=chatgpt) (Liang et al., IEEE Transactions on Mobile Computing, 2026) proposes spatial tile hierarchies, bandwidth-adaptive quality selection, predictive prefetching and hierarchical caching. Consensus returned only the abstract and one citation for this record; its performance figures are therefore treated as author-reported claims, not independently reproduced evidence.
+- [CityGaussian](https://arxiv.org/abs/2404.01133) (2024) is an established large-scene 3D Gaussian Splatting reference using divide-and-conquer training and LoD. It is useful as an offline reconstruction baseline, not a substitute for surveyed terrain or a feature-semantic 3D Tiles dataset.
+
+**TSM decision:** continue using 3D Tiles 1.1 with explicit per-tile memory accounting for the authoritative geospatial scene. Evaluate Gaussian splats as a separate photorealistic, non-authoritative visual layer. Before adoption, require a stable public repository, verified license and patent terms, tiled/LOD output, incremental streaming, bounded GPU/CPU/disk caches, browser/device fallback, camera/CRS registration, source provenance, and side-by-side benchmarks on representative desktop and mobile devices. WebGPU's compute and storage-buffer features are promising, but device availability and limits must be probed at runtime; do not equate adapter limits with available VRAM.
+
 ## Codecs and delivery
 
 | Technology | Compresses | TSM use |
 |---|---|---|
-| [AV1](https://aomedia.org/av1/) via [SVT-AV1](https://github.com/AOMediaCodec/SVT-AV1), [rav1e](https://github.com/xiph/rav1e), [libaom](https://aomedia.googlesource.com/aom/) or [dav1d](https://code.videolan.org/videolan/dav1d) | Video frames | Optional walkthroughs, time-lapse and training media; feature-detect browser decode support |
+| [AV1](https://aomedia.org/av1/) via [SVT-AV1](https://github.com/AOMediaCodec/SVT-AV1), [rav1e](https://github.com/xiph/rav1e), [libaom](https://aomedia.googlesource.com/aom/) or [dav1d](https://code.videolan.org/videolan/dav1d) | Video frames | Mature baseline for walkthroughs, time-lapse and training media; feature-detect browser decode support |
+| [AV2 v1.0.0](https://av2.aomedia.org/v1.0.0/) / [AVM reference software](https://github.com/AOMediaCodec/avm/tree/v1.0.0) | Next-generation video frames | Specification and reference software released 2026-05-28; research candidate for future immersive/VR media. AVM code is BSD-3-Clause-Clear; separately review AOMedia patent licensing and browser decoder availability before distribution |
 | [Draco](https://github.com/google/draco) | Mesh geometry attributes | GLB/3D Tiles geometry where exact decoder/extension is supported |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | Mesh index/vertex payload and GPU-friendly layout | Benchmark for fast decode and cache-friendly geometry |
 | [KTX-Software / Basis Universal](https://github.com/KhronosGroup/KTX-Software) | Texture payload; mixed repository-wide licenses, including per-file third-party notices | KTX2 packaging and transcode to supported GPU texture formats; exclude the optional non-open-source ETC decoder component if building a strict OSS bundle |
@@ -113,7 +126,7 @@ For TSM, keep Babylon.js as the interactive browser scene engine and treat Cycle
 | [libaom](https://aomedia.googlesource.com/aom/) | AV1 reference encoder/decoder; BSD-2-Clause plus AOM patent-license terms | Benchmark against SVT-AV1 and rav1e for offline media
 | [PMTiles](https://github.com/protomaps/PMTiles) / [COG](https://www.cogeo.org/) | Geospatial tiles and raster delivery | Offline/range-readable imagery and vector/raster distribution |
 
-AV1 does not compress GLB geometry or PBR textures. Do not use lossy video codecs for source rasters, survey data or hydraulic grids.
+AV1 and AV2 do not compress GLB geometry or PBR textures. AV2's published specification is not proof of widespread hardware decode support; use WebCodecs capability detection and keep AV1/H.264 fallback profiles. Do not use lossy video codecs for source rasters, survey data or hydraulic grids.
 
 ## Orthogonal GPU memory guard
 
