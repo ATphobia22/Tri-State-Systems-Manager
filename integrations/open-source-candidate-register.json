@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "reviewDate": "2026-10-24",
+  "reviewDate": "2026-12-02",
   "status": "research-only-no-dependencies-added",
   "policy": {
     "canonicalUpstreamRequired": true,
@@ -65,6 +65,198 @@
       "license": "Apache-2.0",
       "runtimeFit": "Swift-networking",
       "decision": "not-applicable-to-current-runtime",
+      "status": "not-integrated"
+    },
+    {
+      "id": "ambientcg",
+      "url": "https://ambientcg.com/",
+      "license": "CC0-1.0-per-asset-record",
+      "runtimeFit": "local-PBR-material-and-HDRI-library",
+      "decision": "preferred-material-source-after-per-asset-hash-and-license-capture",
+      "status": "not-integrated"
+    },
+    {
+      "id": "polyhaven",
+      "url": "https://polyhaven.com/",
+      "license": "CC0-1.0-per-asset-record",
+      "runtimeFit": "local-HDRI-texture-and-model-library",
+      "decision": "preferred-environment-source-after-per-asset-hash-and-license-capture",
+      "status": "not-integrated"
+    },
+    {
+      "id": "kenney-assets",
+      "url": "https://kenney.nl/assets",
+      "license": "CC0-1.0-published-asset-terms",
+      "runtimeFit": "stylized-props-vehicles-characters",
+      "decision": "optional-stylized-scene-dressing-only",
+      "status": "not-integrated"
+    },
+    {
+      "id": "quaternius",
+      "url": "https://quaternius.com/",
+      "license": "per-pack-license-must-be-verified",
+      "runtimeFit": "modular-buildings-vehicles-vegetation-characters",
+      "decision": "evaluate-pack-by-pack-before-redistribution",
+      "status": "not-integrated"
+    },
+    {
+      "id": "opengameart",
+      "url": "https://opengameart.org/",
+      "license": "mixed-per-asset-license",
+      "runtimeFit": "supplementary-props-and-character-assets",
+      "decision": "reject-assets-with-ambiguous-rights-or-attribution",
+      "status": "not-integrated"
+    },
+    {
+      "id": "blender",
+      "url": "https://www.blender.org/",
+      "license": "GPL-3.0-or-later-application; exported-asset-license-is-independent",
+      "runtimeFit": "local-DCC-authoring-procedural-geometry-PBR-baking-GLB-USD",
+      "decision": "use-as-authoring-hub-not-browser-runtime",
+      "status": "not-integrated"
+    },
+    {
+      "id": "openmvg",
+      "url": "https://github.com/openMVG/openMVG",
+      "license": "verify-SPDX-at-pinned-revision",
+      "runtimeFit": "structure-from-motion-camera-solution-sparse-cloud",
+      "decision": "evaluate-as-camera-geometry-stage",
+      "status": "not-integrated"
+    },
+    {
+      "id": "openmvs",
+      "url": "https://github.com/cdcseacave/openMVS",
+      "license": "verify-SPDX-at-pinned-revision",
+      "runtimeFit": "multi-view-stereo-dense-cloud-mesh-texture",
+      "decision": "pair-with-validated-SfM-and-review-license",
+      "status": "not-integrated"
+    },
+    {
+      "id": "colmap",
+      "url": "https://github.com/colmap/colmap",
+      "license": "BSD-3-Clause-plus-third-party-notices",
+      "runtimeFit": "local-SfM-and-MVS-camera-point-cloud-model",
+      "decision": "priority-photogrammetry-baseline",
+      "status": "not-integrated"
+    },
+    {
+      "id": "alicevision-meshroom",
+      "url": "https://github.com/alicevision/meshroom",
+      "license": "MPL-2.0-verify-pinned-dependencies",
+      "runtimeFit": "node-based-photogrammetry-workflow",
+      "decision": "evaluate-for-artist-facing-reconstruction",
+      "status": "not-integrated"
+    },
+    {
+      "id": "nerfstudio",
+      "url": "https://github.com/nerfstudio-project/nerfstudio",
+      "license": "Apache-2.0-verify-pinned-dependencies",
+      "runtimeFit": "NeRF-and-neural-reconstruction-derived-visualization",
+      "decision": "evaluate-as-non-authoritative-appearance-layer",
+      "status": "not-integrated"
+    },
+    {
+      "id": "micmac",
+      "url": "https://github.com/micmacIGN/micmac",
+      "license": "verify-SPDX-at-pinned-revision",
+      "runtimeFit": "metric-photogrammetry-and-geospatial-mapping",
+      "decision": "evaluate-with-GCP-checkpoint-benchmarks",
+      "status": "not-integrated"
+    },
+    {
+      "id": "opendronemap",
+      "url": "https://github.com/OpenDroneMap/ODM",
+      "license": "AGPL-3.0",
+      "runtimeFit": "orthophoto-point-cloud-DSM-DTM-textured-model-pipeline",
+      "decision": "evaluate-as-isolated-local-worker-and-review-copyleft",
+      "status": "not-integrated"
+    },
+    {
+      "id": "webodm",
+      "url": "https://github.com/WebODM/WebODM",
+      "license": "AGPL-3.0",
+      "runtimeFit": "self-hosted-drone-processing-interface",
+      "decision": "optional-authoring-workspace-not-runtime-dependency",
+      "status": "not-integrated"
+    },
+    {
+      "id": "babylonjs",
+      "url": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0",
+      "runtimeFit": "optional-browser-scene-authoring-rendering-adapter",
+      "decision": "benchmark-isolated-adapter-no-renderer-replacement",
+      "status": "not-integrated"
+    },
+    {
+      "id": "openusd",
+      "url": "https://github.com/PixarAnimationStudios/OpenUSD",
+      "license": "Apache-2.0",
+      "runtimeFit": "DCC-native-scene-interchange",
+      "decision": "evaluate-as-native-authoring-interchange",
+      "status": "not-integrated"
+    },
+    {
+      "id": "draco",
+      "url": "https://github.com/google/draco",
+      "license": "Apache-2.0",
+      "runtimeFit": "mesh-geometry-compression",
+      "decision": "retain-only-when-runtime-decoder-and-tiles-extension-match",
+      "status": "not-integrated"
+    },
+    {
+      "id": "meshoptimizer",
+      "url": "https://github.com/zeux/meshoptimizer",
+      "license": "MIT",
+      "runtimeFit": "mesh-compression-and-GPU-friendly-buffer-layout",
+      "decision": "benchmark-against-current-GLB-and-3D-Tiles-decode",
+      "status": "not-integrated"
+    },
+    {
+      "id": "ktx-software",
+      "url": "https://github.com/KhronosGroup/KTX-Software",
+      "license": "Apache-2.0",
+      "runtimeFit": "KTX2-Basis-Universal-texture-compression",
+      "decision": "priority-texture-pipeline-evaluation",
+      "status": "not-integrated"
+    },
+    {
+      "id": "svt-av1",
+      "url": "https://github.com/AOMediaCodec/SVT-AV1",
+      "license": "BSD-3-Clause-verify-current-notices",
+      "runtimeFit": "offline-video-encoding",
+      "decision": "optional-walkthrough-and-timelapse-media-only",
+      "status": "not-integrated"
+    },
+    {
+      "id": "rav1e",
+      "url": "https://github.com/xiph/rav1e",
+      "license": "BSD-2-Clause-verify-current-notices",
+      "runtimeFit": "AV1-video-encoding",
+      "decision": "compare-for-offline-media-encoding",
+      "status": "not-integrated"
+    },
+    {
+      "id": "dav1d",
+      "url": "https://code.videolan.org/videolan/dav1d",
+      "license": "BSD-2-Clause-verify-current-notices",
+      "runtimeFit": "AV1-video-decoding",
+      "decision": "use-only-where-browser-native-decoding-is-insufficient",
+      "status": "not-integrated"
+    },
+    {
+      "id": "ifcopenshell",
+      "url": "https://github.com/IfcOpenShell/IfcOpenShell",
+      "license": "LGPL-3.0-or-later-verify-components-and-linking",
+      "runtimeFit": "IFC-BIM-parser-validation-georeferencing",
+      "decision": "priority-open-BIM-intake-adapter",
+      "status": "not-integrated"
+    },
+    {
+      "id": "epic-datasmith",
+      "url": "https://dev.epicgames.com/documentation/unreal-engine/datasmith-supported-software-and-file-types",
+      "license": "Epic-Unreal-Engine-license-not-OSI-open-source",
+      "runtimeFit": "optional-native-Unreal-CAD-BIM-import-and-Direct-Link",
+      "decision": "native-engine-only-version-pinned-workflow",
       "status": "not-integrated"
     }
   ]
