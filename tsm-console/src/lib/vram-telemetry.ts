@@ -118,6 +118,12 @@ export function estimateSceneGpuMemoryBytes(root: unknown): number | null {
     }
   };
 
+  const addAttribute = (attribute: unknown): void => {
+    if (!isRecord(attribute)) return;
+    addView(attribute.array);
+    if (isRecord(attribute.data)) addView(attribute.data.array);
+  };
+
   const scanTextures = (value: unknown, depth: number): void => {
     if (depth > 5 || !isRecord(value) || seenObjects.has(value)) return;
     if (value.isTexture === true) {
@@ -135,18 +141,29 @@ export function estimateSceneGpuMemoryBytes(root: unknown): number | null {
   };
 
   try {
+    // Scene-level IBL and textured backgrounds are GPU allocations too, even
+    // though they are not attached to an individual mesh material.
+    scanTextures(root.environment, 0);
+    scanTextures(root.background, 0);
     (root as SceneLike).traverse?.((candidate: unknown) => {
       if (!isRecord(candidate)) return;
       const geometry = candidate.geometry;
       if (isRecord(geometry)) {
         const attributes = isRecord(geometry.attributes) ? Object.values(geometry.attributes) : [];
-        for (const attribute of attributes) {
-          if (!isRecord(attribute)) continue;
-          addView(attribute.array);
-          if (isRecord(attribute.data)) addView(attribute.data.array);
-        }
+        for (const attribute of attributes) addAttribute(attribute);
         if (isRecord(geometry.index)) addView(geometry.index.array);
+        if (isRecord(geometry.morphAttributes)) {
+          for (const morphSet of Object.values(geometry.morphAttributes)) {
+            const morphAttributes = Array.isArray(morphSet) ? morphSet : [morphSet];
+            for (const attribute of morphAttributes) addAttribute(attribute);
+          }
+        }
       }
+      // Instanced geometry and skeleton animation allocate buffers/textures
+      // outside BufferGeometry.attributes and material texture properties.
+      addAttribute(candidate.instanceMatrix);
+      addAttribute(candidate.instanceColor);
+      scanTextures(candidate.skeleton, 0);
       const materials = Array.isArray(candidate.material)
         ? candidate.material
         : candidate.material ? [candidate.material] : [];
