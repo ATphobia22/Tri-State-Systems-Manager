@@ -19,7 +19,7 @@ describe('Scene Studio production browser acceptance', () => {
       .scrollIntoView()
       .should('have.attr', 'data-webgl-version', '2');
     cy.get('[data-testid="babylon-tiles-status"]', { timeout: 90000 })
-      .should('contain.text', 'Babylon.js WGS84 region');
+      .should('have.attr', 'data-region-loaded', 'true');
     cy.get('[data-testid="babylon-tiles-status"]').should(($status) => {
       expect(Number($status.attr('data-cached-tiles') ?? '0')).to.be.greaterThan(0);
     });
