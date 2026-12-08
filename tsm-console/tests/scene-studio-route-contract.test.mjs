@@ -79,7 +79,7 @@ test('Pages deployment publishes direct-entry shells for every Scene Studio expe
   const deployment = readFileSync(new URL('../.github/workflows/deploy-pages.yml', root), 'utf8');
   const routeLoop = deployment.match(/for route in ([^;]+); do/);
   assert.ok(routeLoop, 'Pages deployment must retain an explicit SPA route directory list');
-  const publishedRoutes = new Set(routeLoop[1].trim().split(/\\s+/));
+  const publishedRoutes = new Set(routeLoop[1].trim().split(/\s+/));
   for (const path of [
     'scene-studio',
     'experiences',
