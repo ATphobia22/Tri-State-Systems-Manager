@@ -61,7 +61,6 @@ function dimensions(value: unknown): { width: number; height: number } | null {
 export function estimateSceneGpuMemoryBytes(root: unknown): number | null {
   if (!isRecord(root) || typeof root.traverse !== 'function') return null;
   const seenBuffers = new Set<object>();
-  const seenTextureObjects = new Set<object>();
   const seenTextures = new Set<object>();
   const seenObjects = new Set<object>();
   let totalBytes = 0;
@@ -212,6 +211,7 @@ export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | nul
   if (!Array.isArray(meshes)) return null;
 
   const seenBuffers = new Set<object>();
+  const seenTextureObjects = new Set<object>();
   const seenTextures = new Set<object>();
   let totalBytes = 0;
   let unknownAllocation = false;
