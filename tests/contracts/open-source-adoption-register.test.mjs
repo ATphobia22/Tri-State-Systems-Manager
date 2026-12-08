@@ -22,9 +22,9 @@ test('open-source candidates are gated and Babylon is preview-only', () => {
   assert.equal(pathTracingLicenses.get('mitsuba3'), 'BSD-3-Clause');
   assert.equal(pathTracingLicenses.get('ospray'), 'Apache-2.0');
   assert.equal(pathTracingLicenses.get('embree'), 'Apache-2.0');
-  assert.equal(pathTracingLicenses.get('svt-av1'), 'BSD-3-Clause-Clear');
-  assert.equal(pathTracingLicenses.get('rav1e'), 'BSD-2-Clause');
-  assert.equal(pathTracingLicenses.get('dav1d'), 'BSD-2-Clause');
+  assert.equal(pathTracingLicenses.get('svt-av1'), 'BSD-3-Clause-verify-current-notices');
+  assert.equal(pathTracingLicenses.get('rav1e'), 'BSD-2-Clause-verify-current-notices');
+  assert.equal(pathTracingLicenses.get('dav1d'), 'BSD-2-Clause-verify-current-notices');
   assert.equal(pathTracingLicenses.get('av2-avm'), 'BSD-3-Clause-Clear-code; separate AOMedia patent-license review required');
   assert.equal(pathTracingLicenses.get('openmvg'), 'MPL-2.0');
   assert.equal(pathTracingLicenses.get('openmvs'), 'AGPL-3.0');
