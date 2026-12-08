@@ -74,3 +74,19 @@ test('Scene Studio uses existing source-backed map layers and labels visual-only
   assert.match(sceneStudio, /not an authoritative feature inspector/i);
   assert.match(sceneStudio, /Thin instances for grass, foliage and crowds/);
 });
+
+test('Pages deployment publishes direct-entry shells for every Scene Studio experience route', () => {
+  const deployment = readFileSync(new URL('../.github/workflows/deploy-pages.yml', root), 'utf8');
+  const routeLoop = deployment.match(/for route in ([^;]+); do/);
+  assert.ok(routeLoop, 'Pages deployment must retain an explicit SPA route directory list');
+  const publishedRoutes = new Set(routeLoop[1].trim().split(/\\s+/));
+  for (const path of [
+    'scene-studio',
+    'experiences',
+    'experience/living-river',
+    'experience/scenario-sandbox',
+    'experience/evidence-storyboard',
+  ]) {
+    assert.ok(publishedRoutes.has(path), 'Pages deployment is missing direct route entry: ' + path);
+  }
+});
