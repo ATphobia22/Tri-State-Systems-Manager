@@ -61,6 +61,7 @@ function dimensions(value: unknown): { width: number; height: number } | null {
 export function estimateSceneGpuMemoryBytes(root: unknown): number | null {
   if (!isRecord(root) || typeof root.traverse !== 'function') return null;
   const seenBuffers = new Set<object>();
+  const seenTextureObjects = new Set<object>();
   const seenTextures = new Set<object>();
   const seenObjects = new Set<object>();
   let totalBytes = 0;
@@ -237,7 +238,8 @@ export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | nul
   };
 
   const addTexture = (value: unknown): void => {
-    if (!isRecord(value)) return;
+    if (!isRecord(value) || seenTextureObjects.has(value)) return;
+    seenTextureObjects.add(value);
     const texture = value as BabylonTextureLike;
     let internal: unknown = null;
     try {
@@ -297,11 +299,12 @@ export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | nul
     };
     if (mipLevelCount > 1) {
       for (let level = 0; level < mipLevelCount; level++) addMip();
+    } else if (mipLevelCount === 0) {
+      do {
+        addMip();
+      } while (width > 1 || height > 1 || mipDepth > 1);
     } else {
       addMip();
-      if (mipLevelCount === 0) {
-        while (width > 1 || height > 1 || mipDepth > 1) addMip();
-      }
     }
   };
 
