@@ -66,6 +66,9 @@ export default function BabylonTilesViewport({
   const monitorRef = useRef<VramTelemetryMonitor | null>(null);
   const gpuBudgetRef = useRef(gpuMemoryBudgetBytes);
   const [status, setStatus] = useState('Babylon.js viewport waiting for initialization');
+  const [webglVersion, setWebglVersion] = useState<number | null>(null);
+  const [cachedTileCount, setCachedTileCount] = useState(0);
+  const [cacheLimitMiBState, setCacheLimitMiBState] = useState(Math.round(gpuMemoryBudgetBytes * 0.6 / (1024 * 1024)));
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -81,6 +84,8 @@ export default function BabylonTilesViewport({
     let renderCallback: (() => void) | null = null;
     let renderObserver: import('@babylonjs/core/Misc/observable.js').Observer<import('@babylonjs/core/scene.js').Scene> | null = null;
     let resizeHandler: (() => void) | null = null;
+    let contextLostHandler: ((event: Event) => void) | null = null;
+    let contextRestoredHandler: (() => void) | null = null;
     let loadErrorHandler: ((event: { error: Error; url: string | URL }) => void) | null = null;
 
     const disposeResources = (): void => {
