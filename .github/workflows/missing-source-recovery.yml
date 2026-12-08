@@ -72,7 +72,6 @@ jobs:
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
           path: artifact-integrity
-          github-token: ${{ github.token }}
 
       - name: Verify published artifact integrity
         shell: pwsh
