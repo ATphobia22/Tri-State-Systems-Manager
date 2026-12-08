@@ -1,6 +1,6 @@
 # npm audit exceptions
 
-**Reviewed:** 2026-11-17 (braces baseline first reviewed 2026-10-18)  
+**Reviewed:** 2026-12-08 (braces baseline first reviewed 2026-10-18)  
 **Owner:** TSM engineering / release-gate maintainer  
 **Status:** two narrowly scoped, unpatched advisory exceptions. Neither represents a security patch, independent penetration test, or a clean zero-vulnerability audit.
 
@@ -65,3 +65,24 @@ These overrides do not suppress npm audit findings. CI still runs npm audit --au
 Re-review this exception whenever the npm lockfile, `@gltf-transform/cli`, `micromatch`, or `braces` changes, or when upstream releases/updates the advisory. Remove the exception and return to the standard `npm audit --audit-level=high` gate as soon as a compatible patched release is available. Do not infer that the underlying advisory has been remediated from a passing CI status.
 
 This is a scoped dependency-risk treatment, not a general audit bypass.
+
+
+## December 8, 2026 — newly published high-severity advisories remediated in PR #798
+
+Two additional high-severity advisories were published after the December 2 dependency review and were detected by the live `npm audit` gate on the TSM Console dependency graph:
+
+| Package | Vulnerable version | Fixed version pinned | Advisory |
+|---|---:|---:|---|
+| `cross-spawn` | 7.1.0 (affected range `>=7.0.0 <7.1.1`) | 7.1.1 | [GHSA-w3gc-668g-rf8f / CVE-2026-137197](https://github.com/advisories/GHSA-w3gc-668g-rf8f) — Windows command injection when a command string is not a plain executable name/path |
+| `dompurify` | 3.4.18 and 3.4.17 (affected range `<3.5.0`) | 3.5.1 | [GHSA-hrxw-jjj6-2g2j / CVE-2026-144292](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j) — `SAFE_FOR_TEMPLATES` bypass after nested-form sanitization and reparsing |
+
+The remediation is consolidated in the current PR branch:
+
+- `tsm-console/package.json` pins `overrides.cross-spawn=7.1.1` and `overrides.dompurify=3.5.1`.
+- `tsm-console/package-lock.json` pins the corresponding public npm tarballs with SHA-512 integrity metadata.
+- `tools/published-tiles-validator/package-lock.json` is updated from 3.4.17 to 3.5.1 using the exact Dependabot #800 lock entry.
+- `tsm-console/tests/npm-security-overrides.test.mjs` asserts both console overrides, both locked package versions, and the published-tiles-validator DOMPurify lock entry.
+
+The earlier December 2 `cross-spawn@7.1.0` remediation addressed GHSA-ghv9-86vm-4v8m, but the subsequently published GHSA-w3gc-668g-rf8f also affects 7.1.0. Version 7.1.1 supersedes the earlier pin. The Windows x64 offline-runtime and full npm audit workflows must pass on the final PR head before merge. The DOMPurify 3.5.0 release contains the advisory fix; 3.5.1 is the selected patched release and includes that fix.
+
+This update does not suppress npm audit findings. The two previously documented, narrowly scoped braces/picomatch exceptions remain separate and time-bounded. CI must continue to fail on any unexpected high/critical advisory, new production dependency exposure, registry mismatch, or missing integrity metadata. A passing high/critical gate is not a zero-vulnerability certification.

@@ -8,17 +8,20 @@ import test from 'node:test';
 const require = createRequire(import.meta.url);
 const packageJson = require('../package.json');
 const packageLock = require('../package-lock.json');
+const publishedTilesPackageLock = require('../../tools/published-tiles-validator/package-lock.json');
 const tar = require('tar');
 const capacitorTemplate = require('../node_modules/@capacitor/cli/dist/util/template.js');
 
 test('security overrides and lockfile resolve only patched dependency versions', () => {
-  assert.equal(packageJson.overrides['cross-spawn'], '7.1.0');
+  assert.equal(packageJson.overrides['cross-spawn'], '7.1.1');
+  assert.equal(packageJson.overrides.dompurify, '3.5.1');
   assert.equal(packageJson.overrides.tar, '8.0.5');
   assert.equal(packageJson.overrides.ws, '7.5.14');
   assert.equal(packageJson.overrides.mqtt.ws, '8.23.0');
 
   const expected = new Map([
-    ['node_modules/cross-spawn', '7.1.0'],
+    ['node_modules/cross-spawn', '7.1.1'],
+    ['node_modules/dompurify', '3.5.1'],
     ['node_modules/tar', '8.0.5'],
     ['node_modules/ws', '7.5.14'],
     ['node_modules/mqtt/node_modules/ws', '8.23.0'],
@@ -31,6 +34,12 @@ test('security overrides and lockfile resolve only patched dependency versions',
     assert.match(entry.resolved, /^https:\/\/registry\.npmjs\.org\//);
     assert.match(entry.integrity, /^sha512-/);
   }
+
+  const publishedTilesDompurify = publishedTilesPackageLock.packages['node_modules/dompurify'];
+  assert.ok(publishedTilesDompurify, 'Missing published-tiles-validator DOMPurify lock entry');
+  assert.equal(publishedTilesDompurify.version, '3.5.1');
+  assert.match(publishedTilesDompurify.resolved, /^https:\/\/registry\.npmjs\.org\//);
+  assert.match(publishedTilesDompurify.integrity, /^sha512-/);
 });
 
 test('Capacitor CLI template extraction remains functional with tar 8', async () => {
