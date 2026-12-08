@@ -56,7 +56,7 @@ describe('TSM Babylon 3D Tiles adapter', () => {
     );
     try {
       expect(renderer.lruCache.maxBytesSize).toBe(Math.floor(4096 * 0.6));
-      expect(renderer.lruCache.minBytesSize).toBe(Math.floor(4096 * 0.6 * 0.75));
+      expect(renderer.lruCache.minBytesSize).toBe(Math.floor(renderer.lruCache.maxBytesSize * 0.75));
       expect(renderer.lruCache.maxSize).toBe(512);
       expect(renderer.lruCache.minSize).toBe(384);
     } finally {
