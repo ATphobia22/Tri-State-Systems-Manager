@@ -73,9 +73,10 @@ describe('TSM GPU memory budget telemetry', () => {
     const positions = new Float32Array(9);
     const indices = new Uint16Array(3);
     const instanceMatrices = new Float32Array(32);
+    const internalTexture = { width: 4, height: 4, depth: 1, type: 0, isCube: false, is3D: false, mipLevelCount: 1 };
     const texture = {
       getSize: () => ({ width: 4, height: 4, depth: 1 }),
-      getInternalTexture: () => ({ width: 4, height: 4, depth: 1, type: 0, isCube: false, is3D: false, mipLevelCount: 1 }),
+      getInternalTexture: () => internalTexture,
     };
     const mesh = {
       getVerticesDataKinds: () => ['position', 'normal'],
