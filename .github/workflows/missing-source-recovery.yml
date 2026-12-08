@@ -68,6 +68,7 @@ jobs:
         with:
           artifact-ids: ${{ steps.upload-recovery-artifact.outputs.artifact-id }}
           path: artifact-integrity
+          github-token: ${{ github.token }}
 
       - name: Verify published artifact integrity
         shell: pwsh
