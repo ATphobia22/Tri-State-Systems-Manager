@@ -381,7 +381,7 @@
     },
     {
       "id": "vestmap-claude-plugin",
-      "url": "https://github.com/ATphobia22/vestmap-claude-plugin",
+      "url": "https://github.com/VestMap-App/vestmap-claude-plugin",
       "upstream": "https://github.com/VestMap-App/vestmap-claude-plugin",
       "archivedSkill": "https://github.com/ATphobia22/vestmap-skill",
       "license": "MIT-declared; no root LICENSE file in reviewed fork tree; verify upstream notices and hosted-service terms",
@@ -391,11 +391,17 @@
       "requiresApiKey": true,
       "dataAuthority": "commercial-third-party",
       "limitations": [
-        "The repository contains Claude plugin metadata and skill documentation, not the implementation source of the hosted VestMap MCP service.",
-        "The plugin invokes the external vestmap-mcp package with npx and a user-supplied API key; do not place credentials in browser bundles or source control.",
-        "VestMap demographic and market data must remain distinct from FEMA regulatory products, Census statistical boundaries, and TSM engineering evidence.",
-        "Verify the canonical upstream license file, API terms, data licensing, retention, and package integrity before runtime integration."
-      ]
+        "The canonical plugin and user-supplied fork contain Claude plugin metadata and skills, not the hosted VestMap MCP service implementation.",
+        "The local stdio manifest uses npx vestmap-mcp@latest and requires a sensitive API key; production use must pin and integrity-verify an exact package version.",
+        "A separate vendor-hosted Streamable HTTP MCP endpoint supports account/OAuth sign-in and is advertised at $99/month after a 7-day trial; archived skill text claiming free unlimited use is stale and must not be relied on.",
+        "The upstream README and manifest declare MIT, but the reviewed canonical repository tree has no root LICENSE file; verify the complete license and notices.",
+        "VestMap demographic and market data must remain distinct from FEMA regulatory products, Census statistical boundaries, and TSM engineering evidence."
+      ],
+      "forkUrl": "https://github.com/ATphobia22/vestmap-claude-plugin",
+      "supportsRemoteOAuth": true,
+      "remoteMcpEndpoint": "https://backendapi.vestmap.com/mcp",
+      "packageVersionObserved": "1.8.0",
+      "pluginManifestVersion": "1.4.0"
     }
   ]
 }
