@@ -32,6 +32,12 @@ test('open-source candidates are gated and Babylon is preview-only', () => {
   assert.equal(pathTracingLicenses.get('opensplat'), 'AGPL-3.0');
   const webodm = register.candidates.find((candidate) => candidate.id === 'webodm');
   assert.match(webodm.role, /independent.*OpenDroneMap.*ODX/i);
+  const vestmap = register.candidates.find((candidate) => candidate.id === 'vestmap-claude-plugin');
+  assert.equal(vestmap.status, 'not-integrated');
+  assert.equal(vestmap.requiresApiKey, true);
+  assert.equal(vestmap.dataAuthority, 'commercial-third-party');
+  assert.match(vestmap.license, /no root LICENSE file/i);
+  assert.match(vestmap.decision, /server-side integration/i);
 });
 
 test('review preserves licensing and engineering validation gates', () => {
