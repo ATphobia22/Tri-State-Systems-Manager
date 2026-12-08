@@ -24,6 +24,10 @@ Built with local communities in mind, **Tri-State Systems Manager (TSM)** helps 
 
 > **Important:** This is a community mapping, research and **engineering-screening** platform. It is **not** an emergency warning system, a licensed survey, a FEMA flood-map determination, a certified hydraulic model, or an automatic government filing tool. Always consult the issuing government source and authorized professionals for decisions that affect safety, property or regulations.
 
+## Optional location-intelligence integration
+
+The [VestMap integration assessment](docs/research/VESTMAP-LOCATION-INTELLIGENCE-INTEGRATION.md) documents reusable demographic query methodology and the API-key/licensing boundaries for an optional third-party provider. VestMap is not currently wired into the production console and is not an authoritative government source.
+
 ## Start here: choose your path
 
 | I am a… | A useful first step | Where to read more |
