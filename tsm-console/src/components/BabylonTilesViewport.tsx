@@ -66,6 +66,7 @@ export default function BabylonTilesViewport({
   const monitorRef = useRef<VramTelemetryMonitor | null>(null);
   const gpuBudgetRef = useRef(gpuMemoryBudgetBytes);
   const [status, setStatus] = useState('Babylon.js viewport waiting for initialization');
+  const [regionLoaded, setRegionLoaded] = useState(false);
   const [webglVersion, setWebglVersion] = useState<number | null>(null);
   const [cachedTileCount, setCachedTileCount] = useState(0);
   const [cacheLimitMiBState, setCacheLimitMiBState] = useState(Math.round(gpuMemoryBudgetBytes * 0.6 / (1024 * 1024)));
@@ -114,6 +115,7 @@ export default function BabylonTilesViewport({
     };
 
     const initialize = async (): Promise<void> => {
+      setRegionLoaded(false);
       setStatus('Loading the source tileset and Babylon.js scene');
       const response = await fetch(tilesetUrl, { credentials: 'same-origin' });
       if (!response.ok) throw new Error('Tileset request failed with HTTP ' + response.status);
@@ -246,6 +248,7 @@ export default function BabylonTilesViewport({
         resizeHandler = () => createdEngine.resize();
         window.addEventListener('resize', resizeHandler);
       }
+      setRegionLoaded(true);
       setStatus('Babylon.js loaded the WGS84 region; requesting 3D Tiles content');
     };
 
@@ -280,7 +283,7 @@ export default function BabylonTilesViewport({
   return (
     <section style={{ ...sectionStyle, height }} aria-label="Babylon.js 3D Tiles migration preview">
       <canvas ref={canvasRef} data-testid="babylon-scene-canvas" data-webgl-version={webglVersion} style={canvasStyle} aria-label="Interactive Babylon.js 3D Tiles viewport" />
-      <div data-testid="babylon-tiles-status" data-cached-tiles={cachedTileCount} data-cache-limit-mib={cacheLimitMiBState} role="status" aria-live="polite" style={{
+      <div data-testid="babylon-tiles-status" data-region-loaded={regionLoaded ? 'true' : 'false'} data-cached-tiles={cachedTileCount} data-cache-limit-mib={cacheLimitMiBState} role="status" aria-live="polite" style={{
         position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 2,
         padding: '8px 12px', borderRadius: 8, color: '#f1f5f9',
         background: 'rgba(10, 24, 40, .82)', fontSize: '.78rem',
