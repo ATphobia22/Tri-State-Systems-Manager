@@ -300,9 +300,11 @@ export function estimateBabylonSceneGpuMemoryBytes(scene: unknown): number | nul
     if (mipLevelCount > 1) {
       for (let level = 0; level < mipLevelCount; level++) addMip();
     } else if (mipLevelCount === 0) {
-      do {
+      while (true) {
+        const terminalLevel = width === 1 && height === 1 && mipDepth === 1;
         addMip();
-      } while (width > 1 || height > 1 || mipDepth > 1);
+        if (terminalLevel) break;
+      }
     } else {
       addMip();
     }
