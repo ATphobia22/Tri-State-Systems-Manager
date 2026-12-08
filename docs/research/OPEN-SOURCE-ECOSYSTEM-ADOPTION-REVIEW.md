@@ -54,3 +54,8 @@
 ## Explicit non-claims
 
 The only runtime candidate installed for this review is Babylon.js 9.26.1, isolated to the Scene Studio geometry-only migration preview. It is not an authoritative feature inspector and does not replace the current production renderer until structural-metadata/property-table, TSM state-word, CRS/camera, memory, and mobile acceptance gates pass. No model output was recalculated, no AOI was approved, and no external source was elevated to engineering authority. All other candidates remain proposals until a separate, tested adapter implementation is accepted.
+
+
+## Optional location intelligence: VestMap
+
+See [the VestMap integration assessment](VESTMAP-LOCATION-INTELLIGENCE-INTEGRATION.md). The supplied Claude plugin and archived skill provide query methodology and MCP configuration, not a GIS backend implementation. VestMap remains a not-integrated, API-key-gated third-party candidate. It is not a government authority and must not replace TSM's FEMA/Census/USGS evidence sources.
