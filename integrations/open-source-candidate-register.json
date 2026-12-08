@@ -378,6 +378,24 @@
       "repository": "https://github.com/WebODM/OpenSplat",
       "role": "Offline CPU/GPU 3D Gaussian Splatting from ODX/OpenSfM/COLMAP/OpenMVG/Nerfstudio camera poses and sparse points; exports PLY, SPLAT, SPZ and RAD",
       "integrationGate": "Treat output as derived appearance-only content. Upstream estimates approximately 2 GB GPU memory per million Gaussians; require tiled/LOD streaming, memory benchmarks, camera/CRS provenance and AGPL-3.0 review before adoption."
+    },
+    {
+      "id": "vestmap-claude-plugin",
+      "url": "https://github.com/ATphobia22/vestmap-claude-plugin",
+      "upstream": "https://github.com/VestMap-App/vestmap-claude-plugin",
+      "archivedSkill": "https://github.com/ATphobia22/vestmap-skill",
+      "license": "MIT-declared; no root LICENSE file in reviewed fork tree; verify upstream notices and hosted-service terms",
+      "runtimeFit": "optional-third-party-location-intelligence-MCP-provider",
+      "decision": "reference-methodology-only; opt-in server-side integration after API-key, data-rights, and package-pinning review",
+      "status": "not-integrated",
+      "requiresApiKey": true,
+      "dataAuthority": "commercial-third-party",
+      "limitations": [
+        "The repository contains Claude plugin metadata and skill documentation, not the implementation source of the hosted VestMap MCP service.",
+        "The plugin invokes the external vestmap-mcp package with npx and a user-supplied API key; do not place credentials in browser bundles or source control.",
+        "VestMap demographic and market data must remain distinct from FEMA regulatory products, Census statistical boundaries, and TSM engineering evidence.",
+        "Verify the canonical upstream license file, API terms, data licensing, retention, and package integrity before runtime integration."
+      ]
     }
   ]
 }
