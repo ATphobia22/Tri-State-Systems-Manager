@@ -307,7 +307,7 @@ jobs:
           const workflow = fs.readFileSync('../.github/workflows/deploy-pages.yml', 'utf8');
           const routeList = workflow.match(/for route in ([^;]+); do/);
           if (!routeList) throw new Error('Pages workflow has no direct-route directory list');
-          for (const route of routeList[1].trim().split(/\\s+/)) {
+          for (const route of routeList[1].trim().split(/\s+/)) {
             const routeEntry = path.resolve('dist', route, 'index.html');
             if (!routeEntry.startsWith(path.resolve('dist') + path.sep) || !fs.existsSync(routeEntry)) {
               throw new Error('Missing Pages direct-entry route: ' + route);
