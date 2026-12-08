@@ -115,6 +115,11 @@ test('evidence store marks direct human authorization bypass as provisional (res
 
 test('Dependabot does not upgrade Three.js beyond the MapLibre plugin peer range', () => {
   const dependabot = readFileSync(new URL('../../.github/dependabot.yml', import.meta.url), 'utf8');
-  const npmUpdates = dependabot.split(/\\n  - package-ecosystem: github-actions/)[0];
-  assert.match(npmUpdates, /ignore:[\\s\\S]*dependency-name:\\s*three(?:\\s|$)/);
+  const githubActionsStart = dependabot.indexOf('  - package-ecosystem: github-actions');
+  assert.notEqual(githubActionsStart, -1, 'GitHub Actions update configuration must remain present');
+  const npmUpdates = dependabot.slice(0, githubActionsStart);
+  assert.ok(
+    npmUpdates.includes('ignore:\n      - dependency-name: three'),
+    'Three.js must remain pinned until the MapLibre Three plugin supports a newer peer range',
+  );
 });
