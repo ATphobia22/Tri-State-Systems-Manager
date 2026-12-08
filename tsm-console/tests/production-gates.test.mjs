@@ -112,3 +112,9 @@ test('evidence store marks direct human authorization bypass as provisional (res
   assert.ok(result._provisional === true, 'bypass marked provisional, not blocked');
   assert.match((result._validation_warnings || []).join(' '), /governance transition boundary/);
 });
+
+test('Dependabot does not upgrade Three.js beyond the MapLibre plugin peer range', () => {
+  const dependabot = readFileSync(new URL('../../.github/dependabot.yml', import.meta.url), 'utf8');
+  const npmUpdates = dependabot.split(/\\n  - package-ecosystem: github-actions/)[0];
+  assert.match(npmUpdates, /ignore:[\\s\\S]*dependency-name:\\s*three(?:\\s|$)/);
+});
