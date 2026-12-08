@@ -7,6 +7,7 @@ on:
       - "scripts/regional/acquire-missing-eight-county-sources.ps1"
       - "scripts/geo/acquire-eight-county-boundaries.ps1"
       - "scripts/geo/validate-eight-county-exact-spatial-objects.py"
+      - "scripts/geo/validate-missing-source-recovery-workflow.py"
   push:
     branches: [main]
 permissions:
@@ -22,6 +23,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Validate recovery artifact contract
+        shell: pwsh
+        run: python .\\scripts\\geo\\validate-missing-source-recovery-workflow.py
 
       - name: Install deterministic geometry validator
         shell: pwsh
