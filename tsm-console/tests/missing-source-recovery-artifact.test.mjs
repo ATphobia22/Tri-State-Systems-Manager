@@ -20,6 +20,15 @@ test('recovery artifact verification authenticates same-run artifact lookup', ()
     downloadStep[1],
     /github-token:\s*\$\{\{\s*github\.token\s*\}\}/,
   );
+  assert.equal(
+    (downloadStep[1].match(/^\\s*github-token:/gm) ?? []).length,
+    1,
+    'artifact download must declare exactly one GitHub token input',
+  );
+  assert.match(
+    downloadStep[1],
+    /repository:\s*\$\{\{\s*github\.repository\s*\}\}/,
+  );
   assert.match(
     downloadStep[1],
     /run-id:\s*\$\{\{\s*github\.run_id\s*\}\}/,
