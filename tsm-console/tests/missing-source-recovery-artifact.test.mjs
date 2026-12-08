@@ -9,19 +9,19 @@ const workflow = readFileSync(
 
 test('recovery artifact verification authenticates same-run artifact lookup', () => {
   const downloadStep = workflow.match(
-    /- name: Download published recovery artifact for integrity verification([\\s\\S]*?)(?=\\n      - name:|$)/,
+    /- name: Download published recovery artifact for integrity verification([\s\S]*?)(?=\n      - name:|$)/,
   );
   assert.ok(downloadStep, 'missing recovery artifact download step');
   assert.match(
     downloadStep[1],
-    /artifact-ids:\\s*\\$\\{\\{\\s*steps\\.upload-recovery-artifact\\.outputs\\.artifact-id\\s*\\}\\}/,
+    /artifact-ids:\s*\$\{\{\s*steps\.upload-recovery-artifact\.outputs\.artifact-id\s*\}\}/,
   );
   assert.match(
     downloadStep[1],
-    /github-token:\\s*\\$\\{\\{\\s*github\\.token\\s*\\}\\}/,
+    /github-token:\s*\$\{\{\s*github\.token\s*\}\}/,
   );
   assert.match(
     downloadStep[1],
-    /run-id:\\s*\\$\\{\\{\\s*github\\.run_id\\s*\\}\\}/,
+    /run-id:\s*\$\{\{\s*github\.run_id\s*\}\}/,
   );
 });
