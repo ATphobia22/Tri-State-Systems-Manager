@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/production-verification-watch.yml'
       - 'scripts/release/test_production_watch_workflow.py'
+      - 'scripts/release/production_watch_gate.py'
 permissions:
   contents: read
   actions: read
@@ -66,9 +67,11 @@ jobs:
           out="$RUNNER_TEMP/tsm-watch"
           test "$(git rev-parse HEAD)" = "$MAIN_SHA"
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?branch=main&head_sha=$MAIN_SHA&per_page=100" |
-            jq -s '[.[].workflow_runs[] | select(.name != "TSM Production Verification Watch" and (.event == "push" or .event == "workflow_dispatch"))] | group_by(.workflow_id) | map(max_by([.created_at,.run_attempt])) | map({id,name,head_sha,status,conclusion,event,html_url})' > "$out/main-workflows.json"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$MAIN_SHA/check-runs?filter=latest&per_page=100" |
-            jq -s '[.[].check_runs[] | select(.name != "verify") | {name,status,conclusion,details_url}]' > "$out/main-checks.json"
+            jq -s '[.[].workflow_runs[] | select(.name != "TSM Production Verification Watch" and (.event == "push" or .event == "workflow_dispatch"))] | group_by(.workflow_id) | map(max_by([.created_at,.run_attempt])) | map({id,name,head_sha,status,conclusion,event,check_suite_id,run_started_at,html_url})' > "$out/main-workflows.json"
+          # filter=all is required: filter=latest can return a PR check that shares this SHA
+          # and hide the successful push check. Join on check_suite.id, not details_url path shape.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$MAIN_SHA/check-runs?filter=all&per_page=100" |
+            jq -s --arg sha "$MAIN_SHA" '[.[].check_runs[] | select(.head_sha == $sha) | {name,head_sha,status,conclusion,check_suite_id:.check_suite.id,started_at,details_url}]' > "$out/main-checks.json"
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" |
             jq -s '[.[][] | {number,head_sha:.head.sha,base_sha:.base.sha,draft,html_url}]' > "$out/open-prs.json"
           jq -n --arg sha "$MAIN_SHA" --arg time "$(date -u +%FT%TZ)" '{mainSha:$sha,checkedAtUtc:$time}' > "$out/snapshot.json"
@@ -115,36 +118,103 @@ jobs:
             echo EXACT_MAIN_DEPLOYMENT_NOT_EVIDENCED > "$out/publication-status.txt"
           fi
           cat "$out/public-probe.txt" "$out/publication-status.txt" >> "$GITHUB_STEP_SUMMARY"
-      - name: Record all 15 release acceptance gates
+      - name: Record all 22 release and CE-C DoD gates
         if: always()
         shell: bash
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/tsm-watch"; mkdir -p "$out"
           cat > "$out/release-gates.tsv" <<'EOF'
-          01	Authoritative acquisition and checksums	Independent source and inventory receipts required
-          02	Cross-state CRS and vertical datum	Independent transformation controls required
-          03	Terrain and bathymetry	Seam and submerged survey evidence required
-          04	Building inventory and geometry	Authoritative per-ID height and mesh parity required
-          05	Semantic identities and relationships	Integration and topology evidence required
-          06	Historical and live observations	Source timestamps and datum-bound replay required
-          07	Non-destructive earthwork	Baseline invariance and volume benchmark required
-          08	Hydraulic and geotechnical benchmarks	Independent calibrated solver evidence required
-          09	Infrastructure topology and uncertainty	Authorized inventory and uncertainty review required
-          10	3D Tiles and GLB integrity	Complete referenced-asset audit required
-          11	Headed cinematic navigation	Real headed GPU render evidence required
-          12	Anonymous public access	HTTP probe only; full anonymous runtime test required
-          13	Windows 11 offline Shipping	Clean network-disabled UE Shipping receipt required
-          14	Independent CI and deployment	Exact-main workflow and publication sample receipts collected separately
-          15	Human engineering review	Qualified human review and agency determinations required
+          01	Authoritative acquisition and checksums	Independent official-source receipt, exact response/file SHA-256, licence and complete inventory required
+          02	Cross-state CRS and vertical datum	Native CRS, units, epoch, vertical datum and independent transformation controls required
+          03	Terrain and bathymetry	Verified DTM/DSM/bathymetry coverage, seam checks and submerged survey evidence required
+          04	Building inventory and geometry	Fresh source IDs, one disposition per ID, measured-height evidence and mesh parity required
+          05	Semantic identities and relationships	Stable IDs, CityGML/CityJSON semantics, topology and source relationship tests required
+          06	Historical and live observations	Timestamped official observations, station units/datum and deterministic replay required
+          07	Non-destructive earthwork	Immutable baseline, reversible scenarios and independently checked volume deltas required
+          08	Hydraulic and geotechnical benchmarks	Calibrated solver inputs, independent reference deltas and uncertainty required
+          09	Infrastructure topology and uncertainty	Authorized inventory, connectivity and explicit uncertainty review required
+          10	3D Tiles and GLB integrity	All referenced content, implicit subtrees, GLB metadata and asset hashes required
+          11	Headed cinematic navigation	Real headed GPU traversal, visual evidence and device frame-time/VRAM measurements required
+          12	Anonymous public access	Anonymous runtime probes and full public feature/query tests required
+          13	Windows 11 offline Shipping	Clean network-disabled native Shipping startup and package hashes required
+          14	Independent CI and deployment	Exact-main required checks, deployment receipt and independently sampled public bytes required
+          15	Human engineering review and regulatory screening	Qualified human review, signed disposition and agency determinations required
+          16	Geodetic and datum lock	Verified source transformations plus fail-closed CRS/datum regression tests required
+          17	3D photorealism and LoD	Validated LoD2/3 assets, authentic texture provenance, 3D Tiles validation and real-device benchmark required
+          18	4D continuity	Playwright history/live/construction/scenario scrub, temporal ordering and state-isolation evidence required
+          19	Hydraulic and civil accuracy	Independent survey/solver reference deltas and separately specified dimensional tolerances required
+          20	Cryptographic provenance	Every artifact hash, deterministic ledger consistency/proofs and authorized human sign-off required
+          21	Review-ready reporting	Actual Typst compile, verified PDF content and reserved human certification fields required
+          22	Air-gap portability	Preloaded offline profile, network-disabled execution proof and native Windows packaging tests required
           EOF
           {
-            echo '### Release evidence ledger'
-            echo 'No gate is automatically certified by this watch. HTTP checks and sampled bytes are not full acceptance.'
-            echo '| Gate | Scope | Outstanding evidence / verification boundary |'
-            echo '|---|---|---|'
-            awk -F '\t' '{print "| "$1" | "$2" | "$3" |"}' "$out/release-gates.tsv"
+            echo '### 22-gate evidence ledger (15 release gates + 7 CE-C definition-of-done gates)'
+            echo 'Every row is UNVERIFIED until its independent evidence is attached and reviewed. This watch collects CI/publication evidence only; it never certifies engineering or regulatory acceptance.'
+            echo '| Gate | Scope | Status | Outstanding evidence / verification boundary |'
+            echo '|---|---|---|---|'
+            awk -F '\t' '{print "| "$1" | "$2" | UNVERIFIED | "$3" |"}' "$out/release-gates.tsv"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Surface incomplete exact-main CI or publication evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/tsm-watch"
+          if python3 scripts/release/production_watch_gate.py \
+            --snapshot "$out/snapshot.json" \
+            --workflows "$out/main-workflows.json" \
+            --checks "$out/main-checks.json" \
+            --public-probe "$out/public-probe.txt" \
+            --publication-status "$out/publication-status.txt" \
+            --publication-proof "$out/publication-proof.json" \
+            --output "$out/gate-evaluation.json"; then
+            cat "$out/gate-evaluation.json" >> "$GITHUB_STEP_SUMMARY"
+          else
+            result=$?
+            if test -s "$out/gate-evaluation.json"; then
+              cat "$out/gate-evaluation.json" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit "$result"
+          fi
+      - name: Capture failed exact-main job logs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/tsm-watch"
+          mkdir -p "$out"
+          if [[ ! -s "$out/main-workflows.json" || ! -s "$out/main-checks.json" ]]; then
+            echo "Exact-main snapshots unavailable; no failed-job log collection was possible." > "$out/failed-job-log-index.txt"
+            exit 0
+          fi
+          # Restrict collection to selected exact-main push/workflow_dispatch run IDs.
+          # PR runs that happen to share the main SHA are intentionally excluded.
+          jq -n --slurpfile workflows "$out/main-workflows.json" --slurpfile checks "$out/main-checks.json" '
+            ($workflows[0] | map({key:(.check_suite_id|tostring), value:.id}) | from_entries) as $suite_to_run |
+            (
+              ($workflows[0] | map(select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required") | .id)) +
+              ($checks[0] | map(select(.check_suite_id != null and (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")) | $suite_to_run[(.check_suite_id|tostring)]) | map(select(. != null)))
+            ) | unique | .[]
+          ' > "$out/failed-main-run-ids.txt"
+          if [[ ! -s "$out/failed-main-run-ids.txt" ]]; then
+            echo "No failed exact-main workflow runs or check runs were captured." > "$out/failed-job-log-index.txt"
+            exit 0
+          fi
+          : > "$out/failed-job-log-index.txt"
+          while IFS= read -r run_id; do
+            [[ "$run_id" =~ ^[0-9]+$ ]] || continue
+            log_path="$out/failed-run-$run_id.log"
+            printf 'run_id=%s url=https://github.com/%s/actions/runs/%s log=%s\n' "$run_id" "$GITHUB_REPOSITORY" "$run_id" "$(basename "$log_path")" >> "$out/failed-job-log-index.txt"
+            set +e
+            timeout 60s gh run view "$run_id" --log-failed --repo "$GITHUB_REPOSITORY" | head -c 1048576 > "$log_path"
+            pipeline_status=("${PIPESTATUS[@]}")
+            set -e
+            if [[ ! -s "$log_path" ]]; then
+              printf 'No failed-job log bytes returned (gh status %s).\n' "${pipeline_status[0]:-unknown}" > "$log_path"
+            elif [[ $(wc -c < "$log_path") -ge 1048576 ]]; then
+              printf '\n[truncated at 1 MiB]\n' >> "$log_path"
+            fi
+          done < "$out/failed-main-run-ids.txt"
       - name: Preserve verification receipt
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -153,22 +223,3 @@ jobs:
           path: ${{ runner.temp }}/tsm-watch/
           retention-days: 3
           if-no-files-found: error
-      - name: Surface confirmed failures without changing code
-        shell: bash
-        run: |
-          set -euo pipefail
-          out="$RUNNER_TEMP/tsm-watch"
-          test -s "$out/main-workflows.json"
-          test -s "$out/public-probe.txt"
-          test -s "$out/publication-status.txt"
-          failed="$(jq 'any(.[]; .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")' "$out/main-workflows.json")"
-          if [[ "$failed" == true ]] || grep -q HTTP_PROBE_FAILED "$out/public-probe.txt" || grep -q PUBLICATION_VERIFICATION_FAILED "$out/publication-status.txt"; then
-            {
-              echo '### Confirmed CI or publication failures'
-              jq -r '.[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required") | [.name,.conclusion,.html_url] | @tsv' "$out/main-workflows.json"
-              cat "$out/public-probe.txt" "$out/publication-status.txt"
-            } | tee -a "$GITHUB_STEP_SUMMARY" >&2
-            echo 'Confirmed CI or publication failure; inspect preserved receipts.' >&2
-            exit 1
-          fi
-          echo 'Watch completed; inspect the ledger for unproven gates.'
