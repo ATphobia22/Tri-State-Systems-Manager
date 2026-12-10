@@ -111,6 +111,11 @@ def comparison_proves_ancestor(comparison: dict[str, Any] | None) -> bool:
     )
 
 
+def comparison_proves_no_unique_work(comparison: dict[str, Any] | None) -> bool:
+    """Return true only when GitHub explicitly reports an empty file diff."""
+    return isinstance(comparison, dict) and comparison.get("files") == []
+
+
 def deletion_decision(
     branch: Branch,
     default_branch: str,
@@ -129,6 +134,8 @@ def deletion_decision(
         return False, "branch tip changed during verification"
     if comparison_proves_ancestor(comparison):
         return True, "exact branch tip is an ancestor of the default branch"
+    if comparison_proves_no_unique_work(comparison):
+        return True, "branch tree has no unique file changes from the default branch"
     if merged_pr_commit_is_on_default:
         return True, "exact branch tip matches a merged PR to the default branch whose merge commit remains on the default branch"
     if not isinstance(comparison, dict):
