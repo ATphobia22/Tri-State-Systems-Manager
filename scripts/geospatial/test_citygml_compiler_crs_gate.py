@@ -1,7 +1,9 @@
 """Fail-closed source CRS and vertical-reference contract tests for CityJSON."""
 from __future__ import annotations
 
+import json
 import unittest
+from pathlib import Path
 
 from citygml_compiler import (
     CityGmlCompilerError,
@@ -74,6 +76,47 @@ class CityJsonCrsGateTests(unittest.TestCase):
         graph = result_to_space_graph(result)
         self.assertIsNone(graph["verticalDatum"])
         self.assertFalse(graph["verticalDatumVerified"])
+
+    def test_asce38_extension_schema_declares_prefixed_building_attributes(self) -> None:
+        extension_path = Path(__file__).resolve().parents[2] / "schemas" / "tsm-asce38.ext.json"
+        extension = json.loads(extension_path.read_text(encoding="utf-8"))
+        self.assertEqual(extension["type"], "CityJSONExtension")
+        self.assertEqual(extension["versionCityJSON"], "2.0")
+        self.assertEqual(extension["url"], "https://raw.githubusercontent.com/ATphobia22/Tri-State-Systems-Manager/main/schemas/tsm-asce38.ext.json")
+        attributes = extension["extraAttributes"]["Building"]["properties"]
+        self.assertEqual(set(attributes), {
+            "+TSM_ASCE38_ql",
+            "+TSM_ASCE38_height_source",
+            "+TSM_ASCE38_vertical_datum",
+        })
+        self.assertEqual(attributes["+TSM_ASCE38_ql"]["enum"], ["QL-A", "QL-B", "QL-C", "QL-D"])
+        self.assertEqual(attributes["+TSM_ASCE38_height_source"]["enum"], ["OBSERVED", "DERIVED"])
+        self.assertEqual(attributes["+TSM_ASCE38_vertical_datum"]["enum"], ["NAVD88", "ellipsoid"])
+        self.assertIn("+tsm_manifest", extension["extraRootProperties"])
+        self.assertEqual(extension["extraCityObjects"], {})
+        self.assertEqual(extension["extraSemanticSurfaces"], {})
+
+    def test_asce38_attributes_survive_compilation_without_certification_promotion(self) -> None:
+        doc = cityjson({
+            "referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/26916",
+            "verticalDatum": "NAVD88",
+        })
+        doc["CityObjects"]["building-1"]["attributes"] = {
+            "+TSM_ASCE38_ql": "QL-B",
+            "+TSM_ASCE38_height_source": "OBSERVED",
+            "+TSM_ASCE38_vertical_datum": "NAVD88",
+        }
+        result = compile_cityjson(doc)
+        feature = result_to_geojson(result)["features"][0]
+        properties = feature["properties"]
+        self.assertEqual(properties["tsmAsce38QualityLevel"], "QL-B")
+        self.assertEqual(properties["tsmAsce38HeightSource"], "OBSERVED")
+        self.assertEqual(properties["sourceVerticalDatum"], "NAVD88")
+        self.assertEqual(properties["sourceHorizontalCrs"], "EPSG:26916")
+        self.assertEqual(properties["authorityClass"], "DERIVED")
+        self.assertFalse(properties["verticalDatumVerified"])
+        self.assertFalse(properties["engineeringUse"])
+        self.assertFalse(properties["regulatoryUse"])
 
     def test_malformed_vertical_datum_is_rejected(self) -> None:
         with self.assertRaisesRegex(CityGmlCompilerError, "verticalDatum must be a non-empty string"):
