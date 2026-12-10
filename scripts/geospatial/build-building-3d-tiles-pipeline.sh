@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT=${1:?output root}; GEOJSON=${2:-/tmp/tsm-igio/posey-buildings-igio-enriched.geojson}
-EXPECTED=${EXPECTED_BUILDINGS:-23082}; MAX_ITEMS=${HLOD_MAX_ITEMS:-50}; MAX_DEPTH=${HLOD_MAX_DEPTH:-6}
+ROOT=${1:?output root}; GEOJSON=${2:?verified source GeoJSON}
+EXPECTED=${EXPECTED_BUILDINGS:?EXPECTED_BUILDINGS must come from the live official inventory}; MAX_ITEMS=${HLOD_MAX_ITEMS:-50}; MAX_DEPTH=${HLOD_MAX_DEPTH:-6}
+case "$EXPECTED" in *[!0-9]*|"") echo "EXPECTED_BUILDINGS must be a positive integer" >&2; exit 2;; esac
+if [ "$EXPECTED" -lt 1 ]; then echo "EXPECTED_BUILDINGS must be positive" >&2; exit 2; fi
+if [ -L "$ROOT" ] || [ -z "$ROOT" ] || [ "$ROOT" = "/" ] || [ "$ROOT" = "$HOME" ]; then
+  echo "Refusing unsafe or symlinked output root" >&2
+  exit 2
+fi
+if [ ! -f "$GEOJSON" ] || [ -L "$GEOJSON" ]; then
+  echo "GEOJSON must be an ordinary verified source file" >&2
+  exit 2
+fi
 # Audit 2026-10-07: BUILDING_EXTRUSION_FT fixed default REMOVED. Height must come
 # from per-feature LiDAR-derived values (lidarHeightFt). Only pass --extrusion-ft
 # deliberately for screening runs via BUILDING_EXTRUSION_FT_OVERRIDE.
