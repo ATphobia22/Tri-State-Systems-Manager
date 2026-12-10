@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 from cleanup_integrated_branches import (
     Branch,
@@ -10,6 +11,7 @@ from cleanup_integrated_branches import (
     collect_merged_default_branch_heads,
     collect_open_pull_request_refs,
     deletion_decision,
+    run_cleanup,
 )
 
 
@@ -156,7 +158,7 @@ class BranchCleanupPolicyTests(unittest.TestCase):
             {},
         )
 
-    def test_stacked_pr_merged_into_feature_branch_does_not_create_default_evidence(self) -> None:
+    def test_stacked_pr_merged_into_feature_branch_creates_candidate_evidence(self) -> None:
         pull_requests = [
             {
                 "merged_at": "2026-12-10T12:00:00Z",
@@ -174,8 +176,48 @@ class BranchCleanupPolicyTests(unittest.TestCase):
         ]
         self.assertEqual(
             collect_merged_default_branch_heads(pull_requests, self.repository, self.default_branch),
-            {},
+            {("feature/finished-work", self.branch.sha): "c" * 40},
         )
+
+    @patch("cleanup_integrated_branches.delete_branch")
+    @patch("cleanup_integrated_branches.compare_branch_to_default")
+    @patch("cleanup_integrated_branches.get_current_branch_sha")
+    @patch("cleanup_integrated_branches.get_merged_default_branch_heads")
+    @patch("cleanup_integrated_branches.get_open_pull_request_refs")
+    @patch("cleanup_integrated_branches.run_gh_pages")
+    @patch("cleanup_integrated_branches.get_default_branch")
+    def test_default_branch_rewrite_between_checks_prevents_deletion(
+        self,
+        get_default_branch_mock,
+        run_gh_pages_mock,
+        get_open_refs_mock,
+        get_merged_heads_mock,
+        get_current_sha_mock,
+        compare_mock,
+        delete_branch_mock,
+    ) -> None:
+        branch_sha = "a" * 40
+        get_default_branch_mock.side_effect = [
+            ("main", "1" * 40),
+            ("main", "2" * 40),
+        ]
+        run_gh_pages_mock.return_value = [
+            {"name": "feature/finished-work", "commit": {"sha": branch_sha}, "protected": False}
+        ]
+        get_open_refs_mock.side_effect = [set(), set()]
+        get_merged_heads_mock.side_effect = [{}, {}]
+        get_current_sha_mock.side_effect = [branch_sha, branch_sha]
+        compare_mock.side_effect = [
+            {"status": "ahead", "ahead_by": 3, "behind_by": 0},
+            {"status": "diverged", "ahead_by": 2, "behind_by": 1},
+        ]
+
+        result = run_cleanup(self.repository, apply=True)
+
+        self.assertEqual(result, 0)
+        delete_branch_mock.assert_not_called()
+        self.assertEqual(compare_mock.call_count, 2)
+        self.assertEqual(compare_mock.call_args_list[1].args[2], "2" * 40)
 
     def test_pull_request_from_fork_does_not_create_evidence(self) -> None:
         pull_requests = [
