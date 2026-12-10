@@ -124,6 +124,10 @@ jobs:
           python -m unittest discover -s tests/geospatial -p 'test_citydb_compose_security.py' -v
           python -m unittest discover -s tests/geospatial -p 'test_community_source_boundary.py' -v
 
+      - name: CityJSON horizontal CRS fail-closed regression tests
+        working-directory: .
+        run: python -m unittest discover -s scripts/geospatial -p 'test_citygml_compiler_crs_gate.py' -v
+
       - name: Validate committed hydraulic model archives
         working-directory: .
         run: |
