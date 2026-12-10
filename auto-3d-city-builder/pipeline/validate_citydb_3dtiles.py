@@ -56,7 +56,8 @@ def require_sha256(value: Any, field: str) -> str:
 def validate_input_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
     required = {
         "schema_version", "dataset_id", "canonical_epsg", "source_horizontal_crs",
-        "horizontal_transform_operation", "horizontal_transform_evidence_sha256",
+        "horizontal_transform_operation", "horizontal_transform_evidence_sha256", "source_manifest_uri",
+        "official_sorted_objectids_sha256", "database_import_receipt_uri",
         "vertical_datum", "vertical_datum_verified", "source_vertical_datum",
         "vertical_operation", "source_manifest_sha256", "database_import_sha256",
         "database_feature_count", "verified_by", "reviewer_role", "reviewed_at",
@@ -110,6 +111,11 @@ def validate_input_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
             raise ValidationError("VERTCON3 conversion requires source_vertical_datum NGVD29")
         require_text(operation.get("grid_name"), "vertical_operation.grid_name")
         require_sha256(operation.get("grid_sha256"), "vertical_operation.grid_sha256")
+    for field in ("source_manifest_uri", "database_import_receipt_uri"):
+        evidence_uri = require_text(receipt[field], field)
+        if not urlsplit(evidence_uri).scheme:
+            raise ValidationError(field + " must be an absolute URI")
+    require_sha256(receipt["official_sorted_objectids_sha256"], "official_sorted_objectids_sha256")
     require_sha256(receipt["source_manifest_sha256"], "source_manifest_sha256")
     require_sha256(receipt["database_import_sha256"], "database_import_sha256")
     count = receipt["database_feature_count"]
@@ -231,7 +237,10 @@ def write_provenance_manifest(
         "vertical_datum_verified": True,
         "vertical_operation_method": receipt["vertical_operation"]["method"],
         "input_receipt_sha256": sha256_file(receipt_path),
+        "source_manifest_uri": receipt["source_manifest_uri"],
         "source_manifest_sha256": receipt["source_manifest_sha256"],
+        "official_sorted_objectids_sha256": receipt["official_sorted_objectids_sha256"],
+        "database_import_receipt_uri": receipt["database_import_receipt_uri"],
         "database_import_sha256": receipt["database_import_sha256"],
         "database_feature_count": receipt["database_feature_count"],
         "tileset_sha256": sha256_file(tileset_path),
