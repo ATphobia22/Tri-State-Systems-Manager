@@ -688,3 +688,156 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def load_tile_arrays(tile_path: str | Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Backward-compatible single-tile loader; production recovery uses chunked streaming."""
+    points = laspy.read(str(tile_path))
+    return (
+        np.asarray(points.x, dtype=np.float64),
+        np.asarray(points.y, dtype=np.float64),
+        np.asarray(points.z, dtype=np.float64),
+        np.asarray(points.classification, dtype=np.uint8),
+    )
+
+
+def lonlat_to_spw(longitude: float, latitude: float) -> tuple[float, float]:
+    """Transform WGS84 longitude/latitude to EPSG:2968 US survey feet."""
+    if (
+        isinstance(longitude, bool) or isinstance(latitude, bool)
+        or not math.isfinite(float(longitude)) or not math.isfinite(float(latitude))
+        or not -180.0 <= float(longitude) <= 180.0
+        or not -90.0 <= float(latitude) <= 90.0
+    ):
+        raise ValueError("Invalid WGS84 footprint coordinate")
+    transformer = Transformer.from_crs("EPSG:4326", "EPSG:2968", always_xy=True)
+    x, y = transformer.transform(float(longitude), float(latitude))
+    if not math.isfinite(x) or not math.isfinite(y):
+        raise ValueError("WGS84 to EPSG:2968 transformation returned a non-finite coordinate")
+    return float(x), float(y)
+
+
+def get_footprint_polygons_spw(geometry: dict[str, Any]) -> list[list[list[tuple[float, float]]]]:
+    """Transform every Polygon/MultiPolygon ring while preserving courtyard holes."""
+    if not isinstance(geometry, dict):
+        raise ValueError("Footprint geometry must be an object")
+    kind = geometry.get("type")
+    coordinates = geometry.get("coordinates")
+    if kind == "Polygon":
+        raw_parts = [coordinates]
+    elif kind == "MultiPolygon":
+        raw_parts = coordinates
+    else:
+        raise ValueError("Footprint must be Polygon or MultiPolygon")
+    if not isinstance(raw_parts, list) or not raw_parts:
+        raise ValueError("Footprint has no polygon parts")
+    parts: list[list[list[tuple[float, float]]]] = []
+    for raw_rings in raw_parts:
+        if not isinstance(raw_rings, list) or not raw_rings:
+            raise ValueError("Polygon has no rings")
+        rings = []
+        for raw_ring in raw_rings:
+            if not isinstance(raw_ring, list) or len(raw_ring) < 4:
+                raise ValueError("Footprint ring must contain at least four coordinates")
+            ring = []
+            for coordinate in raw_ring:
+                if not isinstance(coordinate, (list, tuple)) or len(coordinate) < 2:
+                    raise ValueError("Footprint coordinate must contain longitude and latitude")
+                ring.append(lonlat_to_spw(coordinate[0], coordinate[1]))
+            if ring[0] != ring[-1]:
+                raise ValueError("Footprint ring is not closed")
+            rings.append(ring)
+        parts.append(rings)
+    return parts
+
+
+def get_footprint_ring_spw(geometry: dict[str, Any]) -> list[tuple[float, float]]:
+    """Return the first exterior ring for legacy single-ring callers."""
+    return get_footprint_polygons_spw(geometry)[0][0]
+
+
+def _normalize_footprint_parts(footprint: Any) -> list[list[list[tuple[float, float]]]]:
+    def is_ring(value: Any) -> bool:
+        return (
+            isinstance(value, (list, tuple)) and len(value) >= 4
+            and isinstance(value[0], (list, tuple)) and len(value[0]) >= 2
+            and all(isinstance(number, (int, float)) and not isinstance(number, bool) for number in value[0][:2])
+        )
+    if is_ring(footprint):
+        return [[list(footprint)]]
+    if not isinstance(footprint, (list, tuple)) or not footprint:
+        raise ValueError("Footprint polygon collection is empty")
+    if is_ring(footprint[0]):
+        return [[list(footprint)]]
+    parts = []
+    for part in footprint:
+        if not isinstance(part, (list, tuple)) or not part or not all(is_ring(ring) for ring in part):
+            raise ValueError("Footprint polygon part or ring is malformed")
+        parts.append([list(ring) for ring in part])
+    return parts
+
+
+def point_in_footprint(x: float, y: float, polygons: Any) -> bool:
+    """Test all polygon parts and holes; points in courtyards are excluded."""
+    from shapely.geometry import Point, Polygon
+
+    if not math.isfinite(float(x)) or not math.isfinite(float(y)):
+        return False
+    for rings in _normalize_footprint_parts(polygons):
+        polygon = Polygon(rings[0], holes=rings[1:])
+        if polygon.is_valid and polygon.covers(Point(float(x), float(y))):
+            return True
+    return False
+
+
+def extract_derived_height(
+    tile_path: str | Path,
+    footprint: Any,
+    arrays: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None,
+) -> dict[str, Any]:
+    """Compatibility helper for one building; production workflow uses two-pass tile streaming."""
+    try:
+        x, y, z, classification = arrays if arrays is not None else load_tile_arrays(tile_path)
+    except Exception as exc:
+        return {
+            "lidarHeightStatus": f"error:tile-read-failed:{exc}",
+            "heightProvenance": "UNAVAILABLE",
+            "heightUnavailableReason": "tile-read-failed",
+        }
+    if not (len(x) == len(y) == len(z) == len(classification)):
+        raise ValueError("COPC point arrays have inconsistent lengths")
+    ground = [
+        float(z[index]) for index in range(len(z))
+        if int(classification[index]) == 2
+        and all(math.isfinite(float(value)) for value in (x[index], y[index], z[index]))
+        and point_in_footprint(float(x[index]), float(y[index]), footprint)
+    ]
+    if len(ground) < MIN_GROUND_POINTS:
+        return {
+            "lidarHeightStatus": f"insufficient-ground-points:{len(ground)}",
+            "heightProvenance": "UNAVAILABLE",
+            "heightUnavailableReason": "insufficient-ground-points",
+        }
+    ground_median = float(statistics.median(ground))
+    roof = [
+        float(z[index]) for index in range(len(z))
+        if int(classification[index]) == 1
+        and all(math.isfinite(float(value)) for value in (x[index], y[index], z[index]))
+        and float(z[index]) > ground_median + ROOF_MINIMUM_ABOVE_GROUND_FT
+        and point_in_footprint(float(x[index]), float(y[index]), footprint)
+    ]
+    if len(roof) < MIN_ROOF_POINTS:
+        return {
+            "lidarHeightStatus": f"insufficient-roof-points:{len(roof)}",
+            "heightProvenance": "UNAVAILABLE",
+            "heightUnavailableReason": "insufficient-roof-points",
+        }
+    record = derive_height_record(ground, roof, 1, False)
+    if record["lidarHeightStatus"] != "OK":
+        reason = record.get("heightUnavailableReason", "height-unavailable")
+        return {
+            **record,
+            "lidarHeightStatus": f"{reason}:{float(np.std(np.asarray(roof, dtype=np.float64))):.3f}",
+        }
+    record["heightQuality"] = record["lidarHeightQuality"]
+    return record
