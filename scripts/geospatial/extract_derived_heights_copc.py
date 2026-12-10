@@ -326,14 +326,8 @@ def collect_tile_samples(
                 points_read += len(z)
                 class_code = 2 if phase == "ground" else 1
                 mask = (classification == class_code) & np.isfinite(x) & np.isfinite(y) & np.isfinite(z)
-                if phase == "roof":
-                    if ground_medians is None:
-                        raise ExtractionError("Roof pass requires completed ground medians")
-                    mask &= np.fromiter(
-                        (float(value) > ground_medians.get("", math.inf) for value in z),
-                        dtype=bool,
-                        count=len(z),
-                    ) if False else np.ones(len(z), dtype=bool)
+                if phase == "roof" and ground_medians is None:
+                    raise ExtractionError("Roof pass requires completed ground medians")
                 selected = np.flatnonzero(mask)
                 if selected.size == 0:
                     continue
@@ -429,6 +423,8 @@ def initialize_checkpoint(
         completed = state.get("completed_tiles")
         if not isinstance(completed, dict):
             raise ExtractionError("Checkpoint completed_tiles must be an object")
+        if not isinstance(state.get("tile_metadata", {}), dict):
+            raise ExtractionError("Checkpoint tile_metadata must be an object")
         for entry in completed.values():
             load_checkpoint_result(checkpoint_dir, entry, Path(entry["result_file"]).parts[1])
         return state
@@ -442,6 +438,7 @@ def initialize_checkpoint(
         "source_inventory_sha256": inventory_sha256,
         "official_sorted_objectids_sha256": official_id_sha256,
         "completed_tiles": {},
+        "tile_metadata": {},
     }
     atomic_json(state_path, state)
     return state
@@ -510,7 +507,7 @@ def derive_height_record(
         "lidarSource": "Indiana 2020 statewide West QL2 COPC; Class 1 roof and Class 2 ground returns",
         "lidarRoofPoints": len(roof_values),
         "lidarGroundPoints": len(ground_values),
-        "canopyOcclusionStatus": "POSSIBLE_CANOPY_OCCLUSION" if quality == "DERIVED_TREE_MARGIN" else "NOT_FLAGGED_BY_CLASS_5_SCREEN",
+        "canopyOcclusionStatus": "POSSIBLE_CANOPY_OCCLUSION",
         "canopyPointsWithinFootprint": None,
         "lidarSourceTileCount": source_tile_count,
         "heightAcceptanceStatus": "PROVISIONAL_REQUIRES_ACCEPTANCE_CHAIN" if vertical_datum_verified else "BLOCKED_VERTICAL_DATUM",
@@ -539,6 +536,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     ]
     if gap_features and not urls:
         raise ExtractionError("Height gaps exist but the official COPC tile list is empty")
+    if not gap_features and urls:
+        raise ExtractionError("COPC tile list is non-empty even though no height gaps remain")
     feature_ids, polygons, buffered = make_feature_indexes(geojson["features"])
     state = initialize_checkpoint(
         args.checkpoint_dir, input_sha256, tile_list_sha256,
@@ -552,21 +551,23 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         existing_roof = state["completed_tiles"].get(f"roof:{tile_key}")
         tile_path = args.tile_dir / name
         if existing_ground and existing_roof:
-            tile_records[name] = {
-                "url": url,
-                "sha256": existing_ground["source_tile_sha256"],
-                "checkpointResumed": True,
-            }
+            metadata = state.get("tile_metadata", {}).get(tile_key)
+            if not isinstance(metadata, dict):
+                raise ExtractionError(f"Resumed COPC checkpoint lacks sealed tile metadata: {name}")
+            tile_records[name] = {**metadata, "checkpointResumed": True}
             continue
         tile_path, tile_sha256, tile_bytes = download_tile(url, args.tile_dir)
         header = inspect_las_header(tile_path, contract)
-        tile_records[name] = {
+        tile_metadata = {
             "url": url,
+            "name": name,
             "sha256": tile_sha256,
             "bytes": tile_bytes,
             **header,
-            "checkpointResumed": False,
         }
+        state.setdefault("tile_metadata", {})[tile_key] = tile_metadata
+        atomic_json(args.checkpoint_dir / "state.json", state)
+        tile_records[name] = {**tile_metadata, "checkpointResumed": False}
         if not existing_ground:
             samples, points_read = collect_tile_samples(tile_path, "ground", feature_ids, polygons, buffered)
             write_checkpoint_result(args.checkpoint_dir, state, "ground", tile_key, tile_sha256, samples)
