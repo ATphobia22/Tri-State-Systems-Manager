@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tsm-security-lock-refresh-\${{ github.ref }}
+  group: tsm-security-lock-refresh-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
       - name: Checkout remediation branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.ref_name }}
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
           persist-credentials: true
 
@@ -114,7 +114,7 @@ jobs:
       - name: Commit regenerated lockfile with fast-forward reconciliation
         working-directory: .
         env:
-          BRANCH_NAME: \${{ github.ref_name }}
+          BRANCH_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -151,13 +151,13 @@ jobs:
 
       - name: Enforce repository npm audit policy
         if: always()
-        run: node ../scripts/ci/validate-npm-audit.mjs ../npm-audit.json "\${{ steps.npm-audit.outputs.status }}"
+        run: node ../scripts/ci/validate-npm-audit.mjs ../npm-audit.json "${{ steps.npm-audit.outputs.status }}"
 
       - name: Upload regenerated lockfile and audit evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tsm-console-security-lock-refresh-\${{ github.sha }}
+          name: tsm-console-security-lock-refresh-${{ github.sha }}
           path: |
             tsm-console/package-lock.json
             npm-audit.json
