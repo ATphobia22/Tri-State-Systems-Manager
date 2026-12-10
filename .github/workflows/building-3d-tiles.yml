@@ -1,1 +1,93 @@
-PLACEHOLDER
+name: TSM CityGML and 3D Tiles Contract Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/building-3d-tiles.yml"
+      - "scripts/geospatial/**"
+      - "tests/geospatial/**"
+      - "tests/fixtures/**"
+      - "data/citygml/**"
+      - "auto-3d-city-builder/docker/docker-compose.yml"
+      - "docs/3D-TILES-CITYGML-PIPELINE.md"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/building-3d-tiles.yml"
+      - "scripts/geospatial/**"
+      - "tests/geospatial/**"
+      - "tests/fixtures/**"
+      - "data/citygml/**"
+      - "auto-3d-city-builder/docker/docker-compose.yml"
+      - "docs/3D-TILES-CITYGML-PIPELINE.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tsm-citygml-3dtiles-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  city-model-contracts:
+    name: CityJSON, CityGML and offline 3D Tiles contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Verify Python runtime and compile geospatial modules
+        run: |
+          python --version
+          python -m py_compile \
+            scripts/geospatial/citygml_compiler.py \
+            scripts/geospatial/cityjson_to_3d_tiles.py \
+            scripts/geospatial/tsm_tileset_packager.py
+
+      - name: Compile CityJSON semantic source fixture
+        run: python scripts/geospatial/citygml_compiler.py --self-test
+
+      - name: Verify candidate builder never emits counterfeit 3D Tiles
+        run: |
+          python scripts/geospatial/cityjson_to_3d_tiles.py --self-test
+          python -m unittest discover -s scripts/geospatial -p "test_cityjson_tiles_candidate.py" -v
+
+      - name: Verify offline 3D Tiles package closure and SHA-256 receipts
+        run: python -m unittest discover -s scripts/geospatial -p "test_tsm_tileset_packager.py" -v
+
+      - name: Verify pinned CityDB container configuration
+        env:
+          CITYDB_PASSWORD: tsm-ci-compose-validation-only
+        run: docker compose -f auto-3d-city-builder/docker/docker-compose.yml config --quiet
+
+      - name: Verify no placeholder tileset is emitted
+        run: |
+          python - <<'PY'
+          import json
+          from scripts.geospatial.cityjson_to_3d_tiles import build_candidate_manifest
+          feature_collection = {
+              "type": "FeatureCollection",
+              "crs": {"type": "name", "properties": {"name": "EPSG:26916"}},
+              "features": []
+          }
+          candidate = build_candidate_manifest(feature_collection)
+          if candidate["renderable"] is not False or candidate["renderableContentUri"] is not None:
+              raise SystemExit("Candidate incorrectly claims renderable 3D Tiles content")
+          if "root" in candidate or "asset" in candidate:
+              raise SystemExit("Candidate contains a counterfeit tileset structure")
+          print(json.dumps({"renderable": candidate["renderable"], "featureCount": candidate["sourceFeatureCount"]}))
+          PY
