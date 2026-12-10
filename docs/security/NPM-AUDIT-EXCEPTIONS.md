@@ -1,52 +1,49 @@
-# npm audit exceptions
+# npm audit status and residual risk
 
-**Reviewed:** 2026-11-17 (braces baseline first reviewed 2026-10-18)  
-**Owner:** TSM engineering / release-gate maintainer  
-**Status:** two narrowly scoped, unpatched advisory exceptions. Neither represents a security patch, independent penetration test, or a clean zero-vulnerability audit.
+**Reviewed:** 2026-12-10  
+**Repository:** `ATphobia22/Tri-State-Systems-Manager`  
+**Scope:** `tsm-console/package-lock.json`
 
-## GHSA-vfj7-8cjw-p6xm — braces stack-exhaustion advisory
+## Current audit snapshot
 
-The current npm audit database reports GHSA-vfj7-8cjw-p6xm against `braces@3.0.3`, affecting a developer-tooling path:
+The compatibility-tested lockfile was audited in [workflow run 48651873532](https://github.com/ATphobia22/Tri-State-Systems-Manager/actions/runs/48651873532) on the release candidate commit.
 
-```text
-@gltf-transform/cli@4.5.1 [dev dependency]
-  -> micromatch@4.0.8 [dev-only]
-    -> braces@3.0.3 [dev-only]
-```
+| Severity | Findings |
+|---|---:|
+| Info | 0 |
+| Low | 0 |
+| Moderate | 4 |
+| High | 0 |
+| Critical | 0 |
+| **Total** | **4** |
 
-At review time, the [GitHub Advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) lists no patched version. The upstream [braces issue](https://github.com/micromatch/braces/issues/84) also records that `3.0.3` remains the latest published version and that maintainers dispute the advisory's premise. TSM must not invent a fixed version or use an incompatible major downgrade of glTF Transform merely to silence audit output.
+The repository audit-policy validator returned `blockingFindings: 0` and `waiverApplied: false`. The previous high-severity `braces` and `picomatch` exceptions were not triggered by this audit report. This is **not** a zero-vulnerability audit: four moderate findings remain.
 
-The exception is limited to this advisory and this exact developer-only lockfile chain:
-- `@gltf-transform/cli@4.5.1`
-- `micromatch@4.0.8`
-- `braces@3.0.3`
+## Remaining moderate dependency chain
 
-The application runtime does not depend on these packages; the lockfile must mark each node as `dev: true`. The validation script `scripts/ci/validate-npm-audit.mjs` permits the gate to pass only when the npm audit report contains precisely the three transitive findings of this single advisory, the versions and install paths match this record, all nodes remain dev-only, and npm returned the expected audit exit status. Any new high/critical advisory, extra install path, production dependency, changed version, changed advisory chain or unexpected audit error fails closed. Tests live in `scripts/ci/validate-npm-audit.test.mjs`.
+The audit report identifies these package names and installed lockfile versions:
 
-## GHSA-fc5q-39xc-vjpf — picomatch repeated-extglob ReDoS (2026-11-17)
+- `glob@13.0.6` and `minimatch@10.2.6` in the root dependency tree, reached through `rimraf@6.1.3`.
+- `glob@10.5.0` and `minimatch@9.0.9` nested under `@donmccurdy/caporal@0.0.10`, which is used by `@gltf-transform/cli@4.5.1`.
 
-**Status: temporary, explicit developer-tooling risk acceptance, NOT patched; expires 2026-12-15 00:00 UTC.** [The advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) covers `picomatch` versions through 4.0.7. The npm registry still published 4.0.7 as latest on 2026-11-17; a speculative 4.0.8 cannot be installed. The issue is [tracked for remediation in #645](https://github.com/ATphobia22/Tri-State-Systems-Manager/issues/645).
+The relevant moderate advisories are:
 
-A fresh `npm ci` + `npm audit --audit-level=high --json` reported **12 high, 0 critical, 4 moderate** findings. All 12 high findings were derived from this *one* picomatch advisory in paths marked `dev: true` in the exact lockfile:
+- glob: GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, and GHSA-c6wh-w8c3-cv3g.
+- minimatch: GHSA-c859-jr93-m5j4.
 
-```text
-@gltf-transform/cli@4.5.1          @vitejs/plugin-react@6.2.1
-anymatch@3.1.3                     chokidar@3.6.0
-fdir@6.5.0                         micromatch@4.0.8
-picomatch@4.0.7 (root)             picomatch@2.3.2 (three nested installs)
-readdirp@3.6.0                     tinyglobby@0.2.17
-vite@8.3.8                         vite-plugin-static-copy@4.1.1
-vitest@5.1.0
-```
+The root glob/minimatch nodes are not marked `dev: true` in the current lockfile. Although these packages are part of CLI/tooling dependency paths and are not included in the browser bundle, they must not be described as exclusively dev-only.
 
-`scripts/ci/validate-npm-audit.mjs` accepts that report **only** if all twelve finding names, all installation nodes, their exact versions, the sole high advisory URL, their `dev: true` classification, `high=12`, `critical=0`, and audit exit status `1` match the reviewed state. It additionally requires `vite@8.3.8` and patched `rolldown@1.2.17+` from the 1.2.x release line (the npm-resolved build currently has 1.2.19); this separately remediates [Vite GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7). Any extra high/critical advisory, newly exposed production dependency, different path/version, outdated Vite/Rolldown, or date after the fixed expiration causes a **hard failure**. The contract tests assert those negative cases and the live npm audit still runs on every required build.
+## Compatibility decision
 
-**Threat limitations and controls:** this is a build/dev-tooling exception, not a public JavaScript runtime exception. Do not run Vite dev/preview servers on an Internet-exposed interface or pass untrusted user-controlled extglob patterns into these tools. CI must run in isolated, short-lived build environments with execution timeouts and no unnecessary production secrets. ReDoS remains possible if these assumptions are broken. GitHub Pages publishes compiled assets, not the Vite developer server. This document cannot certify future package changes or the safety of downstream uses.
+The advisory data lists patched glob releases at 14.0.6 or later for the affected 14.x line and minimatch 11.0.8 or later. The current consumers declare different major ranges: `rimraf@6.1.3` requires glob `^13.0.3`, while `@donmccurdy/caporal@0.0.10` requires glob `^10.3.3`.
 
-The observed `npm audit` itself **continues to report 12 high advisories**; `waiverApplied: true` means an explicitly tracked, temporary risk was accepted by this repository's policy, not that 12 vulnerabilities were remediated. Do not describe this as a zero-vulnerability or externally audited release. Patch upstream or replace the affected dependency chain when a verified compatible fix exists; remove this exception rather than extending it silently.
+A blanket override to glob 14 or minimatch 11 would bypass those upstream ranges and could change CLI behavior. No such major override was applied without compatibility evidence. A follow-up remediation should update or replace the constrained consumers, move build-only CLIs out of production dependency declarations where appropriate, regenerate the lockfile, and test the actual glTF Transform and Capacitor commands.
 
-## Re-review trigger and remaining risk
+## Release-gate interpretation
 
-Re-review this exception whenever the npm lockfile, `@gltf-transform/cli`, `micromatch`, or `braces` changes, or when upstream releases/updates the advisory. Remove the exception and return to the standard `npm audit --audit-level=high` gate as soon as a compatible patched release is available. Do not infer that the underlying advisory has been remediated from a passing CI status.
+- High and critical findings: **zero** in the audited lockfile.
+- Waiver applied: **false** for this audit run.
+- Moderate findings: **four**, retained and documented above.
+- The strict `npm audit --audit-level=high` gate remains enabled. New high/critical findings fail the gate unless an exact, reviewed policy exception is explicitly present.
 
-This is a scoped dependency-risk treatment, not a general audit bypass.
+A passing release gate does not mean the remaining moderate advisories are fixed. Re-review this record when glob, minimatch, rimraf, Capacitor CLI, glTF Transform CLI, or the lockfile changes.
