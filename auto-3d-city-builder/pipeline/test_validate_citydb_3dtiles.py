@@ -84,6 +84,12 @@ class CityDbTilesValidatorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "GEOID18 conversion requires"):
             validate_input_receipt(receipt)
 
+    def test_unknown_receipt_fields_are_rejected(self) -> None:
+        receipt = valid_receipt()
+        receipt["unreviewed_override"] = True
+        with self.assertRaisesRegex(ValidationError, "unsupported fields"):
+            validate_input_receipt(receipt)
+
     def test_missing_import_hash_is_rejected(self) -> None:
         receipt = valid_receipt()
         receipt["database_import_sha256"] = "invalid"
