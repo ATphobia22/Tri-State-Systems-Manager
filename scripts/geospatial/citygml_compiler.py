@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 STATE_WORD_LAYOUT_VERSION = 1
+SUPPORTED_CITYJSON_CRS = frozenset({"EPSG:4326", "EPSG:4269", "EPSG:26916", "EPSG:2966", "EPSG:2968", "EPSG:3857"})
 DEFAULT_STATE = {"B": 3, "D": 5, "C": 2, "T": 3, "S": 2}
 
 SPACE_TYPES = {
@@ -126,6 +128,7 @@ class CompileResult:
     spaces: List[Space]
     boundaries: List[SpaceBoundary]
     crs: str
+    vertical_datum: Optional[str]
     cityjson_version: str
     stats: Dict[str, int]
 
@@ -135,19 +138,46 @@ class CityGmlCompilerError(Exception):
 
 
 def _parse_crs(meta: Dict[str, Any], root: Dict[str, Any]) -> str:
-    rs = None
-    if isinstance(meta, dict):
-        rs = meta.get("referenceSystem") or meta.get("crs")
+    """Return an explicitly declared, supported horizontal CRS or fail closed.
+
+    CityJSON coordinates without reference-system metadata are not assumed to
+    be longitude/latitude. This compiler preserves source coordinates; it does
+    not perform a coordinate transformation.
+    """
+    metadata = meta if isinstance(meta, dict) else {}
+    rs = metadata.get("referenceSystem") or metadata.get("crs")
     if not rs and isinstance(root.get("metadata"), dict):
         rs = root["metadata"].get("referenceSystem")
-    if not rs:
-        return "EPSG:4326"
-    s = str(rs)
-    if "EPSG" in s.upper():
-        digits = "".join(ch if ch.isdigit() else " " for ch in s).split()
-        if digits:
-            return f"EPSG:{digits[-1]}"
-    return s
+    if not isinstance(rs, str) or not rs.strip():
+        raise CityGmlCompilerError(
+            "metadata.referenceSystem is required; refusing to assume EPSG:4326"
+        )
+    source = rs.strip()
+    if "EPSG" not in source.upper():
+        raise CityGmlCompilerError(
+            f"unsupported or ambiguous horizontal CRS identifier: {source}"
+        )
+    match = re.search(r"(\d{3,6})/?$", source)
+    if match is None:
+        raise CityGmlCompilerError(f"invalid EPSG CRS identifier: {source}")
+    crs = f"EPSG:{match.group(1)}"
+    if crs not in SUPPORTED_CITYJSON_CRS:
+        raise CityGmlCompilerError(f"unsupported CityJSON horizontal CRS: {crs}")
+    return crs
+
+
+def _parse_vertical_datum(meta: Dict[str, Any]) -> Optional[str]:
+    """Preserve an explicit vertical reference without claiming verification."""
+    if not isinstance(meta, dict):
+        return None
+    for key in ("verticalDatum", "verticalCRS", "heightReference"):
+        value = meta.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str) or not value.strip():
+            raise CityGmlCompilerError(f"metadata.{key} must be a non-empty string")
+        return value.strip()
+    return None
 
 
 def _apply_transform(vertex: List[float], transform: Optional[Dict[str, Any]]) -> List[float]:
@@ -203,8 +233,9 @@ def compile_cityjson(doc: Dict[str, Any]) -> CompileResult:
     if not isinstance(city_objects, dict):
         raise CityGmlCompilerError("CityObjects must be an object")
 
-    crs = _parse_crs(doc.get("metadata") or {}, doc)
-    allowed = {"EPSG:4326", "EPSG:4269", "EPSG:2966", "EPSG:2968", "EPSG:3857"}
+    metadata = doc.get("metadata") or {}
+    crs = _parse_crs(metadata, doc)
+    vertical_datum = _parse_vertical_datum(metadata)
 
     spaces: List[Space] = []
     boundaries: List[SpaceBoundary] = []
@@ -278,9 +309,9 @@ def compile_cityjson(doc: Dict[str, Any]) -> CompileResult:
         "spaces": len(spaces),
         "boundaries": len(boundaries),
         "vertices": len(vertices),
-        "crs_allowed": 1 if crs in allowed else 0,
+        "crs_allowed": 1 if crs in SUPPORTED_CITYJSON_CRS else 0,
     }
-    return CompileResult(spaces=spaces, boundaries=boundaries, crs=crs, cityjson_version=version, stats=stats)
+    return CompileResult(spaces=spaces, boundaries=boundaries, crs=crs, vertical_datum=vertical_datum, cityjson_version=version, stats=stats)
 
 
 def result_to_geojson(result: CompileResult) -> Dict[str, Any]:
@@ -310,6 +341,9 @@ def result_to_geojson(result: CompileResult) -> Dict[str, Any]:
             "tsmLod": state,
             "height_m": sp.attributes.get("measuredHeight"),
             "authorityClass": "DERIVED",
+            "sourceHorizontalCrs": result.crs,
+            "sourceVerticalDatum": result.vertical_datum,
+            "verticalDatumVerified": False,
             "engineeringUse": False,
             "regulatoryUse": False,
             "source": "citygml_compiler CityJSON->Space",
@@ -322,6 +356,8 @@ def result_to_space_graph(result: CompileResult) -> Dict[str, Any]:
     return {
         "schema": "tsm-citygml-space-graph-v1",
         "crs": result.crs,
+        "verticalDatum": result.vertical_datum,
+        "verticalDatumVerified": False,
         "cityjsonVersion": result.cityjson_version,
         "spaces": [asdict(s) for s in result.spaces],
         "boundaries": [asdict(b) for b in result.boundaries],
@@ -336,7 +372,7 @@ def compile_file(path: Path, out_dir: Path) -> CompileResult:
     (out_dir / "spaces.geojson").write_text(json.dumps(result_to_geojson(result), indent=2) + "\n", encoding="utf-8")
     (out_dir / "space_graph.json").write_text(json.dumps(result_to_space_graph(result), indent=2) + "\n", encoding="utf-8")
     (out_dir / "compile_report.json").write_text(
-        json.dumps({"stats": result.stats, "crs": result.crs, "version": result.cityjson_version}, indent=2) + "\n",
+        json.dumps({"stats": result.stats, "crs": result.crs, "verticalDatum": result.vertical_datum, "verticalDatumVerified": False, "version": result.cityjson_version}, indent=2) + "\n",
         encoding="utf-8",
     )
     return result
