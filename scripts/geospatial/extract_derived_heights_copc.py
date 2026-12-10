@@ -451,7 +451,6 @@ def initialize_checkpoint(
             "input_geojson_sha256": input_sha256,
             "tile_list_sha256": tile_list_sha256,
             "source_inventory_identity_sha256": inventory_identity_sha256,
-            "source_inventory_file_sha256": inventory_file_sha256,
             "official_sorted_objectids_sha256": official_id_sha256,
             "source_contract_sha256": source_contract_sha256,
         }
@@ -463,6 +462,13 @@ def initialize_checkpoint(
             raise ExtractionError("Checkpoint completed_tiles must be an object")
         if not isinstance(state.get("tile_metadata", {}), dict):
             raise ExtractionError("Checkpoint tile_metadata must be an object")
+        receipt_hashes = state.get("source_inventory_receipt_file_sha256s")
+        if not isinstance(receipt_hashes, list):
+            receipt_hashes = [state.get("source_inventory_file_sha256")]
+        if inventory_file_sha256 not in receipt_hashes:
+            receipt_hashes.append(inventory_file_sha256)
+            state["source_inventory_receipt_file_sha256s"] = receipt_hashes
+            atomic_json(state_path, state)
         for entry in completed.values():
             load_checkpoint_result(checkpoint_dir, entry, Path(entry["result_file"]).parts[1])
         return state
@@ -475,6 +481,7 @@ def initialize_checkpoint(
         "tile_list_sha256": tile_list_sha256,
         "source_inventory_identity_sha256": inventory_identity_sha256,
         "source_inventory_file_sha256": inventory_file_sha256,
+        "source_inventory_receipt_file_sha256s": [inventory_file_sha256],
         "official_sorted_objectids_sha256": official_id_sha256,
         "source_contract_sha256": source_contract_sha256,
         "completed_tiles": {},
