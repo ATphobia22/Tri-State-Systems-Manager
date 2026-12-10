@@ -69,9 +69,11 @@ jobs:
 
 
   refresh:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/npm-audit-lockfile-overrides-20261210'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/npm-audit-lockfile-overrides-20261210' && github.event.head_commit.author.name != 'github-actions[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: tsm-console
@@ -80,7 +82,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Setup Node.js 22
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -144,6 +146,20 @@ jobs:
       - name: Enforce repository npm audit policy
         if: always()
         run: node ../scripts/ci/validate-npm-audit.mjs ../npm-audit.json "${{ steps.npm-audit.outputs.status }}"
+
+      - name: Commit generated lockfile to remediation branch
+        working-directory: .
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- tsm-console/package-lock.json; then
+            echo "Generated package-lock.json is already synchronized."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tsm-console/package-lock.json
+          git commit -m "fix(deps): regenerate npm lockfile for security overrides"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Upload regenerated lockfile and audit evidence
         if: always()
