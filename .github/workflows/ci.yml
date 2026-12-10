@@ -30,7 +30,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -112,6 +112,9 @@ jobs:
         run: |
           bash -n scripts/reproject_tri_state.sh
           bash -n scripts/hydrology/tsm_pipeline.sh
+          bash -n auto-3d-city-builder/pipeline/build_3dtiles.sh
+          python -m json.tool auto-3d-city-builder/schemas/citydb-tile-input-receipt-v1.schema.json >/dev/null
+          python -m unittest discover -s auto-3d-city-builder/pipeline -p 'test_validate_citydb_3dtiles.py' -v
 
       - name: Hydrology fail-closed integration tests
         working-directory: .
@@ -263,7 +266,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm

@@ -7,6 +7,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 10
+    # three@0.178.0 is required by @dvt3d/maplibre-three-plugin's ^0.178.0 peer range.
+    # Keep it pinned until the plugin declares compatibility with a newer Three.js release.
+    ignore:
+      - dependency-name: three
     labels:
       - "dependencies"
       - "npm"

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import unittest
+import json
+import tempfile
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -153,3 +156,43 @@ class TreeConfoundBandTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SourceContractAndCheckpointTests(unittest.TestCase):
+    def test_official_indiana_source_contract_is_pinned(self):
+        contract = copc.validate_source_contract(
+            Path("data/posey-county/elevation/indiana-2020-copc-source-contract.json")
+        )
+        self.assertEqual(contract["horizontal_crs"], "EPSG:2968")
+        self.assertEqual(contract["vertical_datum"], "NAVD88")
+        self.assertEqual(contract["geoid_model"], "GEOID12B")
+
+    def test_source_anchored_height_gate_records_vertical_datum(self):
+        result = copc.derive_height_record([100.0] * 12, [120.0] * 8, 2, True)
+        self.assertEqual(result["lidarHeightStatus"], "OK")
+        self.assertEqual(result["lidarHeightDatum"], "NAVD88")
+        self.assertTrue(result["lidarHeightDatumVerified"])
+        self.assertFalse(result["heightIsSurveyAccuracy"])
+
+    def test_unverified_vertical_reference_cannot_be_accepted(self):
+        result = copc.derive_height_record([100.0] * 12, [120.0] * 8, 1, False)
+        self.assertEqual(result["lidarHeightDatum"], "UNVERIFIED")
+        self.assertEqual(result["heightAcceptanceStatus"], "BLOCKED_VERTICAL_DATUM")
+
+    def test_checkpoint_payload_is_hashed_and_tamper_evident(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            state = {"completed_tiles": {}}
+            copc.write_checkpoint_result(
+                root, state, "ground", "tile-abc", "a" * 64, {"101": [98.5, 99.0, 99.5]}
+            )
+            entry = state["completed_tiles"]["ground:tile-abc"]
+            self.assertEqual(
+                copc.load_checkpoint_result(root, entry, "ground"),
+                {"101": [98.5, 99.0, 99.5]},
+            )
+            result_path = root / entry["result_file"]
+            result_path.write_bytes(result_path.read_bytes() + b"tamper")
+            with self.assertRaises(copc.ExtractionError):
+                copc.load_checkpoint_result(root, entry, "ground")
+

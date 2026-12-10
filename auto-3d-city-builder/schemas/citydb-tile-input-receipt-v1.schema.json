@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ATphobia22/Tri-State-Systems-Manager/main/auto-3d-city-builder/schemas/citydb-tile-input-receipt-v1.schema.json",
+  "title": "TSM CityDB 3D Tiles Input Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dataset_id",
+    "canonical_epsg",
+    "source_horizontal_crs",
+    "horizontal_transform_operation",
+    "horizontal_transform_evidence_sha256",
+    "vertical_datum",
+    "vertical_datum_verified",
+    "source_vertical_datum",
+    "vertical_operation",
+    "source_manifest_uri",
+    "official_sorted_objectids_sha256",
+    "source_manifest_sha256",
+    "database_import_receipt_uri",
+    "database_import_sha256",
+    "database_feature_count",
+    "verified_by",
+    "reviewer_role",
+    "reviewed_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "dataset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "canonical_epsg": {
+      "const": 26916
+    },
+    "source_horizontal_crs": {
+      "type": "string",
+      "pattern": "^EPSG:[0-9]{3,6}$"
+    },
+    "horizontal_transform_operation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "horizontal_transform_evidence_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "vertical_datum": {
+      "const": "NAVD88"
+    },
+    "vertical_datum_verified": {
+      "const": true
+    },
+    "source_vertical_datum": {
+      "enum": [
+        "NAVD88",
+        "ELLIPSOID_WGS84",
+        "NGVD29"
+      ]
+    },
+    "vertical_operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "operation_name",
+        "evidence_uri",
+        "evidence_sha256"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "IDENTITY_NAVD88",
+            "GEOID18",
+            "VERTCON3"
+          ]
+        },
+        "operation_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "evidence_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "grid_name": {
+          "type": "string"
+        },
+        "grid_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "source_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "database_import_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "database_feature_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "verified_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewer_role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_manifest_uri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "database_import_receipt_uri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "official_sorted_objectids_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
