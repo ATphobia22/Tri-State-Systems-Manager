@@ -45,6 +45,7 @@ def prepare(scene, lidar, sample_geoid):
             raise ValueError("LiDAR source geometry or identity hash mismatch")
         ground, roof, h = (props.get(k) for k in ("lidarGroundElevM","lidarRoofElevM","lidarHeightM"))
         if (props.get("lidarHeightStatus") != "OK" or props.get("lidarHeightDatum") != "NAVD88"
+                or props.get("lidarHeightDatumVerified") is not True
                 or props.get("lidarHeightUnit") != "ftUS" or not all(finite(v) for v in (ground,roof,h))
                 or not 0 < h <= 99.9 or abs(roof-ground-h) > .03
                 or type(props.get("lidarRoofPoints")) is not int or props["lidarRoofPoints"] < 5
