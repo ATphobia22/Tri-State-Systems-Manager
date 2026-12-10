@@ -56,6 +56,7 @@ MAX_BUILDING_HEIGHT_FT = 328.0
 TREE_CLEAN_STDDEV_FT = 10.0
 TREE_MAX_STDDEV_FT = 15.0
 FTUS_TO_M = 1200.0 / 3937.0
+_SPW_TRANSFORMER = Transformer.from_crs("EPSG:4326", "EPSG:2968", always_xy=True)
 METHOD = (
     "median(Classification=1 roof candidates >6 ft above per-building "
     "median(Classification=2 ground) - median(Classification=2 ground); "
@@ -141,7 +142,7 @@ def validate_tile_url(url: str) -> str:
     return name
 
 
-def validate_inventory(inventory_path: Path, geojson: dict[str, Any]) -> tuple[int, str, str]:
+def validate_inventory(inventory_path: Path, geojson: dict[str, Any]) -> tuple[int, str, str, str]:
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     if inventory.get("schema_version") != "tsm.indiana-posey-source-inventory.v1" or inventory.get("source_identity_complete") is not True:
         raise ExtractionError("A complete official IGIO source inventory receipt is mandatory")
@@ -166,7 +167,15 @@ def validate_inventory(inventory_path: Path, geojson: dict[str, Any]) -> tuple[i
     observed_digest = sha256_bytes(canonical(sorted(ids)))
     if observed_digest != official_digest:
         raise ExtractionError("Input GeoJSON OBJECTID set differs from the live official source inventory")
-    return expected, official_digest, sha256_file(inventory_path)
+    stable_identity = {
+        "source": inventory.get("source"),
+        "source_last_edit_epoch_ms": inventory.get("source_last_edit_epoch_ms"),
+        "official_feature_count": expected,
+        "official_sorted_objectids_sha256": official_digest,
+    }
+    if not isinstance(stable_identity["source_last_edit_epoch_ms"], int):
+        raise ExtractionError("Official source inventory lacks a stable source edit timestamp")
+    return expected, official_digest, sha256_bytes(canonical(stable_identity)), sha256_file(inventory_path)
 
 
 def parse_tile_list(path: Path) -> list[str]:
@@ -278,7 +287,7 @@ def inspect_las_header(path: Path, contract: dict[str, Any]) -> dict[str, Any]:
 
 
 def make_feature_indexes(features: list[dict[str, Any]]) -> tuple[list[int], list[Any], list[Any]]:
-    transformer = Transformer.from_crs("EPSG:4326", "EPSG:2968", always_xy=True)
+    transformer = _SPW_TRANSFORMER
     ids: list[int] = []
     polygons = []
     buffered = []
@@ -336,6 +345,14 @@ def collect_tile_samples(
                 if pairs.size == 0:
                     continue
                 point_indexes, geometry_indexes = pairs[0], pairs[1]
+                # A return intersecting multiple footprints is ambiguous and
+                # cannot be used to assign height evidence to either building.
+                match_counts = np.bincount(point_indexes, minlength=len(selected))
+                unique_matches = match_counts[point_indexes] == 1
+                point_indexes = point_indexes[unique_matches]
+                geometry_indexes = geometry_indexes[unique_matches]
+                if point_indexes.size == 0:
+                    continue
                 matched_z = z[selected[point_indexes]]
                 if phase == "roof":
                     thresholds = np.fromiter(
@@ -420,8 +437,10 @@ def initialize_checkpoint(
     checkpoint_dir: Path,
     input_sha256: str,
     tile_list_sha256: str,
-    inventory_sha256: str,
+    inventory_identity_sha256: str,
+    inventory_file_sha256: str,
     official_id_sha256: str,
+    source_contract_sha256: str,
 ) -> dict[str, Any]:
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
     state_path = checkpoint_dir / "state.json"
@@ -431,8 +450,10 @@ def initialize_checkpoint(
             "schema_version": 1,
             "input_geojson_sha256": input_sha256,
             "tile_list_sha256": tile_list_sha256,
-            "source_inventory_sha256": inventory_sha256,
+            "source_inventory_identity_sha256": inventory_identity_sha256,
+            "source_inventory_file_sha256": inventory_file_sha256,
             "official_sorted_objectids_sha256": official_id_sha256,
+            "source_contract_sha256": source_contract_sha256,
         }
         for key, value in expected.items():
             if state.get(key) != value:
@@ -452,8 +473,10 @@ def initialize_checkpoint(
         "schema_version": 1,
         "input_geojson_sha256": input_sha256,
         "tile_list_sha256": tile_list_sha256,
-        "source_inventory_sha256": inventory_sha256,
+        "source_inventory_identity_sha256": inventory_identity_sha256,
+        "source_inventory_file_sha256": inventory_file_sha256,
         "official_sorted_objectids_sha256": official_id_sha256,
+        "source_contract_sha256": source_contract_sha256,
         "completed_tiles": {},
         "tile_metadata": {},
     }
@@ -544,7 +567,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     if geojson.get("type") != "FeatureCollection" or not isinstance(geojson.get("features"), list):
         raise ExtractionError("Input must be a GeoJSON FeatureCollection")
     contract = validate_source_contract(args.source_contract)
-    expected, official_id_sha256, inventory_sha256 = validate_inventory(args.source_inventory, geojson)
+    expected, official_id_sha256, inventory_identity_sha256, inventory_file_sha256 = validate_inventory(args.source_inventory, geojson)
+    source_contract_sha256 = sha256_file(args.source_contract)
     urls = parse_tile_list(args.tile_list)
     input_sha256 = sha256_file(geojson_path)
     tile_list_sha256 = sha256_file(args.tile_list)
@@ -559,7 +583,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     feature_ids, polygons, buffered = make_feature_indexes(geojson["features"])
     state = initialize_checkpoint(
         args.checkpoint_dir, input_sha256, tile_list_sha256,
-        inventory_sha256, official_id_sha256,
+        inventory_identity_sha256, inventory_file_sha256,
+        official_id_sha256, source_contract_sha256,
     )
     tile_records: dict[str, dict[str, Any]] = {}
     for url in urls:
@@ -627,7 +652,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     manifest = {
         "schemaVersion": "tsm.indiana-2020-copc-tile-manifest.v1",
         "sourceContractSha256": sha256_file(args.source_contract),
-        "sourceInventorySha256": inventory_sha256,
+        "sourceInventoryIdentitySha256": inventory_identity_sha256,
+        "sourceInventoryFileSha256": inventory_file_sha256,
+        "sourceContractSha256": source_contract_sha256,
         "officialSortedObjectIdsSha256": official_id_sha256,
         "inputGeojsonSha256": input_sha256,
         "tileListSha256": tile_list_sha256,
@@ -728,8 +755,7 @@ def lonlat_to_spw(longitude: float, latitude: float) -> tuple[float, float]:
         or not -90.0 <= float(latitude) <= 90.0
     ):
         raise ValueError("Invalid WGS84 footprint coordinate")
-    transformer = Transformer.from_crs("EPSG:4326", "EPSG:2968", always_xy=True)
-    x, y = transformer.transform(float(longitude), float(latitude))
+    x, y = _SPW_TRANSFORMER.transform(float(longitude), float(latitude))
     if not math.isfinite(x) or not math.isfinite(y):
         raise ValueError("WGS84 to EPSG:2968 transformation returned a non-finite coordinate")
     return float(x), float(y)
