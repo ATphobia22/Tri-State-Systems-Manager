@@ -56,6 +56,39 @@ source authority, CRS approval, licensing review, or independent validation.
 6. Keep generated visual products in the DERIVED class. Professional review
    and authoritative control are required before any engineering certification.
 
+## TSM ASCE 38-22 CityJSON Extension
+
+The versioned extension contract is published at
+`schemas/tsm-asce38.ext.json` and is referenced by CityJSON 2.0 documents
+using the exact URL and version declared in that file.
+
+- Building quality level is stored as `+TSM_ASCE38_ql` with values
+  `QL-A`, `QL-B`, `QL-C`, or `QL-D`.
+- Height provenance is stored as `+TSM_ASCE38_height_source` with values
+  `OBSERVED` or `DERIVED`.
+- The per-building vertical reference is stored as
+  `+TSM_ASCE38_vertical_datum` with values `NAVD88` or `ellipsoid`.
+- The root `+tsm_manifest` records canonical EPSG:26916 and the SHA-256
+  digest of the sorted authoritative object-ID inventory.
+
+CityJSON extension attributes and new root properties use the required leading
+`+` namespace marker. These labels describe source classifications; they do
+not establish survey accuracy, a verified vertical transformation, or
+professional-engineer certification. The compiler preserves these values in
+DERIVED GeoJSON while keeping `verticalDatumVerified`, `engineeringUse`,
+and `regulatoryUse` false.
+
+The canonical fixture is
+`tests/fixtures/cityjson/tsm-asce38-building.city.json`. Validate it with the
+pinned official validator and the local extension schema:
+
+```bash
+cargo install cjval --version 0.10.0 --features build-binary --locked
+cjval --report tests/fixtures/cityjson/tsm-asce38-building.city.json \
+  -e schemas/tsm-asce38.ext.json
+python -m unittest discover -s scripts/geospatial -p 'test_citygml_compiler_crs_gate.py' -v
+```
+
 ## CityJSON source CRS and vertical-reference gate
 
 The compiler requires an explicit supported EPSG horizontal CRS in
