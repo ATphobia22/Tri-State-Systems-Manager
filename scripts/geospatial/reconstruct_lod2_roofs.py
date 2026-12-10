@@ -223,15 +223,22 @@ def process_feature(ft: dict, reader: EPTReader, target_level: int = 6) -> dict:
         props["lodNote"] = "no-planes-fitted"
         return {"status": "no-planes", "n": len(pts)}
 
-    # LOD2 achieved: roof slope and orientation actually reconstructed
-    props["achievedLod"] = 2
-    props["roofPlanes"] = planes
-    props["roofPlaneCount"] = len(planes)
-    props["roofTypeObserved"] = classify_roof(planes)
-    props["roofTypeNote"] = ("descriptive label from reconstructed planes; "
-                             "not an input assumption")
-    props["lodNote"] = f"LOD2: {len(planes)} roof plane(s) reconstructed from LiDAR"
-    return {"status": "lod2", "planes": len(planes), "n": len(pts)}
+    # Preserve the fitted planes only as diagnostics. The EPT source lacks a
+    # declared vertical reference, and the production mesh emitter does not
+    # consume roof planes; LOD2 would therefore be a false output claim.
+    props["achievedLod"] = 1
+    props["roofPlaneDiagnostics"] = planes
+    props["roofPlaneDiagnosticCount"] = len(planes)
+    props["roofTypeDiagnostic"] = classify_roof(planes)
+    props["roofPlaneDiagnosticStatus"] = "UNVERIFIED_EPT_Z_NOT_RENDERED"
+    props["roofPlaneDiagnosticSourceCrs"] = reader.native_crs
+    props["roofPlaneDiagnosticVerticalReference"] = "UNVERIFIED"
+    props["lodNote"] = (
+        "LOD1 prism emitted; EPT roof-plane candidates are diagnostic only, "
+        "their vertical reference is unverified, and the current mesh emitter "
+        "does not consume LOD2 roof geometry."
+    )
+    return {"status": "roof-plane-diagnostic", "planes": len(planes), "n": len(pts)}
 
 
 def main() -> None:
@@ -247,7 +254,7 @@ def main() -> None:
     print(f"EPT: {ept_url}", file=sys.stderr)
     try:
         reader = EPTReader(ept_url)
-    except RuntimeError as e:
+    except (RuntimeError, ValueError) as e:
         print(f"FATAL: {e}", file=sys.stderr)
         sys.exit(1)
 
@@ -256,20 +263,20 @@ def main() -> None:
     if args.limit > 0:
         features = features[:args.limit]
 
-    stats = {"total": len(features), "lod2": 0, "lod1": 0, "errors": 0}
+    stats = {"total": len(features), "diagnostic_candidates": 0, "lod1": 0, "errors": 0}
     for idx, ft in enumerate(features):
         try:
             r = process_feature(ft, reader, args.level)
-            if r["status"] == "lod2":
-                stats["lod2"] += 1
-            else:
-                stats["lod1"] += 1
+            if r["status"] == "roof-plane-diagnostic":
+                stats["diagnostic_candidates"] += 1
+            stats["lod1"] += 1
         except Exception as e:
             stats["errors"] += 1
             ft.get("properties", {})["achievedLod"] = 1
-            ft.get("properties", {})["lodNote"] = f"error:{str(e)[:60]}"
+            ft.get("properties", {})["lodNote"] = "LOD1 prism emitted; roof-plane diagnostic failed and is not accepted."
+            ft.get("properties", {})["roofPlaneDiagnosticStatus"] = "UNAVAILABLE"
         if (idx + 1) % 200 == 0:
-            print(f"  {idx + 1}/{len(features)} lod2={stats['lod2']}", file=sys.stderr)
+            print(f"  {idx + 1}/{len(features)} diagnostic_candidates={stats['diagnostic_candidates']}", file=sys.stderr)
 
     data["features"] = features
     args.out.write_text(json.dumps(data))

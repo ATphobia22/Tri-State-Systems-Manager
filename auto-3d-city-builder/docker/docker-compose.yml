@@ -1,15 +1,15 @@
 services:
   citydb:
-    image: ghcr.io/3dcitydb/3dcitydb-pg:15-3.5-5.1.4@sha256:e1989c724a8248e3b72ea8ac1dca941ffb68720ec0f1923b79c621579acd77a9
+    image: ghcr.io/3dcitydb/3dcitydb-pg:16-3.5-5.1.4-alpine@sha256:79257f433cd011946ff83df32bf1b13eb362c2b194529dc27668402d6cc94e1d
     container_name: tsm-citydb
     ports:
       - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: citydb
-      POSTGRES_PASSWORD: ${CITYDB_PASSWORD:?CITYDB_PASSWORD must be set}
+      POSTGRES_PASSWORD: ${CITYDB_PASSWORD:?Set CITYDB_PASSWORD to a non-empty secret}
       POSTGRES_DB: citydb
       SRID: ${CITYDB_SRID:-26916}
-      SRSNAME: ${CITYDB_SRSNAME:-urn:ogc:def:crs:EPSG::26916}
+      GMLSRSNAME: ${CITYDB_SRSNAME:-urn:ogc:def:crs:EPSG::26916}
       PROJ_NETWORK: "OFF"
     volumes:
       - citydb_data:/var/lib/postgresql/data
@@ -22,6 +22,7 @@ services:
       start_period: 30s
   webmap:
     image: tumgis/3dcitydb-web-map:alpine-v2.0.0
+    platform: linux/amd64
     container_name: tsm-citydb-webmap
     ports:
       - "127.0.0.1:8080:8000"
