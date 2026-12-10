@@ -157,7 +157,17 @@ def _parse_crs(meta: Dict[str, Any], root: Dict[str, Any]) -> str:
         raise CityGmlCompilerError(
             f"unsupported or ambiguous horizontal CRS identifier: {source}"
         )
-    match = re.search(r"(\d{3,6})/?$", source)
+    patterns = (
+        r"EPSG:(\d{3,6})",
+        r"urn:ogc:def:crs:EPSG::(\d{3,6})",
+        r"urn:ogc:def:crs:EPSG:\d+(?:\.\d+)?:([0-9]{3,6})",
+        r"https?://www\.opengis\.net/def/crs/EPSG/0/([0-9]{3,6})/?",
+    )
+    match = next(
+        (candidate for pattern in patterns
+         if (candidate := re.fullmatch(pattern, source, flags=re.IGNORECASE)) is not None),
+        None,
+    )
     if match is None:
         raise CityGmlCompilerError(f"invalid EPSG CRS identifier: {source}")
     crs = f"EPSG:{match.group(1)}"
@@ -170,14 +180,17 @@ def _parse_vertical_datum(meta: Dict[str, Any]) -> Optional[str]:
     """Preserve an explicit vertical reference without claiming verification."""
     if not isinstance(meta, dict):
         return None
+    declared: list[str] = []
     for key in ("verticalDatum", "verticalCRS", "heightReference"):
         value = meta.get(key)
         if value is None:
             continue
         if not isinstance(value, str) or not value.strip():
             raise CityGmlCompilerError(f"metadata.{key} must be a non-empty string")
-        return value.strip()
-    return None
+        declared.append(value.strip())
+    if len(set(declared)) > 1:
+        raise CityGmlCompilerError("conflicting vertical datum metadata")
+    return declared[0] if declared else None
 
 
 def _apply_transform(vertex: List[float], transform: Optional[Dict[str, Any]]) -> List[float]:
