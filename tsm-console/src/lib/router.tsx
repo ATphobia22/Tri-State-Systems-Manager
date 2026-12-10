@@ -9,6 +9,7 @@ import { t } from './design-tokens';
 import RootLayout from '../components/RootLayout';
 import RouteErrorPage from '../components/RouteErrorPage';
 import NotFoundView from '../routes/NotFoundView';
+import FourDWorkstationView from '../routes/FourDWorkstationView';
 import MemorialView from '../routes/MemorialView';
 import NeedsView from '../routes/NeedsView';
 import LedgerView from '../routes/LedgerView';
@@ -107,7 +108,8 @@ export const appRoutes = [
   { path: 'login', element: <LoginView /> },
   { path: 'login/callback', element: <LoginCallbackView /> },
   { id: 'root', path: '/', loader: rootLoader, element: <RootLayout />, errorElement: <RouteErrorPage />, children: [
-  { index: true, loader: import.meta.env.VITE_TSM_PAGES_ATLAS_HOME === 'true' ? async () => redirect('/atlas') : memorialLoader, element: <MemorialView /> },
+  { index: true, loader: import.meta.env.VITE_TSM_PAGES_WORKSTATION_HOME === 'true' ? () => redirect('/workstation') : memorialLoader, element: <MemorialView /> },
+  { path: 'workstation', element: <FourDWorkstationView /> },
   { path: 'memorial', loader: memorialLoader, element: <MemorialView /> },
   { path: 'index.html', loader: memorialLoader, element: <MemorialView /> },
   { path: 'architecture', loader: architectureLoader, element: <ArchitectureView /> },

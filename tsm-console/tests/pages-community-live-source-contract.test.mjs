@@ -87,11 +87,14 @@ test('Berm/road/retention sketches remain client-only WGS84 planning geometry', 
   assert.match(map, /atlas-proposals/);
 });
 
-test('Pages root selects the Atlas without removing the memorial route', () => {
-  assert.match(workflow, /VITE_TSM_PAGES_ATLAS_HOME: 'true'/);
-  assert.match(router, /VITE_TSM_PAGES_ATLAS_HOME/);
+test('Pages root selects the 4D workstation while preserving Atlas and memorial routes', () => {
+  assert.match(workflow, /VITE_TSM_PAGES_WORKSTATION_HOME: 'true'/);
+  assert.match(router, /VITE_TSM_PAGES_WORKSTATION_HOME/);
+  assert.match(router, /redirect\('\/workstation'\)/);
+  assert.match(router, /path: 'workstation'/);
   assert.match(router, /path: 'memorial'/);
   assert.match(router, /path: 'atlas'/);
+  assert.ok(read('../README.md').includes('href="https://atphobia22.github.io/Tri-State-Systems-Manager/workstation/"'));
 });
 
 test('Pages publishes a direct Atlas entry on the same base path as the console', () => {
@@ -123,20 +126,24 @@ test('Pages River Watch uses the direct reader instead of a dead static /api end
   assert.match(view, /to="\/memorial"/);
 });
 
-test('Pages deep links preserve the Beverly Ann Tucker memorial and map entry points', () => {
+test('Pages deep links preserve the workstation, memorial and map entry points', () => {
   const shell = read('src/components/RootLayout.tsx');
+  assert.match(shell, /to: '\/workstation', label: '4D Workstation'/);
   assert.match(shell, /to: '\/memorial', label: 'Beverly Ann Tucker Memorial'/);
-  assert.match(workflow, /dist\/memorial\/index.html/);
-  assert.match(workflow, /dist\/river-watch\/index.html/);
-  assert.match(workflow, /dist\/cinematic\/index.html/);
+  assert.match(workflow, /dist\/workstation\/index\.html/);
+  assert.match(workflow, /dist\/memorial\/index\.html/);
+  assert.match(workflow, /dist\/river-watch\/index\.html/);
+  assert.match(workflow, /dist\/cinematic\/index\.html/);
   const main = read('src/main.tsx');
+  assert.match(main, /import '\.\/routes\/FourDWorkstationView\.css'/);
   assert.match(main, /import '\.\/routes\/CesiumRegionalTwinView\.css'/);
   assert.match(main, /import 'cesium\/Build\/Cesium\/Widgets\/widgets\.css'/);
   const route = read('src/routes/CesiumRegionalTwinView.tsx');
   assert.doesNotMatch(route, /import 'cesium\/Build\/Cesium\/Widgets\/widgets\.css'/);
   assert.doesNotMatch(route, /import '\.\/CesiumRegionalTwinView\.css'/);
+  assert.match(workflow, /FourDWorkstationView stylesheet missing from eager entry CSS/);
+  assert.match(workflow, /Lazy Pages route CSS chunk must not be emitted/);
   assert.match(workflow, /CesiumRegionalTwinView stylesheet missing from eager entry CSS/);
-  assert.match(workflow, /Lazy Cesium CSS chunk must not be emitted/);
 });
 
 test('Atlas defaults to a visible map, not two expanded control columns', () => {

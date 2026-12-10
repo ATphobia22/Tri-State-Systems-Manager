@@ -4,10 +4,7 @@
  * Source: https://api.waterdata.usgs.gov/docs/ogcapi/
  */
 import { useEffect, useRef, useState } from 'react';
-
-interface GaugeStation {
-  stationId: string; name: string; river: string; sourceUri: string;
-}
+import { isUsgsStationId, parseGaugeStationRegistry, type GaugeStation } from '../lib/usgs-station-registry';
 interface GaugeObservation {
   value: number; unit: string; timestamp: string; approval: string;
   qualifier: string; sourceUrl: string; stationId: string;
@@ -25,9 +22,8 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
     const controller = new AbortController();
     fetch(`${import.meta.env.BASE_URL}data/tsm-river-gauge-locations.geojson`, { signal: controller.signal })
       .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((data: { features?: { properties?: GaugeStation }[] }) => {
-        const items = (data.features ?? []).map((f) => f.properties)
-          .filter((f): f is GaugeStation => Boolean(f?.stationId && f.name && f.sourceUri));
+      .then((payload: unknown) => {
+        const items = parseGaugeStationRegistry(payload);
         setStations(items);
         if (items.length && !items.some((s) => s.stationId === stationId)) setStationId(items[0]!.stationId);
       })
@@ -41,7 +37,7 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
   }, []);
 
   const getReading = async (): Promise<void> => {
-    if (!stations.some((s) => s.stationId === stationId)) {
+    if (!isUsgsStationId(stationId) || !stations.some((s) => s.stationId === stationId)) {
       setStatus('Select a verified registry station first.'); return;
     }
     abortRef.current?.abort();
