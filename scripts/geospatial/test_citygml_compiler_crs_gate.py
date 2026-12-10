@@ -49,6 +49,28 @@ class CityJsonCrsGateTests(unittest.TestCase):
         with self.assertRaisesRegex(CityGmlCompilerError, "unsupported CityJSON horizontal CRS"):
             compile_cityjson(cityjson({"referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/999999"}))
 
+    def test_ogc_urn_and_compact_epsg_identifiers_are_supported(self) -> None:
+        urn = compile_cityjson(cityjson({
+            "referenceSystem": "urn:ogc:def:crs:EPSG::4326"
+        }))
+        compact = compile_cityjson(cityjson({"referenceSystem": "EPSG:4326"}))
+        self.assertEqual(urn.crs, "EPSG:4326")
+        self.assertEqual(compact.crs, "EPSG:4326")
+
+    def test_epsg_code_embedded_in_arbitrary_text_is_rejected(self) -> None:
+        with self.assertRaisesRegex(CityGmlCompilerError, "invalid EPSG CRS identifier"):
+            compile_cityjson(cityjson({
+                "referenceSystem": "local engineering grid EPSG:26916"
+            }))
+
+    def test_conflicting_vertical_reference_metadata_is_rejected(self) -> None:
+        with self.assertRaisesRegex(CityGmlCompilerError, "conflicting vertical datum metadata"):
+            compile_cityjson(cityjson({
+                "referenceSystem": "EPSG:26916",
+                "verticalDatum": "NAVD88",
+                "verticalCRS": "EPSG:5703",
+            }))
+
     def test_supported_projected_crs_is_preserved_without_reprojection(self) -> None:
         result = compile_cityjson(cityjson({
             "referenceSystem": "https://www.opengis.net/def/crs/EPSG/0/26916"
