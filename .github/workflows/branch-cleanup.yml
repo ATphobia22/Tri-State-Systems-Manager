@@ -11,6 +11,8 @@ on:
         type: boolean
         default: false
   push:
+    branches:
+      - main
     paths:
       - ".github/workflows/branch-cleanup.yml"
       - "scripts/ci/cleanup_integrated_branches.py"
@@ -41,7 +43,7 @@ jobs:
         run: python3 -m unittest discover -s scripts/ci -p 'test_cleanup_integrated_branches.py' -v
 
   cleanup:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: policy-tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -60,7 +62,7 @@ jobs:
       - name: Verify and clean only fully integrated branches
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+          APPLY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.apply) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         run: |
           set -euo pipefail
           args=(--repository "$GITHUB_REPOSITORY")
