@@ -10,6 +10,7 @@ from cleanup_integrated_branches import (
     branch_is_reserved,
     collect_merged_default_branch_heads,
     collect_open_pull_request_refs,
+    comparison_proves_no_unique_work,
     deletion_decision,
     run_cleanup,
 )
@@ -49,6 +50,24 @@ class BranchCleanupPolicyTests(unittest.TestCase):
         eligible, reason = self.decide(comparison=self.diverged)
         self.assertFalse(eligible)
         self.assertIn("not proven", reason)
+
+    def test_identical_tree_is_eligible_even_when_commit_history_diverged(self) -> None:
+        eligible, reason = self.decide(
+            comparison={
+                "status": "diverged",
+                "ahead_by": 1,
+                "behind_by": 5,
+                "files": [],
+            }
+        )
+        self.assertTrue(eligible)
+        self.assertIn("no unique file changes", reason)
+
+    def test_no_unique_work_requires_explicit_empty_file_diff(self) -> None:
+        self.assertTrue(comparison_proves_no_unique_work({"files": []}))
+        self.assertFalse(comparison_proves_no_unique_work({"files": [{"filename": "app.py"}]}))
+        self.assertFalse(comparison_proves_no_unique_work(None))
+        self.assertFalse(comparison_proves_no_unique_work({}))
 
     def test_squash_merged_pr_head_is_eligible_when_merge_commit_is_on_main(self) -> None:
         eligible, reason = self.decide(
