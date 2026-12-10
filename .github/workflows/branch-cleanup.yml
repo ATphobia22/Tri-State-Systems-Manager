@@ -10,6 +10,12 @@ on:
         required: true
         type: boolean
         default: false
+  push:
+    paths:
+      - ".github/workflows/branch-cleanup.yml"
+      - "scripts/ci/cleanup_integrated_branches.py"
+      - "scripts/ci/test_cleanup_integrated_branches.py"
+      - "scripts/ci/cleanup-merged-branches.sh"
   pull_request:
     paths:
       - ".github/workflows/branch-cleanup.yml"
