@@ -329,6 +329,10 @@ def result_to_geojson(result: CompileResult) -> Dict[str, Any]:
             state["C"] = max(state["C"], 3)
             state["S"] = max(state["S"], 3)
         word = encode_state_word(state)
+        source_vertical_datum = (
+            sp.attributes.get("+TSM_ASCE38_vertical_datum")
+            or result.vertical_datum
+        )
         props = {
             "id": sp.id,
             "cityObjectType": sp.city_object_type,
@@ -340,9 +344,11 @@ def result_to_geojson(result: CompileResult) -> Dict[str, Any]:
             "tsmStateWordLayoutVersion": STATE_WORD_LAYOUT_VERSION,
             "tsmLod": state,
             "height_m": sp.attributes.get("measuredHeight"),
+            "tsmAsce38QualityLevel": sp.attributes.get("+TSM_ASCE38_ql"),
+            "tsmAsce38HeightSource": sp.attributes.get("+TSM_ASCE38_height_source"),
             "authorityClass": "DERIVED",
             "sourceHorizontalCrs": result.crs,
-            "sourceVerticalDatum": result.vertical_datum,
+            "sourceVerticalDatum": source_vertical_datum,
             "verticalDatumVerified": False,
             "engineeringUse": False,
             "regulatoryUse": False,
