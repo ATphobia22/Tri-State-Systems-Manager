@@ -298,6 +298,22 @@ def extract_heights(geojson_path: Path, out_path: Path, ept_url: str | None,
     for idx, ft in enumerate(features):
         props = ft.get("properties", {}) or {}
         sid = props.get("igioObjectId", props.get("sourceObjectId", props.get("OBJECTID", idx)))
+        if (props.get("lidarHeightStatus") == "OK"
+                and props.get("heightProvenance") == "DERIVED"
+                and props.get("lidarHeightDatum") == "NAVD88"
+                and props.get("lidarHeightDatumVerified") is True
+                and props.get("lidarHeightUnit") == "ftUS"):
+            continue
+        for accepted_key in (
+            "lidarHeightFt", "lidarHeightM", "lidarRoofElevM", "lidarGroundElevM",
+            "lidarRoofPoints", "lidarGroundPoints", "lidarHeightUncertaintyM",
+            "lidarHeightConfidence", "lidarHeightDatum", "lidarHeightUnit",
+            "lidarSourceManifestSha256",
+        ):
+            props.pop(accepted_key, None)
+        props["lidarHeightStatus"] = "UNAVAILABLE"
+        props["heightProvenance"] = "UNVERIFIED"
+        props["heightUnavailableReason"] = "EPT vertical CRS and Z units are not declared"
         try:
             geom = ft.get("geometry", {})
             coords = geom.get("coordinates", [])
@@ -438,16 +454,10 @@ def extract_heights(geojson_path: Path, out_path: Path, ept_url: str | None,
             props["eptDiagnosticVerticalReference"] = "UNVERIFIED"
             props["eptDiagnosticSourceUrl"] = ept_url
             props["eptDiagnosticMethod"] = "median(Classification in {6,8} raw Z) - median(Classification=2 raw Z); units and vertical datum not declared"
-            for accepted_key in (
-                "lidarHeightFt", "lidarHeightM", "lidarRoofElevM", "lidarGroundElevM",
-                "lidarRoofPoints", "lidarGroundPoints", "lidarHeightUncertaintyM",
-                "lidarHeightConfidence", "lidarHeightDatum", "lidarHeightUnit",
-                "lidarSourceManifestSha256",
-            ):
-                props.pop(accepted_key, None)
-            props["lidarHeightStatus"] = "UNAVAILABLE"
-            props["heightProvenance"] = "UNVERIFIED"
-            props["heightUnavailableReason"] = "EPT vertical CRS and Z units are not declared"
+            if props.get("lidarHeightDatumVerified") is not True:
+                props["lidarHeightStatus"] = "UNAVAILABLE"
+                props["heightProvenance"] = "UNVERIFIED"
+                props["heightUnavailableReason"] = "EPT vertical CRS and Z units are not declared"
             stats["diagnostic_candidates"] += 1
 
         except Exception as e:
