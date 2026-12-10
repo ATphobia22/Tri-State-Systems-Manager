@@ -3,9 +3,11 @@ name: TSM Lockfile Verification
 on:
   workflow_dispatch:
   push:
+    branches: [main, fix/npm-audit-lockfile-overrides-20261210]
     paths:
       - 'tsm-console/package.json'
       - 'tsm-console/package-lock.json'
+      - '.github/workflows/tsm-lock-repair.yml'
   pull_request:
     branches: [main]
     paths:
@@ -68,7 +70,7 @@ jobs:
 
 
   refresh:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/npm-audit-lockfile-overrides-20261210' && github.event.head_commit.author.name != 'github-actions[bot]'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/npm-audit-lockfile-overrides-20261210'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
