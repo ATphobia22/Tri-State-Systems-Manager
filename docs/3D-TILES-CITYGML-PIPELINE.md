@@ -24,6 +24,29 @@ The repo's existing IGIO building-prism and tile packages are separate
 derived-visualization paths and must retain their own source-count and
 datum verification gates.
 
+## CityJSON source CRS and vertical-reference gate
+
+The compiler requires an explicit supported EPSG horizontal CRS in
+`metadata.referenceSystem` (or the supported legacy `metadata.crs` field).
+It never defaults missing metadata to EPSG:4326 and never transforms source
+coordinates. The current supported set is EPSG:4326, EPSG:4269, EPSG:26916,
+EPSG:2966, EPSG:2968, and EPSG:3857. Add another CRS only with a reviewed
+coordinate-operation and downstream-consumer compatibility test.
+
+Horizontal CRS and vertical datum are separate metadata. The compiler
+preserves an explicit `verticalDatum`, `verticalCRS`, or `heightReference`
+value when present, but always emits `verticalDatumVerified=false`.
+A missing vertical reference remains null; no NAVD88, NGVD29, ellipsoidal
+height, or gage datum is inferred from coordinate values. GEOID18 use still
+requires compatible reference-frame realization, epoch, geographic coverage,
+grid availability, transformation operation, and independent control checks.
+
+Run the fail-closed contract tests:
+
+```bash
+python -m unittest discover -s scripts/geospatial -p 'test_citygml_compiler_crs_gate.py' -v
+```
+
 ## Strict offline GLB packaging gate
 
 Use `scripts/geospatial/tsm_tileset_packager.py` only with a **previously
