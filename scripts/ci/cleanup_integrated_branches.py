@@ -78,7 +78,7 @@ def collect_merged_default_branch_heads(
     repository: str,
     default_branch: str,
 ) -> dict[tuple[str, str], str]:
-    """Map exact PR head refs/SHAs to their merge commits when merged directly to default."""
+    """Map exact same-repository PR heads to merge commits for later default-branch ancestry checks."""
     evidence: dict[tuple[str, str], str] = {}
     for pull_request in pull_requests:
         if not pull_request.get("merged_at"):
@@ -93,8 +93,8 @@ def collect_merged_default_branch_heads(
             continue
         if head_repo.get("full_name") != repository or base_repo.get("full_name") != repository:
             continue
-        if base.get("ref") != default_branch:
-            continue
+        # Stacked PRs may merge into a feature branch first. Their merge commit
+        # is considered only if it is later proven to be an ancestor of default.
         ref = head.get("ref")
         head_sha = head.get("sha")
         merge_sha = pull_request.get("merge_commit_sha")
@@ -265,18 +265,24 @@ def run_cleanup(repository: str, apply: bool) -> int:
         # The Git refs DELETE API has no expected-SHA conditional, so re-read all
         # mutable evidence immediately before deleting and fail closed on changes.
         try:
+            fresh_default_branch, fresh_default_sha = get_default_branch(repository)
+            if fresh_default_branch != default_branch:
+                print(f"SKIP {branch.name}: default branch changed during verification")
+                continue
             fresh_open_refs = get_open_pull_request_refs(repository)
-            fresh_merged_heads = get_merged_default_branch_heads(repository, default_branch)
+            fresh_merged_heads = get_merged_default_branch_heads(repository, fresh_default_branch)
             fresh_sha = get_current_branch_sha(repository, branch.name)
+            fresh_comparison = compare_branch_to_default(
+                repository, branch.sha, fresh_default_sha
+            )
         except GitHubApiError as exc:
             print(f"SKIP {branch.name}: final safety recheck failed ({exc})")
             continue
 
-        fresh_comparison = comparison
         fresh_merged_integrated = False
         if not comparison_proves_ancestor(fresh_comparison):
             fresh_merged_integrated = merged_pr_commit_is_integrated(
-                repository, branch, default_sha, fresh_merged_heads
+                repository, branch, fresh_default_sha, fresh_merged_heads
             )
         final_eligible, final_reason = deletion_decision(
             branch, default_branch, fresh_open_refs, fresh_comparison, fresh_sha, fresh_merged_integrated
