@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # The archive represents Git-tracked source bytes. Preserve LFS pointer blobs;
+  # do not fetch optional external LFS objects during checkout or git archive.
+  GIT_LFS_SKIP_SMUDGE: "1"
+
 concurrency:
   group: tsm-source-archive-${{ github.ref }}
   cancel-in-progress: false
