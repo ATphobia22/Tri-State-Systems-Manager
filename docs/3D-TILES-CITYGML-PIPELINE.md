@@ -154,3 +154,50 @@ addressed per-material via `KHR_texture_transform` UV offset/scale.
   near-term flood visualization.
 - **MapLibre-native IBL:** does not exist; PBR/IBL requires the Three.js
   custom-layer path (`src/lib/pbr-ibl-setup.ts`).
+
+
+## CityDB v5 to 3D Tiles 1.1 production export
+
+The separate CityDB v5 export path uses the released
+`ghcr.io/3dcitydb/citydb-3dtiler:1.0.0` image. The upstream CLI contract is
+`tile --tiles-version 1.1 --attributes all --attribute-structure nested`.
+The exporter wraps pg2b3dm and supplies database attributes to glTF structural
+metadata. The upstream interface does **not** use `--format 1.1` or
+`--add-structural-metadata`; those flags are not valid for this CLI.
+
+The production entry point is
+`auto-3d-city-builder/pipeline/build_3dtiles.sh`. It:
+
+1. Requires an explicit CityDB import receipt validated against
+   `auto-3d-city-builder/schemas/citydb-tile-input-receipt-v1.schema.json`.
+2. Requires EPSG:26916 and an independently evidenced NAVD88 vertical datum.
+   Supported vertical operations are identity NAVD88, GEOID18, and VERTCON3,
+   each with its evidence URI and SHA-256 digest.
+3. Starts the pinned 3DCityDB v5 PostGIS service and connects the pinned
+   citydb-3dtiler 1.0.0 image on the private Compose network.
+4. Generates Building and BuildingPart tiles with 3D Tiles 1.1 and all
+   available semantic attributes.
+5. Rejects a missing tileset, non-1.1 output, missing GLB files, or GLB files
+   without `EXT_structural_metadata` property tables.
+6. Writes a provenance manifest and SHA-256 inventory, then atomically
+   publishes the verified build directory without overwriting an existing one.
+
+The export is always classified as `DERIVED`; the generated manifest explicitly
+sets `engineering_use` and `regulatory_use` to false. A verified datum receipt
+does not turn a visualization into a survey or engineering certification.
+
+Example invocation after preparing a genuine, reviewed input receipt:
+
+```bash
+export CITYDB_PASSWORD
+bash auto-3d-city-builder/pipeline/build_3dtiles.sh \
+  ./artifacts/citydb-tiles \
+  ./data/receipts/citydb-import-verified.json
+```
+
+The script intentionally fails if the receipt is absent or incomplete. Do not
+create a receipt from the catalog-level
+`data/geospatial/crs-vertical-datum-evidence-report-v1.json`: that report
+documents source coverage and explicitly records one critical missing datum;
+it is not proof that a particular CityDB import has been vertically verified.
+
