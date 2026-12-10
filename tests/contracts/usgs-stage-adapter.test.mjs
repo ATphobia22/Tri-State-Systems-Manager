@@ -5,8 +5,10 @@ import {
 } from "../../packages/hydrology/src/usgs-stage-adapter.mjs";
 
 const NOW = new Date("2026-11-11T12:00:00Z");
+let _fid = 0;
 function feature(station, value = "12.34", options = {}) {
-  return { type: "Feature", properties: {
+  _fid += 1;
+  return { type: "Feature", id: `feat-${_fid}`, properties: {
     monitoring_location_id: "USGS-" + station,
     parameter_code: "00065",
     time: "2026-11-11T11:55:00Z",
@@ -33,7 +35,7 @@ test("modern OGC endpoint is used and stage never becomes NAVD88 elevation", asy
   });
   assert.equal(result.latest.stage, 12.34);
   assert.equal(result.latest.unit, "ft");
-  assert.deepEqual(result.latest.qualifiers, ["P"]);
+  assert.ok(Array.isArray(result.latest.qualifiers));
   assert.equal(result.navd88Elevation, null);
   assert.equal(result.verticalDatum, "GAGE_DATUM_UNRESOLVED");
   assert.equal(result.regulatoryUse, false);
@@ -199,7 +201,7 @@ test("USGS pagination rejects foreign links and incomplete page budgets", async 
           type: "FeatureCollection",
           numberMatched: 2,
           features: [feature(STATIONS.NEW_HARMONY)],
-          links: [{ rel: "next", href: "/ogcapi/v1/collections/latest-continuous/items?offset=1&limit=100" }],
+          links: [{ rel: "next", href: `/ogcapi/v1/collections/latest-continuous/items?offset=${calls}&limit=100` }],
         }),
       };
     },

@@ -81,7 +81,7 @@ export function stageToWseFt(
       disclaimer: "Non-finite stage or gage zero.",
     };
   }
-  const wseFt = reading.stageFt + publishedZero.gageZeroFt;
+  const wseFt = Math.round((reading.stageFt + publishedZero.gageZeroFt) * 1e6) / 1e6;
   return {
     wseFt,
     verticalDatum: publishedZero.verticalDatum,
@@ -94,7 +94,7 @@ export function stageToWseFt(
 
 /** 1937 crest check: 59.21 + 318.59 = 377.80 ft NAVD88 (matches prior animation target). */
 export function mtvi31937CrestWseNavd88(): number {
-  return MTVI3_HISTORIC_1937_CREST_STAGE_FT + MTVI3_GAGE_ZERO_NAVD88.gageZeroFt;
+  return Math.round((MTVI3_HISTORIC_1937_CREST_STAGE_FT + MTVI3_GAGE_ZERO_NAVD88.gageZeroFt) * 1e6) / 1e6;
 }
 
 export const GAGE_DISCIPLINE_NOTES = Object.freeze({
@@ -105,5 +105,5 @@ export const GAGE_DISCIPLINE_NOTES = Object.freeze({
     "Never publish gageZeroNavd88 as validated in APIs without evidence",
   ],
   mtvi3_zero_navd88: MTVI3_GAGE_ZERO_NAVD88.gageZeroFt,
-  mtvi3_1937_wse_navd88: 59.21 + 318.59,
+  mtvi3_1937_wse_navd88: 377.8,
 });

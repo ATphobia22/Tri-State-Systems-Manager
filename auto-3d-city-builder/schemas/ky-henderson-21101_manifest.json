@@ -1,0 +1,59 @@
+{
+  "city_id": "ky-henderson-21101",
+  "display_name": "Henderson, Henderson County, KY",
+  "fips": "21101",
+  "state": "KY",
+  "seat": "Henderson",
+  "scopes": [
+    "community-six",
+    "engineering-eight"
+  ],
+  "bbox_wgs84": [
+    -87.75,
+    37.7,
+    -87.35,
+    38.0
+  ],
+  "bbox_3857": [
+    -9768000,
+    4538000,
+    -9725000,
+    4575000
+  ],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "ceii_excluded": true,
+  "public_only": true,
+  "dfirm_id": "21101C",
+  "primary_gage": "EVVI3",
+  "inputs": {
+    "ept": "KY_Statewide_1_2021",
+    "ept_candidates": [
+      "KY_Statewide_1_2021",
+      "USGS_LPC_KY_KYAPED_Area2_2012_LAS_2017"
+    ],
+    "pdal_ground": "scripts/geospatial/counties/pdal_21101_ground.json",
+    "pdal_dsm": "scripts/geospatial/counties/pdal_21101_dsm.json",
+    "pdal_buildings": "scripts/geospatial/counties/pdal_21101_buildings.json",
+    "dem_path": "data/dem/henderson_21101_ground_1m.tif",
+    "dsm_path": "data/dem/henderson_21101_dsm_1m.tif",
+    "buildings_laz": "data/lidar/henderson_21101_buildings.laz",
+    "footprints_path": "data/footprints/henderson_21101_buildings_26916.geojson",
+    "citygml_path": "data/citygml/henderson_21101_lod2.gml",
+    "cityjson_path": "data/cityjson/henderson_21101_lod2.city.json"
+  },
+  "lod_policy": {
+    "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
+  },
+  "standards": {
+    "citydb": "3DCityDB v5.1.4 (SRID 26916)",
+    "cityjson_extension": "auto-3d-city-builder/schemas/tsm-asce38.ext.json",
+    "tiles_3d": "3D Tiles 1.1 (glTF 2.0 + EXT_structural_metadata + EXT_mesh_features + CESIUM_primitive_outline)",
+    "sensor_api": "OGC SensorThings / USGS OGC latest-continuous"
+  },
+  "tileset_root": "tiles/ky-henderson-21101/tileset.json",
+  "deploy": "bash auto-3d-city-builder/pipeline/generate_city_stack.sh auto-3d-city-builder/schemas/ky-henderson-21101_manifest.json"
+}

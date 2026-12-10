@@ -37,7 +37,7 @@ export function computeLagBfeFreeboard(input: FreeboardInput): FreeboardComputat
   if (!Number.isFinite(lagFt) || !Number.isFinite(bfeFt)) {
     throw new Error("LAG and BFE must be finite numbers (ft)");
   }
-  const freeboardFt = lagFt - bfeFt;
+  const freeboardFt = Math.round((lagFt - bfeFt) * 1e6) / 1e6;
   const freeboardRoundedFt = Math.round(freeboardFt * 100) / 100;
   return {
     lagFt,

@@ -1,0 +1,59 @@
+{
+  "city_id": "in-posey-18129",
+  "display_name": "Mount Vernon, Posey County, IN",
+  "fips": "18129",
+  "state": "IN",
+  "seat": "Mount Vernon",
+  "scopes": [
+    "community-six",
+    "engineering-eight"
+  ],
+  "bbox_wgs84": [
+    -88.12,
+    37.78,
+    -87.72,
+    38.2
+  ],
+  "bbox_3857": [
+    -9810000,
+    4548000,
+    -9765000,
+    4600000
+  ],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "ceii_excluded": true,
+  "public_only": true,
+  "dfirm_id": "18129C",
+  "primary_gage": "MTVI3",
+  "inputs": {
+    "ept": "USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016",
+    "ept_candidates": [
+      "USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016",
+      "IN_Statewide_Opt2_B1_2017"
+    ],
+    "pdal_ground": "scripts/geospatial/counties/pdal_18129_ground.json",
+    "pdal_dsm": "scripts/geospatial/counties/pdal_18129_dsm.json",
+    "pdal_buildings": "scripts/geospatial/counties/pdal_18129_buildings.json",
+    "dem_path": "data/dem/posey_18129_ground_1m.tif",
+    "dsm_path": "data/dem/posey_18129_dsm_1m.tif",
+    "buildings_laz": "data/lidar/posey_18129_buildings.laz",
+    "footprints_path": "data/footprints/posey_18129_buildings_26916.geojson",
+    "citygml_path": "data/citygml/posey_18129_lod2.gml",
+    "cityjson_path": "data/cityjson/posey_18129_lod2.city.json"
+  },
+  "lod_policy": {
+    "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
+  },
+  "standards": {
+    "citydb": "3DCityDB v5.1.4 (SRID 26916)",
+    "cityjson_extension": "auto-3d-city-builder/schemas/tsm-asce38.ext.json",
+    "tiles_3d": "3D Tiles 1.1 (glTF 2.0 + EXT_structural_metadata + EXT_mesh_features + CESIUM_primitive_outline)",
+    "sensor_api": "OGC SensorThings / USGS OGC latest-continuous"
+  },
+  "tileset_root": "tiles/in-posey-18129/tileset.json",
+  "deploy": "bash auto-3d-city-builder/pipeline/generate_city_stack.sh auto-3d-city-builder/schemas/in-posey-18129_manifest.json"
+}

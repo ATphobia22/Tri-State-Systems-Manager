@@ -1,0 +1,58 @@
+{
+  "city_id": "in-gibson-18051",
+  "display_name": "Princeton, Gibson County, IN",
+  "fips": "18051",
+  "state": "IN",
+  "seat": "Princeton",
+  "scopes": [
+    "engineering-eight"
+  ],
+  "bbox_wgs84": [
+    -87.92,
+    38.15,
+    -87.3,
+    38.52
+  ],
+  "bbox_3857": [
+    -9787210,
+    4600638,
+    -9718192,
+    4653147
+  ],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "ceii_excluded": true,
+  "public_only": true,
+  "dfirm_id": "18051C",
+  "primary_gage": "03378500",
+  "inputs": {
+    "ept": "USGS_LPC_IN_WT_B12_Gibson_2013_LAS_2016",
+    "ept_candidates": [
+      "USGS_LPC_IN_WT_B12_Gibson_2013_LAS_2016",
+      "IN_Statewide_Opt2_B1_2017"
+    ],
+    "pdal_ground": "scripts/geospatial/counties/pdal_18051_ground.json",
+    "pdal_dsm": "scripts/geospatial/counties/pdal_18051_dsm.json",
+    "pdal_buildings": "scripts/geospatial/counties/pdal_18051_buildings.json",
+    "dem_path": "data/dem/gibson_18051_ground_1m.tif",
+    "dsm_path": "data/dem/gibson_18051_dsm_1m.tif",
+    "buildings_laz": "data/lidar/gibson_18051_buildings.laz",
+    "footprints_path": "data/footprints/gibson_18051_buildings_26916.geojson",
+    "citygml_path": "data/citygml/gibson_18051_lod2.gml",
+    "cityjson_path": "data/cityjson/gibson_18051_lod2.city.json"
+  },
+  "lod_policy": {
+    "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
+  },
+  "standards": {
+    "citydb": "3DCityDB v5.1.4 (SRID 26916)",
+    "cityjson_extension": "auto-3d-city-builder/schemas/tsm-asce38.ext.json",
+    "tiles_3d": "3D Tiles 1.1 (glTF 2.0 + EXT_structural_metadata + EXT_mesh_features + CESIUM_primitive_outline)",
+    "sensor_api": "OGC SensorThings / USGS OGC latest-continuous"
+  },
+  "tileset_root": "tiles/in-gibson-18051/tileset.json",
+  "deploy": "bash auto-3d-city-builder/pipeline/generate_city_stack.sh auto-3d-city-builder/schemas/in-gibson-18051_manifest.json"
+}

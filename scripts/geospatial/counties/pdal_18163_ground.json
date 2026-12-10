@@ -1,0 +1,31 @@
+{
+  "description": "IN-Vanderburgh ASPRS class 2 ground DEM 1m (EPSG:26916 / NAVD88 GEOID18)",
+  "pipeline": [
+    {
+      "type": "readers.ept",
+      "filename": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_IN_WT_B12_Vanderburgh_2013_LAS_2016/ept.json",
+      "bounds": "([-9764946, -9729323], [4551211, 4604885])",
+      "threads": 8,
+      "requests": 24,
+      "ignore_unreadable": false
+    },
+    {
+      "type": "filters.range",
+      "limits": "Classification[2:2]"
+    },
+    {
+      "type": "filters.reprojection",
+      "out_srs": "EPSG:26916+5703"
+    },
+    {
+      "type": "writers.gdal",
+      "filename": "data/dem/vanderburgh_18163_ground_1m.tif",
+      "gdaldriver": "GTiff",
+      "resolution": 1.0,
+      "output_type": "idw",
+      "radius": 2.5,
+      "nodata": -9999.0,
+      "data_type": "float32"
+    }
+  ]
+}

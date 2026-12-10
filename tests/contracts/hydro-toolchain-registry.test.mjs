@@ -23,10 +23,10 @@ test("TS registry exposes adapter-ready tools", () => {
   assert.equal(getHydroTool("maplibre")?.status, "INTEGRATED");
 });
 
-test("invokeHecRasSolver returns bridge guidance (enabled path)", () => {
+test("invokeHecRasSolver fails closed with bridge guidance", () => {
   const r = invokeHecRasSolver({ projectId: "bonebank-demo" });
-  assert.equal(r.ok, true);
-  if (r.ok) assert.equal(r.mode, "BRIDGE_GUIDANCE");
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.ok(r.nextSteps.length > 0);
 });
 
 test("import allows results; humanReviewed recorded", () => {

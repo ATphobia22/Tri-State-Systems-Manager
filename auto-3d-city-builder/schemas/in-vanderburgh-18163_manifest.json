@@ -1,0 +1,58 @@
+{
+  "city_id": "in-vanderburgh-18163",
+  "display_name": "Evansville, Vanderburgh County, IN",
+  "fips": "18163",
+  "state": "IN",
+  "seat": "Evansville",
+  "scopes": [
+    "engineering-eight"
+  ],
+  "bbox_wgs84": [
+    -87.72,
+    37.8,
+    -87.4,
+    38.18
+  ],
+  "bbox_3857": [
+    -9764946,
+    4551211,
+    -9729323,
+    4604885
+  ],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "ceii_excluded": true,
+  "public_only": true,
+  "dfirm_id": "18163C",
+  "primary_gage": "EVVI3",
+  "inputs": {
+    "ept": "USGS_LPC_IN_WT_B12_Vanderburgh_2013_LAS_2016",
+    "ept_candidates": [
+      "USGS_LPC_IN_WT_B12_Vanderburgh_2013_LAS_2016",
+      "IN_Statewide_Opt2_B1_2017"
+    ],
+    "pdal_ground": "scripts/geospatial/counties/pdal_18163_ground.json",
+    "pdal_dsm": "scripts/geospatial/counties/pdal_18163_dsm.json",
+    "pdal_buildings": "scripts/geospatial/counties/pdal_18163_buildings.json",
+    "dem_path": "data/dem/vanderburgh_18163_ground_1m.tif",
+    "dsm_path": "data/dem/vanderburgh_18163_dsm_1m.tif",
+    "buildings_laz": "data/lidar/vanderburgh_18163_buildings.laz",
+    "footprints_path": "data/footprints/vanderburgh_18163_buildings_26916.geojson",
+    "citygml_path": "data/citygml/vanderburgh_18163_lod2.gml",
+    "cityjson_path": "data/cityjson/vanderburgh_18163_lod2.city.json"
+  },
+  "lod_policy": {
+    "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
+  },
+  "standards": {
+    "citydb": "3DCityDB v5.1.4 (SRID 26916)",
+    "cityjson_extension": "auto-3d-city-builder/schemas/tsm-asce38.ext.json",
+    "tiles_3d": "3D Tiles 1.1 (glTF 2.0 + EXT_structural_metadata + EXT_mesh_features + CESIUM_primitive_outline)",
+    "sensor_api": "OGC SensorThings / USGS OGC latest-continuous"
+  },
+  "tileset_root": "tiles/in-vanderburgh-18163/tileset.json",
+  "deploy": "bash auto-3d-city-builder/pipeline/generate_city_stack.sh auto-3d-city-builder/schemas/in-vanderburgh-18163_manifest.json"
+}

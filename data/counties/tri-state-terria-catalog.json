@@ -1,0 +1,360 @@
+{
+  "homeCamera": {
+    "west": -88.4,
+    "south": 37.5,
+    "east": -87.0,
+    "north": 38.6
+  },
+  "catalog": [
+    {
+      "id": "tsm-tri-state-root",
+      "name": "Tri-State Systems Manager \u2014 9-County Digital Twin",
+      "type": "group",
+      "isOpen": true,
+      "members": [
+        {
+          "id": "tsm-county-18129",
+          "name": "Posey County, IN (18129)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-18129",
+              "name": "Posey 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/in-posey-18129/tileset.json",
+              "rectangle": {
+                "west": -88.12,
+                "south": 37.78,
+                "east": -87.72,
+                "north": 38.2
+              }
+            },
+            {
+              "id": "tsm-nfhl-18129",
+              "name": "Posey FEMA NFHL Flood Zones (DFIRM 18129C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -88.12,
+                "south": 37.78,
+                "east": -87.72,
+                "north": 38.2
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-18129",
+              "name": "Posey Primary Gage (MTVI3)",
+              "type": "geojson",
+              "url": "data/gages/MTVI3.geojson"
+            }
+          ]
+        },
+        {
+          "id": "tsm-county-18163",
+          "name": "Vanderburgh County, IN (18163)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-18163",
+              "name": "Vanderburgh 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/in-vanderburgh-18163/tileset.json",
+              "rectangle": {
+                "west": -87.72,
+                "south": 37.8,
+                "east": -87.4,
+                "north": 38.18
+              }
+            },
+            {
+              "id": "tsm-nfhl-18163",
+              "name": "Vanderburgh FEMA NFHL Flood Zones (DFIRM 18163C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -87.72,
+                "south": 37.8,
+                "east": -87.4,
+                "north": 38.18
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-18163",
+              "name": "Vanderburgh Primary Gage (EVVI3)",
+              "type": "geojson",
+              "url": "data/gages/EVVI3.geojson"
+            }
+          ]
+        },
+        {
+          "id": "tsm-county-18051",
+          "name": "Gibson County, IN (18051)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-18051",
+              "name": "Gibson 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/in-gibson-18051/tileset.json",
+              "rectangle": {
+                "west": -87.92,
+                "south": 38.15,
+                "east": -87.3,
+                "north": 38.52
+              }
+            },
+            {
+              "id": "tsm-nfhl-18051",
+              "name": "Gibson FEMA NFHL Flood Zones (DFIRM 18051C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -87.92,
+                "south": 38.15,
+                "east": -87.3,
+                "north": 38.52
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-18051",
+              "name": "Gibson Primary Gage (03378500)",
+              "type": "geojson",
+              "url": "data/gages/03378500.geojson"
+            }
+          ]
+        },
+        {
+          "id": "tsm-county-18173",
+          "name": "Warrick County, IN (18173)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-18173",
+              "name": "Warrick 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/in-warrick-18173/tileset.json",
+              "rectangle": {
+                "west": -87.45,
+                "south": 37.85,
+                "east": -87.05,
+                "north": 38.28
+              }
+            },
+            {
+              "id": "tsm-nfhl-18173",
+              "name": "Warrick FEMA NFHL Flood Zones (DFIRM 18173C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -87.45,
+                "south": 37.85,
+                "east": -87.05,
+                "north": 38.28
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-18173",
+              "name": "Warrick Primary Gage (NWBI3)",
+              "type": "geojson",
+              "url": "data/gages/NWBI3.geojson"
+            }
+          ]
+        },
+        {
+          "id": "tsm-county-21225",
+          "name": "Union County, KY (21225)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-21225",
+              "name": "Union 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/ky-union-21225/tileset.json",
+              "rectangle": {
+                "west": -88.12,
+                "south": 37.55,
+                "east": -87.75,
+                "north": 37.9
+              }
+            },
+            {
+              "id": "tsm-nfhl-21225",
+              "name": "Union FEMA NFHL Flood Zones (DFIRM 21225C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -88.12,
+                "south": 37.55,
+                "east": -87.75,
+                "north": 37.9
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-21225",
+              "name": "Union Primary Gage (UNIK2)",
+              "type": "geojson",
+              "url": "data/gages/UNIK2.geojson"
+            }
+          ]
+        },
+        {
+          "id": "tsm-county-21101",
+          "name": "Henderson County, KY (21101)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-21101",
+              "name": "Henderson 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/ky-henderson-21101/tileset.json",
+              "rectangle": {
+                "west": -87.75,
+                "south": 37.7,
+                "east": -87.35,
+                "north": 38.0
+              }
+            },
+            {
+              "id": "tsm-nfhl-21101",
+              "name": "Henderson FEMA NFHL Flood Zones (DFIRM 21101C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -87.75,
+                "south": 37.7,
+                "east": -87.35,
+                "north": 38.0
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-21101",
+              "name": "Henderson Primary Gage (EVVI3)",
+              "type": "geojson",
+              "url": "data/gages/EVVI3.geojson"
+            }
+          ]
+        },
+        {
+          "id": "tsm-county-17059",
+          "name": "Gallatin County, IL (17059)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-17059",
+              "name": "Gallatin 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/il-gallatin-17059/tileset.json",
+              "rectangle": {
+                "west": -88.35,
+                "south": 37.6,
+                "east": -88.0,
+                "north": 37.9
+              }
+            },
+            {
+              "id": "tsm-nfhl-17059",
+              "name": "Gallatin FEMA NFHL Flood Zones (DFIRM 17059C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -88.35,
+                "south": 37.6,
+                "east": -88.0,
+                "north": 37.9
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-17059",
+              "name": "Gallatin Primary Gage (SHWI2)",
+              "type": "geojson",
+              "url": "data/gages/SHWI2.geojson"
+            }
+          ]
+        },
+        {
+          "id": "tsm-county-17193",
+          "name": "White County, IL (17193)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-17193",
+              "name": "White 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/il-white-17193/tileset.json",
+              "rectangle": {
+                "west": -88.35,
+                "south": 37.9,
+                "east": -87.95,
+                "north": 38.25
+              }
+            },
+            {
+              "id": "tsm-nfhl-17193",
+              "name": "White FEMA NFHL Flood Zones (DFIRM 17193C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -88.35,
+                "south": 37.9,
+                "east": -87.95,
+                "north": 38.25
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-17193",
+              "name": "White Primary Gage (03378500)",
+              "type": "geojson",
+              "url": "data/gages/03378500.geojson"
+            }
+          ]
+        },
+        {
+          "id": "tsm-county-17185",
+          "name": "Wabash County, IL (17185)",
+          "type": "group",
+          "members": [
+            {
+              "id": "tsm-3dtiles-17185",
+              "name": "Wabash 3D Buildings (3D Tiles 1.1)",
+              "type": "3d-tiles",
+              "url": "tiles/il-wabash-17185/tileset.json",
+              "rectangle": {
+                "west": -87.95,
+                "south": 38.2,
+                "east": -87.7,
+                "north": 38.5
+              }
+            },
+            {
+              "id": "tsm-nfhl-17185",
+              "name": "Wabash FEMA NFHL Flood Zones (DFIRM 17185C)",
+              "type": "esri-mapServer",
+              "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layers": "28",
+              "rectangle": {
+                "west": -87.95,
+                "south": 38.2,
+                "east": -87.7,
+                "north": 38.5
+              }
+            },
+            {
+              "id": "tsm-usgs-gage-17185",
+              "name": "Wabash Primary Gage (MTCI2)",
+              "type": "geojson",
+              "url": "data/gages/MTCI2.geojson"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

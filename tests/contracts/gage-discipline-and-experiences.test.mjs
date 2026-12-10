@@ -15,7 +15,7 @@ test("MTVI3 published zero is 318.59 NAVD88", () => {
 
 test("1937 crest WSE is 377.80 NAVD88", () => {
   assert.equal(mtvi31937CrestWseNavd88(), 377.8);
-  assert.equal(MTVI3_HISTORIC_1937_CREST_STAGE_FT + 318.59, 377.8);
+  assert.ok(Math.abs(MTVI3_HISTORIC_1937_CREST_STAGE_FT + 318.59 - 377.8) < 1e-9);
 });
 
 test("wrong station zero is refused", () => {

@@ -27,7 +27,7 @@ export type FreeboardResult = {
 
 /** freeboard = LAG − BFE (positive means modeling LAG above BFE). */
 export function computeFreeboardFt(lagFt: number, bfeFt: number): FreeboardResult {
-  const freeboardFt = lagFt - bfeFt;
+  const freeboardFt = Math.round((lagFt - bfeFt) * 1e6) / 1e6;
   return {
     lagFt,
     bfeFt,
@@ -49,7 +49,7 @@ export type InundationDepthResult = {
 
 /** Simple bathtub depth at a point: max(0, WSE − ground). */
 export function inundationDepthFt(groundFt: number, waterSurfaceFt: number): InundationDepthResult {
-  const depthFt = Math.max(0, waterSurfaceFt - groundFt);
+  const depthFt = Math.round(Math.max(0, waterSurfaceFt - groundFt) * 1e6) / 1e6;
   return {
     groundFt,
     waterSurfaceFt,

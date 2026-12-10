@@ -1,0 +1,59 @@
+{
+  "city_id": "il-gallatin-17059",
+  "display_name": "Shawneetown, Gallatin County, IL",
+  "fips": "17059",
+  "state": "IL",
+  "seat": "Shawneetown",
+  "scopes": [
+    "community-six",
+    "engineering-eight"
+  ],
+  "bbox_wgs84": [
+    -88.35,
+    37.6,
+    -88.0,
+    37.9
+  ],
+  "bbox_3857": [
+    -9835000,
+    4525000,
+    -9795000,
+    4562000
+  ],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "ceii_excluded": true,
+  "public_only": true,
+  "dfirm_id": "17059C",
+  "primary_gage": "SHWI2",
+  "inputs": {
+    "ept": "IL_HicksDome_FluorsparDist_2_2019",
+    "ept_candidates": [
+      "IL_HicksDome_FluorsparDist_2_2019",
+      "IL_Wabash-Saline-FEMA_2011"
+    ],
+    "pdal_ground": "scripts/geospatial/counties/pdal_17059_ground.json",
+    "pdal_dsm": "scripts/geospatial/counties/pdal_17059_dsm.json",
+    "pdal_buildings": "scripts/geospatial/counties/pdal_17059_buildings.json",
+    "dem_path": "data/dem/gallatin_17059_ground_1m.tif",
+    "dsm_path": "data/dem/gallatin_17059_dsm_1m.tif",
+    "buildings_laz": "data/lidar/gallatin_17059_buildings.laz",
+    "footprints_path": "data/footprints/gallatin_17059_buildings_26916.geojson",
+    "citygml_path": "data/citygml/gallatin_17059_lod2.gml",
+    "cityjson_path": "data/cityjson/gallatin_17059_lod2.city.json"
+  },
+  "lod_policy": {
+    "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
+  },
+  "standards": {
+    "citydb": "3DCityDB v5.1.4 (SRID 26916)",
+    "cityjson_extension": "auto-3d-city-builder/schemas/tsm-asce38.ext.json",
+    "tiles_3d": "3D Tiles 1.1 (glTF 2.0 + EXT_structural_metadata + EXT_mesh_features + CESIUM_primitive_outline)",
+    "sensor_api": "OGC SensorThings / USGS OGC latest-continuous"
+  },
+  "tileset_root": "tiles/il-gallatin-17059/tileset.json",
+  "deploy": "bash auto-3d-city-builder/pipeline/generate_city_stack.sh auto-3d-city-builder/schemas/il-gallatin-17059_manifest.json"
+}

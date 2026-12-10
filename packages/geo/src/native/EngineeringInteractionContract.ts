@@ -42,7 +42,7 @@ export function createScenarioDraft(name: string, lagFt: number, bfeFt: number):
     createdAt: new Date().toISOString(),
     lagFt,
     bfeFt,
-    freeboardFt: lagFt - bfeFt,
+    freeboardFt: Math.round((lagFt - bfeFt) * 1e6) / 1e6,
     authority: "MODEL_SIMULATION",
   };
 }

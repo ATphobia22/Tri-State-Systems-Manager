@@ -27,7 +27,7 @@ export const CINEMA_SITE = Object.freeze({
 });
 
 export function freeboardFt(lagFt: number, bfeFt: number): number {
-  return lagFt - bfeFt;
+  return Math.round((lagFt - bfeFt) * 1e6) / 1e6;
 }
 
 /** Bathtub inundation depth on a DEM sample (ft). */
@@ -60,7 +60,7 @@ export function mtvi3StageToWse(stageFt: number) {
 }
 
 export function historic1937WseNavd88(): number {
-  return MTVI3_HISTORIC_1937_CREST_STAGE_FT + MTVI3_GAGE_ZERO_NAVD88.gageZeroFt;
+  return Math.round((MTVI3_HISTORIC_1937_CREST_STAGE_FT + MTVI3_GAGE_ZERO_NAVD88.gageZeroFt) * 1e6) / 1e6;
 }
 
 export const REAL_WORLD_SOURCES = Object.freeze([

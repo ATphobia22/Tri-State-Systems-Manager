@@ -80,10 +80,10 @@ export class GovernmentFabric {
     const forecast=await this.request("noaa.weather",url,{classification:"DERIVED"});
     return {...forecast,dependencies:[point.evidence]};
   }
-  getAlerts(state){return this.request("noaa.alerts",`https://api.weather.gov/alerts/active?area=${assertState(state)}`);}
-  getLatestObservation(stationId){return this.request("noaa.observations",`https://api.weather.gov/stations/${assertStation(stationId)}/observations/latest`);}
-  getStation(stationId){return this.request("usgs.streamgages",`https://waterservices.usgs.gov/nwis/site/?format=json&sites=${assertStation(stationId)}`);}
-  getInstantaneousValues(stationId){return this.request("usgs.streamgages",`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${assertStation(stationId)}`);}
+  async getAlerts(state){return this.request("noaa.alerts",`https://api.weather.gov/alerts/active?area=${assertState(state)}`);}
+  async getLatestObservation(stationId){return this.request("noaa.observations",`https://api.weather.gov/stations/${assertStation(stationId)}/observations/latest`);}
+  async getStation(stationId){return this.request("usgs.streamgages",`https://waterservices.usgs.gov/nwis/site/?format=json&sites=${assertStation(stationId)}`);}
+  async getInstantaneousValues(stationId){return this.request("usgs.streamgages",`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${assertStation(stationId)}`);}
   searchElevationProducts(bbox){
     const nums=Array.isArray(bbox)?bbox:String(bbox).split(",").map(Number);
     if(nums.length!==4||nums.some(n=>!Number.isFinite(n))||nums[0]>=nums[2]||nums[1]>=nums[3])throw new Error("Invalid bbox");

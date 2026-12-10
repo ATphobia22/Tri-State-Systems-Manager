@@ -1,9 +1,10 @@
 /**
  * HEC-RAS integration boundary for TSM.
  *
- * Enables operator automation via optional open-source bridges (ras-commander,
- * rascontrol, parserasgeo, ras2fim). Does not ship the HEC-RAS binary.
- * Imported results are MODEL_SIMULATION until human PE review says otherwise.
+ * Fail-closed boundary: TSM does not ship or directly execute the proprietary
+ * HEC-RAS binary, and imported WSE results require explicit human PE review
+ * (`humanReviewed: true`) before acceptance.
+ * Imported results remain MODEL_SIMULATION until human PE sign-off.
  */
 
 export const HEC_RAS_AUTHORITY = "MODEL_SIMULATION" as const;
@@ -39,30 +40,41 @@ export type HecRasInvokeResult =
       authority: typeof HEC_RAS_AUTHORITY;
       nextSteps: string[];
     }
-  | { ok: true; mode: "IMPORT_ONLY" | "BRIDGE_GUIDANCE"; summary?: HecRasResultSummary; guidance?: string };
+  | { ok: true; mode: "IMPORT_ONLY"; summary: HecRasResultSummary };
 
 /**
- * Plan execution is delegated to operator-installed tools (ras-commander / rascontrol).
- * Returns actionable guidance instead of a hard silent no-op.
+ * Fail-closed solver boundary: TSM does not execute HEC-RAS directly.
+ * Returns ok: false with actionable operator bridge steps.
  */
 export function invokeHecRasSolver(ref: HecRasProjectRef): HecRasInvokeResult {
   return {
-    ok: true,
-    mode: "BRIDGE_GUIDANCE",
-    guidance: [
-      `Project ${ref.projectId}: run HEC-RAS externally or via optional bridges.`,
+    ok: false,
+    reason: `Project ${ref.projectId}: HEC-RAS binary execution is not bundled in TSM; run externally via an operator-verified bridge and import reviewed HDF results.`,
+    authority: HEC_RAS_AUTHORITY,
+    nextSteps: [
       "Windows COM: integrations/hydro/python/rascontrol_bridge.py (rascontrol).",
-      "Cross-platform API/HDF: pip install ras-commander → ras_commander_bridge.py.",
+      "Cross-platform API/HDF: pip install ras-commander -> ras_commander_bridge.py.",
       "Geometry text: parserasgeo_bridge.py (no RAS exe required).",
       "Inundation libraries: NOAA-OWP/ras2fim on Windows after RAS plans complete.",
-      "Then importWse via importHecRasResultSummary({ humanReviewed: true, ... }).",
-    ].join(" "),
+      "Import reviewed outputs via importHecRasResultSummary({ humanReviewed: true, ... }).",
+    ],
   };
 }
 
 export function importHecRasResultSummary(
   summary: Omit<HecRasResultSummary, "authority"> & { authority?: string }
 ): HecRasInvokeResult {
+  if (!summary.humanReviewed) {
+    return {
+      ok: false,
+      reason: "humanReviewed=true is required before importing HEC-RAS WSE results.",
+      authority: HEC_RAS_AUTHORITY,
+      nextSteps: [
+        "Verify datum (NAVD88), profile, and river station against the HEC-RAS HDF/plan report.",
+        "Re-submit with humanReviewed: true after engineering review.",
+      ],
+    };
+  }
   if (summary.wseFt != null && !Number.isFinite(summary.wseFt)) {
     return {
       ok: false,
@@ -74,7 +86,7 @@ export function importHecRasResultSummary(
   const normalized: HecRasResultSummary = {
     ...summary,
     authority: HEC_RAS_AUTHORITY,
-    humanReviewed: Boolean(summary.humanReviewed),
+    humanReviewed: true,
   };
   return { ok: true, mode: "IMPORT_ONLY", summary: normalized };
 }

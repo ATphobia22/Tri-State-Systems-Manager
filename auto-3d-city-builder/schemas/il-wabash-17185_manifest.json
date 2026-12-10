@@ -1,0 +1,57 @@
+{
+  "city_id": "il-wabash-17185",
+  "display_name": "Mount Carmel, Wabash County, IL",
+  "fips": "17185",
+  "state": "IL",
+  "seat": "Mount Carmel",
+  "scopes": [
+    "community-six"
+  ],
+  "bbox_wgs84": [
+    -87.95,
+    38.2,
+    -87.7,
+    38.5
+  ],
+  "bbox_3857": [
+    -9790000,
+    4595000,
+    -9760000,
+    4635000
+  ],
+  "canonical_epsg": 26916,
+  "vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "ceii_excluded": true,
+  "public_only": true,
+  "dfirm_id": "17185C",
+  "primary_gage": "MTCI2",
+  "inputs": {
+    "ept": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
+    "ept_candidates": [
+      "USGS_LPC_IL_District7_Wabash_2014_LAS_2017"
+    ],
+    "pdal_ground": "scripts/geospatial/counties/pdal_17185_ground.json",
+    "pdal_dsm": "scripts/geospatial/counties/pdal_17185_dsm.json",
+    "pdal_buildings": "scripts/geospatial/counties/pdal_17185_buildings.json",
+    "dem_path": "data/dem/wabash_17185_ground_1m.tif",
+    "dsm_path": "data/dem/wabash_17185_dsm_1m.tif",
+    "buildings_laz": "data/lidar/wabash_17185_buildings.laz",
+    "footprints_path": "data/footprints/wabash_17185_buildings_26916.geojson",
+    "citygml_path": "data/citygml/wabash_17185_lod2.gml",
+    "cityjson_path": "data/cityjson/wabash_17185_lod2.city.json"
+  },
+  "lod_policy": {
+    "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
+  },
+  "standards": {
+    "citydb": "3DCityDB v5.1.4 (SRID 26916)",
+    "cityjson_extension": "auto-3d-city-builder/schemas/tsm-asce38.ext.json",
+    "tiles_3d": "3D Tiles 1.1 (glTF 2.0 + EXT_structural_metadata + EXT_mesh_features + CESIUM_primitive_outline)",
+    "sensor_api": "OGC SensorThings / USGS OGC latest-continuous"
+  },
+  "tileset_root": "tiles/il-wabash-17185/tileset.json",
+  "deploy": "bash auto-3d-city-builder/pipeline/generate_city_stack.sh auto-3d-city-builder/schemas/il-wabash-17185_manifest.json"
+}
