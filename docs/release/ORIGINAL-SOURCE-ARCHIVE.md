@@ -31,7 +31,7 @@ For a published release, download the archive, SOURCE-FILES.txt,
 SOURCE-ARCHIVE-MANIFEST.json, and SHA256SUMS.txt into one directory:
 
     sha256sum -c SHA256SUMS.txt
-    tar -tzf Tri-State-Systems-Manager-<commit>.tar.gz
+    tar -tzf <exact-archive-filename-from-manifest>.tar.gz
 
 The manifest's commit identifies the exact source revision. Verify that revision
 against the repository before using the archive as a reproducible build input.
