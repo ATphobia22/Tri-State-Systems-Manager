@@ -98,7 +98,10 @@
     "test:technical-release-gates": "node --experimental-strip-types --test tests/technical-release-gates.test.mjs",
     "test:meshlet-batch": "node --experimental-strip-types --test ../scripts/geospatial/test-meshlet-batch.mjs",
     "check:solver-run-manifest": "node ../scripts/hydrology/validate-spatial-solver-run-manifest.mjs ../data/schemas/examples/spatial-solver-run-manifest-v1.example.json",
-    "test:solver-run-manifest": "node --test tests/spatial-solver-run-manifest.test.mjs"
+    "test:solver-run-manifest": "node --test tests/spatial-solver-run-manifest.test.mjs",
+    "lockfile:refresh": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org",
+    "lockfile:verify": "npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org",
+    "lockfile:audit": "npm audit --audit-level=high"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
@@ -157,6 +160,13 @@
     "source-map-js": "^1.2.2",
     "three": "0.178.0",
     "@cesium/engine": "26.4.0",
-    "@cesium/widgets": "16.3.0"
+    "@cesium/widgets": "16.3.0",
+    "cross-spawn": "7.1.2",
+    "dompurify": "3.5.1",
+    "tar": "8.1.7",
+    "ws": "7.5.15",
+    "mqtt": {
+      "ws": "8.23.2"
+    }
   }
 }
