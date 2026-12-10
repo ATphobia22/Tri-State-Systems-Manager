@@ -129,10 +129,21 @@ jobs:
           }
           NODE
 
-      - name: Generate npm audit evidence
+      - name: Generate high-severity npm audit evidence
+        id: npm-audit
         if: always()
         continue-on-error: true
-        run: npm audit --json > ../npm-audit.json
+        run: |
+          set +e
+          npm audit --audit-level=high --json > ../npm-audit.json
+          status=$?
+          set -e
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+      - name: Enforce repository npm audit policy
+        if: always()
+        run: node ../scripts/ci/validate-npm-audit.mjs ../npm-audit.json "${{ steps.npm-audit.outputs.status }}"
 
       - name: Upload regenerated lockfile and audit evidence
         if: always()
