@@ -254,7 +254,7 @@ def main() -> None:
     print(f"EPT: {ept_url}", file=sys.stderr)
     try:
         reader = EPTReader(ept_url)
-    except RuntimeError as e:
+    except (RuntimeError, ValueError) as e:
         print(f"FATAL: {e}", file=sys.stderr)
         sys.exit(1)
 
