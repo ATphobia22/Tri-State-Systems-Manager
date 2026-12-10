@@ -16,6 +16,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Import and verify Swift Automatic Signing Key #4
+        shell: bash
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/swift-automatic-signing-key-4.asc"
+          expected="E813C892820A6FA13755B268F167DF1ACF9CE069"
+          curl -fsSL https://swift.org/keys/automatic-signing-key-4.asc -o "$key"
+          actual="$(gpg --batch --show-keys --with-colons "$key" | awk -F: '$1 == "fpr" { print $10; exit }')"
+          test "$actual" = "$expected"
+          gpg --batch --import "$key"
       - uses: swift-actions/setup-swift@364295d9c23900ce04d4e5cc708387921b4e50f9
         with:
           swift-version: '6.0'
