@@ -146,6 +146,9 @@ def validate_inventory(inventory_path: Path, geojson: dict[str, Any]) -> tuple[i
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     if inventory.get("schema_version") != "tsm.indiana-posey-source-inventory.v1" or inventory.get("source_identity_complete") is not True:
         raise ExtractionError("A complete official IGIO source inventory receipt is mandatory")
+    snapshot = inventory.get("snapshot")
+    if not isinstance(snapshot, dict) or snapshot.get("identity_complete") is not True:
+        raise ExtractionError("Official source inventory must verify the acquired GeoJSON OBJECTID set")
     expected = inventory.get("official_feature_count")
     official_digest = inventory.get("official_sorted_objectids_sha256")
     if type(expected) is not int or expected <= 0 or not isinstance(official_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", official_digest):
