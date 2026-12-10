@@ -64,6 +64,10 @@ The historical `scripts/deploy.sh` referenced a Docker Compose stack that is not
 
 Do not treat the frontend artifact as proof that API, WebSocket, PostGIS, telemetry, or other backend services are deployed.
 
+## GitHub Pages production release
+
+A push to `main` runs the production build and release-verification workflow. Publication is gated on the production Vite build, headed Chrome/Cesium acceptance, artifact validation, and the source-to-publication receipt. Only after those steps succeed does the Pages deployment job publish and verify the public site. A manual `workflow_dispatch` remains available; its `deploy_pages` input defaults to `false`.
+
 ## Windows x64 offline release
 
 The Windows 11 native distribution is produced by `.github/workflows/offline-runtime-windows.yml` on a Windows runner. The resulting `TSM-OFFLINE-RUNTIME-WINDOWS-X64-<commit>.zip` contains verified Windows dependency caches, production web/API artifacts, hydraulic contracts/HDF5 support, Cargo-vendored native dependencies, Tauri packaging, and SHA-256 provenance manifests.
