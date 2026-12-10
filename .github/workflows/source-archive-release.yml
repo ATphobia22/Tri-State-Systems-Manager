@@ -5,17 +5,68 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/source-archive-release.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/source-archive-release.yml"
+      - "docs/release/ORIGINAL-SOURCE-ARCHIVE.md"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: tsm-source-archive-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  validate-pull-request:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact pull request merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python 3.12 for safe archive extraction
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Verify deterministic source archive can be generated and restored
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if git ls-tree -r "$GITHUB_SHA" | grep -q '^160000 commit '; then
+            echo "Submodules require explicit archive inclusion before this PR can pass."
+            exit 1
+          fi
+          work="$RUNNER_TEMP/tsm-source-archive-pr"
+          mkdir -p "$work"
+          prefix="Tri-State-Systems-Manager-${GITHUB_SHA:0:12}"
+          archive="$work/${prefix}.tar.gz"
+          git archive --format=tar --prefix="$prefix/" "$GITHUB_SHA" | gzip -n -9 > "$archive"
+          gzip -t "$archive"
+          tar -tzf "$archive" >/dev/null
+          tar -tzf "$archive" | awk -v prefix="$prefix/" 'index($0, prefix) == 1 && substr($0, length($0), 1) != "/" { print substr($0, length(prefix) + 1) }' | LC_ALL=C sort > "$work/files.txt"
+          mkdir -p "$work/verify"
+          python - "$archive" "$work/verify" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path
+          with tarfile.open(Path(sys.argv[1]), "r:gz") as source:
+              source.extractall(Path(sys.argv[2]), filter="data")
+          PY
+          cmp "$work/files.txt" <(find "$work/verify/$prefix" \( -type f -o -type l \) -printf '%P\n' | LC_ALL=C sort)
+          test -s "$work/files.txt"
   archive-and-publish:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
