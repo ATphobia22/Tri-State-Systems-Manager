@@ -3,7 +3,6 @@ name: TSM Lockfile Verification
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/**']
     paths:
       - 'tsm-console/package.json'
       - 'tsm-console/package-lock.json'
