@@ -4,6 +4,10 @@ The source-code archive is generated from an exact commit with git archive.
 It is distinct from offline geospatial data bundles, desktop installers, and
 runtime build artifacts.
 
+Git LFS objects are not downloaded during archive generation. The archive preserves
+exactly the LFS pointer blobs tracked by the commit; the corresponding large binary
+payloads remain separate external assets and are not represented as included data.
+
 ## Automated release contract
 
 The workflow .github/workflows/source-archive-release.yml runs on the main
