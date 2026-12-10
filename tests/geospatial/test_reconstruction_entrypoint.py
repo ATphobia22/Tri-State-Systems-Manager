@@ -64,7 +64,7 @@ class ReconstructionEntrypointTests(unittest.TestCase):
 
     def test_review_invokes_evidence_bound_engine_without_database(self):
         self.assertEqual(self.invoke(self.args).returncode, 0)
-        self.assertIn('citybuilder.pdal_roofer\\n', self.events())
+        self.assertIn('citybuilder.pdal_roofer', self.events().splitlines())
         self.assertIn(str(self.review), self.events())
         self.assertNotIn('IMPORT', self.events())
         self.assertNotIn('docker\\n', self.events())
