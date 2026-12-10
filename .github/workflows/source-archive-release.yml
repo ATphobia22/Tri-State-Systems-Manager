@@ -27,6 +27,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup Python 3.12 for safe archive extraction
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
       - name: Verify release ref and source tree
         id: source
         shell: bash
@@ -59,6 +64,7 @@ jobs:
           git archive --format=tar --prefix="$prefix/" "$GITHUB_SHA" \
             | gzip -n -9 > "$archive"
 
+          gzip -t "$archive"
           tar -tzf "$archive" >/dev/null
           tar -tzf "$archive" \
             | awk -v prefix="$prefix/" 'index($0, prefix) == 1 && substr($0, length($0), 1) != "/" { print substr($0, length(prefix) + 1) }' \
@@ -102,11 +108,20 @@ jobs:
 
           verify="$work/verify"
           mkdir -p "$verify"
-          tar -xzf "$archive" -C "$verify" --no-same-owner
+          python - "$archive" "$verify" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          archive_path = Path(sys.argv[1])
+          destination = Path(sys.argv[2])
+          with tarfile.open(archive_path, "r:gz") as source:
+              source.extractall(destination, filter="data")
+          PY
           extracted="$verify/$prefix"
           test -d "$extracted"
           test ! -e "$extracted/.git"
-          cmp "$file_list" <(find "$extracted" -type f -printf '%P\n' | LC_ALL=C sort)
+          cmp "$file_list" <(find "$extracted" \( -type f -o -type l \) -printf '%P\n' | LC_ALL=C sort)
           test "$(sha256sum "$archive" | awk '{print $1}')" = "$archive_sha"
 
           echo "archive_path=$archive" >> "$GITHUB_OUTPUT"
