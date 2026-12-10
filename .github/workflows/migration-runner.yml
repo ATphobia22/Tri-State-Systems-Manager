@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/run_migrations.py'
       - 'backend/tests/test_migration_runner*.py'
+      - 'backend/tests/test_environmental_journal_postgres.py'
       - 'backend/requirements.txt'
       - 'database/migrations/**'
       - '.github/workflows/migration-runner.yml'
@@ -12,6 +13,7 @@ on:
     paths:
       - 'scripts/run_migrations.py'
       - 'backend/tests/test_migration_runner*.py'
+      - 'backend/tests/test_environmental_journal_postgres.py'
       - 'backend/requirements.txt'
       - 'database/migrations/**'
       - '.github/workflows/migration-runner.yml'
@@ -38,9 +40,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install isolated runner test dependencies
-        run: python -m pip install pytest==8.4.2 psycopg2-binary==2.9.13 sqlparse==0.6.0
+        run: python -m pip install pytest==8.4.2 psycopg2-binary==2.9.13 sqlparse==0.6.0 h3==4.5.1 fastapi==0.141.1 pydantic==2.13.5
       - name: Verify unit and real PostgreSQL transactions
         env:
           # Disposable test service only; no production credentials or database.
           TSM_TEST_POSTGRES_DSN: postgresql://postgres:${{ github.run_id }}@127.0.0.1:5432/postgres
-        run: python -m pytest backend/tests/test_migration_runner.py backend/tests/test_migration_runner_postgres.py -q
+        run: python -m pytest backend/tests/test_migration_runner.py backend/tests/test_migration_runner_postgres.py backend/tests/test_environmental_journal_postgres.py -q

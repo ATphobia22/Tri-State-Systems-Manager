@@ -94,10 +94,12 @@ station **locations**, not telemetry):
 | GET | `/api/assets` | Bounded source-backed asset list, SHA-256 source receipt, metadata |
 | GET | `/api/assets/{asset_id}` | One `USGS-XXXXXXXX` location and evidence class |
 | GET | `/api/twins/{asset_id}` | Twin *reference* with no invented observations or current state |
+| POST | `/api/environmental/journal` | Append an H3 environmental record using the operator bearer token; duplicate IDs never overwrite. |
+| GET | `/api/environmental/journal` | Anonymous read-only access to explicitly public records, with bounded cell filtering and keyset pagination. |
 
 Unknown station IDs return 404; missing, malformed or unsafe source snapshots
 return 503 with `ASSET_SOURCE_UNAVAILABLE`. There is **no** MQTT broker,
-scheduled polling, public write API, inferred NAVD88 elevation, or fake
+scheduled polling, anonymous write API, inferred NAVD88 elevation, or fake
 predictive-maintenance health score in these routes.
 
 Produce an offline snapshot for a local GIS/Unreal or other consumer:
@@ -115,3 +117,8 @@ and does not automatically connect to this process.
 
 See `docs/architecture/REGIONAL-OPERATING-SYSTEM-MVP-IMPLEMENTATION-2026-11-13.md`
 for the broader BIM/GIS/IoT/AI/Unreal deployment map and unresolved gates.
+
+
+## Shared H3 environmental journal
+
+See [`docs/architecture/H3-ENVIRONMENTAL-JOURNAL-API.md`](../docs/architecture/H3-ENVIRONMENTAL-JOURNAL-API.md) for the PostgreSQL-backed append-only journal, operator bearer configuration, anonymous public-read boundary, migration, and source-provenance rules. The API does not poll agencies, convert station gage datum, or expose restricted user reports. Configure separate `TSM_ENVIRONMENTAL_JOURNAL_READ_DSN` (SELECT only on the public journal view) and `TSM_ENVIRONMENTAL_JOURNAL_WRITE_DSN` (EXECUTE only on the append function) login roles, plus the operator bearer settings; apply migrations separately. The role-boundary migration creates non-login reader/writer/append-owner groups, exposes a public-only view, and prevents either application group from reading the restricted base table.
