@@ -128,6 +128,30 @@ jobs:
         working-directory: .
         run: python -m unittest discover -s scripts/geospatial -p 'test_citygml_compiler_crs_gate.py' -v
 
+      - name: Install pinned official CityJSON validator
+        working-directory: .
+        run: cargo install cjval --version 0.10.0 --features build-binary --locked
+
+      - name: Validate TSM ASCE 38 CityJSON extension and fixture
+        working-directory: .
+        run: |
+          set -euo pipefail
+          cjval --report tests/fixtures/cityjson/tsm-asce38-building.city.json \
+            -e schemas/tsm-asce38.ext.json > "$RUNNER_TEMP/tsm-cityjson-validation.json"
+          python - "$RUNNER_TEMP/tsm-cityjson-validation.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if report.get("valid") is not True:
+              raise SystemExit("cjval rejected the TSM ASCE 38 CityJSON fixture: " + json.dumps(report))
+          extension = report.get("checks", {}).get("errors", {}).get("extensions", {})
+          if extension.get("valid") is not True:
+              raise SystemExit("cjval extension validation did not pass: " + json.dumps(extension))
+          print(json.dumps({"valid": True, "validator": report.get("cjval_version"), "extension": extension}))
+          PY
+
       - name: Validate committed hydraulic model archives
         working-directory: .
         run: |
