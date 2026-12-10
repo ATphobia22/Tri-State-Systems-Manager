@@ -228,13 +228,13 @@ jobs:
 
       - name: Verify published release assets by downloading and rehashing them
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          tag="\${{ steps.publish.outputs.tag }}"
-          archive_name="\${{ steps.archive.outputs.archive_name }}"
-          expected_archive_sha="\${{ steps.archive.outputs.archive_sha256 }}"
+          tag="${{ steps.publish.outputs.tag }}"
+          archive_name="${{ steps.archive.outputs.archive_name }}"
+          expected_archive_sha="${{ steps.archive.outputs.archive_sha256 }}"
           release_json="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")"
           remote_archive_digest="$(jq -r --arg name "$archive_name" '.assets[] | select(.name == $name) | .digest' <<< "$release_json")"
           test "$remote_archive_digest" = "sha256:$expected_archive_sha"
