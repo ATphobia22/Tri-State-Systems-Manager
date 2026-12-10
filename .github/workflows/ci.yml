@@ -102,6 +102,35 @@ jobs:
         # rules, schemas, build, and bundle-secret checks) cannot silently
         # drift out of GitHub Actions.
         run: npm run ci
+      - name: Capacitor CLI iOS sync compatibility gate
+        # Exercises the Capacitor CLI against the overridden tar 8.x dependency,
+        # not just the CLI version banner. This is the native wrapper's real sync path.
+        run: ./node_modules/.bin/cap sync ios
+      - name: node-tar 8 asynchronous API compatibility gate
+        run: |
+          node --input-type=module <<'NODE'
+          import { create, extract } from 'tar';
+          import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+          import { join } from 'node:path';
+          import { tmpdir } from 'node:os';
+          const root = await mkdtemp(join(tmpdir(), 'tsm-tar-api-'));
+          try {
+            const source = join(root, 'source');
+            await mkdir(source);
+            await writeFile(join(source, 'proof.txt'), 'TSM tar API compatibility verified');
+            const archive = join(root, 'proof.tgz');
+            await create({ file: archive, gzip: true, cwd: root }, ['source']);
+            const destination = join(root, 'destination');
+            await mkdir(destination);
+            await extract({ file: archive, cwd: destination });
+            const actual = await readFile(join(destination, 'source', 'proof.txt'), 'utf8');
+            if (actual !== 'TSM tar API compatibility verified') {
+              throw new Error('tar create/extract round-trip returned unexpected content');
+            }
+          } finally {
+            await rm(root, { recursive: true, force: true });
+          }
+          NODE
       - name: Deployment artifact verification
         run: bash ../scripts/ci/verify-deployment.sh
       - name: Community engineering boundary gate
