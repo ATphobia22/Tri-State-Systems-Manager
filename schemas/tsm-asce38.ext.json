@@ -1,0 +1,59 @@
+{
+  "type": "CityJSONExtension",
+  "name": "TSM_ASCE38",
+  "url": "https://raw.githubusercontent.com/ATphobia22/Tri-State-Systems-Manager/main/schemas/tsm-asce38.ext.json",
+  "version": "1.0.0",
+  "versionCityJSON": "2.0",
+  "description": "Tri-State Systems Manager ASCE 38-22 utility quality levels and building height-source provenance. These attributes describe source classification and do not certify survey or engineering accuracy.",
+  "extraAttributes": {
+    "Building": {
+      "properties": {
+        "+TSM_ASCE38_ql": {
+          "type": "string",
+          "enum": [
+            "QL-A",
+            "QL-B",
+            "QL-C",
+            "QL-D"
+          ]
+        },
+        "+TSM_ASCE38_height_source": {
+          "type": "string",
+          "enum": [
+            "OBSERVED",
+            "DERIVED"
+          ]
+        },
+        "+TSM_ASCE38_vertical_datum": {
+          "type": "string",
+          "enum": [
+            "NAVD88",
+            "ellipsoid"
+          ]
+        }
+      }
+    }
+  },
+  "extraCityObjects": {},
+  "extraRootProperties": {
+    "+tsm_manifest": {
+      "type": "object",
+      "properties": {
+        "canonical_epsg": {
+          "type": "integer",
+          "const": 26916
+        },
+        "official_sorted_objectids_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "canonical_epsg",
+        "official_sorted_objectids_sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "extraSemanticSurfaces": {}
+}

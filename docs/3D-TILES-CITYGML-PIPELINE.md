@@ -24,6 +24,188 @@ The repo's existing IGIO building-prism and tile packages are separate
 derived-visualization paths and must retain their own source-count and
 datum verification gates.
 
+## Evidence-based city-twin integration and acceptance methodology
+
+The following peer-reviewed work provides methods and failure-mode evidence.
+Published study metrics are not TSM acceptance thresholds and must not be
+transferred to Mount Vernon without local independent control.
+
+### Data integration and semantic model
+
+- Jeddoub et al. (2023), [Digital Twins for cities: Analyzing the gap between
+  concepts and current implementations with a specific focus on data
+  integration](https://doi.org/10.1016/j.jag.2023.103440), distinguishes
+  schema-model, database, and application/viewer integration. TSM therefore
+  keeps source schemas and semantic objects, the spatial database, and the
+  renderer as separately testable integration boundaries.
+- Biljecki et al. (2016), [The most common geometric and semantic errors in
+  CityGML datasets](https://doi.org/10.5194/ISPRS-ANNALS-IV-2-W1-13-2016),
+  documents geometry/topology and semantic errors in real city models.
+  Validate solids, multisurfaces, ring closure, boundary-surface semantics,
+  object relationships, and identifiers before downstream simulation.
+- Cárdenas-León et al. (2026), [From Planning Question to Spatial Database:
+  A Geospatial Data Scheme-Aware Importer for Urban Digital
+  Twins](https://doi.org/10.5194/isprs-annals-xii-4-w2-2026-33-2026),
+  proposes expressing planning questions as a directed acyclic graph and
+  translating measurable concepts into a schema-aware PostGIS ingestion
+  interface. TSM should bind every ingestion task to a named question,
+  source manifest, schema version, and validation receipt.
+
+### Geometric and elevation accuracy
+
+- Biljecki et al. (2018), [The effect of acquisition error and level of detail
+  on the accuracy of spatial analyses](https://doi.org/10.1080/15230406.2017.1279986),
+  found positional error could outweigh the benefit of additional LOD in the
+  studied analyses. Prioritize independent positional accuracy and intended
+  analytical use over visual detail or LOD labels.
+- Minoo et al. (2024), [Assessing the vertical accuracy of digital elevation
+  models by quality level and land cover](https://doi.org/10.1080/2150704X.2024.2368924),
+  analyzed more than 5,200 contractor checkpoints and reported different
+  accuracy behavior by land-cover class. TSM's DEM acceptance should stratify
+  independent checkpoints by land cover, slope, and surface class and report
+  signed bias, RMSEz, robust spread/NMAD, absolute-error percentiles, sample
+  counts, and confidence intervals. The paper's numerical results describe
+  its coastal datasets, not local Mount Vernon accuracy requirements.
+- Höhle and Höhle (2009), [Accuracy assessment of digital elevation models
+  by means of robust statistical methods](https://doi.org/10.1016/j.isprsjprs.2009.02.003),
+  supports robust residual analysis rather than relying on a single RMSE
+  statistic.
+
+### Hydraulic and flood-model integration
+
+- Bodoque et al. (2022), [Developing reliable urban flood hazard mapping from
+  LiDAR data](https://doi.org/10.1016/j.jhydrol.2022.128975), demonstrates
+  that terrain geometric consistency and runoff-path representation can
+  materially change modeled flood-hazard classifications. Preserve breaklines,
+  drainage connectivity, road crowns, channels, and building barriers as
+  explicit model inputs; compare alternative terrain surfaces against
+  independent observations.
+- Mandal et al. (2025/2026), [FlowsDT: A geospatial digital twin for
+  navigating urban flood dynamics](https://doi.org/10.1016/j.compenvurbsys.2026.102414),
+  demonstrates a 1D/2D coupled urban flood twin integrating LiDAR, land cover,
+  storm-sewer geometry, historical events, and social sensing. TSM should
+  preserve the model inputs, boundary conditions, calibration evidence,
+  event observations, and scenario identifiers alongside every result.
+- Luo et al. (2025), [A CityGML ADE for flood
+  simulations](https://doi.org/10.1080/10095020.2025.2547952), provides a
+  semantic pattern for representing flood information with urban objects.
+  TSM should keep time-varying hydraulic outputs as scenario/time-series
+  entities linked to, but not overwriting, authoritative base geometry.
+
+### Scalable heterogeneous 3D data
+
+- Lonappan et al. (2026), [A Framework for Integrating and Managing
+  Heterogeneous 3D Geospatial Data in Urban Digital
+  Twins](https://doi.org/10.5194/isprs-archives-xlix-b4-2026-57-2026),
+  evaluates a modular PostGIS/pgPointCloud approach for CityGML, mobile
+  mapping point clouds, and terrain, including RANSAC/ICP alignment and
+  constrained Delaunay terrain integration. Treat this as a proof-of-concept
+  pattern to benchmark, not a production accuracy guarantee.
+
+### Required TSM acceptance sequence
+
+1. Define the planning/engineering question and required outputs.
+2. Register each source with owner, license, source URL, version, retrieval
+   time, SHA-256, declared CRS, vertical reference, epoch, units, and coverage.
+3. Validate schemas, geometry/topology, semantic relationships, and stable IDs.
+4. Validate horizontal and vertical reference independently; verify all
+   coordinate operations and required grid files.
+5. Use independent, stratified checkpoints to quantify geometric and elevation
+   error; preserve residuals and uncertainty summaries.
+6. Run model-specific calibration/validation against independent observations.
+7. Generate renderable 3D Tiles only from validated geometry and transforms;
+   retain the semantic source and provenance chain.
+8. Keep DERIVED and SIMULATED outputs separate from AUTHORITATIVE data.
+   Certification requires qualified human review and approval.
+
+## Open-source city digital-twin implementation references
+
+These references inform the TSM architecture; they do not replace local
+source authority, CRS approval, licensing review, or independent validation.
+
+| Reference | Verified capability | TSM adaptation |
+|---|---|---|
+| [Helsinki 3D](https://www.hel.fi/en/decision-making/information-on-helsinki/maps-and-geospatial-data/helsinki-3d) | Municipal city twin using Cesium, PostgreSQL/PostGIS, 3DCityDB and CityGML; semantic buildings and terrain | Reuse the separation of semantic urban data, terrain, and browser rendering. Helsinki's ETRS-GK25/N2000 references are not TSM datum settings. |
+| [3DBAG](https://docs.3dbag.nl/) and [pipeline repositories](https://github.com/3DBAG) | Reproducible country-scale building reconstruction from authoritative building records and LiDAR-derived height data; multiple LODs, CityJSON, services and open pipeline components | Adapt the deterministic footprint + LiDAR + reconstruction + validation + versioned release pattern. Keep each external component's own license; roofer is an external GPL-3.0 tool, not vendored code. |
+| [Open 3D City Model Catalog](https://catalog.open3d.city/) | STAC-based discovery metadata for CityJSON/CityGML, CRS, LODs and feature types | Add STAC-compatible catalog metadata for TSM datasets and tiles. The catalog is beta and explicitly warns that coverage and license metadata may be incomplete; verify every dataset at its source. |
+| [OGC CityGML](https://www.ogc.org/standards/citygml/) and [CityJSON](https://www.ogc.org/standards/cityjson/) | Semantic city-object model and interoperable encodings | Retain CityGML/CityJSON as the semantic interchange and archival layer, independent of the renderer. |
+| [Cesium 3D Tiles](https://github.com/CesiumGS/3d-tiles) | Hierarchical streaming for heterogeneous 3D content with feature metadata and glTF-based payloads in 3D Tiles 1.1 | Generate actual GLB-backed 3D Tiles only after source geometry, transforms, bounds, feature IDs, and datum operations pass their separate gates. |
+
+### Ingestion and data-discovery rules
+
+1. Discover candidate datasets through STAC/3D-city catalogs, government portals,
+   and provider APIs; store the catalog item, provider URL, retrieval timestamp,
+   license, version, checksum, declared CRS, vertical reference, coverage, and
+   LOD as a source manifest.
+2. Validate CityJSON against the official schema/validator before semantic
+   compilation. The `cjdb` importer documentation explicitly assumes valid
+   CityJSON input; a successful database import is not a substitute for
+   schema validation.
+3. Import only after horizontal CRS and vertical reference metadata pass the
+   TSM source gate. Do not rely on a 2D CRS transform to alter Z coordinates.
+4. Keep semantic CityObjects and stable source identifiers in the database;
+   produce separate optimized render payloads for 3D Tiles.
+5. Record source and derived hashes, tool versions, transformation operations,
+   geometry/feature counts, and validation receipts in the TSM provenance chain.
+6. Keep generated visual products in the DERIVED class. Professional review
+   and authoritative control are required before any engineering certification.
+
+## TSM ASCE 38-22 CityJSON Extension
+
+The versioned extension contract is published at
+`schemas/tsm-asce38.ext.json` and is referenced by CityJSON 2.0 documents
+using the exact URL and version declared in that file.
+
+- Building quality level is stored as `+TSM_ASCE38_ql` with values
+  `QL-A`, `QL-B`, `QL-C`, or `QL-D`.
+- Height provenance is stored as `+TSM_ASCE38_height_source` with values
+  `OBSERVED` or `DERIVED`.
+- The per-building vertical reference is stored as
+  `+TSM_ASCE38_vertical_datum` with values `NAVD88` or `ellipsoid`.
+- The root `+tsm_manifest` records canonical EPSG:26916 and the SHA-256
+  digest of the sorted authoritative object-ID inventory.
+
+CityJSON extension attributes and new root properties use the required leading
+`+` namespace marker. These labels describe source classifications; they do
+not establish survey accuracy, a verified vertical transformation, or
+professional-engineer certification. The compiler preserves these values in
+DERIVED GeoJSON while keeping `verticalDatumVerified`, `engineeringUse`,
+and `regulatoryUse` false.
+
+The canonical fixture is
+`tests/fixtures/cityjson/tsm-asce38-building.city.json`. Validate it with the
+pinned official validator and the local extension schema:
+
+```bash
+cargo install cjval --version 0.10.0 --features build-binary --locked
+cjval --report tests/fixtures/cityjson/tsm-asce38-building.city.json \
+  -e schemas/tsm-asce38.ext.json
+python -m unittest discover -s scripts/geospatial -p 'test_citygml_compiler_crs_gate.py' -v
+```
+
+## CityJSON source CRS and vertical-reference gate
+
+The compiler requires an explicit supported EPSG horizontal CRS in
+`metadata.referenceSystem` (or the supported legacy `metadata.crs` field).
+It never defaults missing metadata to EPSG:4326 and never transforms source
+coordinates. The current supported set is EPSG:4326, EPSG:4269, EPSG:26916,
+EPSG:2966, EPSG:2968, and EPSG:3857. Add another CRS only with a reviewed
+coordinate-operation and downstream-consumer compatibility test.
+
+Horizontal CRS and vertical datum are separate metadata. The compiler
+preserves an explicit `verticalDatum`, `verticalCRS`, or `heightReference`
+value when present, but always emits `verticalDatumVerified=false`.
+A missing vertical reference remains null; no NAVD88, NGVD29, ellipsoidal
+height, or gage datum is inferred from coordinate values. GEOID18 use still
+requires compatible reference-frame realization, epoch, geographic coverage,
+grid availability, transformation operation, and independent control checks.
+
+Run the fail-closed contract tests:
+
+```bash
+python -m unittest discover -s scripts/geospatial -p 'test_citygml_compiler_crs_gate.py' -v
+```
+
 ## Strict offline GLB packaging gate
 
 Use `scripts/geospatial/tsm_tileset_packager.py` only with a **previously
