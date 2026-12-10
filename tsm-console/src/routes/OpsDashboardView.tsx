@@ -27,6 +27,9 @@ export default function OpsDashboardView(): JSX.Element {
       <div style={{ maxWidth: 1200, margin: '20px 0' }}>
         <RiverGaugeBoard />
       </div>
+      <p style={{ fontSize: 14, color: '#9ca3af' }}>
+        <Link to="/storage" style={{ color: '#7dd3fc' }}>Open storage management</Link> to inspect local, Google Drive, and S3-compatible providers and copy source files with SHA-256 verification.
+      </p>
       <p style={{ fontSize: 14, color: '#9ca3af', maxWidth: 760, lineHeight: 1.6 }}>
         Screening facility context (inventory + Scenario Studio cascade + button stage refresh) lives on the{' '}
         <Link to="/facility-status" style={{ color: '#34d399' }}>Facility status dashboard</Link>

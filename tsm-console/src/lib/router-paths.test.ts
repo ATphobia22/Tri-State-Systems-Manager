@@ -41,6 +41,10 @@ describe('console route matching', () => {
     expect(matchedPaths('/map')).toContain('map');
   });
 
+  it('matches the operator storage management route', () => {
+    expect(matchedPaths('/storage')).toContain('storage');
+  });
+
   it('routes unknown addresses to the friendly catch-all', () => {
     const paths = matchedPaths('/no-such-page-here');
     expect(paths).not.toBeNull();
