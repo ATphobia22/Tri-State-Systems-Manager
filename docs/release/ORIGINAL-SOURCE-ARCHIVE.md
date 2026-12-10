@@ -19,8 +19,10 @@ from main. It:
 6. Verifies tar integrity, extracted file-list equality, and local SHA-256 values.
 7. Publishes the archive, manifest, file list, and checksum sidecar as a
    GitHub prerelease tied to a commit-specific source tag.
-8. Reads the published release back from GitHub and verifies the remote archive
-   digest and required sidecar assets.
+8. Reads the published release back from GitHub, verifies that the source tag
+   resolves to the exact commit, downloads the published archive and all sidecars,
+   re-runs SHA-256 verification, safely extracts the remote archive, and compares
+   its extracted file inventory with the published source-file manifest.
 
 The workflow does not bundle external offline datasets or desktop installers.
 Those remain separately versioned and checksum-verified release products.
