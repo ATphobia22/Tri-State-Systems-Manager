@@ -3,7 +3,7 @@ services:
     image: ghcr.io/3dcitydb/3dcitydb-pg:16-3.5-5.1.4-alpine@sha256:79257f433cd011946ff83df32bf1b13eb362c2b194529dc27668402d6cc94e1d
     container_name: tsm-citydb
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: citydb
       POSTGRES_PASSWORD: ${CITYDB_PASSWORD:?Set CITYDB_PASSWORD to a non-empty secret}
@@ -25,7 +25,7 @@ services:
     platform: linux/amd64
     container_name: tsm-citydb-webmap
     ports:
-      - "8080:8000"
+      - "127.0.0.1:8080:8000"
     depends_on:
       citydb:
         condition: service_healthy
