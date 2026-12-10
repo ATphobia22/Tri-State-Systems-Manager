@@ -232,30 +232,47 @@ def triangulate_polygon(poly: Polygon, origin, axes) -> list[tuple]:
 
 
 def ground_elevation_ft(props) -> float | None:
-    for key in ("groundElevationMeanFt", "groundElevationFt",
-                "groundElevationMinFt", "groundElevationMaxFt"):
-        v = props.get(key)
-        if isinstance(v, (int, float)) and math.isfinite(v):
-            return float(v)
-    # Verified NAVD88 LiDAR ground median may fill gaps in an authoritative DEM join.
-    # Convert metres to US survey feet explicitly; no implicit ellipsoid conversion.
+    # The source-verified 2020 COPC ground median takes precedence over a
+    # project-sidecar DEM join. A numeric DEM sample is not an authority proof.
     if (props.get("lidarHeightStatus") == "OK"
-            and props.get("heightProvenance") in ("OBSERVED", "DERIVED")
+            and props.get("heightProvenance") == "DERIVED"
             and props.get("lidarHeightDatum") == "NAVD88"
-            and props.get("lidarHeightUnit") == "ftUS"):
+            and props.get("lidarHeightUnit") == "ftUS"
+            and props.get("lidarHeightDatumVerified") is True):
         value = props.get("lidarGroundElevM")
         if type(value) in (int, float) and math.isfinite(value):
             return float(value) / (1200.0 / 3937.0)
+
+    # A future DEM source may be used only after its own source-level vertical
+    # reference evidence is independently verified and expressed in ftUS.
+    verified_dem = (
+        props.get("elevationDatumEvidenceClass") == "INDEPENDENTLY_VERIFIED_SOURCE"
+        and props.get("elevationVerticalDatum") == "NAVD88"
+        and props.get("elevationVerticalUnits") in ("ftUS", "US survey foot")
+        and props.get("groundElevationUnit") == "ftUS"
+    )
+    if verified_dem:
+        for key in ("groundElevationMeanFt", "groundElevationFt",
+                    "groundElevationMinFt", "groundElevationMaxFt"):
+            value = props.get(key)
+            if type(value) in (int, float) and math.isfinite(value):
+                return float(value)
     return None
 
 
 def ground_elevation_provenance(props) -> str:
-    for key in ("groundElevationMeanFt", "groundElevationFt",
-                "groundElevationMinFt", "groundElevationMaxFt"):
-        value = props.get(key)
-        if type(value) in (int, float) and math.isfinite(value):
-            return "FOOTPRINT_DEM"
-    return "LIDAR_GROUND_MEDIAN_NAVD88"
+    if (props.get("lidarHeightStatus") == "OK"
+            and props.get("heightProvenance") == "DERIVED"
+            and props.get("lidarHeightDatum") == "NAVD88"
+            and props.get("lidarHeightUnit") == "ftUS"
+            and props.get("lidarHeightDatumVerified") is True):
+        return "LIDAR_GROUND_MEDIAN_NAVD88"
+    if (props.get("elevationDatumEvidenceClass") == "INDEPENDENTLY_VERIFIED_SOURCE"
+            and props.get("elevationVerticalDatum") == "NAVD88"
+            and props.get("elevationVerticalUnits") in ("ftUS", "US survey foot")
+            and props.get("groundElevationUnit") == "ftUS"):
+        return "FOOTPRINT_DEM_INDEPENDENTLY_VERIFIED"
+    return "UNVERIFIED_ELEVATION_SOURCE_REJECTED"
 
 
 def geoid_placement(props: dict) -> tuple[float, str]:
@@ -486,7 +503,10 @@ def main() -> None:
             type(raw_height) in (float, int) and math.isfinite(raw_height)
             and 0 < raw_height <= 328
             and props.get("lidarHeightStatus") == "OK"
-            and provenance in ("OBSERVED", "DERIVED")
+            and provenance == "DERIVED"
+            and props.get("lidarHeightDatum") == "NAVD88"
+            and props.get("lidarHeightUnit") == "ftUS"
+            and props.get("lidarHeightDatumVerified") is True
         )
         if verified_height:
             height_ft = float(raw_height)
@@ -607,6 +627,8 @@ def main() -> None:
                 "groundElevationFtNavd88": t.ground_ft,
                 "groundElevationProvenance": ground_sources[t.source_id],
                 "lod": 1,
+                "renderedLod": 1,
+                "geometryClass": "LOD1_PRISM",
                 "lidarHeightFt": t.height_ft,
                 "heightProvenance": t.height_provenance,
                 "geometryComponents": t.component_count,
@@ -681,7 +703,9 @@ def main() -> None:
         "parameters": {
             "extrusionFallbackFt": args.extrusion_ft,
             "extrusionEstimated": bool(fallback_ids),
-            "actualHeightSource": "OBSERVED 3DEP EPT or DERIVED Indiana COPC per-feature lidarHeightFt",
+            "actualHeightSource": "DERIVED Indiana 2020 West QL2 COPC per-feature lidarHeightFt with source-verified NAVD88/GEOID12B metadata",
+            "renderedGeometryLod": 1,
+            "renderedGeometryClass": "LOD1_PRISM",
             "footprintGeometry": "authoritative IGIO LiDAR-derived polygon",
             "elevationSource": "IGIO footprint joined to committed Posey 3DEP-derived DEM",
             "geoidPlacementRequired": args.require_geoid_placement,

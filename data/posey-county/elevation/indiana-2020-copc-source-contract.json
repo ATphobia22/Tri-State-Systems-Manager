@@ -1,0 +1,26 @@
+{
+  "schema_version": "tsm.indiana-2020-copc-source-contract.v1",
+  "source_name": "Indiana 2020 Statewide LiDAR COPC, West QL2",
+  "source_authority": "Indiana Geographic Information Office / USGS",
+  "source_url_prefix": "https://giselevationingov.s3.amazonaws.com/copc/statewide/2020/SPW/ql2/",
+  "horizontal_crs": "EPSG:2968",
+  "horizontal_units": "US survey foot",
+  "vertical_datum": "NAVD88",
+  "geoid_model": "GEOID12B",
+  "vertical_units": "US survey foot",
+  "height_type": "orthometric",
+  "point_class_roles": {
+    "1": "unclassified roof candidates",
+    "2": "ground"
+  },
+  "metadata_sources": [
+    "https://www.fisheries.noaa.gov/inport/item/69202",
+    "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/metadata/IN_Indiana_Statewide_LiDAR_2017_B17/IN_Statewide_Opt2_B6_2017/reports/IN_Statewide_Lidar_Lidar_Report_West_AOI.pdf"
+  ],
+  "constraints": [
+    "Source metadata defines the dataset reference system; LAS header must independently confirm horizontal EPSG:2968 and US survey foot units.",
+    "If LAS header embeds a vertical CRS, it must agree with NAVD88 and foot units.",
+    "Derived roof-ground spread is not survey accuracy and does not replace independent checkpoints.",
+    "Height differences use points from the same source dataset and vertical reference."
+  ]
+}

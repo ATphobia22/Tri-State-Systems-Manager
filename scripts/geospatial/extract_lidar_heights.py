@@ -36,8 +36,6 @@ import sys
 import urllib.request
 from pathlib import Path
 
-M_TO_FTUS = 3937.0 / 1200.0
-
 STAC_CATALOG = "https://usgs-lidar-stac.s3-us-west-2.amazonaws.com/ept/catalog.json"
 DEFAULT_EPT = ("https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
                "USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016/ept.json")
@@ -165,21 +163,19 @@ class EPTReader:
             for key in ("compound", "wkt", "horizontal"):
                 if srs.get(key):
                     return str(srs[key])
-        return "EPSG:3857"
+        raise ValueError("EPT metadata must explicitly declare its horizontal CRS; refusing EPSG:3857 fallback")
 
     def lonlat_to_native(self, lon: float, lat: float) -> tuple[float, float]:
-        """Transform WGS84 coordinates into the EPT horizontal CRS."""
-        try:
-            from pyproj import Transformer
-            transformer = getattr(self, "_transformer", None)
-            if transformer is None:
-                transformer = Transformer.from_crs("EPSG:4326", self.native_crs, always_xy=True)
-                self._transformer = transformer
-            return transformer.transform(lon, lat)
-        except Exception as e:
-            if self.native_crs != "EPSG:3857":
-                raise RuntimeError(f"unable to transform EPSG:4326 to EPT CRS {self.native_crs}: {e}")
-            return lonlat_to_3857(lon, lat)
+        """Transform WGS84 coordinates into the explicitly declared EPT CRS."""
+        from pyproj import Transformer
+        transformer = getattr(self, "_transformer", None)
+        if transformer is None:
+            transformer = Transformer.from_crs("EPSG:4326", self.native_crs, always_xy=True)
+            self._transformer = transformer
+        x, y = transformer.transform(lon, lat)
+        if not math.isfinite(x) or not math.isfinite(y):
+            raise RuntimeError(f"EPT CRS transformation returned non-finite coordinates for {self.native_crs}")
+        return float(x), float(y)
 
     def hierarchy(self, target_level: int = 6) -> dict:
         """Load only the EPT hierarchy pages needed for target-level lookup."""
@@ -296,12 +292,28 @@ def extract_heights(geojson_path: Path, out_path: Path, ept_url: str | None,
     if limit > 0:
         features = features[:limit]
 
-    stats = {"total": len(features), "with_height": 0, "no_roof_points": 0,
+    stats = {"total": len(features), "diagnostic_candidates": 0, "no_roof_points": 0,
              "no_ground_points": 0, "no_ept_node": 0, "errors": 0, "error_examples": [], "class_histogram": {}, "sample_node": None}
 
     for idx, ft in enumerate(features):
         props = ft.get("properties", {}) or {}
         sid = props.get("igioObjectId", props.get("sourceObjectId", props.get("OBJECTID", idx)))
+        if (props.get("lidarHeightStatus") == "OK"
+                and props.get("heightProvenance") == "DERIVED"
+                and props.get("lidarHeightDatum") == "NAVD88"
+                and props.get("lidarHeightDatumVerified") is True
+                and props.get("lidarHeightUnit") == "ftUS"):
+            continue
+        for accepted_key in (
+            "lidarHeightFt", "lidarHeightM", "lidarRoofElevM", "lidarGroundElevM",
+            "lidarRoofPoints", "lidarGroundPoints", "lidarHeightUncertaintyM",
+            "lidarHeightConfidence", "lidarHeightDatum", "lidarHeightUnit",
+            "lidarSourceManifestSha256",
+        ):
+            props.pop(accepted_key, None)
+        props["lidarHeightStatus"] = "UNAVAILABLE"
+        props["heightProvenance"] = "UNVERIFIED"
+        props["heightUnavailableReason"] = "EPT vertical CRS and Z units are not declared"
         try:
             geom = ft.get("geometry", {})
             coords = geom.get("coordinates", [])
@@ -422,43 +434,41 @@ def extract_heights(geojson_path: Path, out_path: Path, ept_url: str | None,
                 props["lidarHeightStatus"] = f"insufficient-ground-points:{len(ground_z)}"
                 continue
 
-            roof_m = median(roof_z)
-            ground_m = median(ground_z)
-            height_m = roof_m - ground_m
-            if height_m <= 0 or height_m > 100:
+            roof_native = median(roof_z)
+            ground_native = median(ground_z)
+            height_native = roof_native - ground_native
+            if not math.isfinite(height_native) or height_native <= 0:
                 stats["errors"] += 1
-                props["lidarHeightStatus"] = f"implausible-height:{height_m:.2f}m"
+                props["lidarHeightStatus"] = "UNAVAILABLE"
+                props["heightProvenance"] = "UNVERIFIED"
+                props["heightUnavailableReason"] = "non-positive-ept-diagnostic-candidate"
                 continue
 
-            height_ft = height_m * M_TO_FTUS
-            props["lidarHeightFt"] = round(height_ft, 2)
-            props["lidarHeightM"] = round(height_m, 3)
-            props["lidarRoofElevM"] = round(roof_m, 3)
-            props["lidarGroundElevM"] = round(ground_m, 3)
-            props["lidarRoofPoints"] = len(roof_z)
-            props["lidarGroundPoints"] = len(ground_z)
-            roof_mad = median_absolute_deviation(roof_z)
-            ground_mad = median_absolute_deviation(ground_z)
-            robust_spread_m = 1.4826 * (roof_mad + ground_mad)  # robust spread, not survey accuracy
-            props["lidarHeightUncertaintyM"] = round(robust_spread_m, 3)
-            props["lidarHeightConfidence"] = ("HIGH" if len(roof_z) >= 30 and len(ground_z) >= 15 and robust_spread_m <= 0.30 else "MEDIUM" if len(roof_z) >= 10 and len(ground_z) >= 5 and robust_spread_m <= 0.75 else "LOW")
-            props["canopyOcclusionStatus"] = "NOT_FLAGGED_BY_CLASS_5_SCREEN"
-            props["canopyPointsWithinFootprint"] = len(canopy_z)
-            props["lidarHeightMethod"] = "median(Classification in {6,8} Z) - median(Classification=2 Z); robust spread indicator is not survey accuracy"
-            props["lidarHeightDatum"] = "NAVD88"
-            props["lidarHeightUnit"] = "ftUS"
-            props["lidarSource"] = ept_url
-            props["lidarHeightStatus"] = "OK"
-            stats["with_height"] += 1
+            props["eptDiagnosticHeightCandidateRaw"] = round(height_native, 4)
+            props["eptDiagnosticHeightCandidateUnit"] = "UNVERIFIED"
+            props["eptDiagnosticRoofMedianRaw"] = round(roof_native, 4)
+            props["eptDiagnosticGroundMedianRaw"] = round(ground_native, 4)
+            props["eptDiagnosticRoofPoints"] = len(roof_z)
+            props["eptDiagnosticGroundPoints"] = len(ground_z)
+            props["eptDiagnosticSourceCrs"] = reader.native_crs
+            props["eptDiagnosticVerticalReference"] = "UNVERIFIED"
+            props["eptDiagnosticSourceUrl"] = ept_url
+            props["eptDiagnosticMethod"] = "median(Classification in {6,8} raw Z) - median(Classification=2 raw Z); units and vertical datum not declared"
+            if props.get("lidarHeightDatumVerified") is not True:
+                props["lidarHeightStatus"] = "UNAVAILABLE"
+                props["heightProvenance"] = "UNVERIFIED"
+                props["heightUnavailableReason"] = "EPT vertical CRS and Z units are not declared"
+            stats["diagnostic_candidates"] += 1
 
         except Exception as e:
             stats["errors"] += 1
             if len(stats["error_examples"]) < 10:
                 stats["error_examples"].append(type(e).__name__ + ": " + str(e)[:240])
             props["lidarHeightStatus"] = f"error:{str(e)[:60]}"
+            props["heightProvenance"] = "UNVERIFIED"
 
         if (idx + 1) % 500 == 0:
-            print(f"  {idx + 1}/{len(features)} ... with_height={stats['with_height']}",
+            print(f"  {idx + 1}/{len(features)} ... diagnostic_candidates={stats['diagnostic_candidates']}",
                   file=sys.stderr)
 
     data["features"] = features
@@ -469,7 +479,7 @@ def extract_heights(geojson_path: Path, out_path: Path, ept_url: str | None,
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--geojson", required=True, type=Path, help="input IGIO footprints")
-    ap.add_argument("--out", required=True, type=Path, help="output GeoJSON with lidarHeightFt")
+    ap.add_argument("--out", required=True, type=Path, help="output GeoJSON with unverified EPT diagnostic candidates only")
     ap.add_argument("--ept-url", default=None, help="override EPT ept.json URL")
     ap.add_argument("--limit", type=int, default=0, help="process first N features (testing)")
     ap.add_argument("--max-buildings", type=int, default=0, help="bounded diagnostic extraction; 0 means all")
@@ -494,7 +504,7 @@ def main() -> None:
         print("FATAL: source-node diagnostic failed or encountered processing errors",
               file=sys.stderr)
         sys.exit(1)
-    if stats["with_height"] == 0 and stats["total"] > 0:
+    if stats["diagnostic_candidates"] == 0 and stats["total"] > 0:
         if not args.allow_zero_heights:
             print("FATAL: no heights extracted", file=sys.stderr)
             sys.exit(1)
