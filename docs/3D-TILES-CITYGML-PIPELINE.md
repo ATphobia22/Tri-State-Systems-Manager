@@ -24,6 +24,38 @@ The repo's existing IGIO building-prism and tile packages are separate
 derived-visualization paths and must retain their own source-count and
 datum verification gates.
 
+## Open-source city digital-twin implementation references
+
+These references inform the TSM architecture; they do not replace local
+source authority, CRS approval, licensing review, or independent validation.
+
+| Reference | Verified capability | TSM adaptation |
+|---|---|---|
+| [Helsinki 3D](https://www.hel.fi/en/decision-making/information-on-helsinki/maps-and-geospatial-data/helsinki-3d) | Municipal city twin using Cesium, PostgreSQL/PostGIS, 3DCityDB and CityGML; semantic buildings and terrain | Reuse the separation of semantic urban data, terrain, and browser rendering. Helsinki's ETRS-GK25/N2000 references are not TSM datum settings. |
+| [3DBAG](https://docs.3dbag.nl/) and [pipeline repositories](https://github.com/3DBAG) | Reproducible country-scale building reconstruction from authoritative building records and LiDAR-derived height data; multiple LODs, CityJSON, services and open pipeline components | Adapt the deterministic footprint + LiDAR + reconstruction + validation + versioned release pattern. Keep each external component's own license; roofer is an external GPL-3.0 tool, not vendored code. |
+| [Open 3D City Model Catalog](https://catalog.open3d.city/) | STAC-based discovery metadata for CityJSON/CityGML, CRS, LODs and feature types | Add STAC-compatible catalog metadata for TSM datasets and tiles. The catalog is beta and explicitly warns that coverage and license metadata may be incomplete; verify every dataset at its source. |
+| [OGC CityGML](https://www.ogc.org/standards/citygml/) and [CityJSON](https://www.ogc.org/standards/cityjson/) | Semantic city-object model and interoperable encodings | Retain CityGML/CityJSON as the semantic interchange and archival layer, independent of the renderer. |
+| [Cesium 3D Tiles](https://github.com/CesiumGS/3d-tiles) | Hierarchical streaming for heterogeneous 3D content with feature metadata and glTF-based payloads in 3D Tiles 1.1 | Generate actual GLB-backed 3D Tiles only after source geometry, transforms, bounds, feature IDs, and datum operations pass their separate gates. |
+
+### Ingestion and data-discovery rules
+
+1. Discover candidate datasets through STAC/3D-city catalogs, government portals,
+   and provider APIs; store the catalog item, provider URL, retrieval timestamp,
+   license, version, checksum, declared CRS, vertical reference, coverage, and
+   LOD as a source manifest.
+2. Validate CityJSON against the official schema/validator before semantic
+   compilation. The `cjdb` importer documentation explicitly assumes valid
+   CityJSON input; a successful database import is not a substitute for
+   schema validation.
+3. Import only after horizontal CRS and vertical reference metadata pass the
+   TSM source gate. Do not rely on a 2D CRS transform to alter Z coordinates.
+4. Keep semantic CityObjects and stable source identifiers in the database;
+   produce separate optimized render payloads for 3D Tiles.
+5. Record source and derived hashes, tool versions, transformation operations,
+   geometry/feature counts, and validation receipts in the TSM provenance chain.
+6. Keep generated visual products in the DERIVED class. Professional review
+   and authoritative control are required before any engineering certification.
+
 ## CityJSON source CRS and vertical-reference gate
 
 The compiler requires an explicit supported EPSG horizontal CRS in
