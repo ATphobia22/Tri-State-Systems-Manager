@@ -15,13 +15,18 @@ mod = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(mod)
 
 
-def feature(oid, status="OK", provenance="OBSERVED", height=21.0, sampled=3):
+def feature(oid, status="OK", provenance="DERIVED", height=21.0, sampled=3):
     return {
         "type": "Feature",
         "properties": {
             "igioObjectId": oid, "objectid": oid,
             "lidarHeightStatus": status,
             "heightProvenance": provenance, "lidarHeightFt": height,
+            "lidarHeightDatum": "NAVD88",
+            "lidarHeightDatumVerified": True,
+            "lidarHeightUnit": "ftUS",
+            "lidarSourceVerticalDatumVerified": True,
+            "lidarSourceManifestSha256": "a" * 64,
             "groundElevationSampleCount": sampled,
             "elevationCoverage": "SAMPLED" if sampled else "UNAVAILABLE",
             "privateOwner": "SHOULD NEVER LEAK",
@@ -48,8 +53,8 @@ class EvidenceTests(unittest.TestCase):
         a = self.sample([feature(3), feature(1, "insufficient-roof-points:0",
                                          "UNAVAILABLE", None),
                          feature(2, "OK", "DERIVED", 12.0, 0)], [1])
-        self.assertEqual(a["observedHeights"], 1)
-        self.assertEqual(a["derivedHeights"], 1)
+        self.assertEqual(a["observedHeights"], 0)
+        self.assertEqual(a["derivedHeights"], 2)
         self.assertEqual(a["unavailableHeights"], 1)
         self.assertEqual(a["heightReasons"]["INSUFFICIENT_ROOF_RETURNS"], 1)
         self.assertEqual(a["unavailableHeightObjectIds"], [1])
@@ -104,6 +109,16 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(r["heightAndTerrainCoverageComplete"])
         self.assertFalse(r["completeBuildingAcceptance"])
         self.assertEqual(r["reviewQueue"], [])
+
+    def test_observed_provenance_is_not_accepted_as_derived_lidar_height(self):
+        with self.assertRaises(mod.EvidenceError):
+            self.sample([feature(9, "OK", "OBSERVED", 21.0)])
+
+    def test_derived_height_requires_verified_source_metadata(self):
+        record = feature(10)
+        del record["properties"]["lidarSourceManifestSha256"]
+        with self.assertRaises(mod.EvidenceError):
+            self.sample([record])
 
     def test_nonfinite_heights(self):
         self.assertFalse(mod.valid_height(float("nan")))

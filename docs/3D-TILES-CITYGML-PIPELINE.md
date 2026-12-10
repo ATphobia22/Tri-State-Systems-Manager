@@ -336,3 +336,106 @@ addressed per-material via `KHR_texture_transform` UV offset/scale.
   near-term flood visualization.
 - **MapLibre-native IBL:** does not exist; PBR/IBL requires the Three.js
   custom-layer path (`src/lib/pbr-ibl-setup.ts`).
+
+
+
+## Open-source municipal digital-twin reference implementations
+
+These projects are engineering references, not wholesale dependencies. Their
+coordinate systems, licensing, data maturity, and operating models differ from
+TSM's EPSG:26916 / NAVD88 requirements.
+
+- **Helsinki 3D** — the City of Helsinki documents a municipal 3D model based on
+  PostgreSQL/PostGIS, 3DCityDB, CityGML 2.0, and Cesium. Its documented urban
+  model combines building and terrain information and uses ETRS-GK25 / N2000.
+  Reuse the architecture pattern (semantic city objects, authoritative source
+  registers, terrain alignment, open-data services), not its CRS or vertical
+  datum assumptions. Official reference:
+  https://www.hel.fi/en/decision-making/information-on-helsinki/maps-and-geospatial-data/helsinki-3d
+
+- **3DBAG** — the TU Delft / 3DGI national building dataset documents an
+  automated, multi-LoD CityJSON delivery workflow with source-data documentation
+  and geometry quality control using val3dity. It is a strong reference for
+  reproducible building reconstruction, LoD handling, delivery formats, and
+  geometry QA. Its national-scale Dutch source data and quality statistics are
+  not evidence of Posey County coverage or accuracy. Documentation:
+  https://docs.3dbag.nl/ and https://www.cityjson.org/datasets/
+
+- **GeoSolutions Digital Twin Toolbox** — an open-source Docker-oriented
+  repository with draft Shapefile and LAS-to-3D-Tiles workflows. Its README
+  explicitly states that the project is a work in progress and is not production
+  ready. The repository is GPL-3.0; treat it as a technique reference and
+  perform license review before reusing code or incorporating dependencies.
+  Repository: https://github.com/geosolutions-it/digital-twin-toolbox
+
+- **CityJSON cjval** — the official CityJSON / CityJSONSeq validator checks core
+  schemas, extension schemas, vertex indices, parent-child consistency,
+  semantics, textures, and materials. TSM pins the 0.10.0 release in CI and
+  supplies its local ASCE 38 extension schema:
+  https://github.com/cityjson/cjval
+
+- **Geodan pg2b3dm** — the PostGIS-to-3D-Tiles exporter supports 3D Tiles 1.1,
+  implicit tiling, glTF 2.0, and `EXT_structural_metadata`. The CityDB v5
+  exporter wraps this tool and maps selected database attributes into glTF
+  metadata. Its documented options—not guessed flags—are the basis for the TSM
+  CLI invocation:
+  https://geodan.github.io/pg2b3dm/
+
+Adoption rules for TSM:
+
+1. Keep CityJSON as a semantic exchange format, 3DCityDB/PostGIS as the
+   authoritative spatial database, and 3D Tiles as a derived delivery format.
+2. Preserve source object identifiers and source manifest hashes across each
+   conversion boundary.
+3. Validate geometry and extension semantics before import, then validate
+   structural metadata and content integrity after tiling.
+4. Keep public context layers separate from restricted utility and infrastructure
+   content. Restricted source geometry must remain self-hosted.
+5. Never copy another city's horizontal or vertical reference system into TSM
+   without a documented coordinate operation and evidence receipt.
+
+## CityDB v5 to 3D Tiles 1.1 production export
+
+The separate CityDB v5 export path uses the released
+`ghcr.io/3dcitydb/citydb-3dtiler:1.0.0` image. The upstream CLI contract is
+`tile --tiles-version 1.1 --attributes all --attribute-structure nested`.
+The exporter wraps pg2b3dm and supplies database attributes to glTF structural
+metadata. The upstream interface does **not** use `--format 1.1` or
+`--add-structural-metadata`; those flags are not valid for this CLI.
+
+The production entry point is
+`auto-3d-city-builder/pipeline/build_3dtiles.sh`. It:
+
+1. Requires an explicit CityDB import receipt validated against
+   `auto-3d-city-builder/schemas/citydb-tile-input-receipt-v1.schema.json`.
+2. Requires EPSG:26916 and an independently evidenced NAVD88 vertical datum.
+   Supported vertical operations are identity NAVD88, GEOID18, and VERTCON3,
+   each with its evidence URI and SHA-256 digest.
+3. Starts the pinned 3DCityDB v5 PostGIS service and connects the pinned
+   citydb-3dtiler 1.0.0 image on the private Compose network.
+4. Generates Building and BuildingPart tiles with 3D Tiles 1.1 and all
+   available semantic attributes.
+5. Rejects a missing tileset, non-1.1 output, missing GLB files, or GLB files
+   without `EXT_structural_metadata` property tables.
+6. Writes a provenance manifest and SHA-256 inventory, then atomically
+   publishes the verified build directory without overwriting an existing one.
+
+The export is always classified as `DERIVED`; the generated manifest explicitly
+sets `engineering_use` and `regulatory_use` to false. A verified datum receipt
+does not turn a visualization into a survey or engineering certification.
+
+Example invocation after preparing a genuine, reviewed input receipt:
+
+```bash
+export CITYDB_PASSWORD
+bash auto-3d-city-builder/pipeline/build_3dtiles.sh \
+  ./artifacts/citydb-tiles \
+  ./data/receipts/citydb-import-verified.json
+```
+
+The script intentionally fails if the receipt is absent or incomplete. Do not
+create a receipt from the catalog-level
+`data/geospatial/crs-vertical-datum-evidence-report-v1.json`: that report
+documents source coverage and explicitly records one critical missing datum;
+it is not proof that a particular CityDB import has been vertically verified.
+

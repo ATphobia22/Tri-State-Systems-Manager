@@ -104,8 +104,16 @@ def evidence(
         provenance = props.get("heightProvenance")
         has_height = valid_height(props.get("lidarHeightFt"))
         if state == "OK":
-            if not has_height or provenance not in VALID_PROVENANCE:
-                raise EvidenceError("OK height record lacks valid source-linked measurement")
+            if not has_height or provenance != "DERIVED":
+                raise EvidenceError("OK height record lacks a derived source-linked measurement")
+            if (props.get("lidarHeightDatum") != "NAVD88"
+                    or props.get("lidarHeightDatumVerified") is not True
+                    or props.get("lidarHeightUnit") != "ftUS"
+                    or props.get("lidarSourceVerticalDatumVerified") is not True):
+                raise EvidenceError("OK height record lacks verified NAVD88/ftUS source metadata")
+            manifest_hash = props.get("lidarSourceManifestSha256")
+            if not isinstance(manifest_hash, str) or len(manifest_hash) != 64 or any(c not in "0123456789abcdef" for c in manifest_hash):
+                raise EvidenceError("OK height record lacks a source tile manifest SHA-256")
             counts[provenance] += 1
         else:
             if provenance in VALID_PROVENANCE and has_height:

@@ -1,0 +1,200 @@
+"""Unit tests for ancestry and merged-PR-proven branch cleanup policy."""
+
+from __future__ import annotations
+
+import unittest
+
+from cleanup_integrated_branches import (
+    Branch,
+    branch_is_reserved,
+    collect_merged_default_branch_heads,
+    collect_open_pull_request_refs,
+    deletion_decision,
+)
+
+
+class BranchCleanupPolicyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repository = "ATphobia22/Tri-State-Systems-Manager"
+        self.default_branch = "main"
+        self.branch = Branch(name="feature/finished-work", sha="a" * 40, protected=False)
+        self.integrated = {"status": "ahead", "ahead_by": 12, "behind_by": 0}
+        self.diverged = {"status": "diverged", "ahead_by": 3, "behind_by": 2}
+        self.current_sha = self.branch.sha
+
+    def decide(self, **overrides):
+        values = {
+            "branch": self.branch,
+            "default_branch": self.default_branch,
+            "open_pull_request_refs": set(),
+            "comparison": self.integrated,
+            "current_sha": self.current_sha,
+            "merged_pr_commit_is_on_default": False,
+        }
+        values.update(overrides)
+        return deletion_decision(**values)
+
+    def test_ancestor_branch_is_eligible(self) -> None:
+        eligible, reason = self.decide()
+        self.assertTrue(eligible)
+        self.assertIn("ancestor", reason)
+
+    def test_identical_branch_is_eligible(self) -> None:
+        eligible, _ = self.decide(comparison={"status": "identical", "ahead_by": 0, "behind_by": 0})
+        self.assertTrue(eligible)
+
+    def test_branch_with_unique_commits_is_not_eligible(self) -> None:
+        eligible, reason = self.decide(comparison=self.diverged)
+        self.assertFalse(eligible)
+        self.assertIn("not proven", reason)
+
+    def test_squash_merged_pr_head_is_eligible_when_merge_commit_is_on_main(self) -> None:
+        eligible, reason = self.decide(
+            comparison=self.diverged,
+            merged_pr_commit_is_on_default=True,
+        )
+        self.assertTrue(eligible)
+        self.assertIn("merged PR", reason)
+
+    def test_merged_pr_evidence_without_main_ancestry_is_not_eligible(self) -> None:
+        eligible, _ = self.decide(
+            comparison=self.diverged,
+            merged_pr_commit_is_on_default=False,
+        )
+        self.assertFalse(eligible)
+
+    def test_open_pull_request_head_is_preserved(self) -> None:
+        eligible, reason = self.decide(open_pull_request_refs={"feature/finished-work"})
+        self.assertFalse(eligible)
+        self.assertIn("open pull request", reason)
+
+    def test_open_pull_request_base_is_preserved(self) -> None:
+        pull_requests = [
+            {"head": {"ref": "feature/new-work"}, "base": {"ref": "feature/finished-work"}}
+        ]
+        refs = collect_open_pull_request_refs(pull_requests)
+        eligible, reason = self.decide(open_pull_request_refs=refs)
+        self.assertFalse(eligible)
+        self.assertIn("open pull request", reason)
+
+    def test_protected_branch_is_preserved(self) -> None:
+        protected = Branch(name=self.branch.name, sha=self.branch.sha, protected=True)
+        eligible, reason = self.decide(branch=protected)
+        self.assertFalse(eligible)
+        self.assertIn("protection", reason)
+
+    def test_default_and_long_lived_branches_are_reserved(self) -> None:
+        self.assertTrue(branch_is_reserved("main", "main"))
+        self.assertTrue(branch_is_reserved("master", "main"))
+        self.assertTrue(branch_is_reserved("develop", "main"))
+        self.assertTrue(branch_is_reserved("release", "main"))
+        self.assertTrue(branch_is_reserved("release/2026.12", "main"))
+        self.assertTrue(branch_is_reserved("hotfix", "main"))
+        self.assertTrue(branch_is_reserved("hotfix/urgent", "main"))
+        self.assertFalse(branch_is_reserved("feature/finished-work", "main"))
+
+    def test_moved_branch_is_preserved_even_with_merged_pr_evidence(self) -> None:
+        eligible, reason = self.decide(
+            current_sha="b" * 40,
+            comparison=self.diverged,
+            merged_pr_commit_is_on_default=True,
+        )
+        self.assertFalse(eligible)
+        self.assertIn("changed", reason)
+
+    def test_missing_comparison_evidence_fails_closed(self) -> None:
+        eligible, reason = self.decide(comparison=None)
+        self.assertFalse(eligible)
+        self.assertIn("unavailable", reason)
+
+    def test_nonzero_behind_count_fails_closed(self) -> None:
+        eligible, reason = self.decide(
+            comparison={"status": "ahead", "ahead_by": 12, "behind_by": 1}
+        )
+        self.assertFalse(eligible)
+        self.assertIn("not proven", reason)
+
+    def test_closed_squash_merged_pr_to_default_creates_exact_head_evidence(self) -> None:
+        pull_requests = [
+            {
+                "merged_at": "2026-12-10T12:00:00Z",
+                "merge_commit_sha": "c" * 40,
+                "head": {
+                    "ref": "feature/finished-work",
+                    "sha": self.branch.sha,
+                    "repo": {"full_name": self.repository},
+                },
+                "base": {
+                    "ref": "main",
+                    "repo": {"full_name": self.repository},
+                },
+            }
+        ]
+        evidence = collect_merged_default_branch_heads(
+            pull_requests, self.repository, self.default_branch
+        )
+        self.assertEqual(
+            evidence,
+            {("feature/finished-work", self.branch.sha): "c" * 40},
+        )
+
+    def test_unmerged_pull_request_does_not_create_evidence(self) -> None:
+        pull_requests = [
+            {
+                "merged_at": None,
+                "merge_commit_sha": "c" * 40,
+                "head": {
+                    "ref": "feature/finished-work",
+                    "sha": self.branch.sha,
+                    "repo": {"full_name": self.repository},
+                },
+                "base": {"ref": "main", "repo": {"full_name": self.repository}},
+            }
+        ]
+        self.assertEqual(
+            collect_merged_default_branch_heads(pull_requests, self.repository, self.default_branch),
+            {},
+        )
+
+    def test_stacked_pr_merged_into_feature_branch_does_not_create_default_evidence(self) -> None:
+        pull_requests = [
+            {
+                "merged_at": "2026-12-10T12:00:00Z",
+                "merge_commit_sha": "c" * 40,
+                "head": {
+                    "ref": "feature/finished-work",
+                    "sha": self.branch.sha,
+                    "repo": {"full_name": self.repository},
+                },
+                "base": {
+                    "ref": "feature/engineering-base",
+                    "repo": {"full_name": self.repository},
+                },
+            }
+        ]
+        self.assertEqual(
+            collect_merged_default_branch_heads(pull_requests, self.repository, self.default_branch),
+            {},
+        )
+
+    def test_pull_request_from_fork_does_not_create_evidence(self) -> None:
+        pull_requests = [
+            {
+                "merged_at": "2026-12-10T12:00:00Z",
+                "merge_commit_sha": "c" * 40,
+                "head": {
+                    "ref": "feature/finished-work",
+                    "sha": self.branch.sha,
+                    "repo": {"full_name": "contributor/Tri-State-Systems-Manager"},
+                },
+                "base": {"ref": "main", "repo": {"full_name": self.repository}},
+            }
+        ]
+        self.assertEqual(
+            collect_merged_default_branch_heads(pull_requests, self.repository, self.default_branch),
+            {},
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

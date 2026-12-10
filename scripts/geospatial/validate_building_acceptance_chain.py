@@ -10,14 +10,16 @@ missing measurements. Incomplete diagnostics may be reported with
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import re
 import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-EXPECTED_HEIGHT_SOURCES = {"OBSERVED", "DERIVED"}
+EXPECTED_HEIGHT_SOURCES = {"DERIVED"}
 SIMULATED_MARKERS = {"SIMULATED", "SCENARIO", "FORECAST"}
 ID_KEYS = ("OBJECTID", "objectid", "igioObjectId", "sourceObjectId", "source_object_id")
 
@@ -110,8 +112,17 @@ def validate_feature(feature: dict[str, Any], index: int, violations: list[str])
             violations.append(f"feature[{index}] OBJECTID={sid}: lidarHeightConfidence must be HIGH, MEDIUM, or LOW")
         if props.get("canopyOcclusionStatus") not in ("POSSIBLE_CANOPY_OCCLUSION", "NO_QUALIFYING_BUILDING_CLASS_POINTS", "NOT_FLAGGED_BY_CLASS_5_SCREEN"):
             violations.append(f"feature[{index}] OBJECTID={sid}: canopy-occlusion screening status is required")
-        if props.get("lidarHeightDatum") != "NAVD88":
-            violations.append(f"feature[{index}] OBJECTID={sid}: height vertical datum must be NAVD88")
+        if props.get("lidarHeightDatum") != "NAVD88" or props.get("lidarHeightDatumVerified") is not True:
+            violations.append(f"feature[{index}] OBJECTID={sid}: source-verified NAVD88 vertical datum is required")
+        if props.get("lidarHeightUnit") != "ftUS":
+            violations.append(f"feature[{index}] OBJECTID={sid}: height units must be US survey feet")
+        manifest_hash = props.get("lidarSourceManifestSha256")
+        if not isinstance(manifest_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", manifest_hash):
+            violations.append(f"feature[{index}] OBJECTID={sid}: source tile manifest SHA-256 is required")
+        if props.get("lidarSourceVerticalDatumVerified") is not True:
+            violations.append(f"feature[{index}] OBJECTID={sid}: source vertical datum evidence flag is required")
+        if props.get("heightIsSurveyAccuracy") is not False:
+            violations.append(f"feature[{index}] OBJECTID={sid}: derived height must not claim survey accuracy")
 
     lod = props.get("achievedLod")
     lod_note = str(props.get("lodNote", ""))
@@ -142,6 +153,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--geojson", required=True, type=Path)
     parser.add_argument("--expected-count", type=int, default=23082)
+    parser.add_argument("--source-inventory", type=Path,
+                        help="official IGIO inventory receipt used to verify the exact OBJECTID set")
     parser.add_argument("--allow-incomplete", action="store_true",
                         help="diagnostic-only report mode; never use for authoritative publication")
     args = parser.parse_args()
@@ -173,6 +186,17 @@ def main() -> int:
         violations.append(f"source OBJECTIDs are not unique: {len(duplicates)} duplicates, examples={duplicates[:10]}")
     if len(ids) != args.expected_count:
         violations.append(f"valid source OBJECTID count {len(ids)} != expected {args.expected_count}")
+    if args.source_inventory is not None:
+        try:
+            inventory = json.loads(args.source_inventory.read_text(encoding="utf-8"))
+            canonical_ids = (json.dumps(sorted(ids), sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\\n").encode("utf-8")
+            observed_hash = hashlib.sha256(canonical_ids).hexdigest()
+            if inventory.get("source_identity_complete") is not True or inventory.get("official_feature_count") != args.expected_count:
+                violations.append("official source inventory is incomplete or has a different feature count")
+            if inventory.get("official_sorted_objectids_sha256") != observed_hash:
+                violations.append("building OBJECTID set differs from official source inventory digest")
+        except Exception as exc:
+            violations.append("official source inventory could not be verified: " + type(exc).__name__)
 
     height_ok = sum(1 for f in features if isinstance(f, dict) and isinstance(f.get("properties"), dict) and f["properties"].get("lidarHeightStatus") == "OK")
     lod2 = sum(1 for f in features if isinstance(f, dict) and isinstance(f.get("properties"), dict) and f["properties"].get("achievedLod") == 2)
@@ -195,7 +219,7 @@ def main() -> int:
             print(f"... {len(violations) - 50} additional violations omitted", file=sys.stderr)
         # Diagnostic mode only reports gaps; it is not an acceptance pass.
         return 0 if args.allow_incomplete else 1
-    print("PASS: full 23,082-feature height, LOD outcome, identity, and authority-isolation chain accepted")
+    print(f"PASS: full {args.expected_count}-feature height, LOD outcome, identity, and authority-isolation chain accepted")
     return 0
 
 

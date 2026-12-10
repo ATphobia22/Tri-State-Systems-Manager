@@ -11,7 +11,7 @@ class CityDBComposeSecurityTests(unittest.TestCase):
         self.text = COMPOSE.read_text()
 
     def test_database_is_digest_pinned(self):
-        self.assertRegex(self.text, r'image: ghcr\.io/3dcitydb/3dcitydb-pg:15-3\.5-5\.1\.4@sha256:[0-9a-f]{64}\b')
+        self.assertRegex(self.text, r'image: ghcr\.io/3dcitydb/3dcitydb-pg:16-3\.5-5\.1\.4-alpine@sha256:[0-9a-f]{64}\b')
 
     def test_no_latest_tags(self):
         self.assertNotRegex(self.text, r'(?m)^\s*image:.*latest\b')

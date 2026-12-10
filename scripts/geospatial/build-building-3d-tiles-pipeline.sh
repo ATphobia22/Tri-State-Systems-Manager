@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT=${1:?output root}; GEOJSON=${2:-/tmp/tsm-igio/posey-buildings-igio-enriched.geojson}
-EXPECTED=${EXPECTED_BUILDINGS:-23082}; MAX_ITEMS=${HLOD_MAX_ITEMS:-50}; MAX_DEPTH=${HLOD_MAX_DEPTH:-6}
-# Audit 2026-10-07: BUILDING_EXTRUSION_FT fixed default REMOVED. Height must come
-# from per-feature LiDAR-derived values (lidarHeightFt). Only pass --extrusion-ft
-# deliberately for screening runs via BUILDING_EXTRUSION_FT_OVERRIDE.
-EXTRUSION_ARGS=()
-if [ -n "${BUILDING_EXTRUSION_FT_OVERRIDE:-}" ]; then
-  EXTRUSION_ARGS=(--extrusion-ft "$BUILDING_EXTRUSION_FT_OVERRIDE")
-  echo "WARNING: using deliberate screening fallback extrusion ${BUILDING_EXTRUSION_FT_OVERRIDE} ft" >&2
+ROOT=${1:?output root}; GEOJSON=${2:?verified source GeoJSON}
+EXPECTED=${EXPECTED_BUILDINGS:?EXPECTED_BUILDINGS must come from the live official inventory}; MAX_ITEMS=${HLOD_MAX_ITEMS:-50}; MAX_DEPTH=${HLOD_MAX_DEPTH:-6}
+case "$EXPECTED" in *[!0-9]*|"") echo "EXPECTED_BUILDINGS must be a positive integer" >&2; exit 2;; esac
+if [ "$EXPECTED" -lt 1 ]; then echo "EXPECTED_BUILDINGS must be positive" >&2; exit 2; fi
+if [ -L "$ROOT" ] || [ "$ROOT" != "/tmp/tsm-building-3d-tiles" ]; then
+  echo "Production pipeline output root must be the dedicated /tmp/tsm-building-3d-tiles directory" >&2
+  exit 2
 fi
+if [ ! -f "$GEOJSON" ] || [ -L "$GEOJSON" ]; then
+  echo "GEOJSON must be an ordinary verified source file" >&2
+  exit 2
+fi
+# Production path has no estimated extrusion fallback. Missing source-derived
+# heights are rejected by the builder and the exact-count validator.
 rm -rf "$ROOT"; mkdir -p "$ROOT"/{flat,hlod,stitched,compressed}
 python3 scripts/geospatial/build-building-3d-tiles.py --geojson "$GEOJSON" --out-dir "$ROOT/flat" "${EXTRUSION_ARGS[@]}" --expected-buildings "$EXPECTED"
 python3 scripts/geospatial/validate-building-3d-tiles.py --tileset "$ROOT/flat/tileset.json" --tiles-dir "$ROOT/flat" --expected-buildings "$EXPECTED" --expected-glbs "$EXPECTED"
