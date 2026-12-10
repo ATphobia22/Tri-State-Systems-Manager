@@ -1,27 +1,32 @@
+# Auto-3D City Builder — 3DCityDB v5 (production, pinned)
+# Canonical CRS: EPSG:26916 + NAVD88. Never use floating :latest.
+# Usage: export CITYDB_PASSWORD=... ; docker compose -f docker/docker-compose.yml up -d
+
 services:
   citydb:
-    image: 3dcitydb/3dcitydb-pg:latest
+    image: 3dcitydb/3dcitydb-pg:5.1.4
     container_name: tsm-citydb
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_USER: citydb
-      POSTGRES_PASSWORD: ${CITYDB_PASSWORD:-citydb}
+      POSTGRES_PASSWORD: ${CITYDB_PASSWORD:?set CITYDB_PASSWORD}
       POSTGRES_DB: citydb
       SRID: ${CITYDB_SRID:-26916}
-      SRSNAME: ${CITYDB_SRSNAME:-urn:ogc:def:crs:EPSG::26916}
-      PROJ_NETWORK: "ON"
+      SRSNAME: urn:ogc:def:crs:EPSG::26916
+      PROJ_NETWORK: "OFF"
     volumes:
       - citydb_data:/var/lib/postgresql/data
       - ../schemas:/schemas:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U citydb -d citydb"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d citydb"]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 30s
+    restart: unless-stopped
+
   webmap:
-    image: tumgis/3dcitydb-web-map:alpine-latest
+    image: tumgis/3dcitydb-web-map:alpine-2.0.0
     container_name: tsm-citydb-webmap
     ports:
       - "8080:8000"
@@ -30,5 +35,8 @@ services:
         condition: service_healthy
     profiles:
       - webmap
+    restart: unless-stopped
+
 volumes:
   citydb_data:
+    name: tsm-citydb-data
