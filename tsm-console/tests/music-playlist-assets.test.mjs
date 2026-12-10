@@ -38,4 +38,8 @@ test('uses subpath-aware same-origin URLs, user gesture play and natural track a
   assert.match(component, /import\.meta\.env\.BASE_URL\}audio\//);
   assert.match(component, /el\.addEventListener\('ended'/);
   assert.match(component, /preload="none"/);
+  assert.match(component, /requestPlay/);
+  assert.match(component, /addEventListener\('error'/);
+  assert.match(component, /data-testid="background-music-status"/);
+  assert.match(component, /data-testid="background-music-audio"/);
 });

@@ -228,7 +228,7 @@ jobs:
           cp dist/index.html dist/cesium/index.html
           # GitHub Pages has no server-side SPA rewrite. Publish actual route entries
           # so direct links to memorial, gauges and 3D views work without a 404 hop.
-          for route in memorial river-watch cinematic cinematic-engineering flood-sim map map-plane globe terrain-3d photorealistic-3d twin digital-twin digital-twin-v2 engineering-section spatial-planes platform; do
+          for route in login login/callback memorial architecture atlas experiences scene-studio data-fabric river-watch engineering-section needs ledger lineage benefit map map-plane cinematic cinematic-engineering workspaces experience/living-river experience/scenario-sandbox experience/evidence-storyboard eoc twin digital-twin digital-twin-v2 globe terrain-3d photorealistic-3d cesium platform flood-sim spatial-planes posey-resilience ops-dashboard facility-status updates; do
             mkdir -p "dist/${route}"
             cp dist/index.html "dist/${route}/index.html"
           done
@@ -304,6 +304,16 @@ jobs:
           const lazyCss = fs.readdirSync('dist/assets').filter((name) =>
             /^CesiumRegionalTwinView-[A-Za-z0-9_-]+\.css$/.test(name));
           if (lazyCss.length) throw new Error('Lazy Cesium CSS chunk must not be emitted: ' + lazyCss.join(', '));
+          const workflow = fs.readFileSync('../.github/workflows/deploy-pages.yml', 'utf8');
+          const routeList = workflow.match(/for route in ([^;]+); do/);
+          if (!routeList) throw new Error('Pages workflow has no direct-route directory list');
+          for (const route of routeList[1].trim().split(/\s+/)) {
+            const routeEntry = path.resolve('dist', route, 'index.html');
+            if (!routeEntry.startsWith(path.resolve('dist') + path.sep) || !fs.existsSync(routeEntry)) {
+              throw new Error('Missing Pages direct-entry route: ' + route);
+            }
+          }
+          console.log('PASS: all registered direct-entry route shells exist in the production artifact');
           console.log('PASS: Pages entry stylesheets exist; MapLibre + Atlas CSS eagerly loaded');
           NODE
       - name: Generate downloadable Cesium source-to-publication receipt

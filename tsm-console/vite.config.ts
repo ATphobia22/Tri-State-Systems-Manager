@@ -71,6 +71,9 @@ export default defineConfig(({ mode, command }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), 'VITE_'));
   const base = isGitHubPagesBuild ? githubPagesBasePath : '/';
   return {
+    ssr: {
+      noExternal: ['3d-tiles-renderer'],
+    },
     resolve: {
       alias: {
         '@': path.resolve(rootDir, 'src'),
