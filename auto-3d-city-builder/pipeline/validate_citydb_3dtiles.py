@@ -12,6 +12,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 
 HEX_SHA256 = re.compile(r"^[a-f0-9]{64}$")
@@ -63,6 +64,9 @@ def validate_input_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
     missing = sorted(required - receipt.keys())
     if missing:
         raise ValidationError("input receipt is missing required fields: " + ", ".join(missing))
+    unknown = sorted(receipt.keys() - required)
+    if unknown:
+        raise ValidationError("input receipt contains unsupported fields: " + ", ".join(unknown))
     if receipt["schema_version"] != "1.0.0":
         raise ValidationError("unsupported input receipt schema_version")
     require_text(receipt["dataset_id"], "dataset_id")
@@ -81,11 +85,17 @@ def validate_input_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
     operation = receipt["vertical_operation"]
     if not isinstance(operation, dict):
         raise ValidationError("vertical_operation must be an object")
+    allowed_operation_fields = {"method", "operation_name", "evidence_uri", "evidence_sha256", "grid_name", "grid_sha256"}
+    unknown_operation_fields = sorted(operation.keys() - allowed_operation_fields)
+    if unknown_operation_fields:
+        raise ValidationError("vertical_operation contains unsupported fields: " + ", ".join(unknown_operation_fields))
     method = operation.get("method")
     if method not in {"IDENTITY_NAVD88", "GEOID18", "VERTCON3"}:
         raise ValidationError("vertical_operation.method must be IDENTITY_NAVD88, GEOID18, or VERTCON3")
     require_text(operation.get("operation_name"), "vertical_operation.operation_name")
-    require_text(operation.get("evidence_uri"), "vertical_operation.evidence_uri")
+    evidence_uri = require_text(operation.get("evidence_uri"), "vertical_operation.evidence_uri")
+    if not urlsplit(evidence_uri).scheme:
+        raise ValidationError("vertical_operation.evidence_uri must be an absolute URI")
     require_sha256(operation.get("evidence_sha256"), "vertical_operation.evidence_sha256")
     if method == "IDENTITY_NAVD88" and source_vertical != "NAVD88":
         raise ValidationError("IDENTITY_NAVD88 requires source_vertical_datum NAVD88")
