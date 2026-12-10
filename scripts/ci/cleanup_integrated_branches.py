@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Delete only remote branches proven to be fully integrated into the default branch."""
+"""Delete only remote branches proven integrated into the repository's default branch."""
 
 from __future__ import annotations
 
@@ -54,8 +54,10 @@ def branch_is_reserved(name: str, default_branch: str) -> bool:
     return (
         name == default_branch
         or name in {"master", "develop"}
-        or name.startswith("release")
-        or name.startswith("hotfix")
+        or name == "release"
+        or name.startswith("release/")
+        or name == "hotfix"
+        or name.startswith("hotfix/")
     )
 
 
@@ -71,12 +73,51 @@ def collect_open_pull_request_refs(pull_requests: list[dict[str, Any]]) -> set[s
     return refs
 
 
+def collect_merged_default_branch_heads(
+    pull_requests: list[dict[str, Any]],
+    repository: str,
+    default_branch: str,
+) -> dict[tuple[str, str], str]:
+    """Map exact PR head refs/SHAs to their merge commits when merged directly to default."""
+    evidence: dict[tuple[str, str], str] = {}
+    for pull_request in pull_requests:
+        if not pull_request.get("merged_at"):
+            continue
+        head = pull_request.get("head")
+        base = pull_request.get("base")
+        if not isinstance(head, dict) or not isinstance(base, dict):
+            continue
+        head_repo = head.get("repo")
+        base_repo = base.get("repo")
+        if not isinstance(head_repo, dict) or not isinstance(base_repo, dict):
+            continue
+        if head_repo.get("full_name") != repository or base_repo.get("full_name") != repository:
+            continue
+        if base.get("ref") != default_branch:
+            continue
+        ref = head.get("ref")
+        head_sha = head.get("sha")
+        merge_sha = pull_request.get("merge_commit_sha")
+        if isinstance(ref, str) and ref and isinstance(head_sha, str) and head_sha and isinstance(merge_sha, str) and merge_sha:
+            evidence[(ref, head_sha)] = merge_sha
+    return evidence
+
+
+def comparison_proves_ancestor(comparison: dict[str, Any] | None) -> bool:
+    return (
+        isinstance(comparison, dict)
+        and comparison.get("status") in {"ahead", "identical"}
+        and comparison.get("behind_by") == 0
+    )
+
+
 def deletion_decision(
     branch: Branch,
     default_branch: str,
     open_pull_request_refs: set[str],
     comparison: dict[str, Any] | None,
     current_sha: str | None,
+    merged_pr_commit_is_on_default: bool = False,
 ) -> tuple[bool, str]:
     if branch_is_reserved(branch.name, default_branch):
         return False, "default or long-lived branch"
@@ -86,13 +127,13 @@ def deletion_decision(
         return False, "branch is referenced by an open pull request"
     if current_sha != branch.sha:
         return False, "branch tip changed during verification"
+    if comparison_proves_ancestor(comparison):
+        return True, "exact branch tip is an ancestor of the default branch"
+    if merged_pr_commit_is_on_default:
+        return True, "exact branch tip matches a merged PR to the default branch whose merge commit remains on the default branch"
     if not isinstance(comparison, dict):
-        return False, "comparison evidence is unavailable"
-    if comparison.get("status") not in {"ahead", "identical"}:
-        return False, "branch tip is not proven to be an ancestor of the default branch"
-    if comparison.get("behind_by") != 0:
-        return False, "branch contains commits absent from the default branch"
-    return True, "exact branch tip is an ancestor of the default branch"
+        return False, "ancestry comparison evidence is unavailable"
+    return False, "branch tip and any corresponding merged-PR commit are not proven to be on the default branch"
 
 
 def branch_ref_path(branch_name: str) -> str:
@@ -117,6 +158,11 @@ def get_open_pull_request_refs(repository: str) -> set[str]:
     return collect_open_pull_request_refs(pull_requests)
 
 
+def get_merged_default_branch_heads(repository: str, default_branch: str) -> dict[tuple[str, str], str]:
+    pull_requests = run_gh_pages(f"repos/{repository}/pulls?state=closed&per_page=100")
+    return collect_merged_default_branch_heads(pull_requests, repository, default_branch)
+
+
 def get_current_branch_sha(repository: str, branch_name: str) -> str | None:
     ref_path = branch_ref_path(branch_name)
     payload = run_gh_api(f"repos/{repository}/git/ref/heads/{ref_path}")
@@ -129,8 +175,8 @@ def get_current_branch_sha(repository: str, branch_name: str) -> str | None:
     return sha if isinstance(sha, str) else None
 
 
-def compare_branch_to_default(repository: str, branch_sha: str, default_sha: str) -> dict[str, Any]:
-    payload = run_gh_api(f"repos/{repository}/compare/{branch_sha}...{default_sha}")
+def compare_branch_to_default(repository: str, candidate_sha: str, default_sha: str) -> dict[str, Any]:
+    payload = run_gh_api(f"repos/{repository}/compare/{candidate_sha}...{default_sha}")
     if not isinstance(payload, dict):
         raise GitHubApiError("Commit comparison returned an unexpected payload.")
     return payload
@@ -150,14 +196,31 @@ def parse_branch(payload: dict[str, Any]) -> Branch | None:
     return Branch(name=name, sha=sha, protected=payload.get("protected") is True)
 
 
+def merged_pr_commit_is_integrated(
+    repository: str,
+    branch: Branch,
+    default_sha: str,
+    merged_heads: dict[tuple[str, str], str],
+) -> bool:
+    merge_sha = merged_heads.get((branch.name, branch.sha))
+    if not merge_sha:
+        return False
+    try:
+        return comparison_proves_ancestor(compare_branch_to_default(repository, merge_sha, default_sha))
+    except GitHubApiError:
+        return False
+
+
 def run_cleanup(repository: str, apply: bool) -> int:
     default_branch, default_sha = get_default_branch(repository)
     branches_payload = run_gh_pages(f"repos/{repository}/branches?per_page=100")
     open_refs = get_open_pull_request_refs(repository)
+    merged_heads = get_merged_default_branch_heads(repository, default_branch)
     print(f"Repository: {repository}")
     print(f"Default branch: {default_branch} @ {default_sha}")
     print(f"Remote branches inspected: {len(branches_payload)}")
     print(f"Open pull-request head/base refs protected: {len(open_refs)}")
+    print(f"Exact merged-PR heads to default considered: {len(merged_heads)}")
     print("Mode: APPLY" if apply else "Mode: DRY RUN")
 
     candidates = 0
@@ -183,25 +246,40 @@ def run_cleanup(repository: str, apply: bool) -> int:
             comparison = compare_branch_to_default(repository, branch.sha, default_sha)
             current_sha = get_current_branch_sha(repository, branch.name)
         except GitHubApiError as exc:
-            print(f"SKIP {branch.name}: unable to prove ancestry ({exc})")
+            print(f"SKIP {branch.name}: unable to read branch/ancestry evidence ({exc})")
             continue
 
+        merged_integrated = False
+        if not comparison_proves_ancestor(comparison):
+            merged_integrated = merged_pr_commit_is_integrated(
+                repository, branch, default_sha, merged_heads
+            )
+
         eligible, reason = deletion_decision(
-            branch, default_branch, open_refs, comparison, current_sha
+            branch, default_branch, open_refs, comparison, current_sha, merged_integrated
         )
         if not eligible:
             print(f"SKIP {branch.name}: {reason}")
             continue
 
+        # The Git refs DELETE API has no expected-SHA conditional, so re-read all
+        # mutable evidence immediately before deleting and fail closed on changes.
         try:
             fresh_open_refs = get_open_pull_request_refs(repository)
+            fresh_merged_heads = get_merged_default_branch_heads(repository, default_branch)
             fresh_sha = get_current_branch_sha(repository, branch.name)
         except GitHubApiError as exc:
             print(f"SKIP {branch.name}: final safety recheck failed ({exc})")
             continue
 
+        fresh_comparison = comparison
+        fresh_merged_integrated = False
+        if not comparison_proves_ancestor(fresh_comparison):
+            fresh_merged_integrated = merged_pr_commit_is_integrated(
+                repository, branch, default_sha, fresh_merged_heads
+            )
         final_eligible, final_reason = deletion_decision(
-            branch, default_branch, fresh_open_refs, comparison, fresh_sha
+            branch, default_branch, fresh_open_refs, fresh_comparison, fresh_sha, fresh_merged_integrated
         )
         if not final_eligible:
             print(f"SKIP {branch.name}: final safety recheck: {final_reason}")
@@ -215,7 +293,7 @@ def run_cleanup(repository: str, apply: bool) -> int:
         try:
             delete_branch(repository, branch.name)
             deleted += 1
-            print(f"DELETED {branch.name} @ {branch.sha}")
+            print(f"DELETED {branch.name} @ {branch.sha}: {reason}")
         except GitHubApiError as exc:
             errors += 1
             print(f"ERROR deleting {branch.name}: {exc}", file=sys.stderr)
