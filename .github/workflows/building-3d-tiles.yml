@@ -55,7 +55,6 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/building-3d-tiles.yml'
       - 'scripts/release/chunk_offline_assets.py'
       - 'scripts/geospatial/build-building-3d-tiles.py'
       - 'scripts/geospatial/test_building_3d_tiles_provenance.py'
