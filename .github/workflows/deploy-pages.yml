@@ -12,7 +12,7 @@ on:
       deploy_pages:
         description: "Run the GitHub Pages deployment after production verification"
         required: false
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -335,10 +335,10 @@ jobs:
           path: ${{ env.CONSOLE_DIR }}/dist
           if-no-files-found: error
       - name: Configure GitHub Pages
-        if: ${{ github.event_name != 'pull_request' && vars.TSM_PAGES_ENABLED != 'false' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy_pages)) }}
+        if: ${{ github.event_name != 'pull_request' && vars.TSM_PAGES_ENABLED != 'false' && (github.event_name == 'workflow_dispatch' && inputs.deploy_pages == true) }}
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload Pages artifact when deployment is requested
-        if: ${{ github.event_name != 'pull_request' && vars.TSM_PAGES_ENABLED != 'false' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy_pages)) }}
+        if: ${{ github.event_name != 'pull_request' && vars.TSM_PAGES_ENABLED != 'false' && (github.event_name == 'workflow_dispatch' && inputs.deploy_pages == true) }}
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ env.CONSOLE_DIR }}/dist
@@ -346,7 +346,7 @@ jobs:
   deploy:
     name: Deploy production console
     needs: build
-    if: ${{ github.event_name != 'pull_request' && vars.TSM_PAGES_ENABLED != 'false' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy_pages)) }}
+    if: ${{ github.event_name != 'pull_request' && vars.TSM_PAGES_ENABLED != 'false' && (github.event_name == 'workflow_dispatch' && inputs.deploy_pages == true) }}
     runs-on: ubuntu-24.04
     permissions:
       pages: write
