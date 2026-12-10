@@ -336,14 +336,27 @@ def collect_tile_samples(
                 if pairs.size == 0:
                     continue
                 point_indexes, geometry_indexes = pairs[0], pairs[1]
-                for point_index, geometry_index in zip(point_indexes.tolist(), geometry_indexes.tolist()):
-                    point_z = float(z[selected[point_index]])
+                matched_z = z[selected[point_indexes]]
+                if phase == "roof":
+                    thresholds = np.fromiter(
+                        (ground_medians.get(str(feature_ids[index]), math.inf) + ROOF_MINIMUM_ABOVE_GROUND_FT
+                         for index in geometry_indexes),
+                        dtype=np.float64,
+                        count=len(geometry_indexes),
+                    )
+                    keep = matched_z > thresholds
+                    matched_z = matched_z[keep]
+                    geometry_indexes = geometry_indexes[keep]
+                if matched_z.size == 0:
+                    continue
+                order = np.argsort(geometry_indexes, kind="stable")
+                sorted_indexes = geometry_indexes[order]
+                sorted_z = matched_z[order]
+                unique_indexes, starts = np.unique(sorted_indexes, return_index=True)
+                ends = np.append(starts[1:], len(sorted_indexes))
+                for geometry_index, start, end in zip(unique_indexes.tolist(), starts.tolist(), ends.tolist()):
                     oid = str(feature_ids[geometry_index])
-                    if phase == "roof":
-                        ground = ground_medians.get(oid) if ground_medians is not None else None
-                        if ground is None or point_z <= ground + ROOF_MINIMUM_ABOVE_GROUND_FT:
-                            continue
-                    samples[oid].append(point_z)
+                    samples[oid].extend(float(value) for value in sorted_z[start:end])
     except ExtractionError:
         raise
     except Exception as exc:
@@ -361,6 +374,8 @@ def write_checkpoint_result(
 ) -> None:
     relative = Path("results") / phase / f"{tile_key}.json.gz"
     destination = checkpoint_dir / relative
+    if destination.exists() or destination.is_symlink():
+        raise ExtractionError("Refusing to overwrite an existing COPC checkpoint result")
     payload = {
         "schemaVersion": 1,
         "phase": phase,
@@ -383,6 +398,8 @@ def load_checkpoint_result(checkpoint_dir: Path, entry: dict[str, Any], expected
     if relative.is_absolute() or ".." in relative.parts:
         raise ExtractionError("Checkpoint result path escapes its root")
     path = checkpoint_dir / relative
+    if not path.resolve().is_relative_to(checkpoint_dir.resolve()):
+        raise ExtractionError("Checkpoint result resolves outside its root")
     if path.is_symlink() or not path.is_file() or sha256_file(path) != entry.get("sha256"):
         raise ExtractionError("Checkpoint result is missing or has a SHA-256 mismatch")
     payload = json.loads(gzip.decompress(path.read_bytes()))
@@ -503,6 +520,7 @@ def derive_height_record(
         "lidarHeightUncertaintyM": round(uncertainty_m, 4),
         "lidarHeightConfidence": confidence,
         "lidarHeightQuality": quality,
+        "heightQuality": quality,
         "lidarHeightMethod": METHOD,
         "lidarSource": "Indiana 2020 statewide West QL2 COPC; Class 1 roof and Class 2 ground returns",
         "lidarRoofPoints": len(roof_values),
