@@ -1,7 +1,7 @@
 # PTDT v35 Sovereign Backend
 pydantic>=2.13.5,<3
 h5py>=3.16.0,<4
-numpy>=2.5.4,<3
+numpy>=2.5.5,<3
 pyproj>=3.7.2,<4  # kept as a range (system pyproj 3.8.0 verified); do not force an exact pin
 
 # Survey computation (backend/survey) — dependencies of the vendored
