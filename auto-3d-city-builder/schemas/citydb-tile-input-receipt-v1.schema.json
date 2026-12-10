@@ -15,7 +15,10 @@
     "vertical_datum_verified",
     "source_vertical_datum",
     "vertical_operation",
+    "source_manifest_uri",
+    "official_sorted_objectids_sha256",
     "source_manifest_sha256",
+    "database_import_receipt_uri",
     "database_import_sha256",
     "database_feature_count",
     "verified_by",
@@ -119,6 +122,18 @@
     "reviewed_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "source_manifest_uri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "database_import_receipt_uri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "official_sorted_objectids_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   }
 }
