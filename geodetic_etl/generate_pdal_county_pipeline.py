@@ -54,7 +54,7 @@ def optional_crop_stage(boundary_dir: Path | None, fips: str) -> list[dict[str, 
     candidate = boundary_dir / f"county_{fips}.geojson"
     if not candidate.exists():
         return []
-    return [{"type": "filters.crop", "polygon": str(candidate)}]
+    return [{"type": "filters.crop", "polygon": str(candidate), "a_srs": "EPSG:4326"}]
 
 
 def pipeline_ground(

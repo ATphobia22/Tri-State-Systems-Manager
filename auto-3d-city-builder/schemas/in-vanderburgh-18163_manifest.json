@@ -26,12 +26,15 @@
   "public_only": true,
   "dfirm_id": "18163C",
   "primary_gage": "EVVI3",
+  "boundary_geojson": "data/boundaries/county_18163.geojson",
+  "boundary_sha256": "143888404ae4aa40a824496bfcf8feed4d5f0595873c08ef803a01eaefc3fd85",
   "inputs": {
     "ept": "USGS_LPC_IN_WT_B12_Vanderburgh_2013_LAS_2016",
     "ept_candidates": [
       "USGS_LPC_IN_WT_B12_Vanderburgh_2013_LAS_2016",
       "IN_Statewide_Opt2_B1_2017"
     ],
+    "boundary_polygon": "data/boundaries/county_18163.geojson",
     "pdal_ground": "scripts/geospatial/counties/pdal_18163_ground.json",
     "pdal_dsm": "scripts/geospatial/counties/pdal_18163_dsm.json",
     "pdal_buildings": "scripts/geospatial/counties/pdal_18163_buildings.json",
@@ -44,7 +47,7 @@
   },
   "lod_policy": {
     "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
-    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18 + exact county polygon crop",
     "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
   },
   "standards": {

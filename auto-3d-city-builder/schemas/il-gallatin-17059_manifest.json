@@ -27,12 +27,15 @@
   "public_only": true,
   "dfirm_id": "17059C",
   "primary_gage": "SHWI2",
+  "boundary_geojson": "data/boundaries/county_17059.geojson",
+  "boundary_sha256": "64e3dbb9c289f01fa9bc2bc5a0c732560a6697d5813fb601b6ebde0c0497598d",
   "inputs": {
     "ept": "IL_HicksDome_FluorsparDist_2_2019",
     "ept_candidates": [
       "IL_HicksDome_FluorsparDist_2_2019",
       "IL_Wabash-Saline-FEMA_2011"
     ],
+    "boundary_polygon": "data/boundaries/county_17059.geojson",
     "pdal_ground": "scripts/geospatial/counties/pdal_17059_ground.json",
     "pdal_dsm": "scripts/geospatial/counties/pdal_17059_dsm.json",
     "pdal_buildings": "scripts/geospatial/counties/pdal_17059_buildings.json",
@@ -45,7 +48,7 @@
   },
   "lod_policy": {
     "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
-    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18 + exact county polygon crop",
     "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
   },
   "standards": {

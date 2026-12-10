@@ -6,8 +6,9 @@ Integrates open-source Digital Twin City standards:
 - CityJSON 2.0 + TSM_ASCE38 extension (QL, height_source, vertical_datum)
 - TU Delft roofer LoD2 roof reconstruction from ASPRS class 6 point clouds
 - Cesium 3D Tiles 1.1 (glTF 2.0, EXT_structural_metadata, EXT_mesh_features, pg2b3dm outlines)
-- TerriaJS federated spatial catalog
+- TerriaJS federated spatial catalog (7 layers of detail per county)
 - OGC SensorThings / USGS OGC streamgage & FEMA NFHL bindings
+- Exact US Census TIGER/Line county boundary polygon clipping (no bbox-only selection)
 """
 from __future__ import annotations
 
@@ -42,6 +43,7 @@ def slug_county(county: dict[str, Any]) -> str:
 def build_county_manifest(
     county: dict[str, Any],
     req_by_fips: dict[str, dict[str, Any]],
+    boundary_path: Path,
 ) -> dict[str, Any]:
     fips = county["fips"]
     slug = county["name"].lower().replace(" ", "_")
@@ -64,9 +66,12 @@ def build_county_manifest(
         "public_only": True,
         "dfirm_id": county.get("dfirm") or req.get("dfirm"),
         "primary_gage": county.get("primary_gage"),
+        "boundary_geojson": str(boundary_path),
+        "boundary_sha256": sha256_file(boundary_path),
         "inputs": {
             "ept": ept_primary,
             "ept_candidates": [p["name"] for p in county.get("ept_projects", [])],
+            "boundary_polygon": str(boundary_path),
             "pdal_ground": f"scripts/geospatial/counties/pdal_{fips}_ground.json",
             "pdal_dsm": f"scripts/geospatial/counties/pdal_{fips}_dsm.json",
             "pdal_buildings": f"scripts/geospatial/counties/pdal_{fips}_buildings.json",
@@ -79,7 +84,7 @@ def build_county_manifest(
         },
         "lod_policy": {
             "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
-            "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+            "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18 + exact county polygon crop",
             "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available",
         },
         "standards": {
@@ -94,12 +99,14 @@ def build_county_manifest(
 
 
 def build_terria_catalog(counties: list[dict[str, Any]]) -> dict[str, Any]:
-    """Build a TerriaJS-compatible federated 3D/2D county catalog."""
+    """Build a TerriaJS-compatible federated 3D/2D county catalog with 7 layers per county."""
     groups = []
     for c in counties:
         fips = c["fips"]
         cid = slug_county(c)
+        slug = c["name"].lower().replace(" ", "_")
         w, s, e, n = c["bbox_wgs84"]
+        rect = {"west": w, "south": s, "east": e, "north": n}
         groups.append(
             {
                 "id": f"tsm-county-{fips}",
@@ -108,24 +115,53 @@ def build_terria_catalog(counties: list[dict[str, Any]]) -> dict[str, Any]:
                 "members": [
                     {
                         "id": f"tsm-3dtiles-{fips}",
-                        "name": f"{c['name']} 3D Buildings (3D Tiles 1.1)",
+                        "name": f"{c['name']} LoD2 3D Buildings (3D Tiles 1.1 + TSM_ASCE38)",
                         "type": "3d-tiles",
                         "url": f"tiles/{cid}/tileset.json",
-                        "rectangle": {"west": w, "south": s, "east": e, "north": n},
+                        "rectangle": rect,
+                    },
+                    {
+                        "id": f"tsm-dtm-{fips}",
+                        "name": f"{c['name']} 1m Bare-Earth Terrain DTM (NAVD88 GEOID18)",
+                        "type": "cesium-terrain",
+                        "url": f"tiles/{cid}/terrain/layer.json",
+                        "rectangle": rect,
+                    },
+                    {
+                        "id": f"tsm-dsm-{fips}",
+                        "name": f"{c['name']} 1m Surface & Canopy DSM",
+                        "type": "cog",
+                        "url": f"data/dem/{slug}_{fips}_dsm_1m.tif",
+                        "rectangle": rect,
                     },
                     {
                         "id": f"tsm-nfhl-{fips}",
-                        "name": f"{c['name']} FEMA NFHL Flood Zones (DFIRM {c.get('dfirm', '')})",
+                        "name": f"{c['name']} FEMA NFHL Flood Hazard Zones & BFEs (DFIRM {c.get('dfirm', '')})",
                         "type": "esri-mapServer",
                         "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
-                        "layers": "28",
-                        "rectangle": {"west": w, "south": s, "east": e, "north": n},
+                        "layers": "28,16,14",
+                        "rectangle": rect,
+                    },
+                    {
+                        "id": f"tsm-boundary-{fips}",
+                        "name": f"{c['name']} Exact Census TIGER/Line Boundary ({fips})",
+                        "type": "geojson",
+                        "url": f"data/boundaries/county_{fips}.geojson",
+                        "rectangle": rect,
                     },
                     {
                         "id": f"tsm-usgs-gage-{fips}",
-                        "name": f"{c['name']} Primary Gage ({c.get('primary_gage', 'USGS')})",
+                        "name": f"{c['name']} Primary Streamgage ({c.get('primary_gage', 'USGS')})",
                         "type": "geojson",
                         "url": f"data/gages/{c.get('primary_gage', fips)}.geojson",
+                        "rectangle": rect,
+                    },
+                    {
+                        "id": f"tsm-h3-journal-{fips}",
+                        "name": f"{c['name']} H3 Environmental & Freeboard Index (Res 7-10)",
+                        "type": "geojson",
+                        "url": f"api/v1/environmental-journal/county/{fips}",
+                        "rectangle": rect,
                     },
                 ],
             }
@@ -149,6 +185,7 @@ def run_build(
     req_path: Path,
     schemas_dir: Path,
     pdal_dir: Path,
+    boundary_dir: Path,
     terria_out: Path,
     build_manifest_out: Path,
 ) -> dict[str, Any]:
@@ -169,7 +206,10 @@ def run_build(
         if not county.get("runnable", False):
             raise ValueError(f"Fail-closed: county {fips} ({county['name']}) is not runnable")
 
-        # Verify all 3 PDAL pipelines exist and hash them
+        boundary_path = boundary_dir / f"county_{fips}.geojson"
+        if not boundary_path.exists():
+            raise FileNotFoundError(f"Missing exact county boundary GeoJSON: {boundary_path}")
+
         pdal_hashes = {}
         for kind in ("ground", "dsm", "buildings"):
             pfile = pdal_dir / f"pdal_{fips}_{kind}.json"
@@ -177,7 +217,7 @@ def run_build(
                 raise FileNotFoundError(f"Missing PDAL pipeline: {pfile}")
             pdal_hashes[kind] = sha256_file(pfile)
 
-        c_manifest = build_county_manifest(county, req_by_fips)
+        c_manifest = build_county_manifest(county, req_by_fips, boundary_path)
         mfile = schemas_dir / f"{c_manifest['city_id']}_manifest.json"
         mfile.write_text(json.dumps(c_manifest, indent=2) + "\n", encoding="utf-8")
 
@@ -187,6 +227,8 @@ def run_build(
                 "name": county["name"],
                 "state": county["state"],
                 "city_id": c_manifest["city_id"],
+                "boundary_geojson": str(boundary_path),
+                "boundary_sha256": c_manifest["boundary_sha256"],
                 "manifest_path": str(mfile),
                 "manifest_sha256": sha256_file(mfile),
                 "pdal_sha256": pdal_hashes,
@@ -205,6 +247,7 @@ def run_build(
         "canonical_vertical_datum": CANONICAL_VERTICAL_DATUM,
         "geoid_model": CANONICAL_GEOID,
         "county_count": len(counties_summary),
+        "layers_per_county": 7,
         "all_runnable": True,
         "terria_catalog_path": str(terria_out),
         "terria_catalog_sha256": sha256_file(terria_out),
@@ -220,6 +263,7 @@ def main() -> int:
     ap.add_argument("--requirements", type=Path, default=Path("data/regional/authoritative-exact-county-spatial-requirements-v1.json"))
     ap.add_argument("--schemas-dir", type=Path, default=Path("auto-3d-city-builder/schemas"))
     ap.add_argument("--pdal-dir", type=Path, default=Path("scripts/geospatial/counties"))
+    ap.add_argument("--boundary-dir", type=Path, default=Path("data/boundaries"))
     ap.add_argument("--terria-out", type=Path, default=Path("data/counties/tri-state-terria-catalog.json"))
     ap.add_argument("--build-manifest-out", type=Path, default=Path("data/counties/tri_state_county_build_manifest.json"))
     args = ap.parse_args()
@@ -230,6 +274,7 @@ def main() -> int:
             args.requirements,
             args.schemas_dir,
             args.pdal_dir,
+            args.boundary_dir,
             args.terria_out,
             args.build_manifest_out,
         )
@@ -237,7 +282,7 @@ def main() -> int:
         print(f"FAIL-CLOSED: {exc}", file=sys.stderr)
         return 1
 
-    print(f"BUILT {report['county_count']} COUNTIES ({report['canonical_horizontal_crs']} / {report['canonical_vertical_datum']})")
+    print(f"BUILT {report['county_count']} COUNTIES ({report['layers_per_county']} layers each, {report['canonical_horizontal_crs']} / {report['canonical_vertical_datum']})")
     return 0
 
 

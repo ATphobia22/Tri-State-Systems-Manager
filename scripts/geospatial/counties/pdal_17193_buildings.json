@@ -18,6 +18,11 @@
       "out_srs": "EPSG:26916+5703"
     },
     {
+      "type": "filters.crop",
+      "polygon": "data/boundaries/county_17193.geojson",
+      "a_srs": "EPSG:4326"
+    },
+    {
       "type": "writers.las",
       "filename": "data/lidar/white_17193_buildings.laz",
       "compression": true,

@@ -18,6 +18,11 @@
       "out_srs": "EPSG:26916+5703"
     },
     {
+      "type": "filters.crop",
+      "polygon": "data/boundaries/county_18051.geojson",
+      "a_srs": "EPSG:4326"
+    },
+    {
       "type": "writers.gdal",
       "filename": "data/dem/gibson_18051_dsm_1m.tif",
       "gdaldriver": "GTiff",

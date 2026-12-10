@@ -1,50 +1,74 @@
 #!/usr/bin/env bash
-# Reconcile Tri-State-Systems-Manager remote PRs and branches with local reconciled main.
-# Review before executing against origin; requires authenticated `git` and `gh` CLI.
+# Final GitHub PR close & stale remote branch cleanup for Tri-State-Systems-Manager.
+# All changes from these PRs/branches are already reconciled and pushed to origin/main.
 set -euo pipefail
 
-echo "=== 1. Push reconciled local main ==="
-echo "git push origin main"
-
-echo ""
-echo "=== 2. Merge remaining Dependabot security/dependency PRs (after CI green) ==="
-for pr in 793 794 795 797 800 802 813 814; do
-  echo "gh pr merge $pr --squash --delete-branch"
-done
-
-echo ""
-echo "=== 3. Close PRs already reconciled into local main ==="
-for pr in 752 759 761 789 790 798 829; do
+echo "=== 1. Close PRs already reconciled into origin/main ==="
+for pr in 685 686 687 751 753 754 756 767 768 769 770 772 776 784 787 788 789 790 798 802; do
   echo "gh pr close $pr --comment 'Reconciled and merged into main.'"
 done
 
 echo ""
-echo "=== 4. Delete superseded/stale remote branches ==="
+echo "=== 2. Delete merged & superseded non-main remote branches ==="
 STALE_BRANCHES=(
+  "audit/posey-drive-bundle-integrity-20261127"
   "chore/refresh-npm-lock-security-20261202"
   "chore/track-seven-dod-gates-20261129"
   "chore/tsm-npm-lock-refresh-20261202"
+  "dependabot/npm_and_yarn/tsm-console/dompurify-3.5.1"
+  "dependabot/npm_and_yarn/tsm-console/esri/arcgis-rest-request-5.0.0"
+  "dependabot/npm_and_yarn/tsm-console/tsm-console-minor-5aab30af0e"
   "docs/engineering-knowledge-certification-framework-20261130"
+  "docs/release-baseline-evidence-2026-11-29"
+  "feat/4d-workstation-pages-boot-20261129"
   "feat/auto-3d-cesium-ion-production-20261210"
+  "feat/data-fabric-pipeline-registry-20261130"
+  "feat/engineering-knowledge-registry-after-core-consolidation-20261130"
   "feat/global-h3-environmental-journal-20261128"
   "feat/h3-environmental-journal-persistence-20261128"
   "feat/independent-roofer-review-acceptance-20261126"
+  "feat/living-twin-cqrs"
+  "feat/mount-vernon-editor-dual-rvt-20261119"
+  "feat/mount-vernon-euw-rvt-20261119"
+  "feat/mv-ue58-editor-rvt-generator-20261119"
+  "feat/native-world-review-snapshot"
+  "feat/posey-fresh-inventory-policy-v2-20261126"
+  "feat/posey-regional-twin-backend-20261123"
+  "feat/scene-studio-gpu-budget-research-20261202"
+  "feat/tsm-multi-storage-management-20261129"
+  "feat/unified-atlas-navigation-20261128"
   "feat/unified-viewer-switcher-20261128"
+  "feature/river-projection-receipt"
+  "fix/atlas-maplibre-initial-basemap-recovery-20261122"
+  "fix/copc-source-crs-and-multipart-height-recovery-20261130"
+  "fix/disable-unimplemented-service-endpoints-20261129"
+  "fix/evidence-bound-reconstruction-entrypoints-20261126"
   "fix/forecast-runner-regression-contract-20261127"
   "fix/h3-journal-db-cell-validation-20261129"
   "fix/hydraulic-runner-no-false-ready-20261129"
   "fix/hydraulic-runner-no-false-ready-mainline-20261130"
+  "fix/managed-gateway-import-guard-20261126"
   "fix/maplibre-style-readiness-20261130"
   "fix/pin-citydb-runtime-images-20261130"
   "fix/pin-citydb-runtime-images-verified-20261130"
+  "fix/pmtiles-range-streaming-20261125"
+  "fix/posey-copc-source-coverage"
+  "fix/posey-source-derived-building-disposition-gate-20261130"
+  "fix/production-watch-diagnostics-20261125"
   "fix/real-sse-tileset-validation-20261129"
   "fix/reconcile-806-building-3dtiles-20261210"
+  "fix/reconcile-posey-copc-696-20261126"
   "fix/restore-building-3d-tiles-workflow-20261129"
+  "fix/restore-posey-building-pipeline-20261129"
   "fix/security-oidc-loopback-host-validation-20261130"
+  "fix/security-oidc-loopback-host-validation-after-core-20261130"
   "fix/source-recovery-artifact-id-verification-20261210"
   "fix/tsm-core-ci-reconciliation-20261130"
   "fix/tsm-core-ci-reconciliation-verified-20261130"
+  "imgbot"
+  "integration/evidence-bound-pipelines-20261210"
   "reconcile/persistence-desktop-main-20261129"
+  "reports/ce-c-evidence-packet-2026-11-29"
 )
 for b in "${STALE_BRANCHES[@]}"; do
   echo "git push origin --delete $b"

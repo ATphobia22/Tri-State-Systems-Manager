@@ -26,11 +26,14 @@
   "public_only": true,
   "dfirm_id": "17185C",
   "primary_gage": "MTCI2",
+  "boundary_geojson": "data/boundaries/county_17185.geojson",
+  "boundary_sha256": "5776190ad6d2deab5d8627b178efaeb8f726324937425fd34b8ad2a07476020b",
   "inputs": {
     "ept": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
     "ept_candidates": [
       "USGS_LPC_IL_District7_Wabash_2014_LAS_2017"
     ],
+    "boundary_polygon": "data/boundaries/county_17185.geojson",
     "pdal_ground": "scripts/geospatial/counties/pdal_17185_ground.json",
     "pdal_dsm": "scripts/geospatial/counties/pdal_17185_dsm.json",
     "pdal_buildings": "scripts/geospatial/counties/pdal_17185_buildings.json",
@@ -43,7 +46,7 @@
   },
   "lod_policy": {
     "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
-    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18 + exact county polygon crop",
     "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
   },
   "standards": {

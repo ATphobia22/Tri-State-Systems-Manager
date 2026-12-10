@@ -27,12 +27,15 @@
   "public_only": true,
   "dfirm_id": "17193C",
   "primary_gage": "03378500",
+  "boundary_geojson": "data/boundaries/county_17193.geojson",
+  "boundary_sha256": "5932ccfa12a6df63bc426df5d6ee8fdc7e5b19ec01eb0547059af915eb2a3510",
   "inputs": {
     "ept": "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
     "ept_candidates": [
       "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
       "USGS_LPC_IL_District7_Wayne_2014_LAS_2018"
     ],
+    "boundary_polygon": "data/boundaries/county_17193.geojson",
     "pdal_ground": "scripts/geospatial/counties/pdal_17193_ground.json",
     "pdal_dsm": "scripts/geospatial/counties/pdal_17193_dsm.json",
     "pdal_buildings": "scripts/geospatial/counties/pdal_17193_buildings.json",
@@ -45,7 +48,7 @@
   },
   "lod_policy": {
     "buildings": "LoD2 via TU Delft roofer (fallback LoD1 extrusion with measuredHeight); CityJSON 2.0 + TSM_ASCE38",
-    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18",
+    "terrain": "1m 3DEP ground class 2 via PDAL EPT + NAVD88/GEOID18 + exact county polygon crop",
     "roads": "Census TIGER/Line 2026 + OpenDRIVE via rtron when available"
   },
   "standards": {
