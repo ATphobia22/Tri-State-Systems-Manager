@@ -1,0 +1,309 @@
+name: TSM Original Source Archive Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/source-archive-release.yml"
+  pull_request:
+    paths:
+      - ".github/workflows/source-archive-release.yml"
+      - "docs/release/ORIGINAL-SOURCE-ARCHIVE.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The archive represents Git-tracked source bytes. Preserve LFS pointer blobs;
+  # do not fetch optional external LFS objects during checkout or git archive.
+  GIT_LFS_SKIP_SMUDGE: "1"
+
+concurrency:
+  group: tsm-source-archive-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-pull-request:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact pull request merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python 3.12 for safe archive extraction
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Verify deterministic source archive can be generated and restored
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if git ls-tree -r "$GITHUB_SHA" | grep -q '^160000 commit '; then
+            echo "Submodules require explicit archive inclusion before this PR can pass."
+            exit 1
+          fi
+          work="$RUNNER_TEMP/tsm-source-archive-pr"
+          mkdir -p "$work"
+          prefix="Tri-State-Systems-Manager-${GITHUB_SHA:0:12}"
+          archive="$work/${prefix}.tar.gz"
+          git archive --format=tar --prefix="$prefix/" "$GITHUB_SHA" | gzip -n -9 > "$archive"
+          gzip -t "$archive"
+          tar -tzf "$archive" >/dev/null
+          tar -tzf "$archive" | awk -v prefix="$prefix/" 'index($0, prefix) == 1 && substr($0, length($0), 1) != "/" { print substr($0, length(prefix) + 1) }' | LC_ALL=C sort > "$work/files.txt"
+          mkdir -p "$work/verify"
+          python - "$archive" "$work/verify" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path
+          with tarfile.open(Path(sys.argv[1]), "r:gz") as source:
+              source.extractall(Path(sys.argv[2]), filter="data")
+          PY
+          cmp "$work/files.txt" <(find "$work/verify/$prefix" \( -type f -o -type l \) -printf '%P\n' | LC_ALL=C sort)
+          test -s "$work/files.txt"
+  archive-and-publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout exact source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python 3.12 for safe archive extraction
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Verify release ref and source tree
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$GITHUB_SHA"
+          if git ls-tree -r "$GITHUB_SHA" | grep -q '^160000 commit '; then
+            echo "Submodules are present; refusing to publish an incomplete git archive."
+            exit 1
+          fi
+          echo "short_sha=${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
+          echo "commit=$actual"
+
+      - name: Build deterministic original source archive
+        id: archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/tsm-source-archive"
+          mkdir -p "$work"
+          prefix="Tri-State-Systems-Manager-${GITHUB_SHA:0:12}"
+          archive="$work/${prefix}.tar.gz"
+          file_list="$work/SOURCE-FILES.txt"
+          manifest="$work/SOURCE-ARCHIVE-MANIFEST.json"
+          sums="$work/SHA256SUMS.txt"
+          source_date_epoch="$(git show -s --format=%ct "$GITHUB_SHA")"
+
+          git archive --format=tar --prefix="$prefix/" "$GITHUB_SHA" \
+            | gzip -n -9 > "$archive"
+
+          gzip -t "$archive"
+          tar -tzf "$archive" >/dev/null
+          tar -tzf "$archive" \
+            | awk -v prefix="$prefix/" 'index($0, prefix) == 1 && substr($0, length($0), 1) != "/" { print substr($0, length(prefix) + 1) }' \
+            | LC_ALL=C sort > "$file_list"
+
+          file_count="$(wc -l < "$file_list" | tr -d ' ')"
+          test "$file_count" -gt 0
+          archive_sha="$(sha256sum "$archive" | awk '{print $1}')"
+          file_list_sha="$(sha256sum "$file_list" | awk '{print $1}')"
+
+          jq -n \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg commit "$GITHUB_SHA" \
+            --arg ref "$GITHUB_REF" \
+            --arg archive "$(basename "$archive")" \
+            --arg archive_sha256 "$archive_sha" \
+            --arg source_files "SOURCE-FILES.txt" \
+            --arg source_files_sha256 "$file_list_sha" \
+            --arg source_date_epoch "$source_date_epoch" \
+            --argjson file_count "$file_count" \
+            '{
+              schemaVersion: 1,
+              repository: $repository,
+              commit: $commit,
+              ref: $ref,
+              archive: $archive,
+              archiveSha256: $archive_sha256,
+              sourceFilesManifest: $source_files,
+              sourceFilesManifestSha256: $source_files_sha256,
+              sourceDateEpoch: ($source_date_epoch | tonumber),
+              trackedFileCount: $file_count,
+              archiveMethod: "git archive",
+              submodules: "none"
+            }' > "$manifest"
+
+          (
+            cd "$work"
+            sha256sum "$(basename "$archive")" SOURCE-FILES.txt SOURCE-ARCHIVE-MANIFEST.json > SHA256SUMS.txt
+            sha256sum -c SHA256SUMS.txt
+          )
+
+          verify="$work/verify"
+          mkdir -p "$verify"
+          python - "$archive" "$verify" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          archive_path = Path(sys.argv[1])
+          destination = Path(sys.argv[2])
+          with tarfile.open(archive_path, "r:gz") as source:
+              source.extractall(destination, filter="data")
+          PY
+          extracted="$verify/$prefix"
+          test -d "$extracted"
+          test ! -e "$extracted/.git"
+          cmp "$file_list" <(find "$extracted" \( -type f -o -type l \) -printf '%P\n' | LC_ALL=C sort)
+          test "$(sha256sum "$archive" | awk '{print $1}')" = "$archive_sha"
+
+          echo "archive_path=$archive" >> "$GITHUB_OUTPUT"
+          echo "file_list_path=$file_list" >> "$GITHUB_OUTPUT"
+          echo "manifest_path=$manifest" >> "$GITHUB_OUTPUT"
+          echo "checksums_path=$sums" >> "$GITHUB_OUTPUT"
+          echo "archive_name=$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          echo "archive_sha256=$archive_sha" >> "$GITHUB_OUTPUT"
+          echo "file_count=$file_count" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare source archive release notes
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/tsm-source-archive-notes.md" <<EOF
+          Original TSM source snapshot
+
+          Repository: $GITHUB_REPOSITORY
+          Commit: $GITHUB_SHA
+          Ref: $GITHUB_REF
+          Archive method: git archive
+          Tracked source files: ${{ steps.archive.outputs.file_count }}
+          Archive SHA-256: ${{ steps.archive.outputs.archive_sha256 }}
+
+          The source archive contains the exact tracked source tree at this commit.
+          The accompanying source file list, manifest, and SHA256SUMS sidecar are
+          independently verified before upload. External data bundles and build
+          artifacts are separate releases and are not silently mixed into this
+          source-code snapshot.
+          EOF
+
+      - name: Publish immutable source snapshot release
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="source-archive-$(date -u +%Y%m%d)-${GITHUB_SHA:0:12}"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              "${{ steps.archive.outputs.archive_path }}" \
+              "${{ steps.archive.outputs.file_list_path }}" \
+              "${{ steps.archive.outputs.manifest_path }}" \
+              "${{ steps.archive.outputs.checksums_path }}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "TSM Original Source Archive $(date -u +%Y-%m-%d)" \
+              --notes-file "$RUNNER_TEMP/tsm-source-archive-notes.md" \
+              --prerelease
+          else
+            echo "Source archive release already exists; verifying its immutable assets."
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Verify published release assets by downloading and rehashing them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ steps.publish.outputs.tag }}"
+          archive_name="${{ steps.archive.outputs.archive_name }}"
+          expected_archive_sha="${{ steps.archive.outputs.archive_sha256 }}"
+          release_json="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")"
+          remote_archive_digest="$(jq -r --arg name "$archive_name" '.assets[] | select(.name == $name) | .digest' <<< "$release_json")"
+          test "$remote_archive_digest" = "sha256:$expected_archive_sha"
+
+          for sidecar in SOURCE-FILES.txt SOURCE-ARCHIVE-MANIFEST.json SHA256SUMS.txt; do
+            jq -e --arg name "$sidecar" '.assets[] | select(.name == $name)' <<< "$release_json" >/dev/null
+          done
+
+          tag_commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq '.sha')"
+          test "$tag_commit" = "$GITHUB_SHA"
+
+          published="$RUNNER_TEMP/tsm-source-archive-published"
+          mkdir -p "$published"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$published"
+
+          (
+            cd "$published"
+            sha256sum -c SHA256SUMS.txt
+          )
+
+          python - "$published/SOURCE-ARCHIVE-MANIFEST.json" "$GITHUB_SHA" "$expected_archive_sha" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if manifest.get("commit") != sys.argv[2]:
+              raise SystemExit("Published source archive manifest commit does not match GITHUB_SHA")
+          if manifest.get("archiveSha256") != sys.argv[3]:
+              raise SystemExit("Published source archive manifest SHA-256 does not match the generated archive")
+          if manifest.get("archiveMethod") != "git archive" or manifest.get("submodules") != "none":
+              raise SystemExit("Published source archive manifest provenance is unexpected")
+          if not isinstance(manifest.get("trackedFileCount"), int) or manifest["trackedFileCount"] < 1:
+              raise SystemExit("Published source archive manifest has an invalid tracked file count")
+          PY
+
+          verify="$RUNNER_TEMP/tsm-source-archive-remote-extract"
+          mkdir -p "$verify"
+          python - "$published/$archive_name" "$verify" "$GITHUB_SHA" "$published/SOURCE-FILES.txt" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          archive_path = Path(sys.argv[1])
+          destination = Path(sys.argv[2])
+          sha = sys.argv[3]
+          files_manifest = Path(sys.argv[4])
+          prefix = "Tri-State-Systems-Manager-" + sha[:12]
+          with tarfile.open(archive_path, "r:gz") as source:
+              source.extractall(destination, filter="data")
+          extracted = destination / prefix
+          if not extracted.is_dir():
+              raise SystemExit("Downloaded source archive has no expected root directory")
+          actual = sorted(
+              str(path.relative_to(extracted))
+              for path in extracted.rglob("*")
+              if path.is_file() or path.is_symlink()
+          )
+          expected = sorted(files_manifest.read_text(encoding="utf-8").splitlines())
+          if actual != expected:
+              raise SystemExit("Downloaded source archive contents differ from SOURCE-FILES.txt")
+          if (extracted / ".git").exists():
+              raise SystemExit("Published source archive unexpectedly contains a .git directory")
+          print("Published source archive extracted and file inventory verified:", len(actual))
+          PY
+
+          echo "Published source archive, checksum sidecars, source commit, and extracted file inventory verified: $tag"
