@@ -184,3 +184,19 @@ This delta records the current iteration. Earlier evidence is retained as histor
 - **Drive/archive boundary:** the connected Tabulous storage connector reports no workspace, and no Google Drive read/write connector is available in this session. Current-session Library search did not return `TSM-building-database.zip`; the previously recorded archive SHA was not revalidated here. No reconstruction tiles or manifests were uploaded to the designated Drive folder. The 30 GLBs above exist only as a GitHub Actions artifact and are not an accepted Drive archive.
 
 All 22 release/CE-C gates remain **UNVERIFIED**. Exact-main CI, PostgreSQL tests, 30-building visualization output and sampled public bytes do not establish countywide building completeness, geodetic accuracy, hydraulic validation, photorealistic LOD3, clean offline Windows Shipping, regulatory acceptance or human engineering approval.
+
+
+## 2026-11-30 repository integration checkpoint
+
+This checkpoint records repository integration state only; it does not promote any engineering dataset, hydraulic model, or design artifact to certified status.
+
+- Current `main` baseline at review: `1dfe79479428298d958c7cb86afdd3a9648f8d0f`.
+- Core integration candidate: PR #770, based on the current `main` baseline after a fresh ancestry comparison (`main` is an ancestor of the candidate).
+- Hydraulic fail-closed readiness correction: PR #785 merged into the #770 integration branch. An unexecuted HEC-RAS/HydroMT/SFINCS adapter remains BLOCKED / PLANNING_ONLY.
+- 3D Tiles structural/SSE validation: PR #786 merged into the #770 integration branch. Structural tileset validation is not GPU, rendering, visual-quality, survey, datum, or engineering acceptance.
+- OIDC discovery endpoint hostname fix: PR #784 remains a child PR; exact auth test execution is pending.
+- Multi-provider storage, historical release baseline, and CE-C evidence packet remain in child PRs #767, #768, and #769 respectively; their successful builds do not prove external account connectivity or engineering certification.
+- Engineering knowledge registry remains in child PR #787; its initial record is DRAFT and not a project-specific compliance determination.
+- The #770 full CI matrix must pass on the final combined head before it is merged to `main`.
+
+The current release blockers remain: explicit per-source CRS/vertical datum evidence, survey control and GEOID18/VDatum operation receipts where required, full 23,082-building identity/height reconciliation, authoritative eight-county coverage, calibrated hydraulic solver runs and benchmark deltas, independently verified public 3D Tiles publication, clean air-gap/no-egress acceptance, tested rollback, and qualified human PE/PLS review.

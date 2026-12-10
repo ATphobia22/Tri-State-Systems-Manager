@@ -113,5 +113,93 @@ class BuildingIdentityAuditTests(unittest.TestCase):
                 reconcile(pub, None, expected_count=0)
 
 
+    def test_fresh_source_count_is_derived_not_hardcoded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = write_fc(root / "official.json", [9, 11, 42, 81, 111])
+            pub = write_fc(root / "accounted.json", [81, 9, 111, 11, 42])
+            result = reconcile(pub, src)
+            self.assertTrue(result["identityAndCountReconciled"])
+            self.assertEqual(result["expectedAuthoritativeFeatureCount"], 5)
+            self.assertEqual(result["freshAuthoritativeCountDerivedFromSnapshot"], 5)
+            self.assertIsNone(result["historicalExpectedCountOverride"])
+            self.assertEqual(result["publishedCoveragePercentAgainstExpected"], 100.0)
+
+    def test_unknown_source_does_not_infer_a_count_or_100_percent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pub = write_fc(Path(tmp) / "unverified.json", [1, 2, 3])
+            result = reconcile(pub, None)
+            self.assertEqual(result["status"], "AUTHORITATIVE_SOURCE_UNAVAILABLE")
+            self.assertIsNone(result["expectedAuthoritativeFeatureCount"])
+            self.assertIsNone(result["publishedCoveragePercentAgainstExpected"])
+            self.assertIsNone(result["countGapAgainstExpected"])
+            self.assertFalse(result["identityAndCountReconciled"])
+
+    def test_equal_counts_cannot_hide_source_id_substitution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = write_fc(root / "official.json", [5, 6, 7])
+            pub = write_fc(root / "substituted.json", [5, 6, 8])
+            result = reconcile(pub, src)
+            self.assertFalse(result["identityAndCountReconciled"])
+            self.assertEqual(result["missingAuthoritativeObjectIds"], [7])
+            self.assertEqual(result["publishedObjectIdsAbsentFromAuthoritative"], [8])
+
+    def test_duplicate_source_ids_prevent_acceptance_without_count_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = write_fc(root / "official.json", [5, 5, 6])
+            pub = write_fc(root / "accounted.json", [5, 6])
+            result = reconcile(pub, src)
+            self.assertFalse(result["identityAndCountReconciled"])
+            self.assertEqual(result["authoritative"]["duplicateSourceObjectIds"], [5])
+
+    def test_height_inventory_separates_observed_derived_default_and_unclassified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "published.json"
+            features = [
+                {"type": "Feature", "properties": {"igioObjectId": 1, "height_m": 8.5, "heightProvenance": "OBSERVED", "heightSourceSha256": "a" * 64, "heightDatum": "NAVD88"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+                {"type": "Feature", "properties": {"igioObjectId": 2, "height_m": 7.0, "heightProvenance": "DEFAULT"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+                {"type": "Feature", "properties": {"igioObjectId": 3, "height_m": 6.0}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+                {"type": "Feature", "properties": {"igioObjectId": 4, "heightProvenance": "UNAVAILABLE"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+                {"type": "Feature", "properties": {"igioObjectId": 5, "height_m": "not-numeric", "heightProvenance": "OVERTURE"}, "geometry": {"type": "Point", "coordinates": [0, 0]}},
+            ]
+            path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
+            height = reconcile(path, None)["published"]["heightInventory"]
+            self.assertEqual(height["validHeightValueCount"], 3)
+            self.assertEqual(height["missingHeightValueCount"], 1)
+            self.assertEqual(height["invalidHeightValueCount"], 1)
+            self.assertEqual(height["unavailableHeightCount"], 1)
+            self.assertEqual(height["observedHeightClaimCount"], 1)
+            self.assertEqual(height["defaultHeightClaimCount"], 1)
+            self.assertEqual(height["unclassifiedHeightClaimCount"], 1)
+            self.assertEqual(height["overtureHeightClaimCount"], 0)
+            self.assertEqual(height["observedClaimsWithDeclaredSourceHashAndDatum"], 1)
+            self.assertEqual(height["sourceHashVerification"], "NOT_PERFORMED_BY_THIS_AUDIT")
+            self.assertFalse(height["engineeringAcceptance"])
+
+    def test_height_without_provenance_is_never_counted_as_observed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "unclassified.json"
+            features = [{"type": "Feature", "properties": {"igioObjectId": 1, "height_m": 12.0}, "geometry": {"type": "Point", "coordinates": [0, 0]}}]
+            path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
+            height = reconcile(path, None)["published"]["heightInventory"]
+            self.assertEqual(height["observedHeightClaimCount"], 0)
+            self.assertEqual(height["unclassifiedHeightClaimCount"], 1)
+
+    def test_deploy_pages_no_longer_uses_hardcoded_posey_count_or_first_feature_height_check(self):
+        workflow = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "deploy-pages.yml"
+        text = workflow.read_text(encoding="utf-8")
+        self.assertNotIn("--expected-count 23082", text)
+        self.assertNotIn("assert len(features) == 22815", text)
+        self.assertNotIn('assert "height_m" in features[0].get("properties", {})', text)
+        self.assertIn("posey_official_inventory.py", text)
+        self.assertIn("--require-live", text)
+        self.assertIn("steps.posey_source_inventory.outputs.feature_count", text)
+        self.assertIn("posey-source-status.json", text)
+        self.assertIn("Stage pinned Posey visualization preview (not engineering acceptance)", text)
+        self.assertIn("posey_renderable_receipt.py", text)
+
+
 if __name__ == "__main__":
     unittest.main()

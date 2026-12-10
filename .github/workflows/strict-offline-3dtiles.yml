@@ -5,12 +5,18 @@ on:
     paths:
       - 'scripts/geospatial/tsm_tileset_packager.py'
       - 'scripts/geospatial/test_tsm_tileset_packager.py'
+      - 'scripts/3d-tiles/sse_certification.py'
+      - 'scripts/3d-tiles/test_sse_certification.py'
+      - '.github/workflows/strict-offline-3dtiles.yml'
       - '.github/workflows/strict-offline-3dtiles.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/geospatial/tsm_tileset_packager.py'
       - 'scripts/geospatial/test_tsm_tileset_packager.py'
+      - 'scripts/3d-tiles/sse_certification.py'
+      - 'scripts/3d-tiles/test_sse_certification.py'
+      - '.github/workflows/strict-offline-3dtiles.yml'
       - '.github/workflows/strict-offline-3dtiles.yml'
   workflow_dispatch:
 
@@ -35,6 +41,10 @@ jobs:
         run: python -m py_compile scripts/geospatial/tsm_tileset_packager.py scripts/geospatial/test_tsm_tileset_packager.py
       - name: Reject fake or unsafe tiles and verify local GLB bytes
         run: python -m unittest scripts.geospatial.test_tsm_tileset_packager -v
+      - name: Validate SSE arithmetic and committed 3D Tiles hierarchy
+        run: |
+          python3 -m unittest discover -s scripts/3d-tiles -p 'test_sse_certification.py' -v
+          python3 scripts/3d-tiles/sse_certification.py tsm-console/public/3d-tiles/buildings-lidar-12450/tileset.json
       - name: Report scientific acceptance boundary
         run: |
           echo 'PASS: structural local GLB byte staging using synthetic test files'
