@@ -156,6 +156,62 @@ addressed per-material via `KHR_texture_transform` UV offset/scale.
   custom-layer path (`src/lib/pbr-ibl-setup.ts`).
 
 
+
+## Open-source municipal digital-twin reference implementations
+
+These projects are engineering references, not wholesale dependencies. Their
+coordinate systems, licensing, data maturity, and operating models differ from
+TSM's EPSG:26916 / NAVD88 requirements.
+
+- **Helsinki 3D** — the City of Helsinki documents a municipal 3D model based on
+  PostgreSQL/PostGIS, 3DCityDB, CityGML 2.0, and Cesium. Its documented urban
+  model combines building and terrain information and uses ETRS-GK25 / N2000.
+  Reuse the architecture pattern (semantic city objects, authoritative source
+  registers, terrain alignment, open-data services), not its CRS or vertical
+  datum assumptions. Official reference:
+  https://www.hel.fi/en/decision-making/information-on-helsinki/maps-and-geospatial-data/helsinki-3d
+
+- **3DBAG** — the TU Delft / 3DGI national building dataset documents an
+  automated, multi-LoD CityJSON delivery workflow with source-data documentation
+  and geometry quality control using val3dity. It is a strong reference for
+  reproducible building reconstruction, LoD handling, delivery formats, and
+  geometry QA. Its national-scale Dutch source data and quality statistics are
+  not evidence of Posey County coverage or accuracy. Documentation:
+  https://docs.3dbag.nl/ and https://www.cityjson.org/datasets/
+
+- **GeoSolutions Digital Twin Toolbox** — an open-source Docker-oriented
+  repository with draft Shapefile and LAS-to-3D-Tiles workflows. Its README
+  explicitly states that the project is a work in progress and is not production
+  ready. The repository is GPL-3.0; treat it as a technique reference and
+  perform license review before reusing code or incorporating dependencies.
+  Repository: https://github.com/geosolutions-it/digital-twin-toolbox
+
+- **CityJSON cjval** — the official CityJSON / CityJSONSeq validator checks core
+  schemas, extension schemas, vertex indices, parent-child consistency,
+  semantics, textures, and materials. TSM pins the 0.10.0 release in CI and
+  supplies its local ASCE 38 extension schema:
+  https://github.com/cityjson/cjval
+
+- **Geodan pg2b3dm** — the PostGIS-to-3D-Tiles exporter supports 3D Tiles 1.1,
+  implicit tiling, glTF 2.0, and `EXT_structural_metadata`. The CityDB v5
+  exporter wraps this tool and maps selected database attributes into glTF
+  metadata. Its documented options—not guessed flags—are the basis for the TSM
+  CLI invocation:
+  https://geodan.github.io/pg2b3dm/
+
+Adoption rules for TSM:
+
+1. Keep CityJSON as a semantic exchange format, 3DCityDB/PostGIS as the
+   authoritative spatial database, and 3D Tiles as a derived delivery format.
+2. Preserve source object identifiers and source manifest hashes across each
+   conversion boundary.
+3. Validate geometry and extension semantics before import, then validate
+   structural metadata and content integrity after tiling.
+4. Keep public context layers separate from restricted utility and infrastructure
+   content. Restricted source geometry must remain self-hosted.
+5. Never copy another city's horizontal or vertical reference system into TSM
+   without a documented coordinate operation and evidence receipt.
+
 ## CityDB v5 to 3D Tiles 1.1 production export
 
 The separate CityDB v5 export path uses the released
