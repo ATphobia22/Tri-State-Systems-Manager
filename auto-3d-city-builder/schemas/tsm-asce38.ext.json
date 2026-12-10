@@ -1,0 +1,37 @@
+{
+  "type": "CityJSONExtension",
+  "name": "TSM_ASCE38",
+  "uri": "https://raw.githubusercontent.com/ATphobia22/Tri-State-Systems-Manager/main/auto-3d-city-builder/schemas/tsm-asce38.ext.json",
+  "version": "1.0.0",
+  "versionCityJSON": "2.0",
+  "description": "Tri-State Systems Manager ASCE 38-22 quality levels and height provenance",
+  "extraAttributes": {
+    "Building": {
+      "ql": {
+        "type": "string",
+        "enum": ["QL-A", "QL-B", "QL-C", "QL-D"]
+      },
+      "height_source": {
+        "type": "string",
+        "enum": ["OBSERVED", "DERIVED"]
+      },
+      "vertical_datum": {
+        "type": "string",
+        "enum": ["NAVD88", "ellipsoid"]
+      }
+    }
+  },
+  "extraCityObjects": {},
+  "extraRootProperties": {
+    "+tsm_manifest": {
+      "type": "object",
+      "properties": {
+        "canonical_epsg": { "type": "integer" },
+        "official_sorted_objectids_sha256": { "type": "string" },
+        "vertical_datum": { "type": "string" }
+      },
+      "required": ["canonical_epsg"]
+    }
+  },
+  "extraSemanticSurfaces": {}
+}

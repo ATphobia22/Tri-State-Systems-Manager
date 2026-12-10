@@ -1,14 +1,58 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "city_id": "mount-vernon-in",
   "canonical_epsg": 26916,
   "vertical_datum": "NAVD88",
+  "policy": {
+    "self_host_restricted": true,
+    "public_ion_allowed": ["terrain", "imagery", "osm_buildings_context"],
+    "forbidden_on_public_ion": ["QL-A", "QL-B", "CEII", "utilities_internal"]
+  },
   "layers": [
-    {"id": "buildings-3dtiles-local", "type": "3D_TILES", "url": "./tiles/tileset.json", "name": "Buildings (local 3D Tiles)", "options": {"maximumScreenSpaceError": 16, "skipLevelOfDetail": true}},
-    {"id": "buildings-ion-lod2", "type": "ION_3D_TILES", "assetId": 6204792, "name": "Mount Vernon LOD2 Compressed (ion)", "options": {"maximumScreenSpaceError": 16}},
-    {"id": "terrain-ion", "type": "ION_TERRAIN", "assetId": 6155964, "name": "Posey terrain (ion)"},
-    {"id": "ortho", "type": "IMAGERY", "url": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer", "name": "Basemap imagery"},
-    {"id": "nwi-screening", "type": "GEOJSON", "url": "./overlays/nwi_context.geojson", "name": "NWI wetlands screening", "style": {"color": "#22c55e", "opacity": 0.3}}
+    {
+      "id": "buildings-3dtiles-local",
+      "type": "3D_TILES",
+      "url": "./tiles/tileset.json",
+      "name": "Buildings (local 3D Tiles 1.1 + EXT_structural_metadata)",
+      "source": "self",
+      "options": { "maximumScreenSpaceError": 16, "skipLevelOfDetail": true }
+    },
+    {
+      "id": "buildings-ion-lod2",
+      "type": "ION_3D_TILES",
+      "assetId": 6204792,
+      "name": "Mount Vernon LOD2 Compressed (ion — public context only)",
+      "source": "ion",
+      "enabledByDefault": false,
+      "options": { "maximumScreenSpaceError": 16 }
+    },
+    {
+      "id": "terrain-ion",
+      "type": "ION_TERRAIN",
+      "assetId": 6155964,
+      "name": "Posey terrain (ion)",
+      "source": "ion",
+      "enabledByDefault": false
+    },
+    {
+      "id": "ortho",
+      "type": "IMAGERY",
+      "url": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
+      "name": "Basemap imagery",
+      "source": "external"
+    },
+    {
+      "id": "nwi-screening",
+      "type": "GEOJSON",
+      "url": "./overlays/nwi_context.geojson",
+      "name": "NWI wetlands screening",
+      "style": { "color": "#22c55e", "opacity": 0.3 }
+    }
   ],
-  "camera": {"longitude": -87.8981, "latitude": 37.9323, "height": 2500}
+  "camera": { "longitude": -87.8981, "latitude": 37.9323, "height": 2500 },
+  "notes": [
+    "Primary production path: self-hosted tileset.json with EXT_structural_metadata.",
+    "Cesium ion assets are optional public context; do not upload CEII/QL-A restricted layers to public ion SaaS.",
+    "Enable ion layers only with explicit ionContext=1 and a scoped token."
+  ]
 }

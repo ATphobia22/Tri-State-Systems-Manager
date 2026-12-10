@@ -1,3 +1,7 @@
+# Auto-3D City Builder — 3DCityDB v5 (production, pinned)
+# Canonical CRS: EPSG:26916 + NAVD88. Never use floating :latest.
+# Usage: export CITYDB_PASSWORD=... ; docker compose -f docker/docker-compose.yml up -d
+
 services:
   citydb:
     image: ghcr.io/3dcitydb/3dcitydb-pg:16-3.5-5.1.4-alpine@sha256:79257f433cd011946ff83df32bf1b13eb362c2b194529dc27668402d6cc94e1d
@@ -13,13 +17,14 @@ services:
       PROJ_NETWORK: "OFF"
     volumes:
       - citydb_data:/var/lib/postgresql/data
-      - ../schemas:/schemas:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U citydb -d citydb"]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 30s
+    restart: unless-stopped
+
   webmap:
     image: tumgis/3dcitydb-web-map:alpine-v2.0.0
     platform: linux/amd64
@@ -29,7 +34,7 @@ services:
     depends_on:
       citydb:
         condition: service_healthy
-    profiles:
-      - webmap
+    restart: unless-stopped
+
 volumes:
   citydb_data:
