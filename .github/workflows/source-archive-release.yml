@@ -160,16 +160,20 @@ jobs:
         run: |
           set -euo pipefail
           tag="source-archive-$(date -u +%Y%m%d)-${GITHUB_SHA:0:12}"
-          gh release create "$tag" \
-            "${{ steps.archive.outputs.archive_path }}" \
-            "${{ steps.archive.outputs.file_list_path }}" \
-            "${{ steps.archive.outputs.manifest_path }}" \
-            "${{ steps.archive.outputs.checksums_path }}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "TSM Original Source Archive $(date -u +%Y-%m-%d)" \
-            --notes-file "$RUNNER_TEMP/tsm-source-archive-notes.md" \
-            --prerelease
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              "${{ steps.archive.outputs.archive_path }}" \
+              "${{ steps.archive.outputs.file_list_path }}" \
+              "${{ steps.archive.outputs.manifest_path }}" \
+              "${{ steps.archive.outputs.checksums_path }}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "TSM Original Source Archive $(date -u +%Y-%m-%d)" \
+              --notes-file "$RUNNER_TEMP/tsm-source-archive-notes.md" \
+              --prerelease
+          else
+            echo "Source archive release already exists; verifying its immutable assets."
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Verify published release asset digests
