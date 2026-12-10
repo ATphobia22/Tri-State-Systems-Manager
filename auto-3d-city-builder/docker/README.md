@@ -74,5 +74,5 @@ CITYDB_PASSWORD=local-validation-only docker compose config --quiet
 \`\`\`
 
 The canonical GitHub Actions workflow
-\`.github/workflows/building-3d-tiles.yml\` validates this Compose contract,
+\`.github/workflows/citygml-3dtiles-contracts.yml\` validates this Compose contract,
 the CityJSON candidate builder, and offline GLB package-staging tests.

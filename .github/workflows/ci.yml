@@ -141,6 +141,9 @@ jobs:
         run: |
           bash -n scripts/reproject_tri_state.sh
           bash -n scripts/hydrology/tsm_pipeline.sh
+          bash -n auto-3d-city-builder/pipeline/build_3dtiles.sh
+          python -m json.tool auto-3d-city-builder/schemas/citydb-tile-input-receipt-v1.schema.json >/dev/null
+          python -m unittest discover -s auto-3d-city-builder/pipeline -p 'test_validate_citydb_3dtiles.py' -v
 
       - name: Hydrology fail-closed integration tests
         working-directory: .
