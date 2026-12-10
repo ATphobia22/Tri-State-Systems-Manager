@@ -5,12 +5,16 @@ on:
     paths:
       - 'packages/hydrology/src/usgs-stage-adapter.mjs'
       - 'tests/contracts/usgs-stage-adapter.test.mjs'
+      - 'tsm-console/server/ingestion/usgs-nwis.mjs'
+      - 'tsm-console/server/ingestion/usgs-nwis.test.mjs'
       - '.github/workflows/usgs-modern-stage.yml'
   push:
     branches: [main]
     paths:
       - 'packages/hydrology/src/usgs-stage-adapter.mjs'
       - 'tests/contracts/usgs-stage-adapter.test.mjs'
+      - 'tsm-console/server/ingestion/usgs-nwis.mjs'
+      - 'tsm-console/server/ingestion/usgs-nwis.test.mjs'
       - '.github/workflows/usgs-modern-stage.yml'
   workflow_dispatch:
 
@@ -32,8 +36,8 @@ jobs:
         with:
           node-version: '22'
       - name: Test offline simulated USGS OGC source contract
-        run: node --test tests/contracts/usgs-stage-adapter.test.mjs
+        run: node --test tests/contracts/usgs-stage-adapter.test.mjs tsm-console/server/ingestion/usgs-nwis.test.mjs
       - name: State evidence boundaries
         run: |
-          echo 'PASS: synthetic OGC v1 stage, staleness, source identity and no automatic NAVD88 conversion'
+          echo 'PASS: synthetic OGC v1 stage, approval-state, bounded pagination, staleness, source identity and no automatic NAVD88 conversion'
           echo 'NOT VERIFIED: current live USGS station data, regulatory parcel elevations or native Shipping runtime'

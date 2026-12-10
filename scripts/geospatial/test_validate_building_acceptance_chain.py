@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Regression tests for individual authoritative building acceptance records."""
 import importlib.util
+import io
+import json
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from unittest import mock
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("validate_building_acceptance_chain.py")
@@ -86,12 +92,55 @@ class BuildingAcceptanceRegressionTests(unittest.TestCase):
         feature["properties"]["sourceObjectId"] = 123.0
         self.assertEqual(self.validate(feature), [])
 
+    def test_tree_margin_derived_height_requires_low_confidence(self):
+        feature = valid_feature()
+        feature["properties"]["heightProvenance"] = "DERIVED"
+        feature["properties"]["heightQuality"] = "DERIVED_TREE_MARGIN"
+        feature["properties"]["lidarHeightConfidence"] = "MEDIUM"
+        self.assertTrue(any("DERIVED_TREE_MARGIN requires LOW confidence" in msg for msg in self.validate(feature)))
+        feature["properties"]["lidarHeightConfidence"] = "LOW"
+        self.assertFalse(any("DERIVED_TREE_MARGIN requires LOW confidence" in msg for msg in self.validate(feature)))
+
     def test_boolean_lidar_point_counts_are_rejected(self):
         for field in ("lidarRoofPoints", "lidarGroundPoints"):
             with self.subTest(field=field):
                 feature = valid_feature()
                 feature["properties"][field] = True
                 self.assertTrue(any("qualifying" in msg for msg in self.validate(feature)))
+
+    def run_cli(self, features, allow_incomplete=True):
+        with tempfile.TemporaryDirectory(prefix="tsm-building-acceptance-") as temp:
+            path = Path(temp) / "features.geojson"
+            path.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
+            argv = ["validate_building_acceptance_chain.py", "--geojson", str(path),
+                    "--expected-count", str(len(features))]
+            if allow_incomplete:
+                argv.append("--allow-incomplete")
+            with mock.patch.object(sys, "argv", argv), redirect_stdout(io.StringIO()):
+                return validator.main()
+
+    def unavailable_feature(self):
+        feature = valid_feature()
+        props = feature["properties"]
+        props["lidarHeightStatus"] = "UNAVAILABLE"
+        props["achievedLod"] = 1
+        props["lodNote"] = "No source-derived height; footprint-only diagnostic LOD"
+        props.pop("roofPlanes", None)
+        return feature
+
+    def test_allow_incomplete_accepts_only_height_gap_for_diagnostic_output(self):
+        self.assertEqual(self.run_cli([self.unavailable_feature()]), 0)
+
+    def test_allow_incomplete_does_not_suppress_non_height_integrity_violations(self):
+        feature = self.unavailable_feature()
+        feature["properties"]["simulated"] = True
+        self.assertEqual(self.run_cli([feature]), 1)
+
+    def test_allow_incomplete_does_not_suppress_duplicate_source_ids(self):
+        first = self.unavailable_feature()
+        second = self.unavailable_feature()
+        second["properties"]["OBJECTID"] = 123
+        self.assertEqual(self.run_cli([first, second]), 1)
 
     def test_boolean_inlier_count_is_not_an_integer_count(self):
         feature = valid_feature()

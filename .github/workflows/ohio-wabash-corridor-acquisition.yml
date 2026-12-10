@@ -1,0 +1,122 @@
+name: Ohio Wabash corridor source acquisition
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/restore-posey-building-pipeline-20261129
+    paths:
+      - 'scripts/geo/acquire_ohio_wabash_corridor_sources.py'
+      - 'scripts/geo/derive_ohio_wabash_county_scope.py'
+      - 'backend/tests/test_ohio_wabash_corridor_acquisition.py'
+      - 'backend/tests/test_ohio_wabash_corridor_scope.py'
+      - 'scripts/geo/acquire_ohio_wabash_wbd_huc12.py'
+      - 'backend/tests/test_ohio_wabash_wbd_huc12.py'
+      - '.github/workflows/ohio-wabash-corridor-acquisition.yml'
+  pull_request:
+    paths:
+      - 'scripts/geo/acquire_ohio_wabash_corridor_sources.py'
+      - 'scripts/geo/derive_ohio_wabash_county_scope.py'
+      - 'backend/tests/test_ohio_wabash_corridor_acquisition.py'
+      - 'backend/tests/test_ohio_wabash_corridor_scope.py'
+      - 'scripts/geo/acquire_ohio_wabash_wbd_huc12.py'
+      - 'backend/tests/test_ohio_wabash_wbd_huc12.py'
+      - '.github/workflows/ohio-wabash-corridor-acquisition.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ohio-wabash-corridor-acquisition-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fixture-contracts:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install pinned geometry dependency
+        run: python -m pip install --disable-pip-version-check --no-input shapely==2.0.6
+      - name: Compile and run isolated corridor fixtures
+        run: |
+          python -m py_compile scripts/geo/acquire_ohio_wabash_corridor_sources.py scripts/geo/derive_ohio_wabash_county_scope.py scripts/geo/acquire_ohio_wabash_wbd_huc12.py
+          python -m unittest backend.tests.test_ohio_wabash_corridor_acquisition -v
+          python -m unittest backend.tests.test_ohio_wabash_corridor_scope -v
+          python -m unittest backend.tests.test_ohio_wabash_wbd_huc12 -v
+
+  acquire-live-sources:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install pinned geometry dependency
+        run: python -m pip install --disable-pip-version-check --no-input shapely==2.0.6
+      - name: Run live USGS and Census acquisition
+        run: |
+          set -euo pipefail
+          python scripts/geo/acquire_ohio_wabash_corridor_sources.py --output data/regional/ohio-wabash-corridor
+          python scripts/geo/derive_ohio_wabash_county_scope.py \
+            --river-mainstems data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.geojson \
+            --river-manifest data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.source.json \
+            --county-boundaries data/regional/ohio-wabash-corridor/tristate-counties-2026.geojson \
+            --county-manifest data/regional/ohio-wabash-corridor/tristate-counties-2026.source.json \
+            --output data/regional/ohio-wabash-corridor/ohio-wabash-bank-county-scope.json
+          python scripts/geo/acquire_ohio_wabash_wbd_huc12.py \
+            --county-boundaries data/regional/ohio-wabash-corridor/tristate-counties-2026.geojson \
+            --county-manifest data/regional/ohio-wabash-corridor/tristate-counties-2026.source.json \
+            --mainstems data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.geojson \
+            --mainstem-manifest data/regional/ohio-wabash-corridor/ohio-wabash-mainstems.source.json \
+            --output data/regional/ohio-wabash-corridor
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("data/regional/ohio-wabash-corridor")
+          receipt = json.loads((root / "acquisition-receipt.json").read_text())
+          scope = json.loads((root / "ohio-wabash-bank-county-scope.json").read_text())
+          assert receipt["status"] == "ACQUIRED_CANDIDATE_BANK_COUNTY_SCOPE"
+          assert receipt["county_count"] > 0 and receipt["mainstem_feature_count"] > 0
+          assert scope["status"] == "CANDIDATE_BANK_COUNTY_SCOPE_ONLY"
+          assert scope["county_count"] > 0
+          assert scope["publication_eligible"] is False
+          assert scope["engineering_use"] is False
+          assert scope["regulatory_use"] is False
+          huc_receipt = json.loads((root / "wbd-huc12-acquisition-receipt.json").read_text())
+          huc_scope = json.loads((root / "ohio-wabash-upstream-huc12-scope.json").read_text())
+          assert huc_receipt["selected_upstream_huc12_count"] > 0
+          assert huc_scope["status"] == "CANDIDATE_TRI_STATE_DRAINAGE_CATCHMENT_SCOPE"
+          assert huc_scope["publication_eligible"] is False
+          assert huc_scope["engineering_use"] is False
+          assert huc_scope["regulatory_use"] is False
+          print(json.dumps({
+              "county_count": scope["county_count"],
+              "bank_counties": scope["counties"],
+              "mainstem_feature_count": receipt["mainstem_feature_count"],
+              "source_class_counts": receipt["river_source_class_counts"],
+              "status": scope["status"],
+              "huc12_seed_count": huc_receipt["mainstem_seed_huc12_count"],
+              "huc12_upstream_count": huc_receipt["selected_upstream_huc12_count"]
+          }, indent=2, sort_keys=True))
+          PY
+      - name: Preserve source inputs and verified scope receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tsm-ohio-wabash-corridor-source-snapshot-${{ github.run_id }}
+          path: data/regional/ohio-wabash-corridor/
+          if-no-files-found: error
+          retention-days: 90

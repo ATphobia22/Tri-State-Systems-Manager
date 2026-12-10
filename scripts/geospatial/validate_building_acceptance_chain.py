@@ -110,6 +110,10 @@ def validate_feature(feature: dict[str, Any], index: int, violations: list[str])
             violations.append(f"feature[{index}] OBJECTID={sid}: finite non-negative robust height uncertainty indicator is required")
         if confidence not in ("HIGH", "MEDIUM", "LOW"):
             violations.append(f"feature[{index}] OBJECTID={sid}: lidarHeightConfidence must be HIGH, MEDIUM, or LOW")
+        if props.get("heightQuality") == "DERIVED_TREE_MARGIN" and confidence != "LOW":
+            violations.append(f"feature[{index}] OBJECTID={sid}: DERIVED_TREE_MARGIN requires LOW confidence")
+        if props.get("heightQuality") == "DERIVED_TREE_REJECTED":
+            violations.append(f"feature[{index}] OBJECTID={sid}: rejected tree-confounded height cannot be marked lidarHeightStatus=OK")
         if props.get("canopyOcclusionStatus") not in ("POSSIBLE_CANOPY_OCCLUSION", "NO_QUALIFYING_BUILDING_CLASS_POINTS", "NOT_FLAGGED_BY_CLASS_5_SCREEN"):
             violations.append(f"feature[{index}] OBJECTID={sid}: canopy-occlusion screening status is required")
         if props.get("lidarHeightDatum") != "NAVD88" or props.get("lidarHeightDatumVerified") is not True:
@@ -148,6 +152,11 @@ def validate_feature(feature: dict[str, Any], index: int, violations: list[str])
                     break
     return sid
 
+
+
+def is_height_gap_violation(message: str) -> bool:
+    """Return true only for the explicit unavailable-height record violation."""
+    return ": lidarHeightStatus=" in message and "; no synthetic fallback is permitted" in message
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)

@@ -1,0 +1,412 @@
+{
+  "schema_version": "1.0.0",
+  "register_id": "TSM-AUTHORITY-REGISTER-001",
+  "project": "Tri-State Systems Manager",
+  "as_of": "2026-11-30",
+  "status": "INITIAL_RESEARCH_REGISTER_NOT_PROJECT_COMPLIANCE_CERTIFICATION",
+  "update_policy": "Recheck official source and applicable edition before each controlled release and whenever an authority publishes a revision.",
+  "sources": [
+    {
+      "id": "USGS-LBS-2025-A",
+      "authority": "USGS National Geospatial Program",
+      "discipline": [
+        "geodesy",
+        "lidar",
+        "terrain"
+      ],
+      "classification": "agency_specification",
+      "title": "Lidar Base Specification 2025 rev. A",
+      "edition": "2025 rev. A",
+      "published": "2025-06-10",
+      "url": "https://www.usgs.gov/ngp-standards-and-specifications/lidar-base-specification-online",
+      "supporting_urls": [
+        "https://www.usgs.gov/ngp-standards-and-specifications/lidar-base-specification-data-processing-and-handling-requirements",
+        "https://www.usgs.gov/ngp-standards-and-specifications/lidar-base-specification-collection-requirements"
+      ],
+      "applicability": "3DEP acquisitions; historic projects use contractually governing edition.",
+      "limitations": [
+        "QL does not certify local feature suitability.",
+        "Additional classification accuracy must be independently assessed when not included in minimum classes."
+      ],
+      "review_status": "official_source_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "USGS-3DEP-QL",
+      "authority": "USGS",
+      "discipline": [
+        "lidar",
+        "terrain"
+      ],
+      "classification": "agency_guidance",
+      "title": "Topographic Data Quality Levels",
+      "edition": "Current web guidance; recheck",
+      "url": "https://www.usgs.gov/3d-elevation-program/topographic-data-quality-levels-qls",
+      "applicability": "Interpret QL requirements and elevation metadata.",
+      "limitations": [
+        "QL is not proof of site-specific design accuracy."
+      ],
+      "review_status": "official_source_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "NGS-GEOID18",
+      "authority": "NOAA National Geodetic Survey",
+      "discipline": [
+        "geodesy",
+        "vertical_datum"
+      ],
+      "classification": "agency_model_and_technical_report",
+      "title": "GEOID18",
+      "edition": "GEOID18 / NOS NGS 72",
+      "published": "2020",
+      "url": "https://www.ngs.noaa.gov/GEOID/GEOID18/",
+      "supporting_urls": [
+        "https://www.ngs.noaa.gov/GEOID/GEOID18/geoid18_tech_details.shtml",
+        "https://www.ngs.noaa.gov/GEOID/GEOID18/computation.html"
+      ],
+      "applicability": "NAD83(2011) epoch 2010.00 ellipsoid heights to NAVD88 orthometric heights in CONUS.",
+      "limitations": [
+        "Not directly compatible with other NAD83 realizations, WGS84, or ITRF ellipsoid heights.",
+        "NGS warns of extrapolation errors over large water bodies including the Great Lakes.",
+        "Model uncertainty excludes NAVD88 and gravimetric model errors."
+      ],
+      "review_status": "official_source_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "NGS-NCAT",
+      "authority": "NOAA National Geodetic Survey",
+      "discipline": [
+        "geodesy",
+        "coordinate_transformation"
+      ],
+      "classification": "agency_tool_documentation",
+      "title": "Coordinate Conversion and Transformation Tool",
+      "edition": "NCAT 2.1 web documentation; verify installed release",
+      "url": "https://www.ngs.noaa.gov/NCAT/",
+      "applicability": "Supported frame/coordinate transformations; retain operation and local error.",
+      "limitations": [
+        "Does not currently convert ellipsoid heights to orthometric heights.",
+        "Unsupported-area transformations are not supported; use NGS geoid workflow for ellipsoid-to-orthometric conversion."
+      ],
+      "review_status": "official_source_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "NGS-HTDP",
+      "authority": "NOAA National Geodetic Survey",
+      "discipline": [
+        "geodesy",
+        "time_dependent_frames"
+      ],
+      "classification": "agency_tool_documentation",
+      "title": "HTDP",
+      "edition": "Current published release; verify operational status",
+      "url": "https://www.ngs.noaa.gov/TOOLS/Htdp/",
+      "supporting_urls": [
+        "https://www.ngs.noaa.gov/TOOLS/Htdp/Htdp_transform.shtml"
+      ],
+      "applicability": "Appropriate time-dependent/global-frame transformations and coordinate propagation.",
+      "limitations": [
+        "Do not use to transform between NAD83 realizations.",
+        "Modernized NSRS transition may alter long-term support."
+      ],
+      "review_status": "official_source_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "NOAA-VDATUM",
+      "authority": "NOAA National Ocean Service",
+      "discipline": [
+        "geodesy",
+        "hydrography",
+        "vertical_datum"
+      ],
+      "classification": "agency_model_and_tool",
+      "title": "VDatum",
+      "edition": "Version and regional roadmap required per operation",
+      "url": "https://vdatum.noaa.gov/",
+      "applicability": "Only where exact regional transformation and target datum are supported.",
+      "limitations": [
+        "Check reach-specific coverage/uncertainty; nearby coverage is not proof.",
+        "Not a substitute for project-specific vertical control."
+      ],
+      "review_status": "landing_page_reviewed_area_not_validated",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "FEMA-NFHL",
+      "authority": "FEMA",
+      "discipline": [
+        "floodplain",
+        "regulatory_data"
+      ],
+      "classification": "regulatory_dataset_and_agency_guidance",
+      "title": "National Flood Hazard Layer",
+      "edition": "Effective dataset version/date per acquisition",
+      "url": "https://www.fema.gov/flood-maps/national-flood-hazard-layer",
+      "applicability": "Effective NFIP flood hazard mapping and source-linked regulatory context.",
+      "limitations": [
+        "Preliminary/pending products are not interchangeable with effective maps.",
+        "Does not replace site-specific survey/modeling; unmapped does not mean no flood risk."
+      ],
+      "review_status": "official_source_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "USACE-HECRAS-VV",
+      "authority": "USACE Hydrologic Engineering Center",
+      "discipline": [
+        "hydraulics",
+        "numerical_modeling"
+      ],
+      "classification": "software_verification_validation_report",
+      "title": "HEC-RAS Verification and Validation",
+      "edition": "Version 7.0 reference document updated 2026-09 per HEC documentation",
+      "url": "https://www.hec.usace.army.mil/confluence/rasdocs/hgt/latest/reference-documents",
+      "applicability": "Code verification and selected model-class validation benchmarks.",
+      "limitations": [
+        "Does not validate TSM geometry, roughness, boundary conditions, discharges or design conclusions."
+      ],
+      "review_status": "official_reference_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "USACE-HECRAS-DOCS",
+      "authority": "USACE Hydrologic Engineering Center",
+      "discipline": [
+        "hydraulics",
+        "hydrology"
+      ],
+      "classification": "software_documentation",
+      "title": "HEC-RAS documentation",
+      "edition": "Exact installed version required per run",
+      "url": "https://www.hec.usace.army.mil/software/hec-ras/documentation",
+      "applicability": "User manuals, hydraulic reference, application guidance and release notes.",
+      "limitations": [
+        "Software capability does not establish model validity or regulatory acceptance."
+      ],
+      "review_status": "official_documentation_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "FHWA-HDS5",
+      "authority": "Federal Highway Administration",
+      "discipline": [
+        "culverts",
+        "hydraulics"
+      ],
+      "classification": "agency_design_guidance",
+      "title": "Hydraulic Design of Highway Culverts",
+      "edition": "HDS-5 Third Edition, 2012",
+      "url": "https://www.fhwa.dot.gov/engineering/hydraulics/culverthyd/culvert.cfm",
+      "applicability": "Culvert hydraulic analysis subject to current owner/state criteria.",
+      "limitations": [
+        "Confirm newer supplements and owner-adopted criteria."
+      ],
+      "review_status": "official_publication_index_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "FHWA-HEC18",
+      "authority": "Federal Highway Administration",
+      "discipline": [
+        "bridge",
+        "scour"
+      ],
+      "classification": "agency_design_guidance",
+      "title": "Evaluating Scour at Bridges",
+      "edition": "HEC-18 Fifth Edition, 2012",
+      "url": "https://www.fhwa.dot.gov/engineering/hydraulics/scourtech/scour.cfm",
+      "applicability": "Bridge scour evaluation when adopted by owner/project criteria.",
+      "limitations": [
+        "Use current DOT/owner policy and project-specific inspection/geotechnical evidence."
+      ],
+      "review_status": "official_publication_index_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "OGC-3DTILES-11",
+      "authority": "Open Geospatial Consortium",
+      "discipline": [
+        "3d_tiles",
+        "streaming"
+      ],
+      "classification": "community_standard",
+      "title": "OGC 3D Tiles Specification",
+      "edition": "1.1, OGC 22-025r4",
+      "url": "https://www.ogc.org/standards/3DTiles/",
+      "supporting_urls": [
+        "https://docs.ogc.org/cs/22-025r4/22-025r4.html"
+      ],
+      "applicability": "Streaming heterogeneous 3D geospatial content.",
+      "limitations": [
+        "Does not prescribe visualization style or prove source geometry quality."
+      ],
+      "review_status": "official_standard_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "OGC-CITYGML-30",
+      "authority": "Open Geospatial Consortium",
+      "discipline": [
+        "3d_city_model",
+        "semantics"
+      ],
+      "classification": "international_standard",
+      "title": "CityGML 3.0 Part 1 Conceptual Model and Part 2 GML Encoding",
+      "edition": "OGC 20-010 and OGC 21-006r2",
+      "url": "https://www.ogc.org/standards/citygml/",
+      "applicability": "Semantic 3D city/landscape objects and exchange.",
+      "limitations": [
+        "Not a survey specification, hydraulic model, or complete municipal asset schema."
+      ],
+      "review_status": "official_standard_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "OGC-API-FEATURES",
+      "authority": "Open Geospatial Consortium",
+      "discipline": [
+        "geospatial_api",
+        "interoperability"
+      ],
+      "classification": "international_standard",
+      "title": "OGC API - Features",
+      "edition": "Part 1 Core 1.0.1 corrigendum and other parts as implemented",
+      "url": "https://www.ogc.org/standards/ogcapi-features/",
+      "applicability": "Feature discovery/query API; advertise only tested conformance classes.",
+      "limitations": [
+        "Core geometry defaults to WGS84 longitude/latitude; additional CRS behavior requires applicable parts."
+      ],
+      "review_status": "official_standard_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "NIST-SSDF-800-218",
+      "authority": "National Institute of Standards and Technology",
+      "discipline": [
+        "software_security",
+        "supply_chain"
+      ],
+      "classification": "government_guidance",
+      "title": "Secure Software Development Framework",
+      "edition": "SP 800-218 v1.1",
+      "url": "https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-218.pdf",
+      "applicability": "Secure development, software supply-chain and release practices.",
+      "limitations": [
+        "Guidance; determine binding applicability through contract or regulation."
+      ],
+      "review_status": "official_publication_page_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "IARA-RETENTION",
+      "authority": "Indiana Archives and Records Administration",
+      "discipline": [
+        "records_management",
+        "governance"
+      ],
+      "classification": "state_records_policy",
+      "title": "Indiana County/Local Retention Schedules",
+      "edition": "Use current office-specific and County/Local General Schedule revision",
+      "url": "https://www.in.gov/iara/divisions/records-management/countylocal-records-management/countylocal-retention-schedules/",
+      "applicability": "Records created/received by relevant Indiana county/local government office.",
+      "limitations": [
+        "Retention period depends on record series and office; no universal period is inferred."
+      ],
+      "review_status": "official_schedule_index_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "IN-PE-LAW",
+      "authority": "Indiana General Assembly / Professional Licensing Agency",
+      "discipline": [
+        "professional_practice",
+        "certification"
+      ],
+      "classification": "statute_and_administrative_rule",
+      "title": "Indiana professional engineering licensing and sealing requirements",
+      "edition": "Current Indiana Code Title 25 Article 31; IC 25-31-1-16 and IC 25-31-1-19 reviewed as relevant seal/public-work provisions; 864 IAC 1.1-7-3 and -7-4 for application/signature/responsibility; recheck current official text",
+      "url": "https://www.in.gov/pla/professions/engineering-home/",
+      "supporting_urls": [
+        "https://www.in.gov/pla/professions/engineering-home/#Statutes___Rules",
+        "https://www.in.gov/legislative/iac/T08640/A00011.PDF",
+        "https://iga.in.gov/"
+      ],
+      "applicability": "Indiana engineering practice and professional deliverables.",
+      "limitations": [
+        "This is not legal advice.",
+        "Specific applicability and any exemption require review of current official statutes/rules, work scope, owner/contract and counsel or the Board.",
+        "The official PLA page identifies Title 25 Article 31 and Title 864 Article 1.1 as governing statute/rules; check current consolidated text before issue."
+      ],
+      "review_status": "official_portal_and_rule_document_reviewed_specific_project_applicability_pending",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "PAPER-ALIPOUR-2022-HECRAS-GSA",
+      "authority": "Alipour, Jafarzadegan, Moradkhani",
+      "discipline": [
+        "hydraulics",
+        "uncertainty",
+        "sensitivity_analysis"
+      ],
+      "classification": "peer_reviewed_research",
+      "title": "Global sensitivity analysis in hydrodynamic modeling and flood inundation mapping",
+      "edition": "Environmental Modelling & Software 152 (2022), 105398; DOI 10.1016/j.envsoft.2022.105398",
+      "url": "https://doi.org/10.1016/j.envsoft.2022.105398",
+      "applicability": "Research evidence for HEC-RAS 2D sensitivity to terrain/mesh resolution, roughness and boundary conditions.",
+      "limitations": [
+        "Abstract and publisher summary reviewed; full text not accessed in this workflow.",
+        "Case study-specific influence rankings are not universal parameter priorities or TSM calibration results."
+      ],
+      "review_status": "peer_reviewed_abstract_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "PAPER-LIU-2026-3DEP-BUILDING-HEIGHT",
+      "authority": "Liu, Shavers, Arundel, Qin",
+      "discipline": [
+        "lidar",
+        "building_reconstruction",
+        "height_validation"
+      ],
+      "classification": "peer_reviewed_research",
+      "title": "Evaluating U.S. Geological Survey 3D Elevation Program LiDAR data as a source for building height",
+      "edition": "Photogrammetric Engineering & Remote Sensing; DOI 10.14358/PERS.25-00156R4; 2026 publication",
+      "url": "https://doi.org/10.14358/PERS.25-00156R4",
+      "supporting_urls": [
+        "https://pubs.usgs.gov/publication/70282765"
+      ],
+      "applicability": "Research on deriving roof-to-ground building heights from classified 3DEP lidar and comparing public building-height products.",
+      "limitations": [
+        "Two contrasting urban sites only; not Posey County validation.",
+        "Abstract/USGS record reviewed; full paper not accessed in this workflow.",
+        "Reported R2/MAE values are study results, not TSM acceptance thresholds."
+      ],
+      "review_status": "peer_reviewed_abstract_reviewed",
+      "checked": "2026-11-30"
+    },
+    {
+      "id": "PAPER-PARK-2019-LIDAR-BUILDING-CLASSIFICATION",
+      "authority": "Park and Guldmann",
+      "discipline": [
+        "lidar",
+        "building_reconstruction",
+        "point_classification"
+      ],
+      "classification": "peer_reviewed_research",
+      "title": "Creating 3D city models with building footprints and LIDAR point cloud classification: A machine learning approach",
+      "edition": "Computers, Environment and Urban Systems 75 (2019), 76-89; DOI 10.1016/j.compenvurbsys.2019.01.004",
+      "url": "https://doi.org/10.1016/j.compenvurbsys.2019.01.004",
+      "applicability": "Research on classifying rooftop, wall, ground and high-outlier points for building height extraction using footprints and neighborhood features.",
+      "limitations": [
+        "Columbus, Ohio study results; not automatically transferable to Posey County or other acquisition conditions.",
+        "Abstract/publisher summary reviewed; full paper not accessed in this workflow."
+      ],
+      "review_status": "peer_reviewed_abstract_reviewed",
+      "checked": "2026-11-30"
+    }
+  ]
+}

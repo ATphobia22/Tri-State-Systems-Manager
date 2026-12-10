@@ -1,0 +1,186 @@
+{
+  "record_id": "TSM-ENG-GOV-001",
+  "title": "TSM Engineering Evidence, Model Validity, and Certification Boundary",
+  "version": "1.0.0",
+  "discipline": [
+    "engineering_governance",
+    "geodesy",
+    "hydraulics",
+    "civil",
+    "software_security"
+  ],
+  "classification": "internal_policy",
+  "status": "draft",
+  "claim_or_method": "TSM must preserve source lineage and distinguish observed, authoritative-published, derived, estimated, simulated, illustrative, unknown, unavailable, and quarantined evidence. AI/software may assist research, calculations, model execution, draft drawings, QA, and documentation but cannot independently issue PE/PLS certification, regulatory acceptance, permits, or approval-for-construction.",
+  "applicability": {
+    "jurisdictions": [
+      "IN",
+      "IL",
+      "KY"
+    ],
+    "asset_types": [
+      "terrain",
+      "buildings",
+      "parcels",
+      "roads",
+      "bridges",
+      "culverts",
+      "levees",
+      "drainage",
+      "utilities",
+      "floodplains",
+      "hydraulic_models",
+      "3d_tiles",
+      "software_releases"
+    ],
+    "intended_uses": [
+      "research",
+      "engineering_assistance",
+      "technical_review",
+      "evidence_management",
+      "draft_design_package"
+    ],
+    "preconditions": [
+      "Project scope and jurisdiction identified",
+      "Source CRS/datum/units and provenance available or product quarantined",
+      "Applicable standard edition and owner criteria identified",
+      "Required human reviewer and approval authority identified"
+    ]
+  },
+  "inputs": [
+    {
+      "name": "authoritative source record",
+      "units": "record",
+      "evidence_class": "authoritative_published"
+    },
+    {
+      "name": "survey/terrain input",
+      "units": "source units with CRS/datum",
+      "evidence_class": "observed"
+    },
+    {
+      "name": "derived geometry/calculation",
+      "units": "declared engineering units",
+      "evidence_class": "derived"
+    },
+    {
+      "name": "model result",
+      "units": "declared solver units",
+      "evidence_class": "simulated"
+    }
+  ],
+  "sources": [
+    {
+      "source_key": "USGS-LBS-2025-A",
+      "authority": "USGS National Geospatial Program",
+      "title": "Lidar Base Specification 2025 rev. A",
+      "url": "https://www.usgs.gov/ngp-standards-and-specifications/lidar-base-specification-online",
+      "edition_or_revision": "2025 rev. A",
+      "classification": "agency_specification",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "NGS-GEOID18",
+      "authority": "NOAA National Geodetic Survey",
+      "title": "GEOID18 technical details",
+      "url": "https://www.ngs.noaa.gov/GEOID/GEOID18/geoid18_tech_details.shtml",
+      "edition_or_revision": "GEOID18 / NOS NGS 72",
+      "classification": "agency_model_and_technical_report",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "USACE-HECRAS-VV",
+      "authority": "USACE Hydrologic Engineering Center",
+      "title": "HEC-RAS Verification and Validation",
+      "url": "https://www.hec.usace.army.mil/confluence/rasdocs/hgt/latest/reference-documents",
+      "edition_or_revision": "Version 7.0 reference updated September 2026",
+      "classification": "software_verification_validation_report",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "IN-PE-LAW",
+      "authority": "Indiana General Assembly / Professional Licensing Agency",
+      "title": "Indiana professional engineering statutes and rules",
+      "url": "https://www.in.gov/pla/professions/engineering-home/",
+      "edition_or_revision": "IC 25-31-1-16/-19; 864 IAC 1.1-7-3/-4; verify current text",
+      "classification": "statute_and_administrative_rule",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "NIST-SSDF-800-218",
+      "authority": "National Institute of Standards and Technology",
+      "title": "Secure Software Development Framework",
+      "url": "https://nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-218.pdf",
+      "edition_or_revision": "SP 800-218 v1.1",
+      "classification": "government_guidance",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "PAPER-ALIPOUR-2022-HECRAS-GSA",
+      "authority": "Alipour, Jafarzadegan, Moradkhani",
+      "title": "Global sensitivity analysis in hydrodynamic modeling and flood inundation mapping",
+      "url": "https://doi.org/10.1016/j.envsoft.2022.105398",
+      "edition_or_revision": "Environmental Modelling & Software 152 (2022), 105398; DOI 10.1016/j.envsoft.2022.105398",
+      "classification": "peer_reviewed_research",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "PAPER-LIU-2026-3DEP-BUILDING-HEIGHT",
+      "authority": "Liu, Shavers, Arundel, Qin",
+      "title": "Evaluating U.S. Geological Survey 3D Elevation Program LiDAR data as a source for building height",
+      "url": "https://doi.org/10.14358/PERS.25-00156R4",
+      "edition_or_revision": "Photogrammetric Engineering & Remote Sensing; DOI 10.14358/PERS.25-00156R4; 2026 publication",
+      "classification": "peer_reviewed_research",
+      "checked_at": "2026-11-30"
+    },
+    {
+      "source_key": "PAPER-PARK-2019-LIDAR-BUILDING-CLASSIFICATION",
+      "authority": "Park and Guldmann",
+      "title": "Creating 3D city models with building footprints and LIDAR point cloud classification: A machine learning approach",
+      "url": "https://doi.org/10.1016/j.compenvurbsys.2019.01.004",
+      "edition_or_revision": "Computers, Environment and Urban Systems 75 (2019), 76-89; DOI 10.1016/j.compenvurbsys.2019.01.004",
+      "classification": "peer_reviewed_research",
+      "checked_at": "2026-11-30"
+    }
+  ],
+  "assumptions": [
+    "The register contains source references, not complete copies of paywalled standards.",
+    "The project owner and responsible authority determine adopted codes and permit criteria.",
+    "All engineering calculations remain subject to scope-specific technical review."
+  ],
+  "limitations": [
+    "This internal policy is not a professional certification or legal opinion.",
+    "A successful test or solver run does not validate a project-specific engineering model.",
+    "A cryptographic signature proves integrity/identity, not engineering correctness.",
+    "Unknown or unsupported datum and source metadata must not be guessed."
+  ],
+  "validation": {
+    "procedure": "Review every engineering record against its source edition, applicability, inputs, assumptions, uncertainty, reproducibility, and required reviewer; reject unsupported claims and preserve superseded revisions.",
+    "tests": [
+      "tests/test_geodetic_fail_closed.py or the current equivalent",
+      "hydraulic analytical/laboratory benchmark suite",
+      "engineering knowledge schema validation",
+      "PostgreSQL append-only and source-link integration tests",
+      "independent human review before authorized issue"
+    ],
+    "acceptance_criteria": [
+      "All required source references resolve to registered authority records",
+      "CRS/datum/units/epoch are explicit where spatial/elevation data are used",
+      "Evidence class and limitations are visible to downstream consumers",
+      "No record reaches authorized_issue without authorized human evidence"
+    ],
+    "independent_reference": "Official agency standards, current state statutes/rules, and project owner criteria"
+  },
+  "review": {
+    "review_status": "technical_review_pending",
+    "required_roles": [
+      "TSM technical owner",
+      "Geodetic reviewer",
+      "Civil/hydraulic reviewer where applicable",
+      "Indiana PE/legal review for Indiana regulated work"
+    ],
+    "approval_authority": "Project owner and applicable licensed professional/authority; not the AI assistant",
+    "reviewer_ids": [],
+    "approved_at": null
+  }
+}
