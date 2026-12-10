@@ -24,6 +24,100 @@ The repo's existing IGIO building-prism and tile packages are separate
 derived-visualization paths and must retain their own source-count and
 datum verification gates.
 
+## Evidence-based city-twin integration and acceptance methodology
+
+The following peer-reviewed work provides methods and failure-mode evidence.
+Published study metrics are not TSM acceptance thresholds and must not be
+transferred to Mount Vernon without local independent control.
+
+### Data integration and semantic model
+
+- Jeddoub et al. (2023), [Digital Twins for cities: Analyzing the gap between
+  concepts and current implementations with a specific focus on data
+  integration](https://doi.org/10.1016/j.jag.2023.103440), distinguishes
+  schema-model, database, and application/viewer integration. TSM therefore
+  keeps source schemas and semantic objects, the spatial database, and the
+  renderer as separately testable integration boundaries.
+- Biljecki et al. (2016), [The most common geometric and semantic errors in
+  CityGML datasets](https://doi.org/10.5194/ISPRS-ANNALS-IV-2-W1-13-2016),
+  documents geometry/topology and semantic errors in real city models.
+  Validate solids, multisurfaces, ring closure, boundary-surface semantics,
+  object relationships, and identifiers before downstream simulation.
+- Cárdenas-León et al. (2026), [From Planning Question to Spatial Database:
+  A Geospatial Data Scheme-Aware Importer for Urban Digital
+  Twins](https://doi.org/10.5194/isprs-annals-xii-4-w2-2026-33-2026),
+  proposes expressing planning questions as a directed acyclic graph and
+  translating measurable concepts into a schema-aware PostGIS ingestion
+  interface. TSM should bind every ingestion task to a named question,
+  source manifest, schema version, and validation receipt.
+
+### Geometric and elevation accuracy
+
+- Biljecki et al. (2018), [The effect of acquisition error and level of detail
+  on the accuracy of spatial analyses](https://doi.org/10.1080/15230406.2017.1279986),
+  found positional error could outweigh the benefit of additional LOD in the
+  studied analyses. Prioritize independent positional accuracy and intended
+  analytical use over visual detail or LOD labels.
+- Minoo et al. (2024), [Assessing the vertical accuracy of digital elevation
+  models by quality level and land cover](https://doi.org/10.1080/2150704X.2024.2368924),
+  analyzed more than 5,200 contractor checkpoints and reported different
+  accuracy behavior by land-cover class. TSM's DEM acceptance should stratify
+  independent checkpoints by land cover, slope, and surface class and report
+  signed bias, RMSEz, robust spread/NMAD, absolute-error percentiles, sample
+  counts, and confidence intervals. The paper's numerical results describe
+  its coastal datasets, not local Mount Vernon accuracy requirements.
+- Höhle and Höhle (2009), [Accuracy assessment of digital elevation models
+  by means of robust statistical methods](https://doi.org/10.1016/j.isprsjprs.2009.02.003),
+  supports robust residual analysis rather than relying on a single RMSE
+  statistic.
+
+### Hydraulic and flood-model integration
+
+- Bodoque et al. (2022), [Developing reliable urban flood hazard mapping from
+  LiDAR data](https://doi.org/10.1016/j.jhydrol.2022.128975), demonstrates
+  that terrain geometric consistency and runoff-path representation can
+  materially change modeled flood-hazard classifications. Preserve breaklines,
+  drainage connectivity, road crowns, channels, and building barriers as
+  explicit model inputs; compare alternative terrain surfaces against
+  independent observations.
+- Mandal et al. (2025/2026), [FlowsDT: A geospatial digital twin for
+  navigating urban flood dynamics](https://doi.org/10.1016/j.compenvurbsys.2026.102414),
+  demonstrates a 1D/2D coupled urban flood twin integrating LiDAR, land cover,
+  storm-sewer geometry, historical events, and social sensing. TSM should
+  preserve the model inputs, boundary conditions, calibration evidence,
+  event observations, and scenario identifiers alongside every result.
+- Luo et al. (2025), [A CityGML ADE for flood
+  simulations](https://doi.org/10.1080/10095020.2025.2547952), provides a
+  semantic pattern for representing flood information with urban objects.
+  TSM should keep time-varying hydraulic outputs as scenario/time-series
+  entities linked to, but not overwriting, authoritative base geometry.
+
+### Scalable heterogeneous 3D data
+
+- Lonappan et al. (2026), [A Framework for Integrating and Managing
+  Heterogeneous 3D Geospatial Data in Urban Digital
+  Twins](https://doi.org/10.5194/isprs-archives-xlix-b4-2026-57-2026),
+  evaluates a modular PostGIS/pgPointCloud approach for CityGML, mobile
+  mapping point clouds, and terrain, including RANSAC/ICP alignment and
+  constrained Delaunay terrain integration. Treat this as a proof-of-concept
+  pattern to benchmark, not a production accuracy guarantee.
+
+### Required TSM acceptance sequence
+
+1. Define the planning/engineering question and required outputs.
+2. Register each source with owner, license, source URL, version, retrieval
+   time, SHA-256, declared CRS, vertical reference, epoch, units, and coverage.
+3. Validate schemas, geometry/topology, semantic relationships, and stable IDs.
+4. Validate horizontal and vertical reference independently; verify all
+   coordinate operations and required grid files.
+5. Use independent, stratified checkpoints to quantify geometric and elevation
+   error; preserve residuals and uncertainty summaries.
+6. Run model-specific calibration/validation against independent observations.
+7. Generate renderable 3D Tiles only from validated geometry and transforms;
+   retain the semantic source and provenance chain.
+8. Keep DERIVED and SIMULATED outputs separate from AUTHORITATIVE data.
+   Certification requires qualified human review and approval.
+
 ## Open-source city digital-twin implementation references
 
 These references inform the TSM architecture; they do not replace local
