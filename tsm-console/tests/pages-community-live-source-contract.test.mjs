@@ -142,7 +142,7 @@ test('Pages deep links preserve the workstation, memorial and map entry points',
   assert.doesNotMatch(route, /import 'cesium\/Build\/Cesium\/Widgets\/widgets\.css'/);
   assert.doesNotMatch(route, /import '\.\/CesiumRegionalTwinView\.css'/);
   assert.match(workflow, /FourDWorkstationView stylesheet missing from eager entry CSS/);
-  assert.match(workflow, /Lazy Pages route CSS chunk must not be emitted/);
+  assert.match(workflow, /Lazy (?:Pages route|Cesium) CSS chunk must not be emitted/);
   assert.match(workflow, /CesiumRegionalTwinView stylesheet missing from eager entry CSS/);
 });
 
