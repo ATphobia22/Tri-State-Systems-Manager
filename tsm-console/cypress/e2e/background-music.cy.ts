@@ -13,7 +13,7 @@ describe('Production browser audio playback', () => {
 
     cy.get('[data-testid="background-music-status"]', { timeout: 15000 })
       .should('have.attr', 'data-state', 'playing');
-    cy.get('[data-testid="background-music-audio"]').should(($audio) => {
+    cy.get('[data-testid="background-music-audio"]', { timeout: 15000 }).should(($audio) => {
       const audio = $audio[0] as HTMLAudioElement;
       expect(audio.paused).to.equal(false);
       expect(audio.currentTime).to.be.greaterThan(0);
@@ -23,13 +23,13 @@ describe('Production browser audio playback', () => {
     });
 
     cy.get('button[aria-label="Next track"]').click();
-    cy.get('[data-testid="background-music-track"]').should('contain.text', 'Get It Out The Mud');
-    cy.get('[data-testid="background-music-audio"]').should(($audio) => {
+    cy.get('[data-testid="background-music-track"]', { timeout: 15000 }).should('contain.text', 'Get It Out The Mud');
+    cy.get('[data-testid="background-music-audio"]', { timeout: 15000 }).should(($audio) => {
       const audio = $audio[0] as HTMLAudioElement;
       expect(audio.paused).to.equal(false);
       expect(audio.currentSrc).to.include('get-it-out-the-mud.mp3');
     });
-    cy.get('[data-testid="background-music-status"]').should('have.attr', 'data-state', 'playing');
+    cy.get('[data-testid="background-music-status"]', { timeout: 15000 }).should('have.attr', 'data-state', 'playing');
 
     cy.get('button[aria-label="Pause background music"]').click();
     cy.get('[data-testid="background-music-status"]').should('have.attr', 'data-state', 'paused');

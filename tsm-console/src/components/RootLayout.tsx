@@ -23,6 +23,12 @@ const nav = [
   { to: '/globe', label: 'Globe (MapLibre)' }, { to: '/terrain-3d', label: '3D Terrain (3DEP)' }, { to: '/platform', label: 'Platform Capabilities' },
 ];
 
+const PORTAL_MODES = [
+  { to: '/workstation', label: '4D Engineering' },
+  { to: '/cesium', label: 'Hydrologic & Cesium 4D' },
+  { to: '/scene-studio', label: 'Open World Babylon' },
+] as const;
+
 const viewerModes = [
   { to: '/atlas', label: '4D Atlas (recommended)' },
   { to: '/map', label: 'Hydraulic Map' },
@@ -125,7 +131,30 @@ export default function RootLayout() {
             </button>
             <div><div style={{ fontWeight: 700, letterSpacing: '0.05em', fontSize: '0.95rem', color: '#205a63' }}>TRI-STATE SYSTEMS MANAGER // RIVER VALLEY ENGINEERING CONSOLE</div><div style={{ fontSize: '0.7rem', color: '#526879', marginTop: 2 }}>{community?.region ?? 'Tri-State River Valley'} · {community?.county ?? 'Posey County'} · Human Authority Final</div></div>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.75rem', fontFamily: 'ui-monospace, monospace' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem', fontFamily: 'ui-monospace, monospace' }}>
+            <nav aria-label="4D Portal Modes" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', background: '#f1f6f8', padding: '0.25rem', borderRadius: 10, border: '1px solid #d5e3e8' }}>
+              {PORTAL_MODES.map((mode) => (
+                <NavLink
+                  key={mode.to}
+                  to={mode.to}
+                  style={({ isActive }) => ({
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    minHeight: 34,
+                    padding: '0.25rem 0.65rem',
+                    borderRadius: 7,
+                    fontSize: '0.75rem',
+                    fontFamily: 'system-ui, sans-serif',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    color: isActive ? '#ffffff' : '#17324d',
+                    background: isActive ? '#0b7185' : 'transparent',
+                  })}
+                >
+                  {mode.label}
+                </NavLink>
+              ))}
+            </nav>
             {community && <div><span style={{ color: '#526879' }}>Scope </span><span style={{ color: '#205a63', fontWeight: 600 }}>{community.township}</span></div>}
             <div><span style={{ color: '#526879' }}>Access </span><span style={{ color: '#205a63' }}>{auth ? `Authenticated: ${auth.uid.slice(0, 16)}…` : 'PUBLIC — no account required'}</span></div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#526879', fontWeight: 600 }}>

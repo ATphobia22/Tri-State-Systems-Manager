@@ -21,6 +21,7 @@ export default defineConfig({
           launchOptions.args.push("--enable-unsafe-swiftshader");
           launchOptions.args.push("--disable-gpu-sandbox");
           launchOptions.args.push("--no-sandbox");
+          launchOptions.args.push("--mute-audio");
         }
         return launchOptions;
       });

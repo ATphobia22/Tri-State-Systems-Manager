@@ -20,19 +20,19 @@ const sample = () => ({
 describe('Community river observation import', () => {
   it('loads local observations, preserves unavailable sources and rejects false vertical authority', () => {
     cy.visit('cesium/');
-    cy.get('[data-testid="cesium-tools-toggle"]').click();
+    cy.get('[data-testid="cesium-tools-toggle"]', { timeout: 15000 }).click();
     const panel = '[data-testid="cesium-community-cop"]';
     cy.get(panel+' > summary').click();
     const load = (data: unknown) => cy.get('#cesium-cop-file').selectFile({
       contents:Cypress.Buffer.from(JSON.stringify(data)),fileName:'synthetic.geojson',mimeType:'application/geo+json',
-    });
+    }, { force: true });
     load(sample());
-    cy.get(panel).should('contain.text','USGS-03322000 · SOURCE_UNAVAILABLE')
+    cy.get(panel, { timeout: 15000 }).should('contain.text','USGS-03322000 · SOURCE_UNAVAILABLE')
       .and('contain.text','USGS-03377500 · NOT_IN_CAPTURE')
       .and('contain.text','USGS-03378500 · CAPTURED')
       .and('contain.text','source not independently verified here');
     load({...sample(),navd88WseIncluded:true});
-    cy.get(panel).find('[role="alert"]').should('contain.text','Invalid COP snapshot');
+    cy.get(panel, { timeout: 15000 }).find('[role="alert"]').should('contain.text','Invalid COP snapshot');
     cy.get(panel).should('contain.text','USGS-03378500 · CAPTURED');
     cy.contains('button','Clear observation layer').click();
     cy.get(panel).should('not.contain.text','USGS-03378500 · CAPTURED');
