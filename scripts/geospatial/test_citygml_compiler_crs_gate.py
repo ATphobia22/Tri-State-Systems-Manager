@@ -105,7 +105,8 @@ class CityJsonCrsGateTests(unittest.TestCase):
         self.assertEqual(extension["type"], "CityJSONExtension")
         self.assertEqual(extension["versionCityJSON"], "2.0")
         self.assertEqual(extension["url"], "https://raw.githubusercontent.com/ATphobia22/Tri-State-Systems-Manager/main/schemas/tsm-asce38.ext.json")
-        attributes = extension["extraAttributes"]["Building"]["properties"]
+        attributes = extension["extraAttributes"]["Building"]
+        self.assertNotIn("properties", attributes)
         self.assertEqual(set(attributes), {
             "+TSM_ASCE38_ql",
             "+TSM_ASCE38_height_source",
