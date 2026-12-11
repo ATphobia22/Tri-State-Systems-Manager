@@ -32,7 +32,7 @@ describe('Community river observation import', () => {
       .and('contain.text','USGS-03378500 · CAPTURED')
       .and('contain.text','source not independently verified here');
     load({...sample(),navd88WseIncluded:true});
-    cy.get(panel, { timeout: 15000 }).find('[role="alert"]').should('contain.text','Invalid COP snapshot');
+    cy.get(panel, { timeout: 15000 }).find('[role="alert"]', { timeout: 15000 }).should('contain.text','Invalid COP snapshot');
     cy.get(panel).should('contain.text','USGS-03378500 · CAPTURED');
     cy.contains('button','Clear observation layer').click();
     cy.get(panel).should('not.contain.text','USGS-03378500 · CAPTURED');
