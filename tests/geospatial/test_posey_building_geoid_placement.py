@@ -15,11 +15,14 @@ BUILDER = Path(__file__).resolve().parents[2] / "scripts/geospatial/build-buildi
 def feature(*, undulation: float | None = None, partial: bool = False) -> dict:
     p = {
         "igioObjectId": 501, "groundElevationFt": 382.0,
+        "elevationDatumEvidenceClass": "INDEPENDENTLY_VERIFIED_SOURCE",
+        "elevationVerticalDatum": "NAVD88",
+        "elevationVerticalUnits": "ftUS",
         "groundElevationDatum": "NAVD88",
         "groundElevationUnit": "ftUS",
         "lidarHeightFt": 18.0, "lidarHeightStatus": "OK",
-        "heightProvenance": "OBSERVED", "lidarHeightDatum": "NAVD88",
-        "lidarHeightUnit": "ftUS",
+        "heightProvenance": "DERIVED", "lidarHeightDatum": "NAVD88",
+        "lidarHeightUnit": "ftUS", "lidarHeightDatumVerified": True,
     }
     if undulation is not None:
         p["geoidUndulationM"] = undulation
@@ -100,7 +103,7 @@ class GeoidPlacementTests(unittest.TestCase):
         proc, tileset, rejection = build(invalid)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIsNone(tileset)
-        self.assertIn("ftUS", rejection["rejected"][0]["reason"])
+        self.assertIn("UNAVAILABLE_GROUND_ELEVATION", rejection["rejected"][0]["reason"])
 
     def test_unknown_roof_units_refuses_geoid_application(self):
         invalid = feature(undulation=-30.302)
@@ -108,7 +111,7 @@ class GeoidPlacementTests(unittest.TestCase):
         proc, tileset, rejection = build(invalid)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIsNone(tileset)
-        self.assertIn("ftUS", rejection["rejected"][0]["reason"])
+        self.assertIn("UNAVAILABLE_LIDAR_HEIGHT", rejection["rejected"][0]["reason"])
 
     def test_incorrect_horizontal_frame_blocks_geoid_application(self):
         invalid = feature(undulation=-30.302)
