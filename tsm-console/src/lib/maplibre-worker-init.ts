@@ -1,10 +1,10 @@
 import * as maplibregl from 'maplibre-gl';
-import MaplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-csp-worker.js?worker&url';
+import MaplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
 let workerInitialized = false;
 
 /**
- * Configure MapLibre GL's CSP worker URL for subpath hosting (e.g. /Tri-State-Systems-Manager/)
+ * Configure MapLibre GL's worker URL for subpath hosting (e.g. /Tri-State-Systems-Manager/)
  * and strict worker-src 'self' blob: CSP policies (including iOS Safari).
  */
 export function initMaplibreWorker(): void {
