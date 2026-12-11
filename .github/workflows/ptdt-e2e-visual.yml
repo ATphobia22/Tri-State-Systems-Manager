@@ -98,6 +98,10 @@ jobs:
           echo "3D Tiles artifacts present"
       - name: Build production application for browser validation
         if: ${{ steps.cypress.outputs.configured == 'true' }}
+        env:
+          VITE_PAGES_BASE_PATH: /Tri-State-Systems-Manager/
+          VITE_TSM_PAGES_ATLAS_HOME: 'true'
+          VITE_TSM_PAGES_WORKSTATION_HOME: 'true'
         run: npm run build
 
       - name: Start production preview server
