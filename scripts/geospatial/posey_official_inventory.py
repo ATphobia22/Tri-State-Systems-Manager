@@ -209,6 +209,7 @@ def build_inventory(*, snapshot: Path | None = None, geometry_dir: Path | None =
         "source_filter": WHERE, "source_objectid_field": "objectid",
         "official_feature_count": len(ids),
         "official_sorted_objectids_sha256": digest(canonical(ids)),
+        "official_objectids": ids,
         "official_response_receipts": receipts,
         "snapshot": snapshot_result,
         "downloaded_geometry_pages": geometry,
@@ -239,6 +240,8 @@ def write_sealed(receipt: dict, output: Path) -> str:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", required=True, type=Path)
+    p.add_argument("--require-live", action="store_true", required=True,
+                   help="Require a fresh official IGIO response; no offline or historical substitution is permitted")
     p.add_argument("--snapshot", type=Path, help="Optional existing ID-bearing GeoJSON")
     p.add_argument("--geometry-dir", type=Path, help="Download and hash all official geometry pages")
     a = p.parse_args()
