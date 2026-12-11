@@ -44,7 +44,7 @@
       "known_parameters": [],
       "source_registry_ref": "data/schemas/tsm-indiana-data-catalog-v1.json",
       "limitations": [
-        "Frozen BFE points/lines snapshot — reference only. 0.35 GB. Frozen ~2025-08-26 vintage; not current-effective data."
+        "Frozen BFE points/lines snapshot \u2014 reference only. 0.35 GB. Frozen ~2025-08-26 vintage; not current-effective data."
       ],
       "record_version": 1
     },
@@ -61,7 +61,7 @@
       "known_parameters": [],
       "source_registry_ref": "data/schemas/tsm-indiana-data-catalog-v1.json",
       "limitations": [
-        "Frozen FIRM panel index — reference only. 0.07 GB. Frozen ~2025-08-26 vintage."
+        "Frozen FIRM panel index \u2014 reference only. 0.07 GB. Frozen ~2025-08-26 vintage."
       ],
       "record_version": 1
     },
@@ -78,14 +78,14 @@
       "known_parameters": [],
       "source_registry_ref": "data/schemas/tsm-indiana-data-catalog-v1.json",
       "limitations": [
-        "Frozen Letters of Map Amendment points — reference only; may aid historical LOMA research around the anchor case. 0.12 GB. Frozen ~2025-08-26 vintage."
+        "Frozen Letters of Map Amendment points \u2014 reference only; may aid historical LOMA research around the anchor case. 0.12 GB. Frozen ~2025-08-26 vintage."
       ],
       "record_version": 1
     },
     {
       "source_id": "datarescue-hifld-nfhl-areas-eastern-us",
       "publisher": "DHS HIFLD Open, archived by Data Rescue Project / DataLumos",
-      "title": "Data Rescue: HIFLD Open NFHL Areas — Eastern US (archived snapshot)",
+      "title": "Data Rescue: HIFLD Open NFHL Areas \u2014 Eastern US (archived snapshot)",
       "canonical_uri": "https://www.datalumos.org/datalumos/project/240862/version/V1/view",
       "authority_class": "SECONDARY",
       "verification_status": "ARCHIVE_BACKUP",
@@ -255,7 +255,7 @@
     {
       "source_id": "indiana-elevation-2016-2020",
       "publisher": "Indiana Geographic Information Office",
-      "title": "Indiana 2016–2020 Elevation ImageServer",
+      "title": "Indiana 2016\u20132020 Elevation ImageServer",
       "canonical_uri": "https://di-ingov.img.arcgis.com/arcgis/rest/services/DynamicWebMercator/Indiana_2016_2020_DEM/ImageServer",
       "authority_class": "OFFICIAL_GOVERNMENT",
       "verification_status": "VERIFIED",
@@ -400,7 +400,7 @@
       "access_protocol": "OFFICIAL_PDF_PUBLICATION",
       "query_profile": "static_publication",
       "known_parameters": [],
-      "source_registry_ref": "Indiana IGIO Strategic Plan 2022–2027 addendum",
+      "source_registry_ref": "Indiana IGIO Strategic Plan 2022\u20132027 addendum",
       "limitations": [
         "Strategic recommendations are not adopted technical specifications unless separately approved.",
         "Review update dates and responsible stewards before treating action items as current policy."
@@ -659,7 +659,7 @@
       "known_parameters": [],
       "source_registry_ref": "data/schemas/tsm-indiana-data-catalog-v1.json",
       "limitations": [
-        "Levee system geometries, inspections, and published accreditation context — Evidence plane only; no automatic regulatory determination"
+        "Levee system geometries, inspections, and published accreditation context \u2014 Evidence plane only; no automatic regulatory determination"
       ],
       "record_version": 1
     },
@@ -793,7 +793,7 @@
     {
       "source_id": "USGS-SGMC-GEMS-2026",
       "publisher": "U.S. Geological Survey, National Cooperative Geologic Mapping Program",
-      "title": "GeMS State Geologic Map Compilation (SGMC), CONUS — 2026 USGS data release",
+      "title": "GeMS State Geologic Map Compilation (SGMC), CONUS \u2014 2026 USGS data release",
       "canonical_uri": "https://www.usgs.gov/data/geologic-map-schema-gems-version-state-geologic-map-compilation-sgmc-geodatabase-conterminous",
       "authority_class": "AUTHORITATIVE_SCIENTIFIC",
       "verification_status": "official-release-catalog-verified-not-downloaded",
@@ -827,7 +827,7 @@
     {
       "source_id": "usgs-tnm-access",
       "publisher": "USGS National Geospatial Program",
-      "title": "USGS The National Map — TNMAccess API",
+      "title": "USGS The National Map \u2014 TNMAccess API",
       "canonical_uri": "https://tnmaccess.nationalmap.gov/api/v1/",
       "authority_class": "OFFICIAL_GOVERNMENT",
       "verification_status": "VERIFIED",
@@ -980,70 +980,10 @@
       "domain": "telemetry_environment",
       "title": "River, weather and environmental telemetry",
       "source_ids": [
-        {
-          "source_id": "NOAA_NWM",
-          "publisher": "NOAA/NWS",
-          "title": "NOAA_NWM",
-          "canonical_uri": "https://api.water.noaa.gov",
-          "authority_class": "OFFICIAL_GOVERNMENT",
-          "verification_status": "retired",
-          "data_domain": "telemetry_environment",
-          "access_protocol": "HTTP_API",
-          "query_profile": "http_api",
-          "known_parameters": [],
-          "source_registry_ref": "data/fabrics/live/tsm-live-hydrology-fabric-v1.json",
-          "limitations": [
-            "Preserve observation/forecast/model classes separately; require station identity, observation time, units, qualifiers, datum, freshness and pagination receipts."
-          ]
-        },
-        {
-          "source_id": "NOAA_NWPS",
-          "publisher": "NOAA/NWS",
-          "title": "NOAA_NWPS",
-          "canonical_uri": "https://api.water.noaa.gov/nwps/v1",
-          "authority_class": "OFFICIAL_GOVERNMENT",
-          "verification_status": "PENDING_LIVE_SNAPSHOT_RECEIPT",
-          "data_domain": "hydrology_hydraulics_flood",
-          "access_protocol": "HTTP_API",
-          "query_profile": "noaa_nwps",
-          "known_parameters": [],
-          "source_registry_ref": "data/fabrics/live/tsm-live-hydrology-fabric-v1.json",
-          "limitations": [
-            "Preserve observation/forecast/model classes separately; require station identity, observation time, units, qualifiers, datum, freshness and pagination receipts."
-          ]
-        },
-        {
-          "source_id": "noaa-nwps-api",
-          "publisher": "NOAA / NWS Office of Water Prediction",
-          "title": "NOAA National Water Prediction Service (NWPS) API",
-          "canonical_uri": "https://api.water.noaa.gov/nwps/v1/",
-          "authority_class": "OFFICIAL_GOVERNMENT",
-          "verification_status": "VERIFIED",
-          "data_domain": "hydrology_hydraulics_flood",
-          "access_protocol": "HTTP_API",
-          "query_profile": "catalog_or_download",
-          "known_parameters": [],
-          "source_registry_ref": "data/schemas/tsm-indiana-data-catalog-v1.json",
-          "limitations": [
-            "Replaced AHPS in 2024. Prefer NWPS for forecasts; USGS Water Data for instantaneous observed stage/discharge."
-          ]
-        },
-        {
-          "source_id": "usgs-waterdata-apis",
-          "publisher": "USGS Water Mission Area",
-          "title": "USGS Water Data APIs (modernized) + legacy WaterServices",
-          "canonical_uri": "https://api.waterdata.usgs.gov/",
-          "authority_class": "OFFICIAL_GOVERNMENT",
-          "verification_status": "VERIFIED",
-          "data_domain": "geodesy_elevation_lidar",
-          "access_protocol": "HTTP_API",
-          "query_profile": "usgs_waterdata_ogcapi",
-          "known_parameters": [],
-          "source_registry_ref": "data/schemas/tsm-indiana-data-catalog-v1.json",
-          "limitations": [
-            "Modern Water Data APIs are the runtime path. Legacy IV remains operational as of 2026-09 but is scheduled for decommissioning in early 2027; retain only for historical compatibility/verification."
-          ]
-        }
+        "NOAA_NWM",
+        "NOAA_NWPS",
+        "noaa-nwps-api",
+        "usgs-waterdata-apis"
       ],
       "required_controls": [
         "station ID",
@@ -4140,7 +4080,7 @@
     },
     {
       "standard_id": "ISO-19115-1",
-      "title": "Geographic information — Metadata — Fundamentals",
+      "title": "Geographic information \u2014 Metadata \u2014 Fundamentals",
       "edition": "19115-1:2014 (FGDC endorsed; check revision before export)",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/metadata/iso-standards",
@@ -4153,7 +4093,7 @@
     },
     {
       "standard_id": "ISO-19111",
-      "title": "Geographic information — Referencing by coordinates",
+      "title": "Geographic information \u2014 Referencing by coordinates",
       "edition": "family reference; edition not pinned",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/resources/download-geospatial-standards",
@@ -4166,7 +4106,7 @@
     },
     {
       "standard_id": "ISO-19110",
-      "title": "Geographic information — Methodology for feature cataloguing",
+      "title": "Geographic information \u2014 Methodology for feature cataloguing",
       "edition": "family reference; edition not pinned",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/resources/download-geospatial-standards",
@@ -4178,7 +4118,7 @@
     },
     {
       "standard_id": "ISO-19157-1-2023",
-      "title": "Geographic information — Data quality — General requirements",
+      "title": "Geographic information \u2014 Data quality \u2014 General requirements",
       "edition": "2023",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.iso.org/standard/78900.html",
@@ -4216,7 +4156,7 @@
     },
     {
       "standard_id": "OGC-WATERML-2.0",
-      "title": "OGC WaterML 2.0 — Time series",
+      "title": "OGC WaterML 2.0 \u2014 Time series",
       "edition": "2.0",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.ogc.org/standards/waterml/",
@@ -4266,7 +4206,7 @@
     },
     {
       "standard_id": "FGDC-STD-014.1-2008",
-      "title": "Geographic information Framework Data Standard — Cadastral",
+      "title": "Geographic information Framework Data Standard \u2014 Cadastral",
       "edition": "2008",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/standards/projects/framework-data-standard/GI_FrameworkDataStandard_Part1_Cadastral.pdf",
@@ -4278,7 +4218,7 @@
     },
     {
       "standard_id": "FGDC-STD-014.3-2008",
-      "title": "Geographic information Framework Data Standard — Elevation",
+      "title": "Geographic information Framework Data Standard \u2014 Elevation",
       "edition": "2008",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/standards/projects/framework-data-standard/GI_FrameworkDataStandard_Part3_Elevation.pdf",
@@ -4290,7 +4230,7 @@
     },
     {
       "standard_id": "FGDC-STD-014.4-2008",
-      "title": "Geographic information Framework Data Standard — Geodetic Control",
+      "title": "Geographic information Framework Data Standard \u2014 Geodetic Control",
       "edition": "2008",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/standards/projects/framework-data-standard/GI_FrameworkDataStandard_Part4_GeodeticControl.pdf",
@@ -4302,7 +4242,7 @@
     },
     {
       "standard_id": "FGDC-STD-014.6-2008",
-      "title": "Geographic information Framework Data Standard — Hydrography",
+      "title": "Geographic information Framework Data Standard \u2014 Hydrography",
       "edition": "2008",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/standards/projects/framework-data-standard/GI_FrameworkDataStandard_Part6_Hydrography.pdf",
@@ -4314,7 +4254,7 @@
     },
     {
       "standard_id": "FGDC-STD-014.7-2008",
-      "title": "Geographic information Framework Data Standard — Transportation Base",
+      "title": "Geographic information Framework Data Standard \u2014 Transportation Base",
       "edition": "2008",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/standards/projects/framework-data-standard/GI_FrameworkDataStandard_Part7_Transportation_Base.pdf",
@@ -4338,7 +4278,7 @@
     },
     {
       "standard_id": "ISO-19139",
-      "title": "Geographic information — Metadata — XML schema implementation",
+      "title": "Geographic information \u2014 Metadata \u2014 XML schema implementation",
       "edition": "family reference; edition not pinned",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/metadata/iso-standards",
@@ -4350,7 +4290,7 @@
     },
     {
       "standard_id": "FGDC-STD-014.7c-2008",
-      "title": "Geographic Information Framework Data Standard — Transportation Road",
+      "title": "Geographic Information Framework Data Standard \u2014 Transportation Road",
       "edition": "2008",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://www.fgdc.gov/standards/projects/framework-data-standard/GI_FrameworkDataStandard_Part7c_Transportation_Road.pdf",
@@ -4376,7 +4316,7 @@
     },
     {
       "standard_id": "USGS-GEMS-2020",
-      "title": "USGS GeMS — Geologic Map Schema (Techniques and Methods 11-B10)",
+      "title": "USGS GeMS \u2014 Geologic Map Schema (Techniques and Methods 11-B10)",
       "edition": "2020, official GeMS publication (check later implementation/submission guidance separately)",
       "status": "REFERENCE_ACTIVE",
       "reference_uri": "https://ngmdb.usgs.gov/Info/standards/GeMS/",
