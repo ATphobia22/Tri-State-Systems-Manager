@@ -32,6 +32,7 @@ from backend.api.v1.asset_registry import router as asset_registry_router
 from backend.api.v1.environmental_journal import router as environmental_journal_router
 from backend.geospatial.incident_layers import router as incident_layer_router
 from backend.geospatial.source_discovery import router as geospatial_source_discovery_router
+from backend.api.v1.ce_c import router as ce_c_router
 
 import httpx
 
@@ -207,6 +208,7 @@ app.include_router(asset_registry_router)
 app.include_router(environmental_journal_router)
 app.include_router(incident_layer_router)
 app.include_router(geospatial_source_discovery_router)
+app.include_router(ce_c_router)
 
 
 

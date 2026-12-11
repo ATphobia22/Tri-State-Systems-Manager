@@ -30,6 +30,7 @@ services:
     profiles: ["offline"]
     depends_on:
       - postgis
+    command: ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8080"]
     environment:
       TSM_OFFLINE_MODE: "true"
       TSM_QUARANTINE_DIR: /var/tsm/quarantine

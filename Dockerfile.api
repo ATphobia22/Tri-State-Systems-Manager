@@ -1,4 +1,4 @@
-# PTDT v35 — API / solver test image (pure-Python path)
+# PTDT v35 & CE-C 4D Digital Twin — API / solver image (pure-Python path)
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -9,6 +9,13 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
 COPY backend /app/backend
 COPY scripts /app/scripts
+COPY geodetic_etl /app/geodetic_etl
+COPY hydraulics /app/hydraulics
+COPY provenance_ledger /app/provenance_ledger
+COPY tiles_3d /app/tiles_3d
+COPY reporting_typst /app/reporting_typst
+COPY api /app/api
+COPY database /app/database
 
 ENV PYTHONPATH=/app
 ENV PTDT_CRS=EPSG:2966

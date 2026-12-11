@@ -25,8 +25,9 @@ describe('Source-governed regional Atlas navigation and startup', () => {
     cy.contains('.tsm-atlas-stage-toolbar label', 'Posey 3D buildings').find('input').should('exist');
   });
 
-  it('does not pretend a blocked OpenFreeMap style is real imagery', () => {
-    cy.intercept({method: 'GET', url: /^https:\/\/tiles\.openfreemap\.org\/styles\/liberty(?:\?.*)?$/ }, { forceNetworkError: true });
+  it('does not pretend blocked external basemap styles are real imagery', () => {
+    cy.intercept({ method: 'GET', url: /^https:\/\/tiles\.openfreemap\.org\/styles\/liberty(?:\?.*)?$/ }, { forceNetworkError: true });
+    cy.intercept({ method: 'GET', url: /^https:\/\/basemaps\.cartocdn\.com\/gl\/voyager-gl-style\/style\.json(?:\?.*)?$/ }, { forceNetworkError: true });
     // A later successful overlay must never erase the failed-basemap disclosure.
     cy.intercept('GET', 'https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer/0/query*', {
       delay: 500,

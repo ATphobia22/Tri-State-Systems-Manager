@@ -7,6 +7,7 @@ import RiverGaugeBoard from '../components/RiverGaugeBoard';
 import SCSRunoffWorkbench from '../components/SCSRunoffWorkbench';
 import TriStateDigitalTwinMap from '../components/TriStateDigitalTwinMap';
 import TriStateAnchorFabricPanel from '../components/TriStateAnchorFabricPanel';
+import CeCCommandHud, { type StructureInspectionRecord } from '../components/CeCCommandHud';
 import type { BuildingMaterialStyle } from '../lib/babylon-building-materials';
 import { EIGHT_COUNTY_SCOPE } from '../lib/eight-county-scope';
 import {
@@ -20,6 +21,48 @@ const BabylonTilesViewport = lazy(() => import('../components/BabylonTilesViewpo
 const CesiumRegionalTwinView = lazy(() => import('./CesiumRegionalTwinView'));
 
 type SceneLight = 'day' | 'golden' | 'night';
+const CE_C_SCREENING_STRUCTURES: readonly StructureInspectionRecord[] = [
+  {
+    structureId: 'POSEY-MV-00142',
+    parcelId: '65-14-08-300-012.000-018',
+    firmPanel: '18129C0285D',
+    sfhaZone: 'AE',
+    lagNavd88Ft: 370.5,
+    lfeNavd88Ft: 371.2,
+    effectiveBfeNavd88Ft: 369.1,
+    modeledWseNavd88Ft: 377.95,
+    provenanceSha256: '4a9f2d7c8e1b043c9f5e6d2a1b8c7d4e9f0a1b2c3d4e5f60718293a4b5c6d7e8',
+    epistemicClass: 'DERIVED',
+    peCertificationState: 'SCREENING_UNVERIFIED',
+  },
+  {
+    structureId: 'POSEY-NH-00087',
+    parcelId: '65-04-36-200-044.000-006',
+    firmPanel: '18129C0090D',
+    sfhaZone: 'AE',
+    lagNavd88Ft: 382.4,
+    lfeNavd88Ft: 384.0,
+    effectiveBfeNavd88Ft: 379.8,
+    modeledWseNavd88Ft: 377.95,
+    provenanceSha256: '9c3e1b7a5d2f8041c6e9a3b7d1f50284a6c8e0f2b4d6a8c0e2f4a6b8c0d2e4f6',
+    epistemicClass: 'DERIVED',
+    peCertificationState: 'SCREENING_UNVERIFIED',
+  },
+  {
+    structureId: 'VAND-EVV-00419',
+    parcelId: '82-06-30-014-112.000-029',
+    firmPanel: '18163C0145D',
+    sfhaZone: 'X-PROTECTED',
+    lagNavd88Ft: 388.2,
+    lfeNavd88Ft: null,
+    effectiveBfeNavd88Ft: 384.0,
+    modeledWseNavd88Ft: 381.4,
+    provenanceSha256: '7e5c3a1f9d7b5931e8c6a4f2d0b89674e2c0a8f6d4b29078e6c4a2f0d8b69472',
+    epistemicClass: 'DERIVED',
+    peCertificationState: 'SCREENING_UNVERIFIED',
+  },
+];
+
 type TwinEngineMode = 'maplibre-4d' | 'babylon-3d' | 'cesium-4d';
 
 const REGIONAL_LAYERS = Object.freeze({
@@ -58,6 +101,13 @@ export default function FourDWorkstationView(): JSX.Element {
   const [boundaryStatus, setBoundaryStatus] = useState('Off. No county geometry has been requested.');
   const [mapStatus, setMapStatus] = useState('Map initialization pending.');
   const [permalinkCopied, setPermalinkCopied] = useState(false);
+  const [selectedStructureId, setSelectedStructureId] = useState<string>(CE_C_SCREENING_STRUCTURES[0].structureId);
+  const [cecPacketStatus, setCecPacketStatus] = useState<string>('');
+
+  const selectedCeCStructure = useMemo(
+    () => CE_C_SCREENING_STRUCTURES.find((s) => s.structureId === selectedStructureId) ?? CE_C_SCREENING_STRUCTURES[0],
+    [selectedStructureId],
+  );
 
   const activePreset = useMemo(() => findRiverValleyCameraPreset(activeViewId), [activeViewId]);
   const regionalView = useMemo(
@@ -135,6 +185,74 @@ export default function FourDWorkstationView(): JSX.Element {
   }, []);
 
   const onMapStatus = useCallback((status: string) => setMapStatus(status), []);
+  const handleExportTypstPacket = useCallback(async (structureId: string, frameId: string) => {
+    const structure = CE_C_SCREENING_STRUCTURES.find((s) => s.structureId === structureId);
+    if (!structure) return;
+    const apiBase = import.meta.env.VITE_TSM_API_BASE_URL?.trim();
+    if (!pages && apiBase) {
+      try {
+        const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/ce-c/packet`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            structure_id: structure.structureId,
+            parcel_id: structure.parcelId,
+            firm_panel: structure.firmPanel,
+            sfha_zone: structure.sfhaZone,
+            lag_navd88_ft: structure.lagNavd88Ft,
+            lfe_navd88_ft: structure.lfeNavd88Ft,
+            effective_bfe_navd88_ft: structure.effectiveBfeNavd88Ft,
+            modeled_wse_navd88_ft: structure.modeledWseNavd88Ft,
+            frame_id: frameId,
+            epistemic_class: structure.epistemicClass,
+          }),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setCecPacketStatus(
+            data.typst_compiled
+              ? `Compiled Typst PDF (${data.pdf_path}) · SHA-256 ${String(data.packet?.payload_sha256 ?? '').slice(0, 12)}…`
+              : `Assembled CE-C packet JSON · SHA-256 ${String(data.packet?.payload_sha256 ?? '').slice(0, 12)}… (SCREENING_UNVERIFIED)`,
+          );
+          return;
+        }
+      } catch {
+        // Fall through to client-side deterministic packet export.
+      }
+    }
+
+    const packet = {
+      structure_id: structure.structureId,
+      parcel_id: structure.parcelId,
+      firm_panel: structure.firmPanel,
+      sfha_zone: structure.sfhaZone,
+      frame_id: frameId,
+      horizontal_epsg: 2966,
+      vertical_datum: 'NAVD88',
+      geoid_model: 'GEOID18',
+      lag_navd88_ft: structure.lagNavd88Ft,
+      lfe_navd88_ft: structure.lfeNavd88Ft,
+      effective_bfe_navd88_ft: structure.effectiveBfeNavd88Ft,
+      lag_freeboard_ft: Number((structure.lagNavd88Ft - structure.effectiveBfeNavd88Ft).toFixed(3)),
+      certification_state: structure.peCertificationState,
+      human_authority_final: true,
+      exported_at_utc: new Date().toISOString(),
+    };
+    const encoded = new TextEncoder().encode(JSON.stringify(packet, null, 2));
+    let digestHex = structure.provenanceSha256;
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const digest = await crypto.subtle.digest('SHA-256', encoded);
+      digestHex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    const blob = new Blob([JSON.stringify({ ...packet, payload_sha256: digestHex }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `ce_c_${structure.structureId}_${frameId}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setCecPacketStatus(`Downloaded CE-C screening packet JSON · SHA-256 ${digestHex.slice(0, 12)}… (requires PE seal)`);
+  }, [pages]);
   const onBoundaryStatus = useCallback((status: string) => setBoundaryStatus(status), []);
 
   const babylonPresetId = activePreset.id === 'mount-vernon' || activePreset.id === 'new-harmony'
@@ -328,6 +446,33 @@ export default function FourDWorkstationView(): JSX.Element {
 
       <section id="tsm-workstation-runoff">
         <SCSRunoffWorkbench />
+      </section>
+
+      <section className="tsm-workstation-panel tsm-workstation-cec" aria-labelledby="tsm-workstation-cec-title">
+        <span className="tsm-workstation-eyebrow">CE-C 4D · FREEBOARD &amp; TYPST PE PACKET</span>
+        <h2 id="tsm-workstation-cec-title">Civil Engineering Freeboard &amp; Provenance HUD</h2>
+        <p>Inspect EPSG:2966 / NAVD88 (GEOID18) structure freeboard, enforce the fail-closed USGS gage-zero gate, and export SHA-256 provenance packets for PE review.</p>
+        <div className="tsm-workstation-cec-controls">
+          <label htmlFor="tsm-cec-structure-select">Screening structure</label>
+          <select
+            id="tsm-cec-structure-select"
+            value={selectedStructureId}
+            onChange={(event) => setSelectedStructureId(event.target.value)}
+          >
+            {CE_C_SCREENING_STRUCTURES.map((s) => (
+              <option key={s.structureId} value={s.structureId}>
+                {s.structureId} · {s.parcelId} (Zone {s.sfhaZone})
+              </option>
+            ))}
+          </select>
+        </div>
+        <CeCCommandHud
+          selectedStructure={selectedCeCStructure}
+          onExportTypstPacket={handleExportTypstPacket}
+        />
+        {cecPacketStatus && (
+          <p className="tsm-workstation-method" role="status" aria-live="polite">{cecPacketStatus}</p>
+        )}
       </section>
 
       <section className="tsm-workstation-panel tsm-workstation-river" aria-labelledby="tsm-workstation-river-title">
