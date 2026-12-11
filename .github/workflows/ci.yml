@@ -207,7 +207,9 @@ jobs:
           mkdir -p artifacts/v35.1
           npm run sign:evidence -- --output artifacts/v35.1/evidence-manifest.json package.json package-lock.json
       - name: Test suites
-        run: npm run test:all
+        run: |
+          npm run test:all
+          node --test tests/tsm-asce38-extension-contract.test.mjs
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
