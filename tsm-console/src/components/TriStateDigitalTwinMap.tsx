@@ -467,7 +467,9 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
       maxZoom: 19,
       maxBounds: props.regionalAtlas ? REGIONAL_MAX_BOUNDS : MAX_BOUNDS,
       cooperativeGestures: true,
-      fadeDuration: 300,
+      // Disable tile cross-fades in the high-motion cinematic view. The 300 ms
+      // default can look like repeated opacity flashes while pitched terrain tiles stream.
+      fadeDuration: 0,
     });
     mapRef.current = map;
     const resizeMap = (): void => {
