@@ -2,10 +2,15 @@
  * Full cinematic engineering experience — wired math, sources, streaming labels,
  * animation timeline, freeboard, gage discipline. PRESENTATION + MODEL_SIMULATION.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import TriStateDigitalTwinMap from "../components/TriStateDigitalTwinMap";
 import CesiumRegionalTwinView from "./CesiumRegionalTwinView";
+
+// The engineering timeline updates at display refresh rate. Keep GPU map trees
+// outside that React render loop so the map canvas and renderer stay stable.
+const StableMapLibreCinema = memo(TriStateDigitalTwinMap);
+const StableCesiumCinema = memo(CesiumRegionalTwinView);
 import { prefersReducedMotion } from "../lib/reduced-motion";
 import {
   CINEMA_SITE,
@@ -75,8 +80,8 @@ export default function CinematicEngineeringExperienceView(): React.JSX.Element 
       <div style={{ display: "flex", flexWrap: "wrap", flex: 1, minHeight: 0 }}>
       <section style={{ position: "relative", flex: "1 1 540px", minWidth: 0, minHeight: "min(75dvh, 790px)", borderRight: "1px solid #1e293b" }}>
         {renderer === 'cesium'
-          ? <CesiumRegionalTwinView autoFlyover={playing} onFlyoverChange={setPlaying} />
-          : <TriStateDigitalTwinMap hideSidebar regionalAtlas cinematicTour={playing}
+          ? <StableCesiumCinema autoFlyover={playing} onFlyoverChange={setPlaying} />
+          : <StableMapLibreCinema hideSidebar regionalAtlas cinematicTour={playing}
               onTourReducedMotion={stopTourForReducedMotion} />}
         {/* The engineering model timeline is displayed OVER the actual map; it is not the rendered camera pose. */}
         {hudOpen && <div id="tsm-cinema-model-overlay"
