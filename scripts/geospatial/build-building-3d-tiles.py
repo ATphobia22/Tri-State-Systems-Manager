@@ -410,6 +410,180 @@ def glb(positions, normals_list, base_color) -> bytes:
     return struct.pack("<4sII", b"glTF", 2, 12 + len(cj) + len(cb)) + cj + cb
 
 
+def build_pitched_roof_prism(
+    polygons: list[Polygon],
+    base_z_m: float,
+    eave_z_m: float,
+    ridge_height_m: float,
+    origin,
+    axes,
+    roof_shape: str = "gabled",
+    uv_scale_m: float = 4.0,
+) -> dict[str, list]:
+    """Build LoD2-ready extruded walls + pitched/flat roof with meter-scaled UVs."""
+    if not math.isfinite(base_z_m) or not math.isfinite(eave_z_m) or eave_z_m <= base_z_m:
+        raise ValueError("invalid building eave elevation")
+    if not math.isfinite(ridge_height_m) or ridge_height_m < 0.0:
+        raise ValueError("invalid roof ridge height")
+
+    wall_pos, wall_nrm, wall_uv = [], [], []
+    roof_pos, roof_nrm, roof_uv = [], [], []
+
+    def emit(target_pos, target_nrm, target_uv, a, b, c, uva, uvb, uvc):
+        n = norm(cross(sub(b, a), sub(c, a)))
+        target_pos.extend((a, b, c))
+        target_nrm.extend((n, n, n))
+        target_uv.extend((uva, uvb, uvc))
+
+    for poly in polygons:
+        local = local_polygon(poly, origin, axes)
+        # Walls + base cap
+        for line in (local.exterior, *local.interiors):
+            pts = list(line.coords)[:-1]
+            u_acc = 0.0
+            h_m = eave_z_m - base_z_m
+            v_top = h_m / uv_scale_m
+            for i, (x0, y0) in enumerate(pts):
+                x1, y1 = pts[(i + 1) % len(pts)]
+                seg_len = math.hypot(x1 - x0, y1 - y0)
+                u0 = u_acc / uv_scale_m
+                u1 = (u_acc + seg_len) / uv_scale_m
+                u_acc += seg_len
+                p00, p01 = (x0, y0, base_z_m), (x0, y0, eave_z_m)
+                p10, p11 = (x1, y1, base_z_m), (x1, y1, eave_z_m)
+                emit(wall_pos, wall_nrm, wall_uv, p00, p10, p11, (u0, 0.0), (u1, 0.0), (u1, v_top))
+                emit(wall_pos, wall_nrm, wall_uv, p00, p11, p01, (u0, 0.0), (u1, v_top), (u0, v_top))
+
+        # Roof geometry (pitched ridge along principal bounding axis when ridge_height_m > 0)
+        roof_triangles = triangulate_polygon(poly, origin, axes)
+        if roof_shape == "flat" or ridge_height_m == 0.0 or len(local.interiors) > 0:
+            for tri in roof_triangles:
+                a, b, c = tri
+                if signed_area_2d((a, b, c)) < 0:
+                    b, c = c, b
+                emit(
+                    roof_pos, roof_nrm, roof_uv,
+                    (a[0], a[1], eave_z_m), (b[0], b[1], eave_z_m), (c[0], c[1], eave_z_m),
+                    (a[0] / uv_scale_m, a[1] / uv_scale_m),
+                    (b[0] / uv_scale_m, b[1] / uv_scale_m),
+                    (c[0] / uv_scale_m, c[1] / uv_scale_m),
+                )
+        else:
+            minx, miny, maxx, maxy = local.bounds
+            cx, cy = (minx + maxx) * 0.5, (miny + maxy) * 0.5
+            span_x, span_y = max(maxx - minx, 1e-3), max(maxy - miny, 1e-3)
+            peak_z = eave_z_m + ridge_height_m
+            pts = list(local.exterior.coords)[:-1]
+            # Project each perimeter vertex toward center ridge line
+            def ridge_pt(x: float, y: float) -> tuple[float, float, float]:
+                if roof_shape == "hipped":
+                    inset = 0.35
+                    rx = cx + (x - cx) * (1.0 - inset) if span_x >= span_y else cx
+                    ry = cy if span_x >= span_y else cy + (y - cy) * (1.0 - inset)
+                    return (rx, ry, peak_z)
+                return (x, cy, peak_z) if span_x >= span_y else (cx, y, peak_z)
+
+            for i, (x0, y0) in enumerate(pts):
+                x1, y1 = pts[(i + 1) % len(pts)]
+                e0 = (x0, y0, eave_z_m)
+                e1 = (x1, y1, eave_z_m)
+                r0 = ridge_pt(x0, y0)
+                r1 = ridge_pt(x1, y1)
+                emit(
+                    roof_pos, roof_nrm, roof_uv,
+                    e0, e1, r1,
+                    (e0[0] / uv_scale_m, e0[1] / uv_scale_m),
+                    (e1[0] / uv_scale_m, e1[1] / uv_scale_m),
+                    (r1[0] / uv_scale_m, r1[1] / uv_scale_m),
+                )
+                emit(
+                    roof_pos, roof_nrm, roof_uv,
+                    e0, r1, r0,
+                    (e0[0] / uv_scale_m, e0[1] / uv_scale_m),
+                    (r1[0] / uv_scale_m, r1[1] / uv_scale_m),
+                    (r0[0] / uv_scale_m, r0[1] / uv_scale_m),
+                )
+
+    return {
+        "wall_positions": wall_pos,
+        "wall_normals": wall_nrm,
+        "wall_uvs": wall_uv,
+        "roof_positions": roof_pos,
+        "roof_normals": roof_nrm,
+        "roof_uvs": roof_uv,
+    }
+
+
+def glb_detailed(
+    mesh_data: dict[str, list],
+    wall_color: list[float] | None = None,
+    roof_color: list[float] | None = None,
+) -> bytes:
+    """Encode multi-material glTF 2.0 binary with separate wall/roof PBR materials & UVs."""
+    wall_color = wall_color or [0.76, 0.72, 0.65, 1.0]
+    roof_color = roof_color or [0.26, 0.30, 0.36, 1.0]
+    all_pos = mesh_data["wall_positions"] + mesh_data["roof_positions"]
+    all_nrm = mesh_data["wall_normals"] + mesh_data["roof_normals"]
+    all_uv = mesh_data["wall_uvs"] + mesh_data["roof_uvs"]
+    wall_count = len(mesh_data["wall_positions"])
+    roof_count = len(mesh_data["roof_positions"])
+
+    w_pos_bin = b"".join(struct.pack("<3f", *v) for v in mesh_data["wall_positions"])
+    w_nrm_bin = b"".join(struct.pack("<3f", *v) for v in mesh_data["wall_normals"])
+    w_uv_bin = b"".join(struct.pack("<2f", *v) for v in mesh_data["wall_uvs"])
+    r_pos_bin = b"".join(struct.pack("<3f", *v) for v in mesh_data["roof_positions"])
+    r_nrm_bin = b"".join(struct.pack("<3f", *v) for v in mesh_data["roof_normals"])
+    r_uv_bin = b"".join(struct.pack("<2f", *v) for v in mesh_data["roof_uvs"])
+
+    chunks = [w_pos_bin, w_nrm_bin, w_uv_bin, r_pos_bin, r_nrm_bin, r_uv_bin]
+    offsets = []
+    cur = 0
+    for c in chunks:
+        offsets.append(cur)
+        cur += len(c)
+    binary = pad4(b"".join(chunks))
+
+    w_lo = [min(v[i] for v in mesh_data["wall_positions"]) for i in range(3)]
+    w_hi = [max(v[i] for v in mesh_data["wall_positions"]) for i in range(3)]
+    r_lo = [min(v[i] for v in mesh_data["roof_positions"]) for i in range(3)]
+    r_hi = [max(v[i] for v in mesh_data["roof_positions"]) for i in range(3)]
+
+    doc = {
+        "asset": {"version": "2.0", "generator": GENERATOR},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"mesh": 0, "matrix": [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1]}],
+        "meshes": [{
+            "primitives": [
+                {"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "mode": 4, "material": 0},
+                {"attributes": {"POSITION": 3, "NORMAL": 4, "TEXCOORD_0": 5}, "mode": 4, "material": 1},
+            ]
+        }],
+        "materials": [
+            {"name": "tsm-wall-pbr", "pbrMetallicRoughness": {"baseColorFactor": wall_color, "metallicFactor": 0.05, "roughnessFactor": 0.82}},
+            {"name": "tsm-roof-pbr", "pbrMetallicRoughness": {"baseColorFactor": roof_color, "metallicFactor": 0.20, "roughnessFactor": 0.56}},
+        ],
+        "buffers": [{"byteLength": len(binary)}],
+        "bufferViews": [
+            {"buffer": 0, "byteOffset": offsets[i], "byteLength": len(chunks[i]), "target": 34962}
+            for i in range(6)
+        ],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": wall_count, "type": "VEC3", "min": w_lo, "max": w_hi},
+            {"bufferView": 1, "componentType": 5126, "count": wall_count, "type": "VEC3"},
+            {"bufferView": 2, "componentType": 5126, "count": wall_count, "type": "VEC2"},
+            {"bufferView": 3, "componentType": 5126, "count": roof_count, "type": "VEC3", "min": r_lo, "max": r_hi},
+            {"bufferView": 4, "componentType": 5126, "count": roof_count, "type": "VEC3"},
+            {"bufferView": 5, "componentType": 5126, "count": roof_count, "type": "VEC2"},
+        ],
+    }
+    assert len(all_pos) == len(all_nrm) == len(all_uv)
+    js = pad4(json.dumps(doc, separators=(",", ":")).encode("utf-8"), b" ")
+    cj = struct.pack("<I4s", len(js), b"JSON") + js
+    cb = struct.pack("<I4s", len(binary), b"BIN\0") + binary
+    return struct.pack("<4sII", b"glTF", 2, 12 + len(cj) + len(cb)) + cj + cb
+
+
 def box12(center, half) -> list:
     c, h = center, half
     return [c[0], c[1], c[2],
