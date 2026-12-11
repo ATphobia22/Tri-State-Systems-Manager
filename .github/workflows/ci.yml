@@ -231,6 +231,12 @@ jobs:
         working-directory: .
         run: bash ./run-backend-tests.sh
 
+      - name: CE-C 4D fail-closed geodetic, LOD2, temporal & Merkle ledger tests
+        working-directory: .
+        run: |
+          PYTHONPATH=. pytest tests/test_geodetic_fail_closed.py -v
+          PYTHONPATH=. python3 -m provenance_ledger.verify_chain
+
       - name: Geospatial Python syntax and CLI gate
         working-directory: .
         run: |

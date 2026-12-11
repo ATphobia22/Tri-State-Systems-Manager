@@ -15,6 +15,9 @@ from hydraulics.freeboard_solver import (
     evaluate_structure_freeboard,
 )
 from provenance_ledger.merkle_ledger import MerkleProvenanceLedger
+from geodetic_etl.lod2_buildings import BuildingFootprintInput, extract_lod2_buildings
+from hydraulics.temporal_engine import compare_temporal_frames, default_tristate_temporal_frames
+
 
 
 def _write_test_geotiff(
@@ -123,3 +126,63 @@ def test_freeboard_earthwork_and_merkle_provenance_chain(tmp_path: Path) -> None
     )
     ok, msg = ledger.verify_integrity()
     assert ok, msg
+
+
+def test_lod2_roof_extraction_and_igio_reconciliation(tmp_path: Path) -> None:
+    quarantine = tmp_path / "quarantine"
+    dtm_tif = tmp_path / "dtm.tif"
+    dsm_tif = tmp_path / "dsm.tif"
+    valid_tags = {"VERTICAL_DATUM": "NAVD88", "GEOID_MODEL": "GEOID18"}
+
+    dtm_vals = np.full((12, 12), 370.0, dtype=np.float32)
+    dsm_vals = np.full((12, 12), 370.0, dtype=np.float32)
+    # Simulated gable roof (ridge ~ 24 ft above bare-earth DTM)
+    dsm_vals[2:10, 2:10] = 384.0
+    dsm_vals[4:8, 4:8] = 394.0
+
+    _write_test_geotiff(dtm_tif, 2966, dtm_vals, valid_tags)
+    _write_test_geotiff(dsm_tif, 2966, dsm_vals, valid_tags)
+
+    features = extract_lod2_buildings(
+        dtm_path=dtm_tif,
+        dsm_path=dsm_tif,
+        footprints=[
+            BuildingFootprintInput(
+                structure_id="POSEY-MV-00142",
+                parcel_id="65-14-08-300-012.000-018",
+                min_x_ft=2750004.0,
+                min_y_ft=999980.0,
+                max_x_ft=2750020.0,
+                max_y_ft=999996.0,
+                igio_height_ft=24.0,
+            )
+        ],
+        quarantine_dir=quarantine,
+    )
+    assert len(features) == 1
+    assert features[0].ground_lag_navd88_ft == 370.0
+    assert features[0].ridge_height_ft >= 23.0
+    assert features[0].reconciliation_status == "MATCHED"
+
+
+def test_temporal_engine_fail_closed_gage_zero_gate() -> None:
+    frames = {f.frame_id: f for f in default_tristate_temporal_frames()}
+    assert frames["T_NOW_USGS"].datum_status == "BLOCKED_GAGE_DATUM_ONLY"
+    assert frames["T_NOW_USGS"].wse_navd88_ft is None
+
+    with pytest.raises(ValueError, match="lacks verified NAVD88 WSE"):
+        compare_temporal_frames(
+            frames["T0_2020_LIDAR"],
+            frames["T_NOW_USGS"],
+            structure_lag_navd88_ft=370.5,
+            effective_bfe_navd88_ft=369.1,
+        )
+
+    cmp_res = compare_temporal_frames(
+        frames["T0_2020_LIDAR"],
+        frames["T_PLUS_100YR"],
+        structure_lag_navd88_ft=370.5,
+        effective_bfe_navd88_ft=369.1,
+    )
+    assert cmp_res.wse_delta_ft > 30.0
+    assert cmp_res.inundation_change_ft > 0.0
