@@ -1,4 +1,4 @@
-import triStateCounties from '../../../data/counties/tri_state_counties.json';
+import triStateCounties from '../data/tri_state_counties.json';
 
 interface AnchorLandmark {
   readonly id: string;
