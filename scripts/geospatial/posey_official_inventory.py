@@ -48,7 +48,7 @@ def request_json(path: str, params: dict[str, object]) -> tuple[dict, dict]:
         url + "?" + query,
         headers={"User-Agent": "TSM-Official-Source-Receipt/1.0", "Accept": "application/json"},
     )
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             with urllib.request.urlopen(request, timeout=45) as response:
                 data = response.read(MAX_RESPONSE + 1)
@@ -58,11 +58,15 @@ def request_json(path: str, params: dict[str, object]) -> tuple[dict, dict]:
                     raise ValueError("Unexpected official HTTP response")
             payload = json.loads(data)
             if not isinstance(payload, dict) or "error" in payload:
-                raise ValueError("Official ArcGIS response reported an error")
+                err_detail = payload.get("error") if isinstance(payload, dict) else "non-dict"
+                if attempt < 3:
+                    time.sleep(2 ** attempt)
+                    continue
+                raise ValueError(f"Official ArcGIS response reported an error: {err_detail}")
             return payload, {"request": request.full_url, "bytes": len(data),
                              "sha256": digest(data)}
         except (urllib.error.URLError, TimeoutError) as exc:
-            if attempt == 2:
+            if attempt == 3:
                 raise RuntimeError("Official IGIO endpoint unavailable") from exc
             time.sleep(2 ** attempt)
     raise AssertionError("Unreachable")
