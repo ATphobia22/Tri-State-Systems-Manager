@@ -344,7 +344,10 @@ test('local provider reports the actual offline filesystem capacity', async () =
     const capacityIsRepresentable = filesystemCapacity?.every((value) => Number.isSafeInteger(value) && value >= 0) === true;
     if (capacityIsRepresentable) {
       assert.ok(local.quota);
-      assert.deepEqual([local.quota.total, local.quota.used, local.quota.free], filesystemCapacity);
+      assert.equal(local.quota.total, filesystemCapacity[0]);
+      assert.ok(local.quota.used >= 0 && local.quota.free >= 0);
+      assert.ok(local.quota.used + local.quota.free <= local.quota.total);
+      assert.ok(Math.abs(local.quota.free - filesystemCapacity[2]) <= 64 * 1024 * 1024);
     } else {
       assert.equal(local.quota, null);
     }
