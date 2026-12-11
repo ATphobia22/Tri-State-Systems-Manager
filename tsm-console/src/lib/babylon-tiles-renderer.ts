@@ -1,7 +1,6 @@
 import { TilesRenderer as BabylonTilesRenderer } from '3d-tiles-renderer/babylonjs';
 import { TilesFadePlugin } from '3d-tiles-renderer/babylonjs/plugins';
 import { ImplicitTilingPlugin } from '3d-tiles-renderer/core/plugins';
-import { LRUCache } from '3d-tiles-renderer/core';
 import type { Scene } from '@babylonjs/core/scene.js';
 import { DEFAULT_GPU_MEMORY_BUDGET_BYTES, estimateBabylonSceneGpuMemoryBytes } from './vram-telemetry';
 import { Wgs84RegionBoundingSphere, type Wgs84Region } from './babylon-geospatial';
@@ -54,7 +53,6 @@ export function createTsmBabylonTilesRenderer(
 
   const renderer = new BabylonTilesRenderer(tilesetUrl, scene) as TSMBabylonTilesRenderer;
   renderer.errorTarget = 20;
-  renderer.lruCache = new LRUCache();
   renderer.lruCache.maxBytesSize = Math.floor(gpuMemoryBudgetBytes * 0.6);
   renderer.lruCache.minBytesSize = Math.floor(renderer.lruCache.maxBytesSize * 0.75);
   const maxTileCount = Math.max(512, Math.min(4_000, Math.floor(gpuMemoryBudgetBytes / (256 * 1024))));
