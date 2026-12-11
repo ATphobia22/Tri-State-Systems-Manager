@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import TriStateDigitalTwinMap, { defaultMapPlaneVisibility } from '../components/TriStateDigitalTwinMap';
 import { MAP_PLANE_FABRIC, type MapPlaneLayer } from '../lib/map-plane-fabric';
 import type { CinematicLightPreset } from '../lib/cinematic/light-presets';
+import { BABYLON_CAMERA_PRESETS, type BuildingMaterialStyle } from '../lib/babylon-building-materials';
 
 const BabylonTilesViewport = lazy(() => import('../components/BabylonTilesViewport'));
 
@@ -22,6 +23,8 @@ const buttonStyle: CSSProperties = { minHeight: 40, padding: '8px 12px', borderR
 export default function SceneStudioView(): JSX.Element {
   const [hour, setHour] = useState(17);
   const [gpuBudgetMiB, setGpuBudgetMiB] = useState(512);
+  const [cameraPresetId, setCameraPresetId] = useState<string>('regional-overview');
+  const [materialStyle, setMaterialStyle] = useState<BuildingMaterialStyle>('masonry-slate');
   const [weather, setWeather] = useState<WeatherPreview>('clear');
   const [layerVisibility, setLayerVisibility] = useState<Record<string, boolean>>(defaultMapPlaneVisibility);
   const [mapStatus, setMapStatus] = useState('MapLibre scene initializing');
@@ -137,8 +140,43 @@ export default function SceneStudioView(): JSX.Element {
         <h2 id="babylon-preview-heading" style={{ margin: 0, fontSize: '1.1rem' }}>Babylon.js 3D Tiles migration preview</h2>
         <p style={{ margin: 0, color: '#64788b', lineHeight: 1.55, fontSize: '.86rem' }}>This is a separate Babylon.js geospatial viewport loading the repository's local 3D Tiles 1.1 implicit tileset. It uses WGS84 region bounds and an isolated byte-accounted tile cache. Feature-property tables and TSM state-word styling are not yet ported, so this is a geometry migration preview—not an authoritative feature inspector or a replacement for the current evidence map.</p>
         <p style={{ margin: 0, color: '#64788b', fontSize: '.82rem' }}>WebGL2 is required. Context-loss and restoration events are reported in the viewport status; the browser's physical VRAM remains undisclosed.</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <span style={labelStyle}>Camera angle:</span>
+            {BABYLON_CAMERA_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={cameraPresetId === preset.id}
+                style={{
+                  ...buttonStyle,
+                  minHeight: 34,
+                  padding: '5px 10px',
+                  fontSize: '.8rem',
+                  background: cameraPresetId === preset.id ? '#d8eff0' : '#f7fafc',
+                  borderColor: cameraPresetId === preset.id ? '#287d85' : '#9db3c3',
+                }}
+                onClick={() => setCameraPresetId(preset.id)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 8 }}>
+            Building material (visual):
+            <select
+              value={materialStyle}
+              onChange={(event) => setMaterialStyle(event.target.value as BuildingMaterialStyle)}
+              style={{ minHeight: 34, borderRadius: 8, border: '1px solid #9db3c3', padding: '4px 8px' }}
+            >
+              <option value="masonry-slate">Brick / Masonry + Slate Roof PBR</option>
+              <option value="limestone-copper">Indiana Limestone + Standing-Seam Roof PBR</option>
+              <option value="source-default">Source GLB default material</option>
+            </select>
+          </label>
+        </div>
         <Suspense fallback={<p role="status" style={{ color: '#64788b' }}>Loading the local Babylon.js runtime…</p>}>
-          <BabylonTilesViewport tilesetUrl={`${import.meta.env.BASE_URL}3d-tiles/buildings-lidar-12450/tileset.json`} height={560} gpuMemoryBudgetBytes={gpuBudgetMiB * 1024 * 1024} />
+          <BabylonTilesViewport tilesetUrl={`${import.meta.env.BASE_URL}3d-tiles/buildings-lidar-12450/tileset.json`} height={560} gpuMemoryBudgetBytes={gpuBudgetMiB * 1024 * 1024} hour={hour} cameraPresetId={cameraPresetId} materialStyle={materialStyle} />
         </Suspense>
       </section>
 
