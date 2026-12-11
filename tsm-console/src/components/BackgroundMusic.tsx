@@ -52,6 +52,7 @@ export default function BackgroundMusic(): React.JSX.Element {
   const requestPlay = useCallback((element: HTMLAudioElement): void => {
     setPlaybackError('');
     void element.play().then(() => setPlaying(true)).catch((reason: unknown) => {
+      if (reason instanceof Error && reason.name === 'AbortError') return;
       setPlaying(false);
       setPlaybackError(reason instanceof Error ? reason.message : 'The browser blocked audio playback.');
     });
