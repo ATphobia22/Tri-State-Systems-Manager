@@ -105,6 +105,12 @@ jobs:
             --output public/data/cesium-regional
           python3 ../scripts/geospatial/build_mount_vernon_scene.py \
             --output public/mount-vernon-scene
+          footprints="${RUNNER_TEMP}/posey-buildings-igio-23082.geojson"
+          curl --silent --show-error --fail --location --retry 3 --max-time 90 \
+            'https://github.com/ATphobia22/Tri-State-Systems-Manager/releases/download/igio-posey-20261006/posey-buildings-igio-23082.geojson' \
+            --output "$footprints"
+          python3 ../scripts/geospatial/stage_cesium_posey_buildings.py \
+            --footprints "$footprints" --output public/data/cesium-regional/posey-buildings
 
       - name: Build production application for browser validation
         if: ${{ steps.cypress.outputs.configured == 'true' }}
