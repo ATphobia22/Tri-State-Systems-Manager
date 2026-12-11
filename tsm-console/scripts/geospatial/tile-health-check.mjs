@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve(import.meta.dirname, '..', '..', '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const manifestPath = path.join(root, 'artifacts', 'tsm-geospatial-tile-fabric-v1.json');
 const schemaPath = path.join(root, 'data', 'schemas', 'geospatial-tile-fabric.schema.json');
 const liveRegistryPath = path.join(root, 'data', 'fabrics', 'live', 'tsm-live-hydrology-fabric-v1.json');

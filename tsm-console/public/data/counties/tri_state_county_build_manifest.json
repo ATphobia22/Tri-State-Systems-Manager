@@ -1,0 +1,190 @@
+{
+  "schema": "tsm-tri-state-county-build-manifest-v1",
+  "generated_at": "2026-12-10T23:53:53Z",
+  "canonical_horizontal_crs": "EPSG:26916",
+  "canonical_vertical_datum": "NAVD88",
+  "geoid_model": "GEOID18",
+  "county_count": 9,
+  "layers_per_county": 7,
+  "all_runnable": true,
+  "terria_catalog_path": "data/counties/tri-state-terria-catalog.json",
+  "terria_catalog_sha256": "f1d3c12300bd45ebcfa446ee23b27c304e96566e1d90745ee2d785b7682a9370",
+  "counties": [
+    {
+      "fips": "18129",
+      "name": "Posey",
+      "state": "IN",
+      "city_id": "in-posey-18129",
+      "boundary_geojson": "data/boundaries/county_18129.geojson",
+      "boundary_sha256": "cd8d7540b911e28b101f065b25df7cabafbe9e708ec831790466dc2bfd3596fe",
+      "manifest_path": "auto-3d-city-builder/schemas/in-posey-18129_manifest.json",
+      "manifest_sha256": "cde18a3de6464b07679a5841f81bc0f3e44552ced8f269485ef60bacb550a294",
+      "pdal_sha256": {
+        "ground": "b861b38e66ef85710ca5f64bde9dece62f9985166b16d0a830d61f344f486555",
+        "dsm": "a63b9e2a97b94cd51c7d2125fb23829006decdcf2de0f1f757b737300465c982",
+        "buildings": "e2d930b446e956521ea41f1dd4f7e0b633a7720da362856029f83501ebe8b65d"
+      },
+      "ept_primary": "USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016",
+      "scopes": [
+        "community-six",
+        "engineering-eight"
+      ]
+    },
+    {
+      "fips": "18163",
+      "name": "Vanderburgh",
+      "state": "IN",
+      "city_id": "in-vanderburgh-18163",
+      "boundary_geojson": "data/boundaries/county_18163.geojson",
+      "boundary_sha256": "143888404ae4aa40a824496bfcf8feed4d5f0595873c08ef803a01eaefc3fd85",
+      "manifest_path": "auto-3d-city-builder/schemas/in-vanderburgh-18163_manifest.json",
+      "manifest_sha256": "bafc63d89f00b5b2587b25a861f5cf7e9722053d305d0185e9046c980ed663f7",
+      "pdal_sha256": {
+        "ground": "e5fb1281eed8a5102481a18fb56e2553217ac53331ec312500e4271b66b827e3",
+        "dsm": "def5e2ce7e085dee815421de6fe9eace0800462dc2ac091e0736e2cd17530b9a",
+        "buildings": "8f698714390086a5c3edecd88784ffd307512b8ccff3f1f67cfba4b02de8767e"
+      },
+      "ept_primary": "USGS_LPC_IN_WT_B12_Vanderburgh_2013_LAS_2016",
+      "scopes": [
+        "engineering-eight"
+      ]
+    },
+    {
+      "fips": "18051",
+      "name": "Gibson",
+      "state": "IN",
+      "city_id": "in-gibson-18051",
+      "boundary_geojson": "data/boundaries/county_18051.geojson",
+      "boundary_sha256": "47ce8349ff2890b2523dabf8dd1bb18f6a3ce1bdc8c13b24ff50857840d6e190",
+      "manifest_path": "auto-3d-city-builder/schemas/in-gibson-18051_manifest.json",
+      "manifest_sha256": "fb0e274634588cd1ce9cdbdbbff4b195e6c7333449281a7c225a18f1cb27552b",
+      "pdal_sha256": {
+        "ground": "704cb422df152ccd1de0212aa8175f2d912613d74f81cd3701cdd9203a6f355c",
+        "dsm": "b7f793e8b706b7897653864b00a798349a9e266a919ae25cc9b2fadad583580c",
+        "buildings": "f60b305f6810d897280d8ed709c5f12c32be2c55e10363dd3d77796393b1cb49"
+      },
+      "ept_primary": "USGS_LPC_IN_WT_B12_Gibson_2013_LAS_2016",
+      "scopes": [
+        "engineering-eight"
+      ]
+    },
+    {
+      "fips": "18173",
+      "name": "Warrick",
+      "state": "IN",
+      "city_id": "in-warrick-18173",
+      "boundary_geojson": "data/boundaries/county_18173.geojson",
+      "boundary_sha256": "09e44cb19562a51dd4d5bff743d57e5680b6a5f87fc7d7ea2d8d44cbc92bbabd",
+      "manifest_path": "auto-3d-city-builder/schemas/in-warrick-18173_manifest.json",
+      "manifest_sha256": "b5ee7dc37d9427dc83abfcecd5db1b7d35c0d2f9254c2734f2ea07987e891b1a",
+      "pdal_sha256": {
+        "ground": "33df5d775c77997ff1c8e90a5f4906090c908255948d3a39a2947167d5bded9c",
+        "dsm": "ae1815cb697872d64aca87ab2d72e401cba9e1b7de00a4c89e1a217e07867101",
+        "buildings": "34444d9b3c6951df574b54d80caa363f4609fff356ba4dcc2a36cb6d13340afc"
+      },
+      "ept_primary": "USGS_LPC_IN_WT_B12_Warrick_2013_LAS_2016",
+      "scopes": [
+        "engineering-eight"
+      ]
+    },
+    {
+      "fips": "21225",
+      "name": "Union",
+      "state": "KY",
+      "city_id": "ky-union-21225",
+      "boundary_geojson": "data/boundaries/county_21225.geojson",
+      "boundary_sha256": "9e1d869e66fe5f1e1018173718d233e284c2c305b1888224f08f99be1ec798ae",
+      "manifest_path": "auto-3d-city-builder/schemas/ky-union-21225_manifest.json",
+      "manifest_sha256": "8ce93c80f629a9cb334c128d07f71672f09428c985393fb42a26bfa51cda3a3b",
+      "pdal_sha256": {
+        "ground": "351d0023e6b1bf6436bc2467bb9a25af2bc3f57a9604f8290358ba2a3866429d",
+        "dsm": "2da505bfa65b3f1032ec70c49281c6056f053886da211ce5439204e3e16b3464",
+        "buildings": "ab552bbe33b091c2484bba923d8e7cd77ef2cc2ab2fd43f7c2b36e122722acbe"
+      },
+      "ept_primary": "KY_Statewide_1_2021",
+      "scopes": [
+        "community-six",
+        "engineering-eight"
+      ]
+    },
+    {
+      "fips": "21101",
+      "name": "Henderson",
+      "state": "KY",
+      "city_id": "ky-henderson-21101",
+      "boundary_geojson": "data/boundaries/county_21101.geojson",
+      "boundary_sha256": "103e61b6dc799c5687cb2fe308b4b45de2bc209fce7ce56ad2a0ff5b277c51c8",
+      "manifest_path": "auto-3d-city-builder/schemas/ky-henderson-21101_manifest.json",
+      "manifest_sha256": "ca40d88de71a10711e8616ef6e94c08da81d83fcff0561d44bcb4ff8a91cf21d",
+      "pdal_sha256": {
+        "ground": "b16a5ca4c1c11dfa84958285b7e0f5e2c5f00f3c4610a6b151ee62d242bec58f",
+        "dsm": "cd80088b0fb07b94764e08e96185bc79b7470597832460bc7a88936594ce6dbf",
+        "buildings": "6f338e665e9f7119087f0f295684701f6451c433c100a114dbf895a837510cf5"
+      },
+      "ept_primary": "KY_Statewide_1_2021",
+      "scopes": [
+        "community-six",
+        "engineering-eight"
+      ]
+    },
+    {
+      "fips": "17059",
+      "name": "Gallatin",
+      "state": "IL",
+      "city_id": "il-gallatin-17059",
+      "boundary_geojson": "data/boundaries/county_17059.geojson",
+      "boundary_sha256": "64e3dbb9c289f01fa9bc2bc5a0c732560a6697d5813fb601b6ebde0c0497598d",
+      "manifest_path": "auto-3d-city-builder/schemas/il-gallatin-17059_manifest.json",
+      "manifest_sha256": "41cb640bc19d33a954515d28921061d55335cb62763f958bc704848d761b6105",
+      "pdal_sha256": {
+        "ground": "91107aaaa8eb6159abdfb2eeff3c4682a0e897a0c38486aafeeab4242948860b",
+        "dsm": "019615b8810b56c56450b2f9f967f48e9154eb5b916b4db0b2386f770c6d2942",
+        "buildings": "dded5cd0ba95434dce33f1b8665a632373cc6f56fa853e0a3d6faa6f34b9ef44"
+      },
+      "ept_primary": "IL_HicksDome_FluorsparDist_2_2019",
+      "scopes": [
+        "community-six",
+        "engineering-eight"
+      ]
+    },
+    {
+      "fips": "17193",
+      "name": "White",
+      "state": "IL",
+      "city_id": "il-white-17193",
+      "boundary_geojson": "data/boundaries/county_17193.geojson",
+      "boundary_sha256": "5932ccfa12a6df63bc426df5d6ee8fdc7e5b19ec01eb0547059af915eb2a3510",
+      "manifest_path": "auto-3d-city-builder/schemas/il-white-17193_manifest.json",
+      "manifest_sha256": "b8355041a2f2752ae67b75e6f15ed8c22f488993f6d86e4046b718eec2ce3887",
+      "pdal_sha256": {
+        "ground": "8bd3cc95ff056459e734acb6a3b3310debf12837eab465e1ff9e8878ada10eb8",
+        "dsm": "824c18eba149d577702839181efa48ceed148a5ffcd8bd54b51e5b5b89a85811",
+        "buildings": "2eb2b912d94f74d439a43cc92cd97aa076271cc4bcaa25d82b67a6aa0eed2133"
+      },
+      "ept_primary": "USGS_LPC_IL_District7_Edwards_2014_LAS_2017",
+      "scopes": [
+        "community-six",
+        "engineering-eight"
+      ]
+    },
+    {
+      "fips": "17185",
+      "name": "Wabash",
+      "state": "IL",
+      "city_id": "il-wabash-17185",
+      "boundary_geojson": "data/boundaries/county_17185.geojson",
+      "boundary_sha256": "5776190ad6d2deab5d8627b178efaeb8f726324937425fd34b8ad2a07476020b",
+      "manifest_path": "auto-3d-city-builder/schemas/il-wabash-17185_manifest.json",
+      "manifest_sha256": "ef00499d194d4450f90ec3da0353f6d44d8a7c7cd15bc1433fa2a002446e18db",
+      "pdal_sha256": {
+        "ground": "d2ab3abc31166eb3fa57179b6212905d56d472bf618c4c9489d05c8af826bccb",
+        "dsm": "db50c6b15af50e1860f395a0460dd5f277c766f918ec7f419bea5219f55475ee",
+        "buildings": "3584c0887ae5fb31af894141a22f8b7b011641064a2badaec44a0c9bdb34060c"
+      },
+      "ept_primary": "USGS_LPC_IL_District7_Wabash_2014_LAS_2017",
+      "scopes": [
+        "community-six"
+      ]
+    }
+  ]
+}

@@ -97,7 +97,7 @@ jobs:
             --output tsm-console/public/data/cesium-regional
       - name: Stage Indiana GIO Mount Vernon footprints and street centerlines
         run: python3 scripts/geospatial/build_mount_vernon_scene.py --output tsm-console/public/mount-vernon-scene
-      - name: Stage geometry-verified Posey building tiles and footprints
+      - name: Stage pinned Posey visualization preview (not engineering acceptance)
         run: |
           set -euo pipefail
           footprints="${RUNNER_TEMP}/posey-buildings-igio-23082.geojson"
@@ -106,18 +106,51 @@ jobs:
             --output "$footprints"
           python3 scripts/geospatial/stage_cesium_posey_buildings.py \
             --footprints "$footprints" --output tsm-console/public/data/cesium-regional/posey-buildings
+      - name: Verify live Posey source inventory
+        id: posey_source_inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/tsm-igio tsm-console/public/data
+          python3 scripts/geospatial/posey_official_inventory.py \
+            --output /tmp/tsm-igio/posey-source-status.json \
+            --require-live
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          receipt = json.loads(Path("/tmp/tsm-igio/posey-source-status.json").read_text(encoding="utf-8"))
+          ids = receipt.get("official_objectids")
+          count = receipt.get("official_feature_count")
+          if (not receipt.get("source_identity_complete") or type(count) is not int
+                  or count <= 0 or not isinstance(ids, list) or len(ids) != count
+                  or len(set(ids)) != count):
+              raise SystemExit("Live Posey source inventory is incomplete or inconsistent")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"feature_count={count}\n")
+          print(f"Live IGIO Posey source inventory: {count} unique OBJECTIDs")
+          PY
+          cp /tmp/tsm-igio/posey-source-status.json tsm-console/public/data/posey-source-status.json
+          cp /tmp/tsm-igio/posey-source-status.json.sha256 tsm-console/public/data/posey-source-status.json.sha256
       - name: Acquire and elevation-join all Posey IGIO building footprints
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/tsm-igio
           python3 scripts/geospatial/acquire-and-enrich-igio-posey-buildings.py \
             --output /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
-            --expected-count 23082
-          test "$(python3 -c 'import json; print(len(json.load(open("/tmp/tsm-igio/posey-buildings-igio-enriched.geojson"))["features"]))')" = "23082"
+            --expected-count "${{ steps.posey_source_inventory.outputs.feature_count }}" \
+            --require-live
+          test "$(python3 -c 'import json; print(len(json.load(open("/tmp/tsm-igio/posey-buildings-igio-enriched.geojson"))["features"]))')" = "${{ steps.posey_source_inventory.outputs.feature_count }}"
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson tsm-console/public/data/posey-buildings-igio-enriched.geojson
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson.sha256 tsm-console/public/data/posey-buildings-igio-enriched.geojson.sha256
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson.receipt.json tsm-console/public/data/posey-buildings-igio-enriched.geojson.receipt.json
+      - name: Audit Posey renderable subset against the live source receipt
+        run: |
+          python3 scripts/geospatial/posey_renderable_receipt.py \
+            --source-receipt /tmp/tsm-igio/posey-source-status.json \
+            --enriched-geojson /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
+            --receipt-out tsm-console/public/data/posey-renderable-receipt.json \
+            --provisional-subset-out tsm-console/public/data/posey-buildings-3d-provisional.geojson
       - name: Acquire and validate Posey parcel snapshot
         shell: bash
         run: |
@@ -401,22 +434,44 @@ jobs:
           grep -Eiq '<title>[^<]+</title>' /tmp/tsm-pages-workstation.html
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/cesium/" --output /tmp/tsm-pages-cesium.html
           grep -Eiq '<title>[^<]+</title>' /tmp/tsm-pages-cesium.html
-          for asset in data/cesium-regional/terrain/layer.json data/cesium-regional/replay.json data/cesium-regional/screening.json mount-vernon-scene/scene.receipt.json vendor/cesium/Workers/createVerticesFromHeightmap.js; do
+          for asset in data/cesium-regional/terrain/layer.json data/cesium-regional/replay.json data/cesium-regional/screening.json data/posey-source-status.json data/posey-renderable-receipt.json mount-vernon-scene/scene.receipt.json vendor/cesium/Workers/createVerticesFromHeightmap.js; do
             curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/${asset}" >/dev/null
           done
           base="${PAGE_URL%/}/3d-tiles"
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${base}/tileset.json" -o /tmp/published-tileset.json
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${base}/buildings-3d.json" -o /tmp/published-buildings-3d.json
+          curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/data/posey-source-status.json" -o /tmp/published-posey-source-status.json
+          curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/data/posey-renderable-receipt.json" -o /tmp/published-posey-renderable-receipt.json
           python3 - <<'PY'
           import json
+          import math
           from pathlib import Path
           tileset = json.loads(Path("/tmp/published-tileset.json").read_text())
-          assert tileset.get("asset", {}).get("version") == "1.1"
+          if tileset.get("asset", {}).get("version") != "1.1":
+              raise SystemExit("Published tileset is not 3D Tiles 1.1")
           buildings = json.loads(Path("/tmp/published-buildings-3d.json").read_text())
           features = buildings.get("features", [])
-          assert len(features) == 22815
-          assert "height_m" in features[0].get("properties", {})
-          print(f"Published buildings-3d.json valid: {len(features)} features with height_m")
+          source = json.loads(Path("/tmp/published-posey-source-status.json").read_text())
+          renderable = json.loads(Path("/tmp/published-posey-renderable-receipt.json").read_text())
+          source_ids = set(source["official_objectids"])
+          published_ids = []
+          for feature in features:
+              properties = feature.get("properties", {})
+              object_id = properties.get("sourceObjectId", properties.get("igioObjectId"))
+              height = properties.get("height_m")
+              if type(object_id) is not int or object_id not in source_ids:
+                  raise SystemExit("Published 3D feature is not bound to a live official IGIO OBJECTID")
+              if type(height) not in (int, float) or not math.isfinite(height) or height <= 0:
+                  raise SystemExit("Published 3D feature has missing or invalid height_m")
+              published_ids.append(object_id)
+          if not features or len(published_ids) != len(set(published_ids)):
+              raise SystemExit("Published 3D features are empty or contain duplicate source IDs")
+          if renderable["authoritative_2d_feature_count"] != source["official_feature_count"]:
+              raise SystemExit("Renderable receipt does not reconcile to the official 2D source count")
+          print(
+              f"Published buildings-3d.json valid: {len(features)} unique source IDs; "
+              f"all are in {source['official_feature_count']} live IGIO footprints with positive heights"
+          )
           PY
       - name: Compare actual public Cesium bytes with immutable build receipt
         shell: bash

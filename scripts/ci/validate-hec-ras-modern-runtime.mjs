@@ -1,7 +1,9 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const root = resolve(import.meta.dirname, '..', '..');
+const root = resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const required = [
   'packages/hydraulics/contracts/hydraulic-model.ts',
   'packages/hydraulics/contracts/hydraulic-execution.ts',

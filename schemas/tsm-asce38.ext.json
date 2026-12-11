@@ -7,30 +7,28 @@
   "description": "Tri-State Systems Manager ASCE 38-22 utility quality levels and building height-source provenance. These attributes describe source classification and do not certify survey or engineering accuracy.",
   "extraAttributes": {
     "Building": {
-      "properties": {
-        "+TSM_ASCE38_ql": {
-          "type": "string",
-          "enum": [
-            "QL-A",
-            "QL-B",
-            "QL-C",
-            "QL-D"
-          ]
-        },
-        "+TSM_ASCE38_height_source": {
-          "type": "string",
-          "enum": [
-            "OBSERVED",
-            "DERIVED"
-          ]
-        },
-        "+TSM_ASCE38_vertical_datum": {
-          "type": "string",
-          "enum": [
-            "NAVD88",
-            "ellipsoid"
-          ]
-        }
+      "+TSM_ASCE38_ql": {
+        "type": "string",
+        "enum": [
+          "QL-A",
+          "QL-B",
+          "QL-C",
+          "QL-D"
+        ]
+      },
+      "+TSM_ASCE38_height_source": {
+        "type": "string",
+        "enum": [
+          "OBSERVED",
+          "DERIVED"
+        ]
+      },
+      "+TSM_ASCE38_vertical_datum": {
+        "type": "string",
+        "enum": [
+          "NAVD88",
+          "ellipsoid"
+        ]
       }
     }
   },

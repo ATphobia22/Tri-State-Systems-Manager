@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve(import.meta.dirname, '..', '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const upPath = path.join(root, 'ops/postgis/migrations/20261001_h3_spatial_indices.sql');
 const downPath = path.join(root, 'ops/postgis/migrations/20261001_h3_spatial_indices.down.sql');
 
