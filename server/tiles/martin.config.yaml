@@ -1,0 +1,27 @@
+listen_addresses: "0.0.0.0:3000"
+cors:
+  origin:
+    - "https://atphobia22.github.io"
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+  max_age: 3600
+
+postgres:
+  connection_string: "${DATABASE_URL}"
+  pool_size: 20
+  auto_publish:
+    from_schemas:
+      - public
+    tables:
+      source_id_format: "{table}"
+      bounds: [-88.065, 37.780, -87.640, 38.220]
+      extent: 4096
+      buffer: 64
+      clip_geom: true
+      geometry_column: geom
+      srid: 4326
+
+pmtiles:
+  paths:
+    - /data/pmtiles/posey_nfhl_effective.pmtiles
+    - /data/pmtiles/mount_vernon_lod2_footprints.pmtiles

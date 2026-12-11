@@ -5,11 +5,23 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { MAP_PLANE_FABRIC, type MapPlaneLayer } from '../lib/map-plane-fabric';
 import { buildArcGisExportTemplate, buildArcGisFeatureQueryUrl, getMapLibreFabricLayer } from '../lib/maplibre-layer-fabric';
 import { getTerrainRgbStatus } from '../lib/twin-map-style';
-import { createAtlasFallbackStyle, isAtlasBasemapError } from '../lib/atlas-basemap-recovery';
+import {
+  createAtlasFallbackStyle,
+  isAtlasBasemapError,
+  PRIMARY_REGIONAL_STYLE_URL,
+  SECONDARY_REGIONAL_STYLE_URL,
+} from '../lib/atlas-basemap-recovery';
+import { initMaplibreWorker } from '../lib/maplibre-worker-init';
 import { BuildingInspectionPanel } from './BuildingInspectionPanel';
 import GeoTruthLayerControl from './GeoTruthLayerControl';
 import { createPoseyScreeningExtrusionLayer } from '../lib/posey-screening-building-style';
-import { TERRAIN_RGB_SOURCE_ID } from '../lib/terrain-rgb-contract';
+import {
+  PUBLIC_TERRAIN_SOURCES,
+  resolveTerrainRgbEncoding,
+  resolveTerrainRgbMaxZoom,
+  resolveTerrainRgbTileSize,
+  TERRAIN_RGB_SOURCE_ID,
+} from '../lib/terrain-rgb-contract';
 import { EIGHT_COUNTY_SCOPE, TIGERWEB_COUNTY_QUERY, getCountyBoundaryBounds, validateCountyBoundaryFeature } from '../lib/eight-county-scope';
 import { FeatureLayerRequestCoordinator } from '../lib/feature-layer-request-coordinator';
 import { civicSiteInfo, regionalSiteQuery, type CivicSiteInfo, type CivicSiteKind } from '../lib/regional-civic-sites';
@@ -452,12 +464,13 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+    initMaplibreWorker();
     setBasemapStatus('Initializing MapLibre plane…');
     setStatus('');
     const mapContainer = containerRef.current;
     const map = new maplibregl.Map({
       container: mapContainer,
-      style: props.regionalAtlas ? 'https://tiles.openfreemap.org/styles/liberty' : baseStyle(),
+      style: props.regionalAtlas ? PRIMARY_REGIONAL_STYLE_URL : baseStyle(),
       center: props.regionalView?.center ?? INITIAL_CENTER,
       zoom: props.regionalView?.zoom ?? 13,
       pitch: props.regionalView?.pitch ?? 58,
@@ -486,10 +499,25 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     // forever. Recover to an explicitly labeled neutral background and allow
     // staged public GIS features to initialize; never fabricate map tiles.
     let startupComplete = false;
+    let triedSecondaryStyle = false;
     let usedNeutralFallback = false;
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
     const recoverBasemap = (reason: string): void => {
       if (!props.regionalAtlas || startupComplete || usedNeutralFallback) return;
+      if (!triedSecondaryStyle) {
+        triedSecondaryStyle = true;
+        setBasemapStatus(`Primary street basemap unavailable (${reason}); switching to secondary vector basemap…`);
+        try {
+          map.setStyle(SECONDARY_REGIONAL_STYLE_URL);
+          if (recoveryTimer) clearTimeout(recoveryTimer);
+          recoveryTimer = setTimeout(() => {
+            if (!startupComplete) recoverBasemap('secondary style did not finish loading');
+          }, 10000);
+          return;
+        } catch {
+          // Fall through to neutral fallback below.
+        }
+      }
       usedNeutralFallback = true;
       setBasemapStatus(`Regional basemap unavailable: ${reason}. Recovering public GIS overlays on a neutral map; street basemap and tile coverage are NOT verified.`);
       try {
@@ -506,7 +534,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     });
     recoveryTimer = setTimeout(() => {
       if (!startupComplete) recoverBasemap('remote style did not finish loading');
-    }, 14000);
+    }, 10000);
 
     map.on('load', () => {
       startupComplete = true;
@@ -534,7 +562,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
         if (!map.getSource('indiana-imagery')) {
           map.addSource('indiana-imagery', {
             type: 'raster',
-            tiles: [buildArcGisExportTemplate(imagery, [], { format: 'jpg', transparent: false, compressionQuality: 90 })],
+            tiles: [buildArcGisExportTemplate(imagery, [], { format: 'png32', transparent: true })],
             tileSize: 512,
             attribution: 'Indiana Geographic Information Office',
           });
@@ -612,34 +640,78 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
           paint: { 'line-color': '#ffca85', 'line-width': 2, 'line-dasharray': [4, 2] },
         });
       }
-      const terrain = getTerrainRgbStatus();
-      const terrainAllowed = !props.regionalAtlas || Boolean(showIndianaImageryRef.current);
-      setTerrainEnabled(terrain.enabled && terrainAllowed);
+      // Add 3D city building extrusions from vector basemap when available (visual context only).
+      if (props.regionalAtlas && !usedNeutralFallback && !map.getLayer('tsm-regional-3d-buildings')) {
+        const styleSources = map.getStyle().sources ?? {};
+        const vectorSourceId = Object.keys(styleSources).find((id) => styleSources[id]?.type === 'vector');
+        const buildingLayer = (map.getStyle().layers ?? []).find(
+          (layer) => 'source-layer' in layer && (layer as { 'source-layer'?: string })['source-layer'] === 'building',
+        );
+        if (vectorSourceId && buildingLayer) {
+          map.addLayer({
+            id: 'tsm-regional-3d-buildings',
+            type: 'fill-extrusion',
+            source: vectorSourceId,
+            'source-layer': 'building',
+            minzoom: 13,
+            paint: {
+              'fill-extrusion-color': [
+                'interpolate', ['linear'], ['coalesce', ['get', 'render_height'], ['get', 'height'], 8],
+                0, '#cbd5e1',
+                15, '#94a3b8',
+                40, '#64748b',
+              ],
+              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 7],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
+              'fill-extrusion-opacity': 0.82,
+            },
+          });
+        }
+      }
+
+      const envTerrain = getTerrainRgbStatus();
+      const useRegionalTerrarium = Boolean(props.regionalAtlas);
+      const terrainTemplate = useRegionalTerrarium
+        ? PUBLIC_TERRAIN_SOURCES.aws_mapzen_terrarium.template
+        : envTerrain.template;
+      const terrainEncoding = useRegionalTerrarium
+        ? PUBLIC_TERRAIN_SOURCES.aws_mapzen_terrarium.encoding
+        : resolveTerrainRgbEncoding();
+      const terrainTileSize = useRegionalTerrarium
+        ? PUBLIC_TERRAIN_SOURCES.aws_mapzen_terrarium.tileSize
+        : resolveTerrainRgbTileSize();
+      const terrainMaxZoom = useRegionalTerrarium
+        ? PUBLIC_TERRAIN_SOURCES.aws_mapzen_terrarium.maxzoom
+        : resolveTerrainRgbMaxZoom();
+      const terrainActive = useRegionalTerrarium || envTerrain.enabled;
+      setTerrainEnabled(terrainActive);
       setBasemapStatus(usedNeutralFallback
         ? 'Neutral map fallback loaded. The external street basemap did not initialize; staged GIS overlays may be available, but terrain, tiles and vertical datum remain unverified.'
-        : terrain.enabled && terrainAllowed
-          ? 'Map style initialized. Terrain-RGB template configured; actual tiles, coverage and vertical datum require independent verification.'
+        : terrainActive
+          ? 'Map style initialized. 3D terrain relief and street/building context active; vertical datum and regulatory coverage require independent verification.'
           : 'Map style initialized; terrain unavailable or outside preview coverage. Visible sources and tile fetches require independent verification.');
 
-      if (terrain.enabled && !map.getSource(TERRAIN_RGB_SOURCE_ID)) {
+      if (terrainActive && terrainTemplate && !map.getSource(TERRAIN_RGB_SOURCE_ID)) {
         map.addSource(TERRAIN_RGB_SOURCE_ID, {
           type: 'raster-dem',
-          tiles: [terrain.template],
-          tileSize: 256,
-          encoding: 'mapbox',
-          maxzoom: 14,
+          tiles: [terrainTemplate],
+          tileSize: terrainTileSize,
+          encoding: terrainEncoding,
+          maxzoom: terrainMaxZoom,
         });
-        if (terrainAllowed && visibleRef.current['terrain-rgb']) map.setTerrain({ source: TERRAIN_RGB_SOURCE_ID, exaggeration: 1 });
+        if (visibleRef.current['terrain-rgb']) {
+          map.setTerrain({ source: TERRAIN_RGB_SOURCE_ID, exaggeration: useRegionalTerrarium ? 1.35 : 1 });
+        }
         // Hillshade layer for 3D terrain visualization (per maplibre-agent-skills guide)
         if (!map.getLayer('terrain-hillshade')) {
           map.addLayer({
             id: 'terrain-hillshade',
             type: 'hillshade',
             source: TERRAIN_RGB_SOURCE_ID,
-            layout: { visibility: terrainAllowed && visibleRef.current['terrain-rgb'] ? 'visible' : 'none' },
+            layout: { visibility: visibleRef.current['terrain-rgb'] ? 'visible' : 'none' },
             paint: {
-              'hillshade-exaggeration': 0.5,
-              'hillshade-shadow-color': '#473B2B',
+              'hillshade-exaggeration': 0.45,
+              'hillshade-shadow-color': '#2c3e50',
             },
           });
         }
@@ -892,16 +964,16 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
         }
       }
       const terrain = getTerrainRgbStatus();
-      const terrainAllowed = !props.regionalAtlas || Boolean(props.showIndianaImagery);
-      if (terrain.enabled && terrainAllowed && visible['terrain-rgb'] && !map.getTerrain()) {
-        map.setTerrain({ source: TERRAIN_RGB_SOURCE_ID, exaggeration: 1 });
-      } else if ((!terrain.enabled || !terrainAllowed || !visible['terrain-rgb']) && map.getTerrain()) {
+      const terrainActive = Boolean(props.regionalAtlas) || terrain.enabled;
+      if (terrainActive && visible['terrain-rgb'] && map.getSource(TERRAIN_RGB_SOURCE_ID) && !map.getTerrain()) {
+        map.setTerrain({ source: TERRAIN_RGB_SOURCE_ID, exaggeration: props.regionalAtlas ? 1.35 : 1 });
+      } else if ((!terrainActive || !visible['terrain-rgb']) && map.getTerrain()) {
         map.setTerrain(null);
       }
       if (map.getLayer('terrain-hillshade')) {
-        map.setLayoutProperty('terrain-hillshade', 'visibility', terrain.enabled && terrainAllowed && visible['terrain-rgb'] ? 'visible' : 'none');
+        map.setLayoutProperty('terrain-hillshade', 'visibility', terrainActive && visible['terrain-rgb'] ? 'visible' : 'none');
       }
-      setTerrainEnabled(terrain.enabled && terrainAllowed);
+      setTerrainEnabled(terrainActive);
     };
 
     // Initial application occurs only after mapReady; style.load reapplies

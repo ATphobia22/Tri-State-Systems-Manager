@@ -33,7 +33,7 @@ function cspPlugin() {
         'https://hazards.fema.gov',
         'https://mapservices.nps.gov',
         'https://*.arcgis.com',
-        'https://*.openstreetmap.org https://tiles.openfreemap.org',
+        'https://*.openstreetmap.org https://tiles.openfreemap.org https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://s3.amazonaws.com https://tiles.mapterhorn.com https://atphobia22.github.io',
         'wss:',
         keycloakOrigin,
       ].filter(Boolean).join(' ');

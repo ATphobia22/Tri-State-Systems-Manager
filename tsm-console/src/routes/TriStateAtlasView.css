@@ -153,7 +153,11 @@
 .tsm-atlas .tsm-atlas-layer{border-bottom-color:#d2e7ef}
 .tsm-atlas .tsm-atlas-layer small{color:#3f6277}
 .tsm-atlas .tsm-atlas-layer input{accent-color:#087b91}
-.tsm-atlas .tsm-atlas-evidence,.tsm-atlas .tsm-atlas-fabrics details,.tsm-atlas .tsm-atlas-grant{background:#f2faff;color:#163d56}
+.tsm-atlas .tsm-atlas-evidence,.tsm-atlas .tsm-atlas-fabrics details,.tsm-atlas .tsm-atlas-grant,.tsm-atlas .tsm-atlas-history-record{background:#f2faff;color:#163d56;border-color:#b6d8e5}
+.tsm-atlas .tsm-atlas-history-record h3,.tsm-atlas .tsm-atlas-history-record strong{color:#0b4f6c}
+.tsm-atlas .tsm-atlas-history-record a{color:#09627a;font-weight:700}
+.tsm-atlas .tsm-atlas-community-panels select,.tsm-atlas .tsm-atlas-community-panels input{background:#f3fbff;color:#142b40;border:1px solid #8cb7c9}
+.tsm-atlas .tsm-atlas-panel select option{background:#ffffff;color:#142b40}
 .tsm-atlas .tsm-atlas-footer{color:#265169}
 .tsm-civic-actionbar{position:sticky;z-index:20;top:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
  border:1px solid #b3d5df;border-radius:16px;padding:10px;margin:0 0 18px;background:#fffffff2;box-shadow:0 14px 28px #0b48551d}
@@ -286,7 +290,7 @@
 .tsm-atlas-source-legend{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.85rem}
 .tsm-atlas-source-legend span{font-size:0.75rem;line-height:1.4;background:#1c4255;border:1px solid #557a91;border-radius:8px;padding:0.3rem 0.5rem;color:#dcf7ff}
 .tsm-atlas .tsm-atlas-cesium-jump{display:inline-flex;align-items:center;text-decoration:none;background:#14516a;color:#e0fafa;padding:0.52rem 0.75rem;border:1px solid #73c5cd;border-radius:8px;min-height:44px;font-weight:750}
-.tsm-atlas-runtime-note{display:block;color:#d6e6ef;font-size:0.78rem;margin-top:0.35rem}
+.tsm-atlas-runtime-note{display:block;color:#2c5268;font-size:0.82rem;font-weight:600;margin-top:0.35rem}
 
 .tsm-atlas-stage-toolbar .tsm-atlas-mesh-visible{display:inline-flex;align-items:center;gap:0.55rem;padding:0.4rem 0.7rem;border:1px solid #71b6c2;background:#0d354b;border-radius:8px;min-height:44px;cursor:pointer}
 .tsm-atlas-stage-toolbar .tsm-atlas-mesh-visible input{width:1.1rem;height:1.1rem;flex-shrink:0}
