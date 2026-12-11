@@ -149,7 +149,7 @@ def recover(features, tile_dir, *, keep_tiles=False, include_single_tile=False):
         sources = [verified[grid] for grid in sorted(grids)]
         result['lidarSource'] = sources[0]['url']
         result['lidarSourceTiles'] = sources
-        result['heightProvenanceMethod'] += '; source tile windows combined'
+        result['heightProvenanceMethod'] = f"{result.get('heightProvenanceMethod') or 'copc-derived'}; source tile windows combined"
         features[index]['properties'].update(result)
         counts['recovered'] += 1
 
