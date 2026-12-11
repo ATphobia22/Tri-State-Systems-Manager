@@ -57,11 +57,18 @@ def classify_height(props: dict) -> str:
 
 
 def audit(source_receipt: dict, enriched: dict) -> tuple[dict, dict]:
+    official_ids = source_receipt.get("official_objectids")
     if (source_receipt.get("schema_version") != "tsm.indiana-posey-source-inventory.v1"
             or not source_receipt.get("source_identity_complete")
             or not isinstance(source_receipt.get("official_feature_count"), int)
-            or source_receipt["official_feature_count"] <= 0):
-        raise ValueError("A complete official live source identity receipt is mandatory")
+            or source_receipt["official_feature_count"] <= 0
+            or not isinstance(official_ids, list)
+            or len(official_ids) != source_receipt["official_feature_count"]
+            or any(type(value) is not int or value < 0 for value in official_ids)
+            or sorted(set(official_ids)) != official_ids
+            or hashlib.sha256(canonical(official_ids)).hexdigest()
+            != source_receipt.get("official_sorted_objectids_sha256")):
+        raise ValueError("A complete official live source identity receipt with its exact sorted OBJECTIDs is mandatory")
     if enriched.get("type") != "FeatureCollection":
         raise ValueError("Expected a source-preserving GeoJSON FeatureCollection")
     features = enriched.get("features")
