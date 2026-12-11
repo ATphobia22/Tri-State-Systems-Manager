@@ -6,6 +6,7 @@ import PublishedReleaseEvidence from '../components/PublishedReleaseEvidence';
 import RiverGaugeBoard from '../components/RiverGaugeBoard';
 import SCSRunoffWorkbench from '../components/SCSRunoffWorkbench';
 import TriStateDigitalTwinMap from '../components/TriStateDigitalTwinMap';
+import TriStateAnchorFabricPanel from '../components/TriStateAnchorFabricPanel';
 import { EIGHT_COUNTY_SCOPE } from '../lib/eight-county-scope';
 import { supportsWebGL2 } from './AtlasGraphicsGuard';
 import './FourDWorkstationView.css';
@@ -154,6 +155,8 @@ export default function FourDWorkstationView(): JSX.Element {
           <p className="tsm-workstation-method">{pages ? 'The server-backed RiverGaugeBoard is intentionally disabled on static Pages, matching the existing River Watch contract. The direct USGS reader above is the public path.' : 'The server-backed RiverGaugeBoard requires a configured TSM API origin. The direct USGS reader above remains available without that backend.'}</p>
         )}
       </section>
+
+      <TriStateAnchorFabricPanel />
 
       <PublishedReleaseEvidence />
 
