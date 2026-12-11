@@ -104,6 +104,16 @@ jobs:
           VITE_TSM_PAGES_WORKSTATION_HOME: 'true'
         run: npm run build
 
+      - name: Generate Cesium source-to-publication receipt for preview validation
+        if: ${{ steps.cypress.outputs.configured == 'true' }}
+        run: |
+          set -euo pipefail
+          python3 ../scripts/release/cesium_published_receipt.py create \
+            --dist dist \
+            --base-url "https://atphobia22.github.io/Tri-State-Systems-Manager/" \
+            --git-sha "${{ github.sha }}" \
+            --run-id "${{ github.run_id }}" 
+
       - name: Start production preview server
         if: ${{ steps.cypress.outputs.configured == 'true' }}
         shell: bash
