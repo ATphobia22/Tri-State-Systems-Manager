@@ -32,6 +32,7 @@ class PoseyCoverageTests(unittest.TestCase):
             "schema_version": "tsm.indiana-posey-source-inventory.v1",
             "source_identity_complete": True,
             "official_feature_count": 2,
+            "official_objectids": ids,
             "official_sorted_objectids_sha256": hashlib.sha256(module.canonical(ids)).hexdigest(),
             "source": "https://gisdata.in.gov/server/rest/services/Hosted/Building_Footprints/FeatureServer/0",
         }
