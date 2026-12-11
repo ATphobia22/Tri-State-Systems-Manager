@@ -440,11 +440,12 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
               <label htmlFor="cesium-cop-file">Load observation GeoJSON (up to 1 MiB)</label>
               <input id="cesium-cop-file" type="file" accept=".geojson,.json,application/geo+json,application/json"
                 onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = '';
+                  const inputEl = event.currentTarget;
+                  const file = inputEl.files?.[0];
                   if (!file) return;
                   const request = ++copRequest.current;
                   if (file.size > 1024 * 1024) {
+                    inputEl.value = '';
                     setCopError('Observation file exceeds 1 MiB. Previous layer is unchanged.');
                     return;
                   }
@@ -457,6 +458,8 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
                     setCopError('');
                   }).catch((reason: unknown) => {
                     if (request === copRequest.current) setCopError(reason instanceof Error ? reason.message : 'Could not open observation file');
+                  }).finally(() => {
+                    inputEl.value = '';
                   });
                 }} />
               {copError && <p role="alert">{copError}</p>}
@@ -479,7 +482,8 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
               <label htmlFor="cesium-design-file">Load design revision JSON (up to 4 MiB)</label>
               <input id="cesium-design-file" type="file" accept=".json,application/json"
                 onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
+                  const inputEl = event.currentTarget;
+                  const file = inputEl.files?.[0];
                   if (!file) return;
                   setReviewLoading(true);
                   setReviewChanges(null);
@@ -490,8 +494,10 @@ export default function CesiumRegionalTwinView({ autoFlyover = false, onFlyoverC
                     setSelectedReviewElement('');
                   }).catch((reason: unknown) => {
                     setReviewError(reason instanceof Error ? reason.message : 'Could not open design review file');
-                  }).finally(() => setReviewLoading(false));
-                  event.currentTarget.value = '';
+                  }).finally(() => {
+                    setReviewLoading(false);
+                    inputEl.value = '';
+                  });
                 }} />
               {reviewLoading && <small role="status">Loading local design revision…</small>}
               {reviewError && <p role="alert">{reviewError}</p>}
