@@ -88,6 +88,7 @@ class OfficialIdentityTests(unittest.TestCase):
         with patch.object(mod, "request_json", side_effect=fake_request):
             receipt = mod.build_inventory()
         self.assertEqual(receipt["official_feature_count"], 2)
+        self.assertEqual(receipt["official_objectids"], [2, 7])
         self.assertFalse(receipt["geometry_download_complete"])
         self.assertFalse(receipt["heights_complete"])
         self.assertFalse(receipt["survey_grade"])
