@@ -434,12 +434,14 @@ jobs:
           grep -Eiq '<title>[^<]+</title>' /tmp/tsm-pages-workstation.html
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/cesium/" --output /tmp/tsm-pages-cesium.html
           grep -Eiq '<title>[^<]+</title>' /tmp/tsm-pages-cesium.html
-          for asset in data/cesium-regional/terrain/layer.json data/cesium-regional/replay.json data/cesium-regional/screening.json mount-vernon-scene/scene.receipt.json vendor/cesium/Workers/createVerticesFromHeightmap.js; do
+          for asset in data/cesium-regional/terrain/layer.json data/cesium-regional/replay.json data/cesium-regional/screening.json data/posey-source-status.json data/posey-renderable-receipt.json mount-vernon-scene/scene.receipt.json vendor/cesium/Workers/createVerticesFromHeightmap.js; do
             curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/${asset}" >/dev/null
           done
           base="${PAGE_URL%/}/3d-tiles"
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${base}/tileset.json" -o /tmp/published-tileset.json
           curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${base}/buildings-3d.json" -o /tmp/published-buildings-3d.json
+          curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/data/posey-source-status.json" -o /tmp/published-posey-source-status.json
+          curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 3 --max-time 60 "${PAGE_URL%/}/data/posey-renderable-receipt.json" -o /tmp/published-posey-renderable-receipt.json
           python3 - <<'PY'
           import json
           import math
@@ -449,8 +451,8 @@ jobs:
               raise SystemExit("Published tileset is not 3D Tiles 1.1")
           buildings = json.loads(Path("/tmp/published-buildings-3d.json").read_text())
           features = buildings.get("features", [])
-          source = json.loads(Path("tsm-console/public/data/posey-source-status.json").read_text())
-          renderable = json.loads(Path("tsm-console/public/data/posey-renderable-receipt.json").read_text())
+          source = json.loads(Path("/tmp/published-posey-source-status.json").read_text())
+          renderable = json.loads(Path("/tmp/published-posey-renderable-receipt.json").read_text())
           source_ids = set(source["official_objectids"])
           published_ids = []
           for feature in features:
