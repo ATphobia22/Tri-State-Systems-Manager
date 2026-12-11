@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import CommunityFloodHistory from '../components/CommunityFloodHistory';
 import PagesUSGSGaugeReader from '../components/PagesUSGSGaugeReader';
@@ -7,6 +7,7 @@ import RiverGaugeBoard from '../components/RiverGaugeBoard';
 import SCSRunoffWorkbench from '../components/SCSRunoffWorkbench';
 import TriStateDigitalTwinMap from '../components/TriStateDigitalTwinMap';
 import TriStateAnchorFabricPanel from '../components/TriStateAnchorFabricPanel';
+import type { BuildingMaterialStyle } from '../lib/babylon-building-materials';
 import { EIGHT_COUNTY_SCOPE } from '../lib/eight-county-scope';
 import {
   findRiverValleyCameraPreset,
@@ -15,7 +16,11 @@ import {
 import { supportsWebGL2 } from './AtlasGraphicsGuard';
 import './FourDWorkstationView.css';
 
+const BabylonTilesViewport = lazy(() => import('../components/BabylonTilesViewport'));
+const CesiumRegionalTwinView = lazy(() => import('./CesiumRegionalTwinView'));
+
 type SceneLight = 'day' | 'golden' | 'night';
+type TwinEngineMode = 'maplibre-4d' | 'babylon-3d' | 'cesium-4d';
 
 const REGIONAL_LAYERS = Object.freeze({
   gauges: true,
@@ -44,6 +49,8 @@ export default function FourDWorkstationView(): JSX.Element {
   const pages = import.meta.env.VITE_TSM_PAGES_ATLAS_HOME === 'true';
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const [engineMode, setEngineMode] = useState<TwinEngineMode>('maplibre-4d');
+  const [babylonMaterial, setBabylonMaterial] = useState<BuildingMaterialStyle>('masonry-slate');
   const [activeViewId, setActiveViewId] = useState<string>(() => findRiverValleyCameraPreset(searchParams.get('view')).id);
   const [sceneHour, setSceneHour] = useState<number>(() => parseInitialHour(searchParams.get('hour')));
   const [showBoundaries, setShowBoundaries] = useState<boolean>(() => searchParams.get('bounds') === '1');
@@ -130,13 +137,17 @@ export default function FourDWorkstationView(): JSX.Element {
   const onMapStatus = useCallback((status: string) => setMapStatus(status), []);
   const onBoundaryStatus = useCallback((status: string) => setBoundaryStatus(status), []);
 
+  const babylonPresetId = activePreset.id === 'mount-vernon' || activePreset.id === 'new-harmony'
+    ? activePreset.id
+    : 'regional-overview';
+
   return (
     <main className="tsm-workstation" data-testid="tsm-workstation-root">
       <header className="tsm-workstation-header">
         <div>
           <p className="tsm-workstation-eyebrow">TRI-STATE SYSTEMS MANAGER · 4D RIVER VALLEY PORTAL</p>
           <h1>Tri-State 4D Workstation</h1>
-          <p>Viewport-first Tri-State River Valley engineering console · 9-county spatial scope, temporal lighting, event runoff, river observations, and published release evidence.</p>
+          <p>Viewport-first Tri-State River Valley engineering console · 3D terrain &amp; city models, 4D temporal lighting, 5D runoff &amp; grant screening, river observations, and published release evidence.</p>
           <div className="tsm-workstation-meta">
             <span>Indiana · Illinois · Kentucky</span>
             <span>Eight-county engineering scope</span>
@@ -157,15 +168,20 @@ export default function FourDWorkstationView(): JSX.Element {
       <section className="tsm-workstation-map-section" aria-labelledby="tsm-workstation-map-title">
         <div className="tsm-workstation-section-heading">
           <div>
-            <span className="tsm-workstation-eyebrow">MAPLIBRE · 4D REGIONAL VIEWPORT</span>
+            <span className="tsm-workstation-eyebrow">3D · 4D · 5D DIGITAL TWIN VIEWPORT</span>
             <h2 id="tsm-workstation-map-title">Nine-county river valley &amp; landmark portal</h2>
-            <p>MapLibre is the primary regional viewport. Jump across all 9 Tri-State counties and key Ohio–Wabash engineering landmarks, or load exact Census county GEOIDs.</p>
+            <p>Switch live between the MapLibre 4D valley terrain &amp; GIS twin, the Babylon.js 3D Tiles 1.1 city model, and the Cesium 4D regional globe. Jump across all 9 Tri-State counties and landmarks below.</p>
           </div>
           <div className="tsm-workstation-map-status" data-testid="tsm-workstation-map-status" role="status" aria-live="polite">{mapStatus}</div>
         </div>
 
         <div className="tsm-workstation-map-frame tsm-workstation-hero-frame" data-testid="tsm-workstation-map">
-          {mapSupported ? (
+          {!mapSupported ? (
+            <div className="tsm-workstation-map-fallback" role="status">
+              <h3>Interactive map unavailable in this browser</h3>
+              <p>WebGL2 could not be initialized. Runoff, river observations, historical records, county scope, and release evidence remain available below.</p>
+            </div>
+          ) : engineMode === 'maplibre-4d' ? (
             <TriStateDigitalTwinMap
               regionalAtlas
               regionalView={regionalView}
@@ -178,11 +194,24 @@ export default function FourDWorkstationView(): JSX.Element {
               onCountyBoundaryStatusChange={onBoundaryStatus}
               onStatusChange={onMapStatus}
             />
+          ) : engineMode === 'babylon-3d' ? (
+            <Suspense fallback={<div className="tsm-workstation-map-fallback" role="status"><p>Loading Babylon.js 3D Tiles 1.1 city model…</p></div>}>
+              <div className="tsm-workstation-embedded-3d">
+                <BabylonTilesViewport
+                  tilesetUrl={`${import.meta.env.BASE_URL}3d-tiles/buildings-lidar-12450/tileset.json`}
+                  height={620}
+                  hour={sceneHour}
+                  cameraPresetId={babylonPresetId}
+                  materialStyle={babylonMaterial}
+                />
+              </div>
+            </Suspense>
           ) : (
-            <div className="tsm-workstation-map-fallback" role="status">
-              <h3>Interactive map unavailable in this browser</h3>
-              <p>WebGL2 could not be initialized. Runoff, river observations, historical records, county scope, and release evidence remain available below.</p>
-            </div>
+            <Suspense fallback={<div className="tsm-workstation-map-fallback" role="status"><p>Loading Cesium 4D regional twin…</p></div>}>
+              <div className="tsm-workstation-embedded-3d">
+                <CesiumRegionalTwinView />
+              </div>
+            </Suspense>
           )}
 
           <div className="tsm-workstation-hud-top-left" aria-label="Active viewport telemetry and datum">
@@ -194,32 +223,70 @@ export default function FourDWorkstationView(): JSX.Element {
             </small>
           </div>
 
-          <div className="tsm-workstation-hud-top-right" aria-label="Viewport quick actions">
-            <Link to="/cesium" className="tsm-hud-pill">Cesium 4D</Link>
-            <Link to="/scene-studio" className="tsm-hud-pill">Babylon Showcase</Link>
+          <div className="tsm-workstation-hud-top-right" aria-label="Viewport engine switcher and quick actions">
+            <div className="tsm-engine-switcher" role="group" aria-label="3D and 4D Twin Engine">
+              <button
+                type="button"
+                aria-pressed={engineMode === 'maplibre-4d'}
+                className={`tsm-hud-pill-btn${engineMode === 'maplibre-4d' ? ' is-active' : ''}`}
+                onClick={() => setEngineMode('maplibre-4d')}
+              >
+                4D Valley Map
+              </button>
+              <button
+                type="button"
+                aria-pressed={engineMode === 'babylon-3d'}
+                className={`tsm-hud-pill-btn${engineMode === 'babylon-3d' ? ' is-active' : ''}`}
+                onClick={() => setEngineMode('babylon-3d')}
+              >
+                3D City Model
+              </button>
+              <button
+                type="button"
+                aria-pressed={engineMode === 'cesium-4d'}
+                className={`tsm-hud-pill-btn${engineMode === 'cesium-4d' ? ' is-active' : ''}`}
+                onClick={() => setEngineMode('cesium-4d')}
+              >
+                4D Globe
+              </button>
+            </div>
+            {engineMode === 'babylon-3d' && (
+              <select
+                aria-label="3D building material style"
+                className="tsm-hud-select"
+                value={babylonMaterial}
+                onChange={(event) => setBabylonMaterial(event.target.value as BuildingMaterialStyle)}
+              >
+                <option value="masonry-slate">Masonry &amp; Slate</option>
+                <option value="limestone">Limestone</option>
+                <option value="source-default">Source Default</option>
+              </select>
+            )}
             <button type="button" className="tsm-hud-pill-btn" onClick={handleCopyPermalink}>
               {permalinkCopied ? 'Permalink copied' : 'Copy permalink'}
             </button>
           </div>
 
-          <nav className="tsm-workstation-camera-bar" aria-label="9-county and landmark camera bar">
-            {RIVER_VALLEY_CAMERA_PRESETS.map((preset) => {
-              const isActive = preset.id === activePreset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  data-camera-kind={preset.kind}
-                  className={`tsm-camera-pill${isActive ? ' is-active' : ''}`}
-                  onClick={() => selectCameraPreset(preset.id)}
-                  title={preset.label}
-                >
-                  {preset.shortLabel}
-                </button>
-              );
-            })}
-          </nav>
+          {engineMode !== 'cesium-4d' && (
+            <nav className="tsm-workstation-camera-bar" aria-label="9-county and landmark camera bar">
+              {RIVER_VALLEY_CAMERA_PRESETS.map((preset) => {
+                const isActive = preset.id === activePreset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    data-camera-kind={preset.kind}
+                    className={`tsm-camera-pill${isActive ? ' is-active' : ''}`}
+                    onClick={() => selectCameraPreset(preset.id)}
+                    title={preset.label}
+                  >
+                    {preset.shortLabel}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>
 
         <div className="tsm-workstation-map-tools">
