@@ -269,7 +269,7 @@ export default function BabylonTilesViewport({
               originalMaterialsRef.current,
             );
           }
-          if (frame % 90 === 0 && renderer) {
+          if ((frame === 15 || frame % 30 === 0) && renderer) {
             const cache = renderer.lruCache as unknown as {
               cachedBytes: number;
               itemSet: Map<unknown, unknown>;
