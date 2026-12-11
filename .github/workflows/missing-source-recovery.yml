@@ -86,7 +86,19 @@ jobs:
           }
           $archive = Join-Path $env:RUNNER_TEMP "tsm-recovery-$artifactId.zip"
           $destination = Join-Path $PWD "artifact-integrity"
-          Invoke-WebRequest -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/artifacts/$artifactId/zip" -Headers $headers -OutFile $archive
+          $downloaded = $false
+          for ($attempt = 1; $attempt -le 6; $attempt++) {
+            try {
+              Invoke-WebRequest -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/actions/artifacts/$artifactId/zip" -Headers $headers -OutFile $archive
+              $downloaded = $true
+              break
+            } catch {
+              if ($attempt -eq 6) { throw }
+              Write-Host "Artifact $artifactId not yet available (attempt $attempt/6); waiting 5s..."
+              Start-Sleep -Seconds 5
+            }
+          }
+          if (-not $downloaded) { throw "Failed to download recovery artifact $artifactId." }
           if (-not (Test-Path $archive) -or (Get-Item $archive).Length -lt 1024) {
             throw "GitHub returned an empty or invalid recovery artifact archive."
           }
