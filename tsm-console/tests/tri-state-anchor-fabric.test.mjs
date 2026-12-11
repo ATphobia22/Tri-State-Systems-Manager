@@ -7,6 +7,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('public county inventory and Terria catalog mirror canonical source data', () => {
   assert.equal(read('../public/data/counties/tri-state-terria-catalog.json'), read('../../data/counties/tri-state-terria-catalog.json'));
   assert.equal(read('../public/data/counties/tri_state_counties.json'), read('../../data/counties/tri_state_counties.json'));
+  assert.equal(read('../src/data/tri_state_counties.json'), read('../../data/counties/tri_state_counties.json'));
   assert.equal(read('../public/data/counties/tri_state_county_build_manifest.json'), read('../../data/counties/tri_state_county_build_manifest.json'));
 });
 
