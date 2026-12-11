@@ -2,7 +2,7 @@
   "manifest_version": "1.0.0",
   "project": "Tri-State Systems Manager (TSM)",
   "archive_purpose": "Immutable release evidence and documentation record",
-  "compiled_at": "2026-11-13T14:35:50.642558+00:00",
+  "compiled_at": "2026-12-11T00:09:33.446549+00:00",
   "total_artifacts": 11,
   "artifacts": [
     {
@@ -36,16 +36,16 @@
     {
       "path": "docs/release/MILESTONE-B-AIRGAP-SHIPPING-GATE.md",
       "extension": ".md",
-      "size_bytes": 1560,
-      "sha256": "372328731122838966d5bf3e7b68dcfb64fa85f0dd25f8bb66b8f394ed6faaa1",
-      "indexed_at": "2026-11-11T15:17:23.610648+00:00"
+      "size_bytes": 2686,
+      "sha256": "5443584f640b85a218d982d26d9e07595bc92714a96c00e6ac4ceddbc64570d7",
+      "indexed_at": "2026-12-11T00:09:33.446549+00:00"
     },
     {
       "path": "integrations/registry/tsm-immutable-source-manifest-v1.json",
       "extension": ".json",
-      "size_bytes": 4606,
-      "sha256": "9bd9be44ba5889a2c576d7989491b9c37c9cadf067a8a59a0812b9ae0945aabd",
-      "indexed_at": "2026-11-11T15:17:23.610648+00:00"
+      "size_bytes": 6301,
+      "sha256": "408edce2328273bd59dd1b2be62632262c5749aa4e66cd7c448a3cb39445dbd7",
+      "indexed_at": "2026-12-11T00:09:33.446549+00:00"
     },
     {
       "path": "tests/geospatial/fixtures/bonebank_reference_transform.json",
