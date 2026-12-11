@@ -1,0 +1,45 @@
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    profiles: ["offline"]
+    network_mode: bridge
+    environment:
+      POSTGRES_DB: tsm_twin
+      POSTGRES_USER: tsm_engineer
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    volumes:
+      - ./data/pgdata:/var/lib/postgresql/data
+      - ../database/migrations:/docker-entrypoint-initdb.d:ro
+    secrets:
+      - pg_password
+
+  martin-tiles:
+    image: ghcr.io/maplibre/martin:v0.14.2
+    profiles: ["offline"]
+    depends_on:
+      - postgis
+    environment:
+      DATABASE_URL: postgres://tsm_engineer@postgis:5432/tsm_twin
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  tsm-api:
+    build:
+      context: ..
+      dockerfile: Dockerfile.api
+    profiles: ["offline"]
+    depends_on:
+      - postgis
+    environment:
+      TSM_OFFLINE_MODE: "true"
+      TSM_QUARANTINE_DIR: /var/tsm/quarantine
+      TSM_LEDGER_PATH: /var/tsm/provenance/tsm_merkle_ledger.jsonl
+    volumes:
+      - ../data:/var/tsm/data:ro
+      - ../provenance_ledger:/var/tsm/provenance
+    ports:
+      - "127.0.0.1:8080:8080"
+
+secrets:
+  pg_password:
+    file: ../.secrets/pg_password.txt
