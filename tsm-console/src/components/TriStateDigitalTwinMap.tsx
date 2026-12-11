@@ -8,7 +8,6 @@ import { getTerrainRgbStatus } from '../lib/twin-map-style';
 import {
   createAtlasFallbackStyle,
   isAtlasBasemapError,
-  PRIMARY_REGIONAL_STYLE_URL,
   SECONDARY_REGIONAL_STYLE_URL,
 } from '../lib/atlas-basemap-recovery';
 import { initMaplibreWorker } from '../lib/maplibre-worker-init';
@@ -470,7 +469,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
     const mapContainer = containerRef.current;
     const map = new maplibregl.Map({
       container: mapContainer,
-      style: props.regionalAtlas ? PRIMARY_REGIONAL_STYLE_URL : baseStyle(),
+      style: props.regionalAtlas ? 'https://tiles.openfreemap.org/styles/liberty' : baseStyle(),
       center: props.regionalView?.center ?? INITIAL_CENTER,
       zoom: props.regionalView?.zoom ?? 13,
       pitch: props.regionalView?.pitch ?? 58,
