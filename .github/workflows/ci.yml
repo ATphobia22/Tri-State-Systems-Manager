@@ -367,6 +367,15 @@ jobs:
           test -s attestation-input/tsm-console-dist.tar.gz
           test -s attestation-input/tsm-console-sbom.json
       - name: Generate GitHub artifact and SBOM attestation
+        id: attest_primary
+        continue-on-error: true
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: attestation-input/tsm-console-dist.tar.gz
+          sbom-path: attestation-input/tsm-console-sbom.json
+          create-storage-record: false
+      - name: Retry GitHub artifact and SBOM attestation after transient tlog error
+        if: steps.attest_primary.outcome == 'failure'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: attestation-input/tsm-console-dist.tar.gz

@@ -21,6 +21,10 @@ const CONTENT_TYPES = new Map([
   ['.ico', 'image/x-icon'],
   ['.wasm', 'application/wasm'],
   ['.txt', 'text/plain; charset=utf-8'],
+  ['.mp3', 'audio/mpeg'],
+  ['.glb', 'model/gltf-binary'],
+  ['.geojson', 'application/geo+json; charset=utf-8'],
+  ['.woff2', 'font/woff2'],
 ]);
 
 function safeStaticPath(urlPath) {
