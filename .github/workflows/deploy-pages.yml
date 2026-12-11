@@ -260,6 +260,7 @@ jobs:
           mkdir -p dist/atlas dist/cesium dist/workstation
           cp dist/index.html dist/atlas/index.html
           cp dist/index.html dist/cesium/index.html
+          cp dist/index.html dist/workstation/index.html
           # GitHub Pages has no server-side SPA rewrite. Publish actual route entries
           # so direct links to memorial, gauges and 3D views work without a 404 hop.
           for route in login login/callback memorial architecture atlas experiences scene-studio data-fabric river-watch engineering-section needs ledger lineage benefit map map-plane cinematic cinematic-engineering workspaces experience/living-river experience/scenario-sandbox experience/evidence-storyboard eoc twin digital-twin digital-twin-v2 globe terrain-3d photorealistic-3d cesium platform flood-sim spatial-planes posey-resilience ops-dashboard facility-status updates; do
