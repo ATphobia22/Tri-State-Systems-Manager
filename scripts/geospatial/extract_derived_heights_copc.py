@@ -84,6 +84,10 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def atomic_write_json(path: str | Path, payload: object) -> None:
+    atomic_write(Path(path), (json.dumps(payload, indent=2) + "\n").encode("utf-8"))
+
+
 def atomic_write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + f".{os.getpid()}.tmp")

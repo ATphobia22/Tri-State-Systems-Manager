@@ -17,8 +17,15 @@ def feature(sid: int, geometry: dict, *, height: float | None = 17.25,
     props = {
         "igioObjectId": sid,
         "groundElevationMeanFt": 380.2,
+        "elevationDatumEvidenceClass": "INDEPENDENTLY_VERIFIED_SOURCE",
+        "elevationVerticalDatum": "NAVD88",
+        "elevationVerticalUnits": "ftUS",
+        "groundElevationUnit": "ftUS",
         "lidarHeightStatus": "OK" if height is not None else "UNAVAILABLE",
         "heightProvenance": provenance if height is not None else "UNAVAILABLE",
+        "lidarHeightDatum": "NAVD88",
+        "lidarHeightUnit": "ftUS",
+        "lidarHeightDatumVerified": True,
     }
     if height is not None:
         props["lidarHeightFt"] = height
@@ -55,7 +62,7 @@ class BuildingGenerationTests(unittest.TestCase):
             polygon(-87.9)["coordinates"],
             polygon(-87.89)["coordinates"],
         ]}
-        a = feature(1002, multi, height=12.3, provenance="OBSERVED")
+        a = feature(1002, multi, height=12.3, provenance="DERIVED")
         b = feature(1001, polygon(-87.88), height=9.5)
         result = self.run_generator([a, b], "--expected-buildings", "2")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -69,7 +76,7 @@ class BuildingGenerationTests(unittest.TestCase):
         self.assertEqual([v["extras"]["tsm"]["sourceObjectId"] for v in children], [1001, 1002])
         self.assertEqual(children[0]["extras"]["tsm"]["lidarHeightFt"], 9.5)
         self.assertEqual(children[1]["extras"]["tsm"]["geometryComponents"], 2)
-        self.assertEqual(children[1]["extras"]["tsm"]["heightProvenance"], "OBSERVED")
+        self.assertEqual(children[1]["extras"]["tsm"]["heightProvenance"], "DERIVED")
         self.assertTrue((self.output / "1001.glb").is_file())
         self.assertTrue((self.output / "1002.glb").is_file())
 
