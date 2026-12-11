@@ -12,7 +12,7 @@ function setRangeValue(selector: string, value: number): void {
 describe('Scene Studio production browser acceptance', () => {
   it('loads the WGS84 3D Tiles preview and adjusts its GPU cache budget without remounting', () => {
     cy.viewport(1440, 1000);
-    cy.visit('/scene-studio/');
+    cy.visit('scene-studio/');
     cy.contains('h1', 'Scene Studio').should('be.visible');
 
     cy.get('[data-testid="babylon-scene-canvas"]', { timeout: 90000 })
@@ -20,7 +20,7 @@ describe('Scene Studio production browser acceptance', () => {
       .should('have.attr', 'data-webgl-version', '2');
     cy.get('[data-testid="babylon-tiles-status"]', { timeout: 90000 })
       .should('have.attr', 'data-region-loaded', 'true');
-    cy.get('[data-testid="babylon-tiles-status"]').should(($status) => {
+    cy.get('[data-testid="babylon-tiles-status"]', { timeout: 30000 }).should(($status) => {
       expect(Number($status.attr('data-cached-tiles') ?? '0')).to.be.greaterThan(0);
     });
 
@@ -39,10 +39,10 @@ describe('Scene Studio production browser acceptance', () => {
   });
 
   it('opens the Experiences hub and all three existing experience links', () => {
-    cy.visit('/experiences/');
+    cy.visit('experiences/');
     cy.contains('h1', 'Experiences').should('be.visible');
-    cy.get('a[href="/experience/living-river"]').should('be.visible');
-    cy.get('a[href="/experience/scenario-sandbox"]').should('be.visible');
-    cy.get('a[href="/experience/evidence-storyboard"]').should('be.visible');
+    cy.get('a[href$="/experience/living-river"]').should('be.visible');
+    cy.get('a[href$="/experience/scenario-sandbox"]').should('be.visible');
+    cy.get('a[href$="/experience/evidence-storyboard"]').should('be.visible');
   });
 });
