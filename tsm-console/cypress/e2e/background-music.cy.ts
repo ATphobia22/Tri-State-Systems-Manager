@@ -6,7 +6,7 @@ describe('Production browser audio playback', () => {
       expect(response.body.length).to.be.greaterThan(128);
     });
 
-    cy.visit('/cesium/');
+    cy.visit('cesium/');
     cy.get('[aria-label="Background music"]').should('be.visible');
     cy.get('button[aria-label="Expand music controls"]').click();
     cy.get('button[aria-label="Play background music"]').click();
