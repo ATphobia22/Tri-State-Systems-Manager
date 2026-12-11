@@ -31,6 +31,8 @@ COPY packages/government/src/ /app/packages/government/src/
 # Keep these inputs rooted at /app/packages/geo so Vite resolves the same
 # paths as the full repository checkout.
 COPY packages/geo/src/ /app/packages/geo/src/
+ARG VITE_TSM_PAGES_WORKSTATION_HOME=true
+ENV VITE_TSM_PAGES_WORKSTATION_HOME=${VITE_TSM_PAGES_WORKSTATION_HOME}
 RUN npm run build
 
 FROM node:22-alpine AS runtime
