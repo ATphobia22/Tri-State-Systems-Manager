@@ -64,8 +64,13 @@ def sample_feature(identifier: int, *, height_ft: float | None = 16.0,
     props = {
         "igioObjectId": identifier,
         "groundElevationFt": ground_ft,
+        "elevationDatumEvidenceClass": "INDEPENDENTLY_VERIFIED_SOURCE",
+        "elevationVerticalDatum": "NAVD88",
+        "elevationVerticalUnits": "ftUS",
+        "groundElevationUnit": "ftUS",
         "lidarHeightStatus": "OK" if height_ft is not None else "UNAVAILABLE",
-        "heightProvenance": "OBSERVED" if height_ft is not None else "UNAVAILABLE",
+        "heightProvenance": "DERIVED" if height_ft is not None else "UNAVAILABLE",
+        "lidarHeightDatumVerified": True,
         "lidarHeightFt": height_ft,
         "lidarHeightDatum": "NAVD88",
         "lidarHeightUnit": "ftUS",
@@ -123,8 +128,8 @@ def test_real_height_from_feature_and_exact_source_id_count() -> None:
     children = result["tileset"]["root"]["children"]
     assert [ch["extras"]["tsm"]["sourceObjectId"] for ch in children] == [5, 22]
     assert [ch["extras"]["tsm"]["lidarHeightFt"] for ch in children] == [19.5, 11.0]
-    assert all(ch["extras"]["tsm"]["heightProvenance"] == "OBSERVED" for ch in children)
-    assert result["manifest"]["input"]["heightSources"]["OBSERVED"] == 2
+    assert all(ch["extras"]["tsm"]["heightProvenance"] == "DERIVED" for ch in children)
+    assert result["manifest"]["input"]["heightSources"]["DERIVED"] == 2
     assert result["report"]["rejectedCount"] == 0
 
 
@@ -184,7 +189,13 @@ def test_full_pipeline_uses_measured_heights_and_reconciles_ids() -> None:
                 "type": "Feature",
                 "properties": {
                     "igioObjectId": sid, "groundElevationMeanFt": 375.0,
-                    "lidarHeightStatus": status, "heightProvenance": "OBSERVED",
+                    "elevationDatumEvidenceClass": "INDEPENDENTLY_VERIFIED_SOURCE",
+                    "elevationVerticalDatum": "NAVD88",
+                    "elevationVerticalUnits": "ftUS",
+                    "groundElevationUnit": "ftUS",
+                    "lidarHeightStatus": status, "heightProvenance": "DERIVED",
+                    "lidarHeightDatum": "NAVD88", "lidarHeightUnit": "ftUS",
+                    "lidarHeightDatumVerified": True,
                     "lidarHeightFt": height,
                 },
                 "geometry": {"type": "Polygon", "coordinates": [square]},
