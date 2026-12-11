@@ -108,6 +108,11 @@ jobs:
         if: ${{ steps.cypress.outputs.configured == 'true' }}
         run: |
           set -euo pipefail
+          node scripts/generate-spa-fallback.mjs --out dist/404.html --base "/Tri-State-Systems-Manager/"
+          for route in atlas cesium workstation scene-studio experiences experience/living-river experience/scenario-sandbox experience/evidence-storyboard memorial river-watch data-fabric map twin digital-twin-v2 eoc; do
+            mkdir -p "dist/${route}"
+            cp dist/index.html "dist/${route}/index.html"
+          done
           python3 ../scripts/release/cesium_published_receipt.py create \
             --dist dist \
             --base-url "https://atphobia22.github.io/Tri-State-Systems-Manager/" \
