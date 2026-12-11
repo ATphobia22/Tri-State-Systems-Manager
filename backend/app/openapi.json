@@ -47,6 +47,301 @@
         }
       }
     },
+    "/api/assets": {
+      "get": {
+        "tags": [
+          "regional-asset-registry"
+        ],
+        "summary": "List Assets",
+        "description": "Bounded, source-specific asset list. Never claim more than the staged data.",
+        "operationId": "list_assets_api_assets_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Assets Api Assets Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assets/{asset_id}": {
+      "get": {
+        "tags": [
+          "regional-asset-registry"
+        ],
+        "summary": "Get Asset",
+        "operationId": "get_asset_api_assets__asset_id__get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Asset Api Assets  Asset Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/twins/{asset_id}": {
+      "get": {
+        "tags": [
+          "regional-asset-registry"
+        ],
+        "summary": "Get Twin",
+        "description": "Expose a twin reference only, until actual observation/state evidence exists.",
+        "operationId": "get_twin_api_twins__asset_id__get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Twin Api Twins  Asset Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/environmental/journal": {
+      "post": {
+        "tags": [
+          "Environmental journal"
+        ],
+        "summary": "Append Environmental Record",
+        "operationId": "append_environmental_record_api_environmental_journal_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentalRecordInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Append Environmental Record Api Environmental Journal Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Environmental journal"
+        ],
+        "summary": "Read Environmental Records",
+        "operationId": "read_environmental_records_api_environmental_journal_get",
+        "parameters": [
+          {
+            "name": "cellId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 15,
+                  "maxLength": 15
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cellid"
+            }
+          },
+          {
+            "name": "beforeRecordedAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 20,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beforerecordedat"
+            }
+          },
+          {
+            "name": "beforeRecordId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beforerecordid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Read Environmental Records Api Environmental Journal Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/geospatial/incident-layers": {
       "get": {
         "tags": [
@@ -130,6 +425,142 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Source Discovery Api Geospatial Source Discovery Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ce-c/temporal-frames": {
+      "get": {
+        "tags": [
+          "ce-c-4d"
+        ],
+        "summary": "Get Temporal Frames",
+        "description": "Return 4D temporal frames (t0, t_now, t+n) with fail-closed gage-zero status.",
+        "operationId": "get_temporal_frames_api_ce_c_temporal_frames_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Temporal Frames Api Ce C Temporal Frames Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ce-c/freeboard": {
+      "post": {
+        "tags": [
+          "ce-c-4d"
+        ],
+        "summary": "Evaluate Freeboard",
+        "description": "Compute LAG/LFE freeboard against effective BFE and modeled NAVD88 WSE.",
+        "operationId": "evaluate_freeboard_api_ce_c_freeboard_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreeboardEvalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Evaluate Freeboard Api Ce C Freeboard Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ce-c/provenance": {
+      "get": {
+        "tags": [
+          "ce-c-4d"
+        ],
+        "summary": "Get Provenance Status",
+        "description": "Verify the append-only SHA-256 Merkle provenance ledger.",
+        "operationId": "get_provenance_status_api_ce_c_provenance_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Provenance Status Api Ce C Provenance Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ce-c/packet": {
+      "post": {
+        "tags": [
+          "ce-c-4d"
+        ],
+        "summary": "Generate Ce C Packet",
+        "description": "Assemble and optionally compile a CE-C Typst engineering packet.",
+        "operationId": "generate_ce_c_packet_api_ce_c_packet_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypstPacketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Generate Ce C Packet Api Ce C Packet Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -693,301 +1124,6 @@
           }
         }
       }
-    },
-    "/api/assets": {
-      "get": {
-        "tags": [
-          "regional-asset-registry"
-        ],
-        "summary": "List Assets",
-        "description": "Bounded, source-specific asset list. Never claim more than the staged data.",
-        "operationId": "list_assets_api_assets_get",
-        "parameters": [
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 1000,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Assets Api Assets Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/assets/{asset_id}": {
-      "get": {
-        "tags": [
-          "regional-asset-registry"
-        ],
-        "summary": "Get Asset",
-        "operationId": "get_asset_api_assets__asset_id__get",
-        "parameters": [
-          {
-            "name": "asset_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Asset Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Asset Api Assets  Asset Id  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/twins/{asset_id}": {
-      "get": {
-        "tags": [
-          "regional-asset-registry"
-        ],
-        "summary": "Get Twin",
-        "description": "Expose a twin reference only, until actual observation/state evidence exists.",
-        "operationId": "get_twin_api_twins__asset_id__get",
-        "parameters": [
-          {
-            "name": "asset_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Asset Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Twin Api Twins  Asset Id  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/environmental/journal": {
-      "post": {
-        "tags": [
-          "Environmental journal"
-        ],
-        "summary": "Append Environmental Record",
-        "operationId": "append_environmental_record_api_environmental_journal_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnvironmentalRecordInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Append Environmental Record Api Environmental Journal Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "Environmental journal"
-        ],
-        "summary": "Read Environmental Records",
-        "operationId": "read_environmental_records_api_environmental_journal_get",
-        "parameters": [
-          {
-            "name": "cellId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 15,
-                  "maxLength": 15
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cellid"
-            }
-          },
-          {
-            "name": "beforeRecordedAt",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 20,
-                  "maxLength": 40
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Beforerecordedat"
-            }
-          },
-          {
-            "name": "beforeRecordId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 160
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Beforerecordid"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Read Environmental Records Api Environmental Journal Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -1013,18 +1149,120 @@
         ],
         "title": "ArtifactRef"
       },
+      "EnvironmentalRecordInput": {
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Recordid"
+          },
+          "cellId": {
+            "type": "string",
+            "maxLength": 15,
+            "minLength": 15,
+            "title": "Cellid"
+          },
+          "recordedAt": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 20,
+            "title": "Recordedat"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "weather",
+              "season",
+              "visitation",
+              "environment"
+            ],
+            "title": "Kind"
+          },
+          "evidenceClass": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "derived",
+              "simulated"
+            ],
+            "title": "Evidenceclass"
+          },
+          "sourceUri": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceuri"
+          },
+          "sourceSha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcesha256"
+          },
+          "sourceLicense": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcelicense"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "restricted",
+              "public"
+            ],
+            "title": "Visibility",
+            "default": "restricted"
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recordId",
+          "cellId",
+          "recordedAt",
+          "kind",
+          "evidenceClass"
+        ],
+        "title": "EnvironmentalRecordInput"
+      },
       "EvidenceLockRequest": {
         "properties": {
           "lag_navd88": {
             "type": "number",
-            "maximum": 450,
-            "minimum": 300,
+            "maximum": 450.0,
+            "minimum": 300.0,
             "title": "Lag Navd88"
           },
           "bfe_navd88": {
             "type": "number",
-            "maximum": 450,
-            "minimum": 300,
+            "maximum": 450.0,
+            "minimum": 300.0,
             "title": "Bfe Navd88"
           },
           "panel_number": {
@@ -1162,6 +1400,47 @@
         ],
         "title": "EvidencePushRequest"
       },
+      "FreeboardEvalRequest": {
+        "properties": {
+          "structure_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Structure Id"
+          },
+          "lag_navd88_ft": {
+            "type": "number",
+            "title": "Lag Navd88 Ft"
+          },
+          "lfe_navd88_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lfe Navd88 Ft"
+          },
+          "effective_bfe_navd88_ft": {
+            "type": "number",
+            "title": "Effective Bfe Navd88 Ft"
+          },
+          "modeled_wse_navd88_ft": {
+            "type": "number",
+            "title": "Modeled Wse Navd88 Ft"
+          }
+        },
+        "type": "object",
+        "required": [
+          "structure_id",
+          "lag_navd88_ft",
+          "effective_bfe_navd88_ft",
+          "modeled_wse_navd88_ft"
+        ],
+        "title": "FreeboardEvalRequest"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1284,7 +1563,7 @@
           },
           "depth_ft": {
             "type": "number",
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Depth Ft"
           },
           "wse_ft": {
@@ -1404,6 +1683,86 @@
         ],
         "title": "RasResultsRequest"
       },
+      "TypstPacketRequest": {
+        "properties": {
+          "structure_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Structure Id"
+          },
+          "parcel_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Parcel Id"
+          },
+          "firm_panel": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Firm Panel"
+          },
+          "sfha_zone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Sfha Zone"
+          },
+          "lag_navd88_ft": {
+            "type": "number",
+            "title": "Lag Navd88 Ft"
+          },
+          "lfe_navd88_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lfe Navd88 Ft"
+          },
+          "effective_bfe_navd88_ft": {
+            "type": "number",
+            "title": "Effective Bfe Navd88 Ft"
+          },
+          "modeled_wse_navd88_ft": {
+            "type": "number",
+            "title": "Modeled Wse Navd88 Ft"
+          },
+          "frame_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Frame Id"
+          },
+          "epistemic_class": {
+            "type": "string",
+            "enum": [
+              "OBSERVED",
+              "DERIVED",
+              "SCENARIO",
+              "REGULATORY"
+            ],
+            "title": "Epistemic Class",
+            "default": "SCENARIO"
+          }
+        },
+        "type": "object",
+        "required": [
+          "structure_id",
+          "parcel_id",
+          "firm_panel",
+          "sfha_zone",
+          "lag_navd88_ft",
+          "effective_bfe_navd88_ft",
+          "modeled_wse_navd88_ft",
+          "frame_id"
+        ],
+        "title": "TypstPacketRequest"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1443,108 +1802,6 @@
           "type"
         ],
         "title": "ValidationError"
-      },
-      "EnvironmentalRecordInput": {
-        "properties": {
-          "recordId": {
-            "type": "string",
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Recordid"
-          },
-          "cellId": {
-            "type": "string",
-            "maxLength": 15,
-            "minLength": 15,
-            "title": "Cellid"
-          },
-          "recordedAt": {
-            "type": "string",
-            "maxLength": 40,
-            "minLength": 20,
-            "title": "Recordedat"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "weather",
-              "season",
-              "visitation",
-              "environment"
-            ],
-            "title": "Kind"
-          },
-          "evidenceClass": {
-            "type": "string",
-            "enum": [
-              "observed",
-              "derived",
-              "simulated"
-            ],
-            "title": "Evidenceclass"
-          },
-          "sourceUri": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2048
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sourceuri"
-          },
-          "sourceSha256": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64,
-                "minLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sourcesha256"
-          },
-          "sourceLicense": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 256
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sourcelicense"
-          },
-          "visibility": {
-            "type": "string",
-            "enum": [
-              "restricted",
-              "public"
-            ],
-            "title": "Visibility",
-            "default": "restricted"
-          },
-          "values": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Values"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "recordId",
-          "cellId",
-          "recordedAt",
-          "kind",
-          "evidenceClass"
-        ],
-        "title": "EnvironmentalRecordInput"
       }
     },
     "securitySchemes": {
