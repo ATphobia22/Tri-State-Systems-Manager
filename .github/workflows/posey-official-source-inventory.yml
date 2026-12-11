@@ -69,6 +69,7 @@ jobs:
           fi
           python scripts/geospatial/posey_official_inventory.py \
             --output /tmp/posey-official/posey-source-inventory.json \
+            --require-live \
             "${args[@]}"
           cd /tmp/posey-official
           sha256sum -c posey-source-inventory.json.sha256
