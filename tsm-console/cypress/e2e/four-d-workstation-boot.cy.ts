@@ -16,7 +16,13 @@ describe('Public 4D workstation production boot', () => {
     cy.contains('TSM Console Sign-In').should('not.exist');
     cy.contains('Eight-county engineering scope').should('be.visible');
     cy.get('[data-testid="tsm-workstation-mesh-toggle"]').should('not.be.checked');
-    cy.get('#tsm-workstation-scene-hour').should('have.value', '17').focus().type('{rightarrow}{rightarrow}{rightarrow}{rightarrow}');
+    cy.get('#tsm-workstation-scene-hour').should('have.value', '17').then(($input) => {
+      const input = $input[0] as HTMLInputElement;
+      const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      valueSetter?.call(input, '21');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     cy.contains('label', 'Scene lighting time').should('contain.text', '21:00');
     cy.contains('a', 'Official monitoring location and fallback', { timeout: 15000 })
       .should('have.attr', 'href')
