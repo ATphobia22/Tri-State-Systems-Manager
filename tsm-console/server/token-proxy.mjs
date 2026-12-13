@@ -263,6 +263,7 @@ const server = http.createServer(async (req, res) => {
             dischargeCfs: typeof frame.dischargeCfs === 'number' ? frame.dischargeCfs : null,
             dischargeObservedAt: frame.dischargeObservedAt || null,
             sourceUri: observation?.sourceUri || null,
+            stationSourceUri: frame.stationSourceUri || null,
             verticalDatum: observation?.verticalDatum || null,
             error: frame.error || (!validStage ? 'Missing numeric stage, units, or vertical-reference metadata.' : null),
           };
