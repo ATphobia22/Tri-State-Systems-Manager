@@ -5,7 +5,7 @@ import { test } from 'node:test';
 const workflow = await readFile(new URL('../../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8');
 
 test('production Pages deployment requires a configured HTTPS API origin', () => {
-  assert.ok(workflow.includes("VITE_TSM_API_BASE_URL: \${{ vars.TSM_API_BASE_URL || 'https://tsm-api-online.onrender.com' }}"));
+  assert.ok(workflow.includes("VITE_TSM_API_BASE_URL: \${{ vars.TSM_API_BASE_URL || 'https://tsm-api-production.onrender.com' }}"));
   assert.match(workflow, /name:\s*Require live API for production deployment[\s\S]*?if:\s*\$\{\{\s*github\.event_name\s*==\s*'push'/);
   assert.match(workflow, /TSM_API_BASE_URL is required for production Pages deployment/);
   assert.match(workflow, /VITE_TSM_API_BASE_URL must use HTTPS/);
