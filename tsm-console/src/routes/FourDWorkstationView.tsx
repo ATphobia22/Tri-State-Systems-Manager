@@ -68,11 +68,11 @@ type TwinEngineMode = 'maplibre-4d' | 'babylon-3d' | 'cesium-4d';
 const REGIONAL_LAYERS = Object.freeze({
   gauges: true,
   surveys: true,
-  historic: false,
-  dnr: false,
-  preserves: false,
-  illinois: false,
-  kentucky: false,
+  historic: true,
+  dnr: true,
+  preserves: true,
+  illinois: true,
+  kentucky: true,
 });
 
 function sceneLightForHour(hour: number): SceneLight {
@@ -98,6 +98,7 @@ export default function FourDWorkstationView(): JSX.Element {
   const [sceneHour, setSceneHour] = useState<number>(() => parseInitialHour(searchParams.get('hour')));
   const [showBoundaries, setShowBoundaries] = useState<boolean>(() => searchParams.get('bounds') === '1');
   const [showPartialBuildingMeshes, setShowPartialBuildingMeshes] = useState<boolean>(() => searchParams.get('mesh') === '1');
+  const [showIndianaImagery, setShowIndianaImagery] = useState<boolean>(() => searchParams.get('imagery') !== '0');
   const [boundaryStatus, setBoundaryStatus] = useState('Off. No county geometry has been requested.');
   const [mapStatus, setMapStatus] = useState('Map initialization pending.');
   const [permalinkCopied, setPermalinkCopied] = useState(false);
@@ -306,7 +307,7 @@ export default function FourDWorkstationView(): JSX.Element {
               regionalLayers={REGIONAL_LAYERS}
               hideSidebar
               lightPreset={sceneLightForHour(sceneHour)}
-              showIndianaImagery={false}
+              showIndianaImagery={showIndianaImagery}
               showEightCountyBoundaries={showBoundaries}
               regionalBuildingMeshes={showPartialBuildingMeshes}
               onCountyBoundaryStatusChange={onBoundaryStatus}
@@ -427,6 +428,11 @@ export default function FourDWorkstationView(): JSX.Element {
               <input data-testid="tsm-workstation-mesh-toggle" type="checkbox" checked={showPartialBuildingMeshes}
                 onChange={(event) => handleMeshToggle(event.target.checked)} />
               <span><strong>Posey 3D buildings</strong><small>Explicit opt-in · partial 12,450-tile LoD1 preview · not a complete height-verified census</small></span>
+            </label>
+            <label className="tsm-workstation-mesh-toggle">
+              <input data-testid="tsm-workstation-imagery-toggle" type="checkbox" checked={showIndianaImagery}
+                onChange={(event) => setShowIndianaImagery(event.target.checked)} />
+              <span><strong>Indiana best-available orthoimagery</strong><small>Live IGIO/ArcGIS transparent aerial overlay across the Indiana corridor</small></span>
             </label>
             <button type="button" onClick={handleBoundaryToggle}>
               {showBoundaries ? 'Hide county boundaries' : 'Load exact eight-county boundaries'}
