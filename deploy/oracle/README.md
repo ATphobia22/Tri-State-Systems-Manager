@@ -121,10 +121,11 @@ Add these repository Actions secrets after the VM and host key are ready:
 - `ORACLE_SSH_USER`: the provisioned SSH user.
 - `ORACLE_SSH_KEY`: a dedicated deployment private key.
 - `ORACLE_SSH_KNOWN_HOSTS`: the host-key line obtained and verified through a trusted OCI console session.
+- `ORACLE_API_URL`: the HTTPS API origin, for example `https://api.example.org`; this is used by the exact-build acceptance test.
 
-Also set repository variable `TSM_API_BASE_URL` to `https://api.example.org` after the API passes acceptance. The deployment workflow refuses unpinned SSH host keys, syncs the exact main commit, builds the image on the VM, checks readiness, and runs the production API acceptance suite against the exact build SHA.
+After the first API deployment passes acceptance, set repository variable `TSM_API_BASE_URL` to the same HTTPS API origin so the Pages build uses this host. The deployment workflow refuses unpinned SSH host keys, syncs the exact main commit, builds the image on the VM, checks readiness, and runs the production API acceptance suite against the exact build SHA. It automatically restores the previous release if the external acceptance check fails.
 
-The workflow skips deployment if its SSH secrets are not configured. It does not create a cloud account, provision an OCI VM, change Cognito callback settings, or change GitHub repository variables.
+The workflow skips deployment if its SSH secrets or API origin are not configured. It does not create a cloud account, provision an OCI VM, change Cognito callback settings, or change GitHub repository variables.
 
 ## 6. First deployment and acceptance
 
