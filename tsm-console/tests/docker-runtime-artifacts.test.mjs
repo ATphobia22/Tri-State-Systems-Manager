@@ -16,6 +16,6 @@ test('production runtime exposes the deployed commit SHA through Render metadata
 });
 
 test('container image security gate validates the PORT-aware healthcheck expression', () => {
-  assert.match(containerWorkflow, /127\\.0\\.0\\.1:\\$\\{PORT:-8787\\}\\/ready/);
-  assert.match(containerWorkflow, /Config\\.Healthcheck\\.Test/);
+  assert.match(containerWorkflow, /127\.0\.0\.1:\$\{PORT:-8787\}\/ready/);
+  assert.match(containerWorkflow, /Config\.Healthcheck\.Test/);
 });
