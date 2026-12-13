@@ -1,0 +1,60 @@
+name: Sync Online API Deployment Branch
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'tsm-console/**'
+      - 'artifacts/tsm-river-valley-realtime-stations-v1.json'
+      - 'artifacts/tsm-geospatial-tile-fabric-v1.json'
+      - 'packages/government/src/**'
+      - 'packages/geo/src/**'
+      - 'data/scenarios/**'
+      - 'data/schemas/flood-sim-scenario.schema.json'
+      - 'data/cinematic/film-shot-plan.v1.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-online-api-deploy-branch
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout current main without Git LFS smudging
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          lfs: false
+
+      - name: Build deployment-only branch without unrelated unavailable FarmVibes LFS payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "TSM Deployment Sync"
+          git config user.email "actions@users.noreply.github.com"
+          git switch --force-create deploy/tsm-online-api
+          git rm -f --ignore-unmatch \
+            tools/agriculture/farmvibes-ai/.gitattributes \
+            tools/agriculture/farmvibes-ai/op_resources/cdl_metadata/CDL_codes_names_colors.xls \
+            tools/agriculture/farmvibes-ai/op_resources/cloud_models/cloud_model1_cpu.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/cloud_models/cloud_model2_cpu.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/cloud_models/cloud_model3_cpu.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/cloud_models/cloud_model4_cpu.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/cloud_models/cloud_model5_cpu.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/conservation_practices_models/terraces_grassed_waterways.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/driveways_models/driveway.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/sentinel_tile_geometry/S2A_OPER_GIP_TILPAR_MPC__20151209T095117_V20150622T000000_21000101T000000_B00.kml \
+            tools/agriculture/farmvibes-ai/op_resources/shadow_models/shadow.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/spaceeye_models/spaceeye.onnx \
+            tools/agriculture/farmvibes-ai/op_resources/spectral_extension_model/spectral_extension.onnx \
+            tools/agriculture/farmvibes-ai/src/tests_local_cluster/expected.tif
+          git commit -m "deploy(api): sync online API runtime from main"
+          git push --force origin HEAD:refs/heads/deploy/tsm-online-api
