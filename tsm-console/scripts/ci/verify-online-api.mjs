@@ -100,6 +100,16 @@ export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch }) {
   assert.equal(mutation.code, 'AUTHENTICATION_REQUIRED', 'Unauthenticated mutation must fail at the authentication boundary.');
   checks.push('unauthenticated-mutation-denied');
 
+  const communityWriteResponse = await request('/api/community/observations', {
+    method: 'POST',
+    headers: { accept: 'application/json', 'content-type': 'application/json', origin: trustedOrigin },
+    body: '{}',
+  });
+  assert.equal(communityWriteResponse.status, 503, 'Community writes must remain disabled while production storage is ephemeral.');
+  const communityWrite = await readJson(communityWriteResponse, 'Read-only community submission');
+  assert.equal(communityWrite.code, 'API_READ_ONLY', 'Community writes must be rejected by the production read-only policy.');
+  checks.push('community-writes-disabled');
+
   const liveResponse = await request('/api/hydrologic/community?stationIds=03378500,03377500&includeNoaa=false', {
     headers: { accept: 'application/json', origin: trustedOrigin },
   });
