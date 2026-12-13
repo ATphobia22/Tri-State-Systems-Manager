@@ -374,7 +374,7 @@ jobs:
         env:
           TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-online.onrender.com' }}
           TSM_EXPECTED_CORS_ORIGIN: https://atphobia22.github.io
-        run: node scripts/ci/verify-online-api.mjs
+        run: node tsm-console/scripts/ci/verify-online-api.mjs
       - name: Upload separately downloadable Cesium release receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
