@@ -111,6 +111,26 @@ export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch, requ
     const communityWrite = await readJson(communityWriteResponse, 'Read-only community submission');
     assert.equal(communityWrite.code, 'API_READ_ONLY', 'Community writes must be rejected by the production read-only policy.');
     checks.push('community-writes-disabled');
+
+    const telemetryWriteResponse = await request('/api/telemetry/events', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(telemetryWriteResponse.status, 503, 'Telemetry ingestion must remain disabled while production storage is read-only.');
+    const telemetryWrite = await readJson(telemetryWriteResponse, 'Read-only telemetry ingestion');
+    assert.equal(telemetryWrite.code, 'API_READ_ONLY', 'Telemetry ingestion must be rejected by the production read-only policy.');
+    checks.push('telemetry-ingestion-disabled');
+
+    const syslogWriteResponse = await request('/api/v1/alerts/syslog-receiver', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(syslogWriteResponse.status, 503, 'Syslog ingestion must remain disabled while production storage is read-only.');
+    const syslogWrite = await readJson(syslogWriteResponse, 'Read-only syslog ingestion');
+    assert.equal(syslogWrite.code, 'API_READ_ONLY', 'Syslog ingestion must be rejected by the production read-only policy.');
+    checks.push('syslog-ingestion-disabled');
   }
 
   const liveResponse = await request('/api/hydrologic/community?stationIds=03378500,03377500&includeNoaa=false', {
