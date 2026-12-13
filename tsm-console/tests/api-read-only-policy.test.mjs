@@ -20,3 +20,17 @@ test('read-only mode prevents community observations from being persisted to eph
   assert.ok(routeStart >= 0, 'community observation submission route must exist');
   assert.ok(readOnlyGate > routeStart && readOnlyGate < submit, 'read-only guard must reject community writes before evidence-store persistence');
 });
+
+test('read-only mode rejects telemetry and syslog ingestion before accepting ephemeral events', () => {
+  const telemetryStart = source.indexOf("if (req.method === 'POST' && url.pathname === '/api/telemetry/events')");
+  const telemetryValidator = source.indexOf('validateTelemetryIngress(req)', telemetryStart);
+  const telemetryGuard = source.indexOf('if (API_READ_ONLY)', telemetryStart);
+  assert.ok(telemetryStart >= 0, 'telemetry ingestion route must exist');
+  assert.ok(telemetryGuard > telemetryStart && telemetryGuard < telemetryValidator, 'telemetry ingestion must be blocked before signature validation or event persistence');
+
+  const syslogStart = source.indexOf("if (req.method === 'POST' && url.pathname === '/api/v1/alerts/syslog-receiver')");
+  const syslogAccept = source.indexOf('acceptSyslog(raw, signature)', syslogStart);
+  const syslogGuard = source.indexOf('if (API_READ_ONLY)', syslogStart);
+  assert.ok(syslogStart >= 0, 'syslog receiver route must exist');
+  assert.ok(syslogGuard > syslogStart && syslogGuard < syslogAccept, 'syslog ingestion must be blocked before accepting ephemeral events');
+});
