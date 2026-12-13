@@ -112,7 +112,8 @@ export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch }) {
     const observation = observations.get(stationId);
     assert.ok(observation, 'Live source response is missing registered station ' + stationId + '.');
     assert.equal(observation.provider, 'USGS', 'Station ' + stationId + ' must be sourced from USGS.');
-    assert.match(String(observation.sourceUri || ''), /^https:\/\/api\.waterdata\.usgs\.gov\//, 'Station ' + stationId + ' must carry the live USGS source URI.');
+    assert.match(String(observation.sourceUri || ''), /^https:\/\/api\.waterdata\.usgs\.gov\/ogcapi\//, 'Station ' + stationId + ' must carry the live USGS observation API URI.');
+    assert.match(String(observation.stationSourceUri || ''), /^https:\/\/waterdata\.usgs\.gov\/monitoring-location\/USGS-/, 'Station ' + stationId + ' must carry the official station metadata URI.');
   }
   assert.equal(typeof live.generatedAt, 'string', 'Live source response must include retrieval-generation time.');
   assert.ok(Number.isFinite(Date.parse(live.generatedAt)), 'Live source generation time must be a valid timestamp.');
