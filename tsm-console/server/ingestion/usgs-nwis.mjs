@@ -28,7 +28,7 @@ function normalizeQualifier(value) {
 }
 
 function normalizeUtcInstant(value) {
-  if (typeof value !== 'string' || !/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(value.trim())) {
+  if (typeof value !== 'string' || !/(?:Z|[+-][0-9]{2}:[0-9]{2})$/i.test(value.trim())) {
     throw new TypeError('USGS observation time must include an explicit timezone');
   }
   const milliseconds = Date.parse(value);
