@@ -20,6 +20,6 @@ test('pull-request verification may build without an API but cannot deploy', () 
 
 test('production deployment probes API readiness, OIDC, CORS and live USGS access before publication', () => {
   assert.ok(workflow.includes('name: Verify online API production acceptance'));
-  assert.ok(workflow.includes('run: node scripts/ci/verify-online-api.mjs'));
+  assert.ok(workflow.includes('run: node tsm-console/scripts/ci/verify-online-api.mjs'));
   assert.ok(workflow.includes('TSM_EXPECTED_CORS_ORIGIN: https://atphobia22.github.io'));
 });
