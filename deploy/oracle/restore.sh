@@ -33,8 +33,9 @@ oci os object get \
 
 age --decrypt --identity "$TSM_BACKUP_AGE_IDENTITY_FILE" \
   --output "$WORK_DIR/backup.tar.gz" "$WORK_DIR/backup.tar.gz.age"
-tar -tzf "$WORK_DIR/backup.tar.gz" | grep -Fxq 'evidence-store.json'
-tar -tzf "$WORK_DIR/backup.tar.gz" | grep -Fxq 'manifest.sha256'
+tar -tzf "$WORK_DIR/backup.tar.gz" > "$WORK_DIR/archive-files.txt"
+grep -Fxq 'evidence-store.json' "$WORK_DIR/archive-files.txt"
+grep -Fxq 'manifest.sha256' "$WORK_DIR/archive-files.txt"
 tar -xzf "$WORK_DIR/backup.tar.gz" -C "$WORK_DIR"
 (
   cd "$WORK_DIR"
