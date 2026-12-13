@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const dockerfile = await readFile(new URL('../Dockerfile', import.meta.url), 'utf8');
 
 test('production runtime image includes the canonical river station registry', () => {
-  assert.match(dockerfile, /COPY --from=build \/app\/artifacts \.\/artifacts/);
+  assert.match(dockerfile, /COPY --from=build \/app\/artifacts \/artifacts/);
 });
 
 test('production runtime exposes the deployed commit SHA through Render metadata', async () => {
