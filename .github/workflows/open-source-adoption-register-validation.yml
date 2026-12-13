@@ -16,6 +16,13 @@ on:
       - 'scripts/government/datagov_v4_catalog.py'
       - 'scripts/government/test_datagov_v4_catalog.py'
       - 'docs/research/OPEN-SOURCE-24-REUSE-DATAGOV-V4-2026-11-16.md'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'THIRD_PARTY_LICENSES.md'
+      - 'pyproject.toml'
+      - 'package.json'
+      - 'tsm-console/package.json'
+      - 'scripts/ci/check-oss-licenses.mjs'
   pull_request:
     paths:
       - 'integrations/open-source-candidate-register.json'
@@ -30,6 +37,13 @@ on:
       - 'scripts/government/datagov_v4_catalog.py'
       - 'scripts/government/test_datagov_v4_catalog.py'
       - 'docs/research/OPEN-SOURCE-24-REUSE-DATAGOV-V4-2026-11-16.md'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'THIRD_PARTY_LICENSES.md'
+      - 'pyproject.toml'
+      - 'package.json'
+      - 'tsm-console/package.json'
+      - 'scripts/ci/check-oss-licenses.mjs'
   workflow_dispatch:
 
 permissions:
@@ -43,6 +57,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4
         with:
           node-version: 22
+      - name: Verify Apache-2.0 LICENSE, NOTICE, and SPDX manifest parity
+        run: node scripts/ci/check-oss-licenses.mjs
       - name: Validate candidate register and adoption gates
         run: node --test tests/contracts/open-source-adoption-register.test.mjs tests/contracts/geobim-oss-candidates.test.mjs
       - name: Validate offline IFC source integrity intake
