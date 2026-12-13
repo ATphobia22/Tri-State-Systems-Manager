@@ -33,10 +33,20 @@ oci os object get \
 
 age --decrypt --identity "$TSM_BACKUP_AGE_IDENTITY_FILE" \
   --output "$WORK_DIR/backup.tar.gz" "$WORK_DIR/backup.tar.gz.age"
-tar -tzf "$WORK_DIR/backup.tar.gz" > "$WORK_DIR/archive-files.txt"
-grep -Fxq 'evidence-store.json' "$WORK_DIR/archive-files.txt"
-grep -Fxq 'manifest.sha256' "$WORK_DIR/archive-files.txt"
-tar -xzf "$WORK_DIR/backup.tar.gz" -C "$WORK_DIR"
+python3 - "$WORK_DIR/backup.tar.gz" <<'PY'
+import sys
+import tarfile
+
+expected = {"evidence-store.json", "manifest.sha256"}
+with tarfile.open(sys.argv[1], "r:gz") as archive:
+    members = archive.getmembers()
+    if len(members) != len(expected) or {member.name for member in members} != expected:
+        raise SystemExit("Backup archive must contain only the evidence store and its checksum manifest.")
+    for member in members:
+        if not member.isfile() or member.size < 0 or member.size > 2_000_000_000:
+            raise SystemExit("Backup archive contains an unsafe member type or size.")
+PY
+tar -xzf "$WORK_DIR/backup.tar.gz" --no-same-owner --no-same-permissions -C "$WORK_DIR"
 (
   cd "$WORK_DIR"
   sha256sum --check --status manifest.sha256
