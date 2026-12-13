@@ -151,6 +151,13 @@ export default function FourDWorkstationView(): JSX.Element {
     (id: string) => {
       setActiveViewId(id);
       syncUrlParams({ view: id });
+      if (id === 'new-harmony') {
+        setSelectedStructureId('POSEY-NH-00087');
+      } else if (id === 'evansville' || id === 'vanderburgh-in') {
+        setSelectedStructureId('VAND-EVV-00419');
+      } else if (id === 'mount-vernon' || id === 'posey-in') {
+        setSelectedStructureId('POSEY-MV-00142');
+      }
     },
     [syncUrlParams],
   );
@@ -334,10 +341,14 @@ export default function FourDWorkstationView(): JSX.Element {
           )}
 
           <div className="tsm-workstation-hud-top-left" aria-label="Active viewport telemetry and datum">
-            <span className="tsm-hud-badge">{activePreset.kind === 'landmark' ? 'LANDMARK' : activePreset.kind === 'county' ? `COUNTY · ${activePreset.fips}` : 'REGIONAL OVERVIEW'}</span>
+            <span className="tsm-hud-badge">
+              {activePreset.kind === 'landmark' ? 'LANDMARK' : activePreset.kind === 'county' ? `COUNTY · ${activePreset.fips}` : 'REGIONAL OVERVIEW'}
+              {' · 7/7 LIVE GIS'}
+            </span>
             <strong>{activePreset.label}</strong>
             <small>
               {activePreset.primaryGage ? `Primary gage: ${activePreset.primaryGage} · ` : ''}
+              {showIndianaImagery ? 'IGIO Ortho ON · ' : ''}
               EPSG:26916 · NAVD88 · Human Authority Final
             </small>
           </div>
