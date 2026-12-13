@@ -192,13 +192,14 @@ function usgsStationFrame(station, records) {
     parameterCode: '00065',
     qualifier: stage.provenance?.qualifier || null,
     verticalDatum: stage.verticalDatum || station.vertical_datum || 'GAGE_DATUM',
-    sourceUri: station.source_uri || stage.sourceUri,
+    sourceUri: stage.sourceUri || station.source_uri,
   });
   return {
     stationId: station.station_id,
     provider: 'USGS',
     name: station.name,
     observation,
+    stationSourceUri: station.source_uri || null,
     freshness: classifyFreshness(observation.observedAt, Date.now(), 1800),
     dischargeCfs: discharge?.value ?? null,
     dischargeObservedAt: discharge?.observedAt ?? null,
