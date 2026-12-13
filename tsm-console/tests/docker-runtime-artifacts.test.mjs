@@ -6,6 +6,7 @@ const dockerfile = await readFile(new URL('../Dockerfile', import.meta.url), 'ut
 
 test('production runtime image includes the canonical river station registry', () => {
   assert.match(dockerfile, /COPY --from=build \/app\/artifacts \/artifacts/);
+  assert.ok(dockerfile.includes('http://127.0.0.1:${PORT:-8787}/ready'), 'Docker healthcheck must honor the platform-provided PORT.');
 });
 
 test('production runtime exposes the deployed commit SHA through Render metadata', async () => {
