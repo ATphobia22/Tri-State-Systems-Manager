@@ -36,7 +36,7 @@ test('online API smoke contract verifies readiness, OIDC, CORS, mutation denial 
     ] }, { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true' });
     return json(res, 404, { error: 'not found' });
   }, async (baseUrl) => {
-    const result = await verifyOnlineApi({ baseUrl, origin: ORIGIN });
+    const result = await verifyOnlineApi({ baseUrl, origin: ORIGIN, requireCommunityWriteLock: true, expectedBuildSha: 'test-sha' });
     assert.deepEqual(result.checks, ['readiness', 'oidc-configuration', 'cors-session', 'cors-preflight', 'oidc-login', 'unauthenticated-mutation-denied', 'community-writes-disabled', 'live-usgs-source']);
   });
 });
