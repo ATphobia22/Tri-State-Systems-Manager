@@ -1,0 +1,40 @@
+Tri-State Systems Manager (TSM)
+Copyright 2026 Tri-State Systems Manager contributors
+
+This product includes software developed by the Tri-State Systems Manager
+contributors and is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+================================================================================
+THIRD-PARTY OPEN-SOURCE SOFTWARE NOTICES
+================================================================================
+
+This project incorporates or interfaces with open-source components under
+permissive licenses (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0):
+
+- MapLibre GL JS (BSD-3-Clause) — https://maplibre.org/
+- Babylon.js (@babylonjs/core, @babylonjs/loaders) (Apache-2.0) — https://www.babylonjs.com/
+- CesiumJS (Apache-2.0) — https://cesium.com/platform/cesiumjs/
+- Three.js (MIT) — https://threejs.org/
+- React & React Router (MIT) — https://react.dev/
+- FastAPI & Pydantic (MIT) — https://fastapi.tiangolo.com/
+- Rasterio (BSD-3-Clause), PyProj (MIT), NumPy (BSD-3-Clause), SciPy (BSD-3-Clause)
+- Uber H3 / h3-js (Apache-2.0) — https://h3geo.org/
+- Martin Vector Tile Server (MIT / Apache-2.0) — https://martin.maplibre.org/
+- Typst (Apache-2.0) — https://typst.app/
+
+================================================================================
+PUBLIC DATA & GEOSPATIAL ATTRIBUTION NOTICES
+================================================================================
+
+- U.S. Geological Survey (USGS) Water Data OGC API — Public Domain (U.S. Government)
+- U.S. Census Bureau TIGERweb ACS2026 — Public Domain (U.S. Government)
+- National Park Service (NPS) NRHP Locations — Public Domain (U.S. Government)
+- Indiana Geographic Information Office (IGIO) — Public Open Data (State of Indiana)
+- Kentucky Geological Survey / KYFromAbove & Illinois Clearinghouse — Public Open Data
+- OpenStreetMap / OpenFreeMap Vector Tiles — © OpenStreetMap contributors (ODbL)
+- Carto Voyager Basemap — © CARTO, © OpenStreetMap contributors
+- AWS Terrain Tiles (Mapzen Terrarium) — Public Elevation Dataset
+
+Engineering Notice: Technology informs people; it does not silently govern people.
+Human authority remains final. All automated outputs are SCREENING_UNVERIFIED
+until reviewed and sealed by a licensed Professional Engineer (PE).

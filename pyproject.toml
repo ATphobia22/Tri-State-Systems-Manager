@@ -1,0 +1,12 @@
+[project]
+name = "tri-state-systems-manager"
+version = "0.3.0"
+description = "Tri-State Systems Manager CE-C 4D Digital Twin — Geodetic ETL, Hydraulics, Merkle Provenance, 3D Tiles, and Typst Reporting"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "backend/tests"]
+pythonpath = ["."]
