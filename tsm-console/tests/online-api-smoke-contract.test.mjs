@@ -29,6 +29,7 @@ test('online API smoke contract verifies readiness, OIDC, CORS, mutation denial 
     if (req.method === 'OPTIONS' && req.url === '/api/auth/logout') return res.writeHead(204, { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'Content-Type, Authorization, X-TSM-CSRF' }).end();
     if (req.url === '/api/auth/login') return res.writeHead(302, { location: 'https://tsm.auth.us-east-2.amazoncognito.com/oauth2/authorize?response_type=code&code_challenge_method=S256&scope=openid%20profile%20email%20tsm-console-api%2Faccess&state=state-value&nonce=nonce-value', 'set-cookie': '__Host-tsm_oidc_tx=sealed; Path=/; SameSite=None; Secure; HttpOnly' }).end();
     if (req.method === 'POST' && req.url === '/api/evidence') return json(res, 401, { code: 'AUTHENTICATION_REQUIRED' }, { 'access-control-allow-origin': ORIGIN });
+    if (req.method === 'POST' && req.url === '/api/community/observations') return json(res, 503, { code: 'API_READ_ONLY' }, { 'access-control-allow-origin': ORIGIN });
     if (req.url.startsWith('/api/hydrologic/community?')) return json(res, 200, { generatedAt: new Date().toISOString(), observations: [
       { stationId: '03378500', provider: 'USGS', sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items', stationSourceUri: 'https://waterdata.usgs.gov/monitoring-location/USGS-03378500/', value: null },
       { stationId: '03377500', provider: 'USGS', sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items', stationSourceUri: 'https://waterdata.usgs.gov/monitoring-location/USGS-03377500/', value: 12.5 }
@@ -36,7 +37,7 @@ test('online API smoke contract verifies readiness, OIDC, CORS, mutation denial 
     return json(res, 404, { error: 'not found' });
   }, async (baseUrl) => {
     const result = await verifyOnlineApi({ baseUrl, origin: ORIGIN });
-    assert.deepEqual(result.checks, ['readiness', 'oidc-configuration', 'cors-session', 'cors-preflight', 'oidc-login', 'unauthenticated-mutation-denied', 'live-usgs-source']);
+    assert.deepEqual(result.checks, ['readiness', 'oidc-configuration', 'cors-session', 'cors-preflight', 'oidc-login', 'unauthenticated-mutation-denied', 'community-writes-disabled', 'live-usgs-source']);
   });
 });
 
