@@ -10,7 +10,7 @@ services:
     image: tsm-api:${SOURCE_COMMIT:?SOURCE_COMMIT must be set by the deployment}
     environment:
       NODE_ENV: production
-      NODE_OPTIONS: --max-old-space-size=512
+      NODE_OPTIONS: --max-old-space-size=1536
       PORT: "8787"
       TSM_HOST: 0.0.0.0
       TSM_BUILD_SHA: ${SOURCE_COMMIT:?SOURCE_COMMIT must be set by the deployment}
@@ -55,7 +55,7 @@ services:
     cap_drop:
       - ALL
     pids_limit: 128
-    mem_limit: 768m
+    mem_limit: 2g
     cpus: 1.5
 
   caddy:
