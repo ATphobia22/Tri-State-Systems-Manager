@@ -196,11 +196,10 @@ npm run build   # verify tsm-console/dist/ exists for Capacitor webDir: 'dist'
 
 - Timeline scrub cost scales with scrub distance (see §1); full jumps on
   multi-day scenarios take seconds-to-minutes.
-- Only 2 of the 12 `verified_observation_stations` in
-  `artifacts/tsm-river-valley-realtime-stations-v1.json` (USGS 03378500 New
-  Harmony, 03322000 Evansville) carry latitude/longitude anywhere in the
-  artifact; the other 10 are listed in the UI legend as unplaced with the
-  explicit reason — positions are never guessed.
+- The 12 verified station records currently include 11 active stations with
+  official WGS84 coordinates and one historical/research reference. The 11
+  active stations are represented as location-only points in the GeoJSON layer;
+  map placement never implies a current observation or flood-safety conclusion.
 - SCS→wave coupling is uniform-rate and screening-level (§1).
 - Mitigation alternatives use simplified berm-cell/channel-cell masks, not
   surveyed alignments.
