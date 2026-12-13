@@ -43,6 +43,7 @@ WORKDIR /app
 COPY --from=build /app/tsm-console/package.json /app/tsm-console/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/tsm-console/server ./server
+COPY --from=build /app/artifacts ./artifacts
 COPY --from=build /app/tsm-console/data ./data
 COPY --from=build /app/tsm-console/data/authority/tsm-authority-registry-v35.json ./tsm-authority-registry-v35.json
 COPY --from=build /app/tsm-console/dist ./dist
