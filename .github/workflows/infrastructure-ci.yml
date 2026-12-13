@@ -2,6 +2,14 @@ name: TSM Infrastructure Capability CI
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infrastructure/**'
+      - 'deploy/oracle/**'
+      - 'scripts/ci/**'
+      - 'deploy/oracle/**'
+      - '.github/workflows/infrastructure-ci.yml'
   push:
     branches: [main]
     paths:
@@ -43,3 +51,30 @@ jobs:
           else
             echo 'Ansible not installed on hosted runner; registry and shell gates remain authoritative.'
           fi
+
+      - name: Validate Oracle free-tier production stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n deploy/oracle/bootstrap.sh
+          bash -n deploy/oracle/backup.sh
+          bash -n deploy/oracle/restore.sh
+          env_file="$(mktemp)"
+          trap 'rm -f "$env_file"' EXIT
+          cat > "$env_file" <<'ENV'
+          SOURCE_COMMIT=0123456789abcdef0123456789abcdef01234567
+          API_HOSTNAME=api.example.org
+          OIDC_ISSUER=https://cognito-idp.us-east-2.amazonaws.com/us-east-2_R0UHUtltv
+          OIDC_AUDIENCE=tsm-console-api
+          OIDC_CLIENT_ID=public-client-id
+          OIDC_CLIENT_SECRET=contract-test-client-secret-value
+          OIDC_REDIRECT_URI=https://api.example.org/api/auth/callback
+          OIDC_JWKS_URL=https://cognito-idp.us-east-2.amazonaws.com/us-east-2_R0UHUtltv/.well-known/jwks.json
+          OIDC_SCOPES=openid profile email tsm-console-api/access
+          TSM_SESSION_SECRET=contract-test-session-secret-value-at-least-32
+          TSM_API_READ_ONLY=1
+          ENV
+          docker compose --env-file "$env_file" -f deploy/oracle/compose.yml config --quiet
+          docker run --rm --env API_HOSTNAME \
+            --volume "$GITHUB_WORKSPACE/deploy/oracle/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile
