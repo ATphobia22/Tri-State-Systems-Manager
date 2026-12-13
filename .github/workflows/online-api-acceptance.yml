@@ -1,12 +1,15 @@
 name: Online API Acceptance
 
 on:
-  push:
-    branches:
-      - feat/cross-platform-open-source-adoption
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      expected_build_sha:
+        description: Exact commit pushed to deploy/tsm-online-api by the deployment sync workflow
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -16,8 +19,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  production-api:
-    name: Verify deployed API readiness, OIDC, CORS and USGS source
+  pull-request-contract:
+    if: ${{ github.event_name == 'pull_request' }}
+    name: Verify API security and online acceptance contracts
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,8 +33,43 @@ jobs:
         with:
           node-version: 22
 
+      - name: Verify read-only mutation policy and online API smoke contracts
+        run: node --test tsm-console/tests/api-read-only-policy.test.mjs tsm-console/tests/online-api-smoke-contract.test.mjs
+
+  production-api:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    name: Verify exact deployed API build, OIDC, CORS and live USGS source
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-production.onrender.com' }}
+      TSM_EXPECTED_CORS_ORIGIN: https://atphobia22.github.io
+      TSM_EXPECTED_BUILD_SHA: ${{ inputs.expected_build_sha }}
+      TSM_REQUIRE_COMMUNITY_WRITE_LOCK: 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Wait for Render to serve the exact synchronized deployment commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            actual_sha="$(curl --silent --show-error --fail "${TSM_API_BASE_URL}/ready" | jq -r '.build_sha // empty' 2>/dev/null || true)"
+            if [[ "${actual_sha}" == "${TSM_EXPECTED_BUILD_SHA}" ]]; then
+              echo "Render is serving expected build ${actual_sha}"
+              exit 0
+            fi
+            echo "Waiting for expected build ${TSM_EXPECTED_BUILD_SHA}; current build is ${actual_sha:-unavailable} (attempt ${attempt}/60)"
+            sleep 10
+          done
+          echo "Render did not serve expected build ${TSM_EXPECTED_BUILD_SHA} within 10 minutes." >&2
+          exit 1
+
       - name: Verify production API acceptance contract
-        env:
-          TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-production.onrender.com' }}
-          TSM_EXPECTED_CORS_ORIGIN: https://atphobia22.github.io
         run: node tsm-console/scripts/ci/verify-online-api.mjs
