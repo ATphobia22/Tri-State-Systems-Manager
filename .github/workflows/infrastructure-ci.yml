@@ -8,12 +8,12 @@ on:
       - 'infrastructure/**'
       - 'deploy/oracle/**'
       - 'scripts/ci/**'
-      - 'deploy/oracle/**'
       - '.github/workflows/infrastructure-ci.yml'
   push:
     branches: [main]
     paths:
       - 'infrastructure/**'
+      - 'deploy/oracle/**'
       - 'scripts/ci/**'
       - '.github/workflows/infrastructure-ci.yml'
 
