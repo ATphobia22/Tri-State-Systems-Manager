@@ -41,7 +41,7 @@ jobs:
     if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     env:
-      VITE_TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-online.onrender.com' }}
+      VITE_TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-production.onrender.com' }}
       CYPRESS_INSTALL_BINARY: '0'
       # Pages-only landing; native and local app roots keep the existing memorial route.
       VITE_TSM_PAGES_ATLAS_HOME: 'true'
@@ -372,7 +372,7 @@ jobs:
       - name: Verify online API production acceptance
         if: ${{ github.event_name != 'pull_request' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_pages == true)) }}
         env:
-          TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-online.onrender.com' }}
+          TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-production.onrender.com' }}
           TSM_EXPECTED_CORS_ORIGIN: https://atphobia22.github.io
         run: node tsm-console/scripts/ci/verify-online-api.mjs
       - name: Upload separately downloadable Cesium release receipt
