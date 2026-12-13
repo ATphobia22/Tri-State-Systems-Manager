@@ -447,6 +447,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ...result, data_authority: 'authoritative-source-response', regulatory_determination: false }, requestId);
     }
     if (req.method === 'POST' && url.pathname === '/api/telemetry/events') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Telemetry ingestion is disabled until durable production storage is configured.' }, requestId);
       const auth = validateTelemetryIngress(req);
       if (!auth.ok) return json(res, auth.status, { ok: false, code: auth.code }, requestId);
       try {
@@ -526,6 +527,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (req.method === 'POST' && url.pathname === '/api/v1/alerts/syslog-receiver') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Syslog ingestion is disabled until durable production storage is configured.' }, requestId);
       try {
         const raw = await new Promise((resolve, reject) => {
           const chunks = [];
