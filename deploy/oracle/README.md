@@ -96,6 +96,7 @@ OCI_REGION=us-ashburn-1
 OCI_BACKUP_BUCKET=tsm-production-backups
 TSM_BACKUP_AGE_RECIPIENT=age1REPLACE_WITH_THE_OFFLINE_PUBLIC_RECIPIENT
 TSM_EVIDENCE_HOST_DIR=/srv/tsm/evidence
+TSM_BACKUP_RETENTION_DAYS=30
 ```
 
 Set `OCI_REGION` to the actual home region. Install the OCI CLI using the official instructions and verify instance-principal access:
@@ -103,7 +104,7 @@ Set `OCI_REGION` to the actual home region. Install the OCI CLI using the offici
 - https://docs.oracle.com/en-us/iaas/Content/API/SDKDocs/cliinstall.htm
 - https://docs.oracle.com/en-us/iaas/Content/Identity/Tasks/callingservicesfrominstances.htm
 
-The systemd timer runs a daily encrypted backup at 03:17 UTC once `/etc/tsm/backup.env` exists. Check it with:
+The systemd timer runs a daily encrypted backup at 03:17 UTC once `/etc/tsm/backup.env` exists. The backup script validates a 7–365 day retention window (30 days by default) and prunes only objects matching its own timestamped backup naming convention after a successful upload. Check it with:
 
 ```bash
 sudo systemctl list-timers tsm-backup.timer
