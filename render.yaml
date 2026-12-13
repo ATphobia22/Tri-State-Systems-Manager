@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: tsm-ce-c-twin-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: free
+    region: ohio
+    healthCheckPath: /api/ce-c/temporal-frames
+    dockerCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port 10000
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: TSM_OFFLINE_MODE
+        value: "false"
+      - key: PTDT_CRS
+        value: "EPSG:2966"
