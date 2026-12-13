@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-13  
 **Targets:** React/Vite public console, iOS 17+ SwiftUI operator, Unreal Engine 5.8 native operator  
-**Status:** Online-first iOS changes committed to this review branch. Production API availability and full CI remain unverified.
+**Status:** Online-first iOS changes committed. A Render API service and AWS Cognito OIDC tenant are provisioned. API readiness and OIDC login configuration have returned HTTP 200; the live-source timestamp-normalization correction and read-only storage guard are committed and awaiting the next deployment. Full CI and final CORS/live-observation acceptance remain pending.
 
 ## 1. Operating decision
 
@@ -26,8 +26,21 @@ This does not authorize moving all data, credentials or engineering decisions in
 | Web USGS reader | Direct USGS OGC API reader; explicit fetch; no polling. | Preserve explicit refresh and no-background-polling policy. |
 | iOS operator | Manual USGS refresh; local source-unavailable demonstration records. | Added launch-time live refresh, canonical station registry, corrected Mount Carmel station ID, manual refresh retained. |
 | FastAPI companion | Separate service, not primary Node API and not wired automatically to Pages. | Do not create competing API ownership accidentally. |
-| Node API | Primary browser API; OIDC BFF and API-base configuration exist. | Configure as the production online API; preserve public-read vs privileged-write boundaries. |
+| Node API | Primary browser API; OIDC BFF and API-base configuration exist. | Deployed as `https://tsm-api-production.onrender.com` in Render Ohio (Free tier). Cognito OIDC is configured. `TSM_API_READ_ONLY=1` keeps authenticated writes disabled until durable storage is provisioned. Free tier may sleep when idle. |
 | Unreal native | HTTP/JSON modules, manifest downloader, local evidence stores and offline runtime flag exist. | Add UE-native service adapters; preserve verified local data fallback. No SwiftPM or browser runtime in UE. |
+
+### Provisioned endpoint and identity
+
+- API origin: `https://tsm-api-production.onrender.com`
+- Hosting: Render web service `tsm-api-production`, Ohio region, Free plan; deployment source branch `deploy/tsm-online-api`.
+- Readiness: `GET /ready` returned HTTP 200 with `ready=true`, `auth_ready=true`, `auth_disabled=false`, and `offline_mode=false` on the live deployment.
+- OIDC: AWS Cognito User Pool in `us-east-2`; issuer `https://cognito-idp.us-east-2.amazonaws.com/us-east-2_R0UHUtltv`; hosted login domain `tsm-operator-606075279198.auth.us-east-2.amazoncognito.com`.
+- Browser callback: `https://tsm-api-production.onrender.com/api/auth/callback`; OAuth authorization-code flow with PKCE S256; API audience `tsm-console-api`; resource scope `tsm-console-api/access`.
+- CORS allowlist: `https://atphobia22.github.io` only. Browser session cookies use Secure, HttpOnly and SameSite=None for the cross-origin Pages/API deployment.
+- Cognito groups created: `tsm-operator` and `tsm-reviewer`. No user has been assigned either privileged group. Sign-up is available through `/api/auth/login`; a confirmed account must be explicitly assigned a group before privileged operations can be authorized.
+- The Render Free plan has ephemeral storage and can sleep when idle. The next deployment enables `TSM_API_READ_ONLY=1`; authenticated mutation requests will be denied until a persistent disk or durable database/object-store adapter is provisioned and verified. Do not upgrade to a paid plan or enable writes without approval.
+- The first live-source request exposed a strict timestamp parser mismatch: USGS OGC API returns valid RFC 3339 offsets such as `+00:00`, while the TSM telemetry envelope requires canonical UTC `Z` timestamps. The fix normalizes explicit timezone offsets to UTC and rejects ambiguous timezone-less values. The next Render deployment contains this fix; final parsed-observation verification is pending.
+- The Pages deployment workflow now has a production acceptance probe for readiness, OIDC configuration/login, credentialed CORS/preflight, unauthenticated mutation denial and live USGS access. It targets this API origin unless overridden by `TSM_API_BASE_URL`. The workflow change is in PR #856 and is not active on main until that PR is merged.
 
 ### iOS implementation committed
 
