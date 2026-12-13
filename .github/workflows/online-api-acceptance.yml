@@ -1,0 +1,36 @@
+name: Online API Acceptance
+
+on:
+  push:
+    branches:
+      - feat/cross-platform-open-source-adoption
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: online-api-acceptance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  production-api:
+    name: Verify deployed API readiness, OIDC, CORS and USGS source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify production API acceptance contract
+        env:
+          TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-production.onrender.com' }}
+          TSM_EXPECTED_CORS_ORIGIN: https://atphobia22.github.io
+        run: node tsm-console/scripts/ci/verify-online-api.mjs
