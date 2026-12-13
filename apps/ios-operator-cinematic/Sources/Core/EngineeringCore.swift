@@ -112,9 +112,9 @@ public struct SiteSnapshot: Codable, Sendable {
                     provenance: Provenance(title: "USGS monitoring station", authority: "USGS",
                         sourceURL: "https://waterdata.usgs.gov/monitoring-location/USGS-03378500/",
                         state: .sourceUnavailable)),
-                GaugeSnapshot(id: "03322000", siteName: "Wabash River at Mount Carmel, IL",
+                GaugeSnapshot(id: "03377500", siteName: "Wabash River at Mount Carmel, IL",
                     provenance: Provenance(title: "USGS monitoring station", authority: "USGS",
-                        sourceURL: "https://waterdata.usgs.gov/monitoring-location/USGS-03322000/",
+                        sourceURL: "https://waterdata.usgs.gov/monitoring-location/USGS-03377500/",
                         state: .sourceUnavailable))
             ],
             disclaimer: "Visual concept only. Not a FEMA map, survey, hydrodynamic model or regulatory determination.")

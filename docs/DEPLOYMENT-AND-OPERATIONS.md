@@ -1,6 +1,6 @@
 # Tri-State Systems Manager — Deployment and Operations
 
-> **Current policy (2026-10-18): user-triggered read-only snapshots enabled; automatic polling prohibited.** The Node API exposes `/api/hydrologic/community` and `/api/hydrologic/live` through server-side adapters. Community writes, alerts, and ingestion mutation routes remain retired. Login is disabled (`TSM_AUTH_MODE` defaults to `disabled`).
+> **Current policy (2026-12-13): online-first with local fallback.** The Node API exposes `/api/hydrologic/community` and `/api/hydrologic/live` through server-side adapters. Community writes, alerts, and ingestion mutation routes remain retired. User-triggered read-only snapshots are enabled; automatic river-gauge polling remains prohibited. Production deployments must configure the HTTPS API origin. Configure `TSM_AUTH_MODE=required` and OIDC secrets for privileged operations; public read access remains a separate policy.
 
 ## Production boundary
 
@@ -9,7 +9,7 @@ TSM has two runtime planes:
 1. **Browser console** — Vite-built static application.
 2. **Node API** — authoritative-source adapters, hydrologic aggregation, evidence services and engineering endpoints.
 
-GitHub Pages can host the static browser plane, but it cannot execute the Node API. A deployment that needs live river observations must publish the Node API over HTTPS and set `VITE_TSM_API_BASE_URL` to that API origin at frontend build time.
+GitHub Pages can host the static browser plane, but it cannot execute the Node API. Production Pages deployments now require a real HTTPS Node API origin through `VITE_TSM_API_BASE_URL` / repository variable `TSM_API_BASE_URL`; the deploy workflow blocks main-branch and explicitly requested production deployments when that value is missing or not HTTPS. Pull-request verification may build without an API, but that artifact is not proof of an online production deployment.
 
 ## Container deployment
 

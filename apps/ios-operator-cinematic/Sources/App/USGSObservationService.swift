@@ -5,13 +5,13 @@ import Combine
 final class USGSObservationService: ObservableObject {
     @Published private(set) var gauges = SiteSnapshot.offlineDemo.gauges
     @Published private(set) var isFetching = false
-    @Published private(set) var statusMessage = "OFFLINE — No USGS observations requested"
+    @Published private(set) var statusMessage = "CONNECTING — requesting current USGS observations"
 
     func refresh() async {
         guard !isFetching else { return }
         isFetching = true
         defer { isFetching = false }
-        let ids = ["03378500", "03322000"]
+        let ids = USGSStationRegistry.wabash.map(\.id)
         var results: [GaugeSnapshot] = []
         for id in ids {
             var parts = URLComponents(string:
@@ -40,7 +40,12 @@ final class USGSObservationService: ObservableObject {
         gauges = ids.compactMap { id in
             results.first(where: { $0.id == id }) ?? fallback.first(where: { $0.id == id })
         }
-        statusMessage = results.isEmpty ? "USGS unavailable — no live data shown" :
-            "USGS stage observations received; datum remains unverified"
+        if results.isEmpty {
+            statusMessage = "USGS unavailable — source-unavailable station metadata only; no stage values shown"
+        } else if results.count == ids.count {
+            statusMessage = "Live USGS observations received for all Wabash stations; datum remains unverified"
+        } else {
+            statusMessage = "Live USGS observations: \(results.count)/\(ids.count); remaining stations have no live value; source-unavailable metadata only"
+        }
     }
 }
