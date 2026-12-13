@@ -43,6 +43,7 @@ if (ALLOWED_ORIGIN === '*') throw new Error('CORS_ORIGIN must be an exact truste
 // TSM_OFFLINE=1: air-gapped mode. Upstream river-data fetches are short-circuited
 // to resilient OFFLINE_MODE instead of attempting network access.
 const AUTH_DISABLED = String(process.env.TSM_AUTH_MODE || 'disabled').toLowerCase() === 'disabled';
+const API_READ_ONLY = ['1', 'true', 'yes'].includes(String(process.env.TSM_API_READ_ONLY || '').toLowerCase());
 const OFFLINE_MODE = ['1', 'true', 'yes'].includes(String(process.env.TSM_OFFLINE || '').toLowerCase());
 function authDisabledJson(res, requestId) {
   return json(res, 503, { ok: false, code: 'AUTH_DISABLED', note: 'Login is disabled in this deployment (TSM_AUTH_MODE=disabled).' }, requestId);
@@ -213,6 +214,7 @@ const server = http.createServer(async (req, res) => {
           return json(res, error.status || 403, { ok: false, code: error.code || 'AUTHORIZATION_FORBIDDEN', error: error.message }, requestId);
         }
       }
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Authenticated mutations are disabled until durable production storage is configured.' }, requestId);
     }
     if (['/api/hydrologic/community', '/api/hydrologic/live'].includes(url.pathname)) {
       if (req.method !== 'GET') {
@@ -374,6 +376,8 @@ const server = http.createServer(async (req, res) => {
         local_mode: localMode,
         bind_host: HOST,
         offline_mode: OFFLINE_MODE,
+        api_read_only: API_READ_ONLY,
+        write_mode: API_READ_ONLY ? 'read-only' : 'enabled',
         required_internal_dependencies: { authority_registry: authorityRegistryReady, evidence_store: true, oidc: oidcConfigured },
         ...(authReady ? {} : {
           code: 'AUTH_CONFIGURATION_INCOMPLETE',
