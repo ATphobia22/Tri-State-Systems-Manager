@@ -30,8 +30,8 @@ test('online API smoke contract verifies readiness, OIDC, CORS, mutation denial 
     if (req.url === '/api/auth/login') return res.writeHead(302, { location: 'https://tsm.auth.us-east-2.amazoncognito.com/oauth2/authorize?response_type=code&code_challenge_method=S256&scope=openid%20profile%20email%20tsm-console-api%2Faccess&state=state-value&nonce=nonce-value', 'set-cookie': '__Host-tsm_oidc_tx=sealed; Path=/; SameSite=None; Secure; HttpOnly' }).end();
     if (req.method === 'POST' && req.url === '/api/evidence') return json(res, 401, { code: 'AUTHENTICATION_REQUIRED' }, { 'access-control-allow-origin': ORIGIN });
     if (req.url.startsWith('/api/hydrologic/community?')) return json(res, 200, { generatedAt: new Date().toISOString(), observations: [
-      { stationId: '03378500', provider: 'USGS', sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items', value: null },
-      { stationId: '03377500', provider: 'USGS', sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items', value: 12.5 }
+      { stationId: '03378500', provider: 'USGS', sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items', stationSourceUri: 'https://waterdata.usgs.gov/monitoring-location/USGS-03378500/', value: null },
+      { stationId: '03377500', provider: 'USGS', sourceUri: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items', stationSourceUri: 'https://waterdata.usgs.gov/monitoring-location/USGS-03377500/', value: 12.5 }
     ] }, { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true' });
     return json(res, 404, { error: 'not found' });
   }, async (baseUrl) => {
