@@ -60,7 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           docker image inspect tsm-console:ci --format '{{.Config.User}}' | grep -qx 'tsm'
-          docker image inspect tsm-console:ci --format '{{.Config.Healthcheck}}' | grep -q '127.0.0.1:8787/ready'
+          docker image inspect tsm-console:ci --format '{{json .Config.Healthcheck.Test}}' | grep -Fq '127.0.0.1:${PORT:-8787}/ready'
 
       - name: Start API container with explicit non-production local auth bypass
         shell: bash
