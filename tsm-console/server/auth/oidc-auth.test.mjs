@@ -4,6 +4,7 @@ import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import http from 'node:http';
 import { authenticateRequest, requireAuthenticatedSubject, requireRoles, resetJwksCacheForTests, verifyIdToken } from './oidc-auth.mjs';
 import { setSessionCookie } from './session-cookie.mjs';
+import { bootstrapOidc } from './oidc-bootstrap.mjs';
 
 function b64(value) { return Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url'); }
 
@@ -50,6 +51,15 @@ test('OIDC verifier validates signature, issuer, audience, expiry and roles', as
     assert.deepEqual(auth.roles, ['tsm-reviewer']);
     requireRoles(auth, 'tsm-reviewer');
     requireAuthenticatedSubject(auth, 'reviewer-123');
+
+    const cognitoPayload = { iss: issuer, aud: audience, sub: 'cognito-operator-456', exp: now + 300, iat: now, 'cognito:groups': ['tsm-operator'] };
+    const cognitoInput = b64(header) + '.' + b64(cognitoPayload);
+    const cognitoSigner = createSign('RSA-SHA256'); cognitoSigner.update(cognitoInput); cognitoSigner.end();
+    const cognitoToken = cognitoInput + '.' + cognitoSigner.sign(privateKey).toString('base64url');
+    const cognitoAuth = await authenticateRequest({ headers: { authorization: 'Bearer ' + cognitoToken } });
+    assert.equal(cognitoAuth.subject, 'cognito-operator-456');
+    assert.deepEqual(cognitoAuth.roles, ['tsm-operator']);
+    requireRoles(cognitoAuth, 'tsm-operator');
     assert.throws(() => requireAuthenticatedSubject(auth, 'another-user'), /does not match/);
 
     process.env.TSM_SESSION_SECRET = 'test-session-secret-with-at-least-32-characters';
@@ -81,4 +91,15 @@ test('OIDC verifier fails closed when required configuration is missing', async 
   process.env.TSM_AUTH_MODE = 'required';
   await assert.rejects(() => authenticateRequest({ headers: {} }), /not configured/);
   delete process.env.TSM_AUTH_MODE;
+});
+
+
+test('external OIDC mode skips Keycloak administrative bootstrap', async () => {
+  process.env.TSM_AUTH_MODE = 'required';
+  process.env.TSM_OIDC_BOOTSTRAP_MODE = 'external';
+  process.env.OIDC_ISSUER = 'https://cognito-idp.us-east-2.amazonaws.com/us-east-2_example';
+  await assert.doesNotReject(() => bootstrapOidc());
+  delete process.env.TSM_AUTH_MODE;
+  delete process.env.TSM_OIDC_BOOTSTRAP_MODE;
+  delete process.env.OIDC_ISSUER;
 });

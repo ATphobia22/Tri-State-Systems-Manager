@@ -77,6 +77,9 @@ async function ensureAudienceMapper(token, clientId) {
 }
 export async function bootstrapOidc() {
   if (String(process.env.TSM_AUTH_MODE || 'required').toLowerCase() === 'disabled') return;
+  const bootstrapMode = String(process.env.TSM_OIDC_BOOTSTRAP_MODE || 'keycloak').toLowerCase();
+  if (bootstrapMode === 'external') return;
+  if (bootstrapMode !== 'keycloak') throw new Error('TSM_OIDC_BOOTSTRAP_MODE must be keycloak or external.');
   await waitForMasterDiscovery();
   const token = await adminToken();
   await ensureRealm(token);

@@ -40,6 +40,7 @@ function claimRoles(payload, audience) {
   const roles = new Set();
   const realmRoles = payload?.realm_access?.roles; if (Array.isArray(realmRoles)) realmRoles.forEach((role) => typeof role === 'string' && roles.add(role));
   const target = payload?.resource_access?.[audience]; if (Array.isArray(target?.roles)) target.roles.forEach((role) => typeof role === 'string' && roles.add(role));
+  const cognitoGroups = payload?.['cognito:groups']; if (Array.isArray(cognitoGroups)) cognitoGroups.forEach((role) => typeof role === 'string' && roles.add(role));
   return [...roles].sort();
 }
 function hasAudience(payload, expected) { const values = Array.isArray(payload?.aud) ? payload.aud : [payload?.aud]; return values.includes(expected); }
