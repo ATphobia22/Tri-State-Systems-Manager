@@ -134,7 +134,7 @@ After configuring the host and GitHub secrets, run the **TSM Oracle Always-Free 
 
 - `GET https://api.example.org/ready` reports the exact deployed `build_sha`, `ready=true`, `auth_ready=true`, and `api_read_only=true`.
 - OIDC discovery, PKCE login, secure cookies, credentialed CORS and preflight pass.
-- Unauthenticated evidence mutation is rejected and community writes remain disabled.
+- Unauthenticated evidence mutation is rejected, and community, telemetry and syslog ingestion remain disabled while the API is read-only.
 - The live USGS response contains New Harmony (03378500) and Mount Carmel (03377500), with source URIs and retrieval timestamps.
 - The daily backup succeeds and an encrypted restore has been proven on a separate instance.
 
