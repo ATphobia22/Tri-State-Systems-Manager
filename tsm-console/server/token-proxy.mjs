@@ -429,6 +429,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/data-sources/catalog') return json(res, 200, { build_sha: BUILD_SHA, sources: listAuthoritativeSources(), health: listSourceHealth(), circuits: listUpstreamCircuitHealth(), authority_boundary: 'Catalog metadata does not confer regulatory authority; source products retain their published status.' }, requestId);
     if (req.method === 'POST' && url.pathname === '/api/community/observations') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Community observations are disabled until durable production storage is configured.' }, requestId);
       try {
         const clientKey = String(req.socket.remoteAddress || 'anonymous').trim();
         const artifact = await submitCommunityObservation(await readBodyFixed(req), Date.now(), clientKey);
