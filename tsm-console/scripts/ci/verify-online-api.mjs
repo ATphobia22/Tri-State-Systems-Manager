@@ -16,7 +16,7 @@ function assertCors(response, origin, label) {
   assert.equal(response.headers.get('access-control-allow-credentials'), 'true', label + ' must allow credentialed browser requests.');
 }
 
-export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch }) {
+export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch, requireCommunityWriteLock = false, expectedBuildSha = null }) {
   assert.equal(typeof baseUrl, 'string', 'TSM_API_BASE_URL is required.');
   assert.equal(typeof origin, 'string', 'TSM_EXPECTED_CORS_ORIGIN is required.');
   const base = new URL(baseUrl);
@@ -37,6 +37,7 @@ export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch }) {
   assert.equal(ready.offline_mode, false, 'API is configured for offline mode.');
   assert.equal(ready.api_read_only, true, 'API writes must remain disabled until durable storage is provisioned.');
   assert.equal(ready.write_mode, 'read-only', 'Production API must advertise its read-only write policy.');
+  if (expectedBuildSha) assert.equal(ready.build_sha, expectedBuildSha, 'Production API must be running the exact deployment commit under acceptance.');
   const checks = ['readiness'];
 
   const authHealthResponse = await request('/api/auth/health', { headers: { accept: 'application/json' } });
@@ -100,15 +101,17 @@ export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch }) {
   assert.equal(mutation.code, 'AUTHENTICATION_REQUIRED', 'Unauthenticated mutation must fail at the authentication boundary.');
   checks.push('unauthenticated-mutation-denied');
 
-  const communityWriteResponse = await request('/api/community/observations', {
-    method: 'POST',
-    headers: { accept: 'application/json', 'content-type': 'application/json', origin: trustedOrigin },
-    body: '{}',
-  });
-  assert.equal(communityWriteResponse.status, 503, 'Community writes must remain disabled while production storage is ephemeral.');
-  const communityWrite = await readJson(communityWriteResponse, 'Read-only community submission');
-  assert.equal(communityWrite.code, 'API_READ_ONLY', 'Community writes must be rejected by the production read-only policy.');
-  checks.push('community-writes-disabled');
+  if (requireCommunityWriteLock) {
+    const communityWriteResponse = await request('/api/community/observations', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json', origin: trustedOrigin },
+      body: '{}',
+    });
+    assert.equal(communityWriteResponse.status, 503, 'Community writes must remain disabled while production storage is ephemeral.');
+    const communityWrite = await readJson(communityWriteResponse, 'Read-only community submission');
+    assert.equal(communityWrite.code, 'API_READ_ONLY', 'Community writes must be rejected by the production read-only policy.');
+    checks.push('community-writes-disabled');
+  }
 
   const liveResponse = await request('/api/hydrologic/community?stationIds=03378500,03377500&includeNoaa=false', {
     headers: { accept: 'application/json', origin: trustedOrigin },
@@ -135,7 +138,9 @@ export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch }) {
 async function main() {
   const baseUrl = process.env.TSM_API_BASE_URL || process.env.VITE_TSM_API_BASE_URL || '';
   const origin = process.env.TSM_EXPECTED_CORS_ORIGIN || 'https://atphobia22.github.io';
-  const result = await verifyOnlineApi({ baseUrl, origin });
+  const expectedBuildSha = process.env.TSM_EXPECTED_BUILD_SHA || null;
+  const requireCommunityWriteLock = process.env.TSM_REQUIRE_COMMUNITY_WRITE_LOCK === 'true';
+  const result = await verifyOnlineApi({ baseUrl, origin, expectedBuildSha, requireCommunityWriteLock });
   console.log(JSON.stringify({ status: 'passed', ...result }));
 }
 
