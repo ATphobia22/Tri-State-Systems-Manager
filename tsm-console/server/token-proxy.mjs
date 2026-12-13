@@ -35,7 +35,7 @@ const PORT = Number(process.env.PORT || 8787);
  * reverse-proxied deployments.
  */
 const HOST = String(process.env.TSM_HOST || '0.0.0.0');
-const BUILD_SHA = process.env.TSM_BUILD_SHA || process.env.GITHUB_SHA || 'local';
+const BUILD_SHA = process.env.TSM_BUILD_SHA || process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || 'local';
 const ALLOWED_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:5173';
 if (ALLOWED_ORIGIN === '*') throw new Error('CORS_ORIGIN must be an exact trusted origin; wildcard CORS is prohibited.');
 // TSM_AUTH_MODE=disabled: login is dropped. The API serves public/read-only
