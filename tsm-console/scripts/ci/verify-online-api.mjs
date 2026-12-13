@@ -35,6 +35,8 @@ export async function verifyOnlineApi({ baseUrl, origin, fetchImpl = fetch }) {
   assert.equal(ready.auth_ready, true, 'OIDC authentication must be ready.');
   assert.equal(ready.auth_disabled, false, 'API authentication is disabled.');
   assert.equal(ready.offline_mode, false, 'API is configured for offline mode.');
+  assert.equal(ready.api_read_only, true, 'API writes must remain disabled until durable storage is provisioned.');
+  assert.equal(ready.write_mode, 'read-only', 'Production API must advertise its read-only write policy.');
   const checks = ['readiness'];
 
   const authHealthResponse = await request('/api/auth/health', { headers: { accept: 'application/json' } });
