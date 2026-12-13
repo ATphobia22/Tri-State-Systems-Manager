@@ -34,7 +34,7 @@ test('Pages direct USGS reader is user-triggered, on official API and datum-awar
   assert.doesNotMatch(gauge, /setInterval\s*\(/);
   assert.match(gauge, /no NAVD88 conversion/);
   assert.match(view, /<PagesUSGSGaugeReader\s*\/>/);
-  assert.equal(stations.features.length, 10);
+  assert.equal(stations.features.length, 11);
   assert.ok(stations.features.every((item) => item.properties.locationOnly));
 });
 
