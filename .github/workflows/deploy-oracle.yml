@@ -156,18 +156,24 @@ jobs:
           ORACLE_SSH_HOST: ${{ secrets.ORACLE_SSH_HOST }}
           ORACLE_SSH_USER: ${{ secrets.ORACLE_SSH_USER }}
           DEPLOY_SHA: ${{ github.sha }}
+          EXPECTED_API_HOST: ${{ steps.credentials.outputs.api_host }}
         run: |
           set -euo pipefail
           ssh -i ~/.ssh/tsm_oracle_deploy \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "$ORACLE_SSH_USER@$ORACLE_SSH_HOST" "bash -s -- '$DEPLOY_SHA'" <<'REMOTE'
+            "$ORACLE_SSH_USER@$ORACLE_SSH_HOST" "bash -s -- '$DEPLOY_SHA' '$EXPECTED_API_HOST'" <<'REMOTE'
           set -Eeuo pipefail
           sha="$1"
+          expected_api_host="$2"
           root=/opt/tsm
           release="$root/releases/$sha"
           previous="$(readlink -f "$root/current" 2>/dev/null || true)"
           if [[ -n "$previous" ]]; then ln -sfn "$previous" "$root/previous.next"; mv -Tf "$root/previous.next" "$root/previous"; fi
           test -s /etc/tsm/production.env
+          configured_api_host="$(sed -n 's/^API_HOSTNAME=//p' /etc/tsm/production.env | tail -n 1)"
+          configured_redirect="$(sed -n 's/^OIDC_REDIRECT_URI=//p' /etc/tsm/production.env | tail -n 1)"
+          [[ "$configured_api_host" == "$expected_api_host" ]]
+          [[ "$configured_redirect" == "https://$expected_api_host/api/auth/callback" ]]
           install -d -m 0750 "$release"
           tar -xzf "/tmp/tsm-release-$sha.tar.gz" -C "$release"
           rm -f "/tmp/tsm-release-$sha.tar.gz"
