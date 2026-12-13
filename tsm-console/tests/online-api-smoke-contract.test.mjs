@@ -23,7 +23,7 @@ function json(res, status, value, headers = {}) {
 
 test('online API smoke contract verifies readiness, OIDC, CORS, mutation denial and live USGS access', async () => {
   await withApiServer((req, res) => {
-    if (req.url === '/ready') return json(res, 200, { ready: true, auth_ready: true, auth_disabled: false, offline_mode: false, build_sha: 'test-sha' });
+    if (req.url === '/ready') return json(res, 200, { ready: true, auth_ready: true, auth_disabled: false, offline_mode: false, api_read_only: true, write_mode: 'read-only', build_sha: 'test-sha' });
     if (req.url === '/api/auth/health') return json(res, 200, { auth_disabled: false, oidc_configured: true, browser_tokens_exposed: false });
     if (req.url === '/api/auth/session') return json(res, 200, { authenticated: false }, { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true' });
     if (req.method === 'OPTIONS' && req.url === '/api/auth/logout') return res.writeHead(204, { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'Content-Type, Authorization, X-TSM-CSRF' }).end();
@@ -51,7 +51,7 @@ test('online API smoke contract rejects an offline or authentication-disabled AP
 
 test('online API smoke contract rejects CORS that does not exactly match the Pages origin', async () => {
   await withApiServer((req, res) => {
-    if (req.url === '/ready') return json(res, 200, { ready: true, auth_ready: true, auth_disabled: false, offline_mode: false });
+    if (req.url === '/ready') return json(res, 200, { ready: true, auth_ready: true, auth_disabled: false, offline_mode: false, api_read_only: true, write_mode: 'read-only' });
     if (req.url === '/api/auth/health') return json(res, 200, { auth_disabled: false, oidc_configured: true, browser_tokens_exposed: false });
     if (req.url === '/api/auth/session') return json(res, 200, { authenticated: false }, { 'access-control-allow-origin': 'https://wrong.example', 'access-control-allow-credentials': 'true' });
     return json(res, 404, {});
