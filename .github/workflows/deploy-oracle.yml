@@ -1,6 +1,11 @@
 name: TSM Oracle Always-Free Deploy
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "deploy/oracle/**"
+      - ".github/workflows/deploy-oracle.yml"
   push:
     branches: [main]
     paths:
@@ -77,12 +82,12 @@ jobs:
           ORACLE_SSH_USER: ${{ secrets.ORACLE_SSH_USER }}
           ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
           ORACLE_SSH_KNOWN_HOSTS: ${{ secrets.ORACLE_SSH_KNOWN_HOSTS }}
-          ORACLE_API_URL: ${{ vars.TSM_API_BASE_URL }}
+          ORACLE_API_URL: ${{ secrets.ORACLE_API_URL }}
         run: |
           set -euo pipefail
           if [[ -z "$ORACLE_SSH_HOST" || -z "$ORACLE_SSH_USER" || -z "$ORACLE_SSH_KEY" || -z "$ORACLE_SSH_KNOWN_HOSTS" || -z "$ORACLE_API_URL" ]]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "Deployment skipped: configure ORACLE_SSH_HOST, ORACLE_SSH_USER, ORACLE_SSH_KEY, ORACLE_SSH_KNOWN_HOSTS and TSM_API_BASE_URL after provisioning the free VM."
+            echo "Deployment skipped: configure ORACLE_SSH_HOST, ORACLE_SSH_USER, ORACLE_SSH_KEY, ORACLE_SSH_KNOWN_HOSTS and ORACLE_API_URL after provisioning the free VM."
             exit 0
           fi
           API_HOST="$(node -e 'const u=new URL(process.argv[1]); if(u.protocol!=="https:" || u.pathname!=="/" || u.search || u.hash) process.exit(1); process.stdout.write(u.hostname)' "$ORACLE_API_URL")"
@@ -145,6 +150,7 @@ jobs:
             "$ORACLE_SSH_USER@$ORACLE_SSH_HOST:/tmp/tsm-release-$DEPLOY_SHA.tar.gz"
 
       - name: Deploy with automatic rollback on readiness failure
+        id: remote_deploy
         if: steps.credentials.outputs.enabled == 'true'
         env:
           ORACLE_SSH_HOST: ${{ secrets.ORACLE_SSH_HOST }}
@@ -160,6 +166,7 @@ jobs:
           root=/opt/tsm
           release="$root/releases/$sha"
           previous="$(readlink -f "$root/current" 2>/dev/null || true)"
+          if [[ -n "$previous" ]]; then ln -sfn "$previous" "$root/previous.next"; mv -Tf "$root/previous.next" "$root/previous"; fi
           test -s /etc/tsm/production.env
           install -d -m 0750 "$release"
           tar -xzf "/tmp/tsm-release-$sha.tar.gz" -C "$release"
@@ -206,13 +213,46 @@ jobs:
       - name: Run exact-build live API acceptance
         if: steps.credentials.outputs.enabled == 'true'
         env:
-          TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL }}
+          TSM_API_BASE_URL: ${{ secrets.ORACLE_API_URL }}
           TSM_EXPECTED_CORS_ORIGIN: https://atphobia22.github.io
           TSM_EXPECTED_BUILD_SHA: ${{ github.sha }}
           TSM_REQUIRE_COMMUNITY_WRITE_LOCK: "true"
         run: |
           set -euo pipefail
           node tsm-console/scripts/ci/verify-online-api.mjs
+
+      - name: Roll back after external production acceptance failure
+        if: failure() && steps.credentials.outputs.enabled == 'true' && steps.remote_deploy.outcome == 'success'
+        env:
+          ORACLE_SSH_HOST: ${{ secrets.ORACLE_SSH_HOST }}
+          ORACLE_SSH_USER: ${{ secrets.ORACLE_SSH_USER }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/tsm_oracle_deploy \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$ORACLE_SSH_USER@$ORACLE_SSH_HOST" 'bash -s' <<'REMOTE'
+          set -Eeuo pipefail
+          root=/opt/tsm
+          previous="$(readlink -f "$root/previous" 2>/dev/null || true)"
+          if [[ -z "$previous" || ! -d "$previous" ]]; then
+            echo "No previous release is available for automatic rollback." >&2
+            exit 1
+          fi
+          ln -sfn "$previous" "$root/current.rollback"
+          mv -Tf "$root/current.rollback" "$root/current"
+          cd "$root/current/deploy/oracle"
+          old_sha="$(basename "$previous")"
+          SOURCE_COMMIT="$old_sha" docker compose --project-name tsm --env-file /etc/tsm/production.env -f compose.yml up -d --build
+          for attempt in $(seq 1 60); do
+            if docker compose --project-name tsm --env-file /etc/tsm/production.env -f compose.yml exec -T api wget -qO- http://127.0.0.1:8787/ready 2>/dev/null | grep -q '"ready":true'; then
+              echo "Rollback readiness verified for $old_sha"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Rollback API did not become ready." >&2
+          exit 1
+          REMOTE
 
       - name: Remove deployment SSH key
         if: always() && steps.credentials.outputs.enabled == 'true'
