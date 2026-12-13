@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: sync-online-api-deploy-branch
@@ -35,6 +36,7 @@ jobs:
           lfs: false
 
       - name: Build deployment-only branch without unrelated unavailable FarmVibes LFS payloads
+        id: sync
         shell: bash
         run: |
           set -euo pipefail
@@ -57,4 +59,12 @@ jobs:
             tools/agriculture/farmvibes-ai/op_resources/spectral_extension_model/spectral_extension.onnx \
             tools/agriculture/farmvibes-ai/src/tests_local_cluster/expected.tif
           git commit -m "deploy(api): sync online API runtime from main"
+          deploy_sha="$(git rev-parse HEAD)"
           git push --force origin HEAD:refs/heads/deploy/tsm-online-api
+          echo "deploy_sha=${deploy_sha}" >> "${GITHUB_OUTPUT}"
+
+      - name: Trigger production acceptance against the exact Render deployment commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_BUILD_SHA: ${{ steps.sync.outputs.deploy_sha }}
+        run: gh workflow run .github/workflows/online-api-acceptance.yml --ref main -f expected_build_sha="${EXPECTED_BUILD_SHA}"
