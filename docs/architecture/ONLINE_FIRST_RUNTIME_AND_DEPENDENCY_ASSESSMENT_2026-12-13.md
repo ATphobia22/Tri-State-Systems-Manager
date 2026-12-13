@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-13  
 **Targets:** React/Vite public console, iOS 17+ SwiftUI operator, Unreal Engine 5.8 native operator  
-**Status:** Online-first iOS changes committed. A Render API service and AWS Cognito OIDC tenant are provisioned. API readiness and OIDC login configuration have returned HTTP 200; the live-source timestamp-normalization correction and read-only storage guard are committed and awaiting the next deployment. Full CI and final CORS/live-observation acceptance remain pending.
+**Status:** Online-first iOS changes committed. Render API and AWS Cognito OIDC are provisioned. Automated production API acceptance passed against deployed build `a89a640153f0b5f41265f9e5369be99fc40d8585`: readiness, OIDC, CORS session/preflight, PKCE login, unauthenticated mutation denial and live USGS access for New Harmony and Mount Carmel. Full repository CI and production Pages publication remain separate gates.
 
 ## 1. Operating decision
 
@@ -39,8 +39,10 @@ This does not authorize moving all data, credentials or engineering decisions in
 - CORS allowlist: `https://atphobia22.github.io` only. Browser session cookies use Secure, HttpOnly and SameSite=None for the cross-origin Pages/API deployment.
 - Cognito groups created: `tsm-operator` and `tsm-reviewer`. No user has been assigned either privileged group. Sign-up is available through `/api/auth/login`; a confirmed account must be explicitly assigned a group before privileged operations can be authorized.
 - The Render Free plan has ephemeral storage and can sleep when idle. The next deployment enables `TSM_API_READ_ONLY=1`; authenticated mutation requests will be denied until a persistent disk or durable database/object-store adapter is provisioned and verified. Do not upgrade to a paid plan or enable writes without approval.
-- The first live-source request exposed a strict timestamp parser mismatch: USGS OGC API returns valid RFC 3339 offsets such as `+00:00`, while the TSM telemetry envelope requires canonical UTC `Z` timestamps. The fix normalizes explicit timezone offsets to UTC and rejects ambiguous timezone-less values. The next Render deployment contains this fix; final parsed-observation verification is pending.
+- The first live-source request exposed a strict timestamp parser mismatch: USGS OGC API returns valid RFC 3339 offsets such as `+00:00`, while the TSM telemetry envelope requires canonical UTC `Z` timestamps. The parser now normalizes explicit timezone offsets to UTC and rejects ambiguous timezone-less values. The live endpoint returns parsed stage/discharge observations for USGS 03378500 and 03377500 and preserves separate OGC observation and station metadata URIs. The source currently marks both readings stale based on their source timestamps; the API does not relabel them as fresh.
+- The deployed build's online API acceptance workflow passed all seven checks: readiness, OIDC configuration, credentialed CORS session, CORS preflight, PKCE login redirect, unauthenticated mutation rejection and live USGS source access.
 - The Pages deployment workflow now has a production acceptance probe for readiness, OIDC configuration/login, credentialed CORS/preflight, unauthenticated mutation denial and live USGS access. It targets this API origin unless overridden by `TSM_API_BASE_URL`. The workflow change is in PR #856 and is not active on main until that PR is merged.
+- A separate `online-api-acceptance.yml` workflow runs the live API smoke contract on the dependency/online-first branch and pull requests. `sync-online-api-deploy-branch.yml` will rebuild the Render deployment branch from main after merge, excluding the unrelated unavailable FarmVibes LFS payloads that prevent Render from cloning the full repository.
 
 ### iOS implementation committed
 
@@ -115,8 +117,11 @@ Before shipping a dependency or binary:
 - [ ] Station identity is correct: 03378500 New Harmony, 03377500 Mount Carmel, 03322000 Evansville.
 - [ ] Live, stale, timeout, malformed, wrong-station, wrong-unit and network-failure cases pass.
 - [ ] No telemetry is invented and no gage datum is mislabeled NAVD88.
-- [ ] Web console uses a real HTTPS API origin and passes CORS/auth/health smoke tests.
-- [ ] Node API production OIDC, authorization, idempotency, audit and rate limits are configured.
+- [x] HTTPS API endpoint passes readiness, OIDC login, CORS session/preflight, unauthenticated mutation denial and live USGS source acceptance on deployed build `a89a640153f0b5f41265f9e5369be99fc40d8585`.
+- [ ] Main-branch Pages deployment is switched to the API after PR #856 is merged.
+- [x] Node API OIDC configuration, PKCE login redirect and role-group mapping are configured; no privileged Cognito user has been assigned yet.
+- [ ] Create/confirm the operator account and assign its approved Cognito group.
+- [ ] Provision durable storage and verify persistence before enabling authenticated mutations.
 - [ ] UE adapters pass target builds, cancellation, allowlist, payload bounds, checksum and local fallback tests.
 - [ ] Mutation outbox passes replay, duplicate, timeout-after-commit, conflict, rejection and dead-letter tests.
 - [ ] Snapshot freshness, vintage, classification and provenance survive sync.
