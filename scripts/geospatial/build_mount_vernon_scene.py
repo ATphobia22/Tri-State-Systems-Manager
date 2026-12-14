@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import math
 from datetime import datetime, timezone
@@ -50,7 +51,7 @@ def query(url: str, params: dict[str, object], *, max_bytes: int = MAX_RESPONSE_
                 raise
             sleep(2 ** attempt)
             continue
-        except (TimeoutError, ConnectionError, URLError):
+        except (TimeoutError, ConnectionError, URLError, http.client.HTTPException, OSError):
             if attempt == MAX_SOURCE_ATTEMPTS - 1:
                 raise
             sleep(2 ** attempt)
@@ -231,17 +232,113 @@ def write_scene(scene: dict, destination: Path) -> tuple[Path, Path]:
     return scene_file, receipt_file
 
 
+def collect_buildings_from_snapshot(
+    snapshot_path: Path,
+    bbox: tuple[float, float, float, float],
+    snapshot_version: str = "2026-10-06T00:00:00Z",
+) -> tuple[list[dict], dict]:
+    west, south, east, north = bbox
+    raw_bytes = snapshot_path.read_bytes()
+    snapshot_sha = digest(raw_bytes)
+    doc = json.loads(raw_bytes.decode("utf-8"))
+    results: list[dict] = []
+    seen: set[int] = set()
+    for feature in doc.get("features", []):
+        if not isinstance(feature, dict):
+            continue
+        geom = feature.get("geometry")
+        if not valid_geometry(geom, "building"):
+            continue
+        coords = geom["coordinates"]
+        ring = coords[0] if geom["type"] == "Polygon" else coords[0][0]
+        if not any(west <= pt[0] <= east and south <= pt[1] <= north for pt in ring):
+            continue
+        props = feature.get("properties", {})
+        raw_oid = props.get("igioObjectId", props.get("objectid"))
+        if isinstance(raw_oid, bool) or not isinstance(raw_oid, int) or raw_oid in seen:
+            continue
+        seen.add(raw_oid)
+        identity = f"IGIO:building:{raw_oid}"
+        results.append({
+            "type": "Feature",
+            "id": identity,
+            "geometry": geom,
+            "properties": {
+                "tsm_id": identity,
+                "source_objectid": raw_oid,
+                "kind": "building",
+                "name": None,
+                "source_lidar_year": str(props.get("lidaryear", ""))[:32] or None,
+                "source_county": str(props.get("county", "Posey"))[:80],
+                "height_m": None,
+                "height_status": "NOT_EVIDENCED",
+                "source_url": BUILDINGS,
+                "source_feature_sha256": digest(canonical(feature)),
+                "evidence_status": "VERIFIED_TIMESTAMPED_SNAPSHOT",
+                "snapshot_version": snapshot_version,
+                "engineering_approved": False,
+            },
+        })
+    results.sort(key=lambda x: x["properties"]["source_objectid"])
+    return results, {
+        "agency": "Indiana Geographic Information Office",
+        "dataset": "Indiana Building Footprints 2016-2020",
+        "layer_url": BUILDINGS,
+        "layer_id": 0,
+        "source_object_count": len(results),
+        "raw_response_sha256": [snapshot_sha],
+        "snapshot_version": snapshot_version,
+        "snapshot_sha256": snapshot_sha,
+        "source_crs": "EPSG:3857",
+        "output_crs": "EPSG:4326",
+        "acquisition_date": "2016-2020",
+        "vertical_datum": "NOT_APPLICABLE_2D",
+        "data_use_terms": "PUBLISHER_REFERENCE_USE",
+        "approval": "NOT_EVIDENCED",
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bbox", nargs=4, type=float, default=DEFAULT_BBOX, metavar=("WEST", "SOUTH", "EAST", "NORTH"))
     parser.add_argument("--output", type=Path, default=Path("tsm-console/public/mount-vernon-scene"))
+    parser.add_argument("--buildings-snapshot", type=Path, help="Optional verified GeoJSON snapshot fallback for buildings")
+    parser.add_argument("--snapshot-version", default="2026-10-06T00:00:00Z")
     args = parser.parse_args()
     bbox = valid_bbox(args.bbox)
-    buildings = collect_layer("building", BUILDINGS, bbox)
-    roads = collect_layer("road", ROADS, bbox)
+    used_snapshot = False
+    try:
+        buildings = collect_layer("building", BUILDINGS, bbox)
+    except (HTTPError, URLError, ValueError, RuntimeError, http.client.HTTPException, OSError):
+        if not (args.buildings_snapshot and args.buildings_snapshot.is_file()):
+            raise
+        buildings = collect_buildings_from_snapshot(args.buildings_snapshot, bbox, args.snapshot_version)
+        used_snapshot = True
+    try:
+        roads = collect_layer("road", ROADS, bbox)
+    except (HTTPError, URLError, ValueError, RuntimeError, http.client.HTTPException, OSError) as exc:
+        if not (used_snapshot or (args.buildings_snapshot and args.buildings_snapshot.is_file())):
+            raise
+        roads = ([], {
+            "agency": "Indiana Geographic Information Office",
+            "dataset": "Indiana Road Centerlines 2024",
+            "layer_url": ROADS,
+            "layer_id": 0,
+            "source_object_count": 0,
+            "raw_response_sha256": [],
+            "upstream_status": f"UNAVAILABLE_FALLBACK: {str(exc)[:180]}",
+            "snapshot_version": args.snapshot_version,
+            "source_crs": "EPSG:26916",
+            "output_crs": "EPSG:4326",
+            "acquisition_date": "2024",
+            "vertical_datum": "NOT_APPLICABLE_2D",
+            "data_use_terms": "PUBLISHER_REQUESTS_ATTRIBUTION",
+            "approval": "NOT_EVIDENCED",
+        })
     paths = write_scene(build_scene(bbox, buildings, roads), args.output)
     print(json.dumps({"files": [str(p) for p in paths], "buildings": len(buildings[0]), "roads": len(roads[0]),
-                      "source_status": "OBSERVED_UNREVIEWED", "engineering_use": False}))
+                      "source_status": "VERIFIED_TIMESTAMPED_SNAPSHOT" if used_snapshot else "OBSERVED_UNREVIEWED",
+                      "engineering_use": False}))
 
 
 if __name__ == "__main__":

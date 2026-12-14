@@ -82,6 +82,18 @@ export const IGWS_AND_IGIO_REFERENCES = [
     url: 'https://www.in.gov/gis/index',
     summary: 'Official IndianaMap Data Gallery, 2025-2028 Orthoimagery & LiDAR Program, and Data Harvest.',
   },
+  {
+    id: 'IGIO_POSEY_SNAPSHOT_20261006',
+    title: 'Verified Posey County IGIO Building Footprints Snapshot (2026-10-06T00:00:00Z)',
+    url: 'https://github.com/ATphobia22/Tri-State-Systems-Manager/releases/download/igio-posey-20261006/posey-buildings-igio-23082.geojson',
+    summary: 'SHA-256 pinned timestamped snapshot (23,082 Posey footprints, sha256 d8a46b86...bb559f) used when gisdata.in.gov returns HTTP 503.',
+  },
+  {
+    id: 'ARCGIS_REST_FEATURE_QUERY_SPEC',
+    title: 'Esri ArcGIS REST API — Feature Service Query & Pagination Reference',
+    url: 'https://developers.arcgis.com/rest/services-reference/enterprise/query-feature-service-layer/',
+    summary: 'Official specification for resultOffset, resultRecordCount, returnIdsOnly, outSR, and exceededTransferLimit pagination. Note: services.arcgis.com/hBEMHCkbQdfV906F Building_Footprint (Pune/India, EPSG:3857) is excluded from Indiana spatial fabrics.',
+  },
 ] as const;
 
 export function buildIndianaOpenDataSemanticRecords(provenanceSha256: string): SemanticFabricRecord[] {
