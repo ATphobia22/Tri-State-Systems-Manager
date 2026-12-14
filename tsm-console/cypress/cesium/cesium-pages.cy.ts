@@ -203,21 +203,21 @@ describe('Public Cesium 4D view on the project Pages base', () => {
     cy.get('[data-testid="cesium-flyover-toolbar"]').should('contain.text', 'Stop 3D flyover').click();
     cy.contains('button', 'Show engineering settings').click();
     cy.get('#tsm-cinematic-engineering-tools').should('be.visible');
-    cy.get('canvas.maplibregl-canvas').then(($canvas) => {
-      const canvas = $canvas[0];
-      cy.contains('button', 'Play animation').click();
-      cy.contains('button', 'Pause animation').should('be.visible');
-      cy.wait(600);
-      cy.get('canvas.maplibregl-canvas').should(($current) => {
-        expect($current[0], 'MapLibre canvas remains mounted during the 60 fps model timeline').to.equal(canvas);
-      });
-      cy.contains('button', 'Pause animation').click();
-    });
     cy.contains('button', 'Hide engineering settings').click();
     cy.get('#tsm-cinematic-engineering-tools').should('not.be.visible');
     cy.get('[data-testid="engineering-renderer-toggle"]').click().should('have.attr', 'aria-pressed', 'false');
     cy.get('canvas.maplibregl-canvas', { timeout: 30000 }).should('exist');
     cy.get('.tsm-cesium-viewport').should('not.exist');
+    cy.get('canvas.maplibregl-canvas').then(($canvas) => {
+      const canvas = $canvas[0];
+      cy.contains('button', 'Play map flyover').click();
+      cy.contains('button', 'Pause map flyover').should('be.visible');
+      cy.wait(600);
+      cy.get('canvas.maplibregl-canvas').should(($current) => {
+        expect($current[0], 'MapLibre canvas remains mounted during the 60 fps model timeline').to.equal(canvas);
+      });
+      cy.contains('button', 'Pause map flyover').click();
+    });
   });
 
   it('renders the real cinematic engineering map with collapsible settings', () => {
