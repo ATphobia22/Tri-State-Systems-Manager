@@ -154,14 +154,19 @@ test('4-Tier Semantic Index and OPFS Worker fallback operate fail-closed', async
   client.dispose();
 });
 
-test('Indiana AWS 3DEP EPT & IGWS/IGIO sources enforce fail-closed EPSG:2966/GEOID18 gate', () => {
+test('Tri-State 9-county AWS 3DEP EPT & IGWS/IGIO sources enforce fail-closed EPSG:2966/GEOID18 gate', () => {
   assert.equal(AWS_USGS_3DEP_INDIANA_EPT_SOURCES.length, 4);
+  assert.equal(TRI_STATE_ALL_COUNTIES_EPT_SOURCES.length, 9);
   const index = new FourTierSemanticIndex();
   for (const rec of buildIndianaOpenDataSemanticRecords('d'.repeat(64))) {
     index.upsert(rec);
   }
   const allPosey = index.search('Posey', { requireVerifiedDatum: false });
   assert.ok(allPosey.some((h) => h.record.id === 'USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016'));
+  const allGallatin = index.search('Gallatin', { requireVerifiedDatum: false });
+  assert.ok(allGallatin.some((h) => h.record.id === 'IL_HicksDome_FluorsparDist_2_2019'));
+  const allWabash = index.search('Wabash', { requireVerifiedDatum: false });
+  assert.ok(allWabash.some((h) => h.record.id === 'USGS_LPC_IL_District7_Wabash_2014_LAS_2017'));
   const verifiedPosey = index.search('Posey', { requireVerifiedDatum: true });
   assert.equal(verifiedPosey.length, 0);
 });
