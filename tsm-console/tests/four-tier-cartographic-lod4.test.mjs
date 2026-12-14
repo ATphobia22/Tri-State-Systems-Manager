@@ -19,6 +19,7 @@ import {
 import { FourTierSemanticIndex } from '../src/lib/four-tier-semantic-index.ts';
 import { OpfsWorkerFabricClient } from '../src/lib/opfs-worker-fabric.ts';
 import { serializeLod4ToX3domXml } from '../src/lib/three-x3dom-bridge.ts';
+import { AWS_USGS_3DEP_INDIANA_EPT_SOURCES, buildIndianaOpenDataSemanticRecords } from '../src/lib/indiana-open-data-sources.ts';
 
 test('Douglas-Peucker and Visvalingam-Whyatt simplify collinear noise', () => {
   const line = [
@@ -151,4 +152,16 @@ test('4-Tier Semantic Index and OPFS Worker fallback operate fail-closed', async
   const loaded = await client.getJson('test_key');
   assert.equal(loaded?.ok, true);
   client.dispose();
+});
+
+test('Indiana AWS 3DEP EPT & IGWS/IGIO sources enforce fail-closed EPSG:2966/GEOID18 gate', () => {
+  assert.equal(AWS_USGS_3DEP_INDIANA_EPT_SOURCES.length, 4);
+  const index = new FourTierSemanticIndex();
+  for (const rec of buildIndianaOpenDataSemanticRecords('d'.repeat(64))) {
+    index.upsert(rec);
+  }
+  const allPosey = index.search('Posey', { requireVerifiedDatum: false });
+  assert.ok(allPosey.some((h) => h.record.id === 'USGS_LPC_IN_WT_B12_Posey_2013_LAS_2016'));
+  const verifiedPosey = index.search('Posey', { requireVerifiedDatum: true });
+  assert.equal(verifiedPosey.length, 0);
 });
