@@ -12,6 +12,8 @@ import {
 import { wgs84ToIndianaWest } from '../lib/geodetic/tsm-coordinate-transformer';
 import { FourTierSemanticIndex } from '../lib/four-tier-semantic-index';
 import { buildIndianaOpenDataSemanticRecords } from '../lib/indiana-open-data-sources';
+import { buildStandardsAndAgencySemanticRecords } from '../lib/standards-and-agency-db';
+import { exportLod4BuildingToCityJson20, routeMuskingumCungeHydrograph } from '../lib/citygml3-dynamizer-hms';
 import { OpfsWorkerFabricClient } from '../lib/opfs-worker-fabric';
 import { buildThreeLod4Mesh, serializeLod4ToX3domXml } from '../lib/three-x3dom-bridge';
 import { WebGL2CanvasEngine } from '../lib/webgl2-canvas-shaders';
@@ -96,6 +98,9 @@ export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
     for (const rec of buildIndianaOpenDataSemanticRecords(props.provenanceSha256)) {
       idx.upsert(rec);
     }
+    for (const rec of buildStandardsAndAgencySemanticRecords(props.provenanceSha256)) {
+      idx.upsert(rec);
+    }
     return idx;
   }, [props.provenanceSha256, props.structureId]);
 
@@ -142,6 +147,25 @@ export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
       ],
     };
     const traversal = traverseHlodTree(hlodRoot, [32, 32, 18], 900, 16);
+    const hmsOutflow = routeMuskingumCungeHydrograph([1200, 4800, 9600, 7400, 4100], {
+      reachLengthFt: 5280,
+      waveCelerityFps: 5.5,
+      diffusivityFt2PerSec: 1200,
+      dtSeconds: 900,
+    });
+    const cityJson = exportLod4BuildingToCityJson20(lod4, {
+      gmlId: lod4.gmlId,
+      attributeRef: 'waterSurfaceElevFtNavd88',
+      sensorSource: 'USACE_HEC_HMS_4_15',
+      verticalDatum: 'NAVD88',
+      geoidModel: 'GEOID18',
+      samples: [{
+        timestampIso: '2026-12-14T17:00:00Z',
+        waterSurfaceElevFtNavd88: props.wseNavd88Ft,
+        dischargeCfs: Math.max(...hmsOutflow),
+        freeboardFt: props.lagNavd88Ft - props.wseNavd88Ft,
+      }],
+    });
     return {
       dpCount: dp.length,
       vwCount: vw.length,
@@ -151,6 +175,8 @@ export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
       threeMeshName: threeBundle.mesh.name,
       mortonKey: octItem.mortonKey,
       traversal,
+      hmsPeakCfs: Math.max(...hmsOutflow),
+      cityJsonVertices: cityJson.vertices.length,
     };
   }, [props]);
 
@@ -243,7 +269,7 @@ export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
             EPSG:2966 ({metrics.sp.eastingUsFt.toFixed(1)}, {metrics.sp.northingUsFt.toFixed(1)} ftUS) ·
             ECEF ({metrics.ecef[0].toFixed(0)}, {metrics.ecef[1].toFixed(0)}, {metrics.ecef[2].toFixed(0)} m) ·
             DP/VW vertices {metrics.dpCount}/{metrics.vwCount} · Octree Morton {metrics.mortonKey} ·
-            HLOD selected {metrics.traversal.selectedTiles.length} tiles · {metrics.threeMeshName} · {opfsStatus}
+            HLOD selected {metrics.traversal.selectedTiles.length} tiles · HEC-HMS 4.15 peak {metrics.hmsPeakCfs.toFixed(0)} cfs · CityJSON 2.0 ({metrics.cityJsonVertices} verts) · {metrics.threeMeshName} · {opfsStatus}
           </p>
         </div>
         <div>
