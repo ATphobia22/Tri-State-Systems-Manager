@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SpatialOctree,
+  computeMortonCode3D,
+  douglasPeucker,
+  ecefToIndianaWest,
+  ecefToWgs84,
+  enuToEcefMatrix4,
+  extrudeCityGmlLod4Building,
+  indianaWestToEcef,
+  multiplyMatrix4,
+  transformPoint4,
+  translationMatrix4,
+  traverseHlodTree,
+  visvalingamWhyatt,
+  wgs84ToEcef,
+} from '../src/lib/cartographic-lod4-hlod.ts';
+import { FourTierSemanticIndex } from '../src/lib/four-tier-semantic-index.ts';
+import { OpfsWorkerFabricClient } from '../src/lib/opfs-worker-fabric.ts';
+import { serializeLod4ToX3domXml } from '../src/lib/three-x3dom-bridge.ts';
+
+test('Douglas-Peucker and Visvalingam-Whyatt simplify collinear noise', () => {
+  const line = [
+    [0, 0],
+    [1, 0.02],
+    [2, 0],
+    [3, 2],
+  ];
+  const dp = douglasPeucker(line, 0.05);
+  assert.equal(dp.length, 3);
+  const vw = visvalingamWhyatt(line, 0.1);
+  assert.equal(vw.length, 3);
+});
+
+test('EPSG:4326 <-> EPSG:4978 ECEF <-> EPSG:2966 roundtrips accurately', () => {
+  const ecef = wgs84ToEcef(-87.895, 37.932, 120);
+  const wgs = ecefToWgs84(ecef[0], ecef[1], ecef[2]);
+  assert.ok(Math.abs(wgs.longitude + 87.895) < 1e-6);
+  assert.ok(Math.abs(wgs.latitude - 37.932) < 1e-6);
+  assert.ok(Math.abs(wgs.heightM - 120) < 1e-3);
+
+  const sp = ecefToIndianaWest(ecef[0], ecef[1], ecef[2]);
+  const ecef2 = indianaWestToEcef(sp.eastingUsFt, sp.northingUsFt, sp.elevationFt);
+  assert.ok(Math.hypot(ecef[0] - ecef2[0], ecef[1] - ecef2[1], ecef[2] - ecef2[2]) < 0.02);
+});
+
+test('4x4 ENU-to-ECEF matrix and SpatialOctree Morton chunking work deterministically', () => {
+  const enu = enuToEcefMatrix4(-87.895, 37.932, 115);
+  const shifted = multiplyMatrix4(enu, translationMatrix4(10, 0, 0));
+  const origin = transformPoint4(shifted, [0, 0, 0]);
+  const base = wgs84ToEcef(-87.895, 37.932, 115);
+  assert.ok(Math.hypot(origin[0] - base[0], origin[1] - base[1], origin[2] - base[2]) > 9.5);
+
+  const octree = new SpatialOctree({ min: [0, 0, 0], max: [100, 100, 100] }, 4, 2);
+  octree.insert('b1', { min: [10, 10, 0], max: [20, 20, 10] }, 'b1');
+  octree.insert('b2', { min: [60, 60, 0], max: [70, 70, 10] }, 'b2');
+  octree.insert('b3', { min: [12, 12, 0], max: [18, 18, 8] }, 'b3');
+  const hits = octree.queryBounds({ min: [5, 5, 0], max: [25, 25, 15] });
+  assert.equal(hits.length, 2);
+  assert.ok(computeMortonCode3D(0.5, 0.5, 0.5) > 0);
+});
+
+test('CityGML LOD4 extrusion, X3DOM XML, and HLOD geometric error traversal', () => {
+  const mesh = extrudeCityGmlLod4Building({
+    gmlId: 'GML_MV_001',
+    footprintLocalM: [
+      [-8, -5],
+      [8, -5],
+      [8, 5],
+      [-8, 5],
+    ],
+    baseElevationM: 112,
+    eaveHeightM: 4.5,
+    ridgeHeightM: 7.0,
+    lodLevel: 4,
+    centroidLonDeg: -87.895,
+    centroidLatDeg: 37.932,
+  });
+  assert.ok(mesh.triangleCount >= 12);
+  assert.ok(mesh.openings.some((o) => o.kind === 'DOOR'));
+  assert.ok(mesh.openings.some((o) => o.kind === 'WINDOW'));
+
+  const xml = serializeLod4ToX3domXml(mesh, 1.25);
+  assert.match(xml, /<X3D/);
+  assert.match(xml, /GML_MV_001/);
+
+  const hlod = traverseHlodTree(
+    {
+      id: 'ROOT',
+      geometricError: 60,
+      refine: 'ADD',
+      boundingSphere: [0, 0, 0, 100],
+      contentUri: 'coarse.glb',
+      contentType: 'TERRAIN_TIN',
+      children: [
+        {
+          id: 'LEAF',
+          geometricError: 0.4,
+          refine: 'REPLACE',
+          boundingSphere: [0, 0, 0, 15],
+          contentUri: 'lod4/GML_MV_001.glb',
+          contentType: 'LOD4_GML',
+        },
+      ],
+    },
+    [25, 0, 10],
+    900,
+    16,
+  );
+  assert.equal(hlod.selectedTiles.length, 2);
+});
+
+test('4-Tier Semantic Index and OPFS Worker fallback operate fail-closed', async () => {
+  const index = new FourTierSemanticIndex();
+  const validSha = 'a'.repeat(64);
+  index.upsert({
+    id: 'GML_MV_001',
+    kind: 'GML_LOD4_STRUCTURE',
+    title: 'Mount Vernon Pumping Station LOD4',
+    gmlId: 'GML_MV_001',
+    h3Res10: '8a269a0b48c7fff',
+    horizontalEpsg: 2966,
+    verticalDatum: 'NAVD88',
+    geoidModel: 'GEOID18',
+    provenanceSha256: validSha,
+    sourcePath: 'tiles_3d/hlod_octree_lod4.py',
+    tags: ['lod4', 'navd88'],
+    summary: 'Extruded LOD4 structure in Mount Vernon.',
+  });
+  index.upsert({
+    id: 'UNVERIFIED_GEOID12B',
+    kind: 'DATA_FABRIC_SOURCE',
+    title: 'Legacy GEOID12B Grid',
+    horizontalEpsg: 2966,
+    verticalDatum: 'NAVD88',
+    geoidModel: 'GEOID12B',
+    provenanceSha256: validSha,
+    sourcePath: 'legacy.tif',
+    tags: ['geoid12b'],
+    summary: 'Must be filtered out when requireVerifiedDatum is true.',
+  });
+
+  const hits = index.search('GML_MV_001', { requireVerifiedDatum: true });
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.matchedTier, 1);
+  assert.equal(hits[0]?.datumVerified, true);
+
+  const client = new OpfsWorkerFabricClient();
+  await client.putJson('test_key', { ok: true });
+  const loaded = await client.getJson<{ ok: boolean }>('test_key');
+  assert.equal(loaded?.ok, true);
+  client.dispose();
+});

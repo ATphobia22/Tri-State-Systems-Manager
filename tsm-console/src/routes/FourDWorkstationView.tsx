@@ -8,6 +8,7 @@ import SCSRunoffWorkbench from '../components/SCSRunoffWorkbench';
 import TriStateDigitalTwinMap from '../components/TriStateDigitalTwinMap';
 import TriStateAnchorFabricPanel from '../components/TriStateAnchorFabricPanel';
 import CeCCommandHud, { type StructureInspectionRecord } from '../components/CeCCommandHud';
+import { FourTierLod4Inspector } from '../components/FourTierLod4Inspector';
 import type { BuildingMaterialStyle } from '../lib/babylon-building-materials';
 import { EIGHT_COUNTY_SCOPE } from '../lib/eight-county-scope';
 import {
@@ -491,6 +492,16 @@ export default function FourDWorkstationView(): JSX.Element {
           <p className="tsm-workstation-method" role="status" aria-live="polite">{cecPacketStatus}</p>
         )}
       </section>
+
+      <FourTierLod4Inspector
+        structureId={selectedCeCStructure.structureId}
+        lagNavd88Ft={selectedCeCStructure.lagNavd88Ft}
+        bfeNavd88Ft={selectedCeCStructure.effectiveBfeNavd88Ft}
+        wseNavd88Ft={selectedCeCStructure.modeledWseNavd88Ft}
+        provenanceSha256={selectedCeCStructure.provenanceSha256}
+        centroidLonDeg={activePreset.center[0]}
+        centroidLatDeg={activePreset.center[1]}
+      />
 
       <section className="tsm-workstation-panel tsm-workstation-river" aria-labelledby="tsm-workstation-river-title">
         <span className="tsm-workstation-eyebrow">RIVER BOARD · USER-TRIGGERED OBSERVATIONS</span>

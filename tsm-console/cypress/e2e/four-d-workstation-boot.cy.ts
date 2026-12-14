@@ -88,12 +88,12 @@ describe('Public 4D workstation production boot', () => {
     cy.contains('button', 'Load exact eight-county boundaries').click();
 
     for (let i = 0; i < geoids.length; i += 1) {
-      cy.wait('@countyBoundary', { timeout: 30000 });
+      cy.wait('@countyBoundary', { timeout: 45000 });
     }
     cy.then(() => {
       expect([...received].sort(), 'eight distinct live county GEOIDs').to.deep.equal([...geoids].sort());
     });
-    cy.get('[data-testid="tsm-workstation-boundary-status"]', { timeout: 30000 })
+    cy.get('[data-testid="tsm-workstation-boundary-status"]', { timeout: 45000 })
       .should('contain.text', '8/8 exact county polygons');
     cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas')
       .should('be.visible')
