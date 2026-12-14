@@ -56,7 +56,7 @@ function trigrams(text: string): Set<string> {
 
 export function isDatumVerified(rec: SemanticFabricRecord): boolean {
   return (
-    rec.horizontalEpsg === 2966 &&
+    (rec.horizontalEpsg === 2966 || rec.horizontalEpsg === 26916) &&
     rec.verticalDatum === 'NAVD88' &&
     rec.geoidModel === 'GEOID18' &&
     /^[a-f0-9]{64}$/i.test(rec.provenanceSha256)
