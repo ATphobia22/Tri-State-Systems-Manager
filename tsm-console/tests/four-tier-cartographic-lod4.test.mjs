@@ -19,7 +19,20 @@ import {
 import { FourTierSemanticIndex } from '../src/lib/four-tier-semantic-index.ts';
 import { OpfsWorkerFabricClient } from '../src/lib/opfs-worker-fabric.ts';
 import { serializeLod4ToX3domXml } from '../src/lib/three-x3dom-bridge.ts';
-import { AWS_USGS_3DEP_INDIANA_EPT_SOURCES, buildIndianaOpenDataSemanticRecords } from '../src/lib/indiana-open-data-sources.ts';
+import {
+  AWS_USGS_3DEP_INDIANA_EPT_SOURCES,
+  TRI_STATE_ALL_COUNTIES_EPT_SOURCES,
+  buildIndianaOpenDataSemanticRecords,
+} from '../src/lib/indiana-open-data-sources.ts';
+import {
+  STANDARDS_AND_AGENCY_DB,
+  buildStandardsAndAgencySemanticRecords,
+} from '../src/lib/standards-and-agency-db.ts';
+import {
+  computeScsRunoffDepthIn,
+  exportLod4BuildingToCityJson20,
+  routeMuskingumCungeHydrograph,
+} from '../src/lib/citygml3-dynamizer-hms.ts';
 
 test('Douglas-Peucker and Visvalingam-Whyatt simplify collinear noise', () => {
   const line = [
