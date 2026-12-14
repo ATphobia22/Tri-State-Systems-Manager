@@ -170,3 +170,53 @@ test('Tri-State 9-county AWS 3DEP EPT & IGWS/IGIO sources enforce fail-closed EP
   const verifiedPosey = index.search('Posey', { requireVerifiedDatum: true });
   assert.equal(verifiedPosey.length, 0);
 });
+
+test('Standards & Agency DB + CityJSON 2.0 + HEC-HMS 4.15 Muskingum-Cunge work end-to-end', () => {
+  assert.ok(STANDARDS_AND_AGENCY_DB.length >= 11);
+  const index = new FourTierSemanticIndex();
+  for (const rec of buildStandardsAndAgencySemanticRecords('e'.repeat(64))) {
+    index.upsert(rec);
+  }
+  const femaHits = index.search('FEMA', { requireVerifiedDatum: true });
+  assert.ok(femaHits.some((h) => h.record.id === 'FEMA_NFHL_REST_MAPSERVER'));
+  const citygmlHits = index.search('CityGML 3.0', { requireVerifiedDatum: true });
+  assert.ok(citygmlHits.length >= 1);
+
+  const runoffIn = computeScsRunoffDepthIn(4.5, 82);
+  assert.ok(runoffIn > 2.0 && runoffIn < 4.5);
+  const outflow = routeMuskingumCungeHydrograph([1000, 4000, 8000, 5000, 2000], {
+    reachLengthFt: 5280,
+    waveCelerityFps: 5.0,
+    diffusivityFt2PerSec: 1200,
+    dtSeconds: 900,
+  });
+  assert.equal(outflow.length, 5);
+  assert.ok(Math.max(...outflow) > 4000 && Math.max(...outflow) <= 8000);
+
+  const lod4 = extrudeCityGmlLod4Building({
+    gmlId: 'GML_MV_001',
+    footprintLocalM: [[-5, -4], [5, -4], [5, 4], [-5, 4]],
+    baseElevationM: 0,
+    eaveHeightM: 4,
+    ridgeHeightM: 6.5,
+    lodLevel: 4,
+    centroidLonDeg: -87.895,
+    centroidLatDeg: 37.932,
+  });
+  const cj = exportLod4BuildingToCityJson20(lod4, {
+    gmlId: 'GML_MV_001',
+    attributeRef: 'waterSurfaceElevFtNavd88',
+    sensorSource: 'USACE_HEC_HMS_4_15',
+    verticalDatum: 'NAVD88',
+    geoidModel: 'GEOID18',
+    samples: [{
+      timestampIso: '2026-12-14T17:00:00Z',
+      waterSurfaceElevFtNavd88: 391.0,
+      dischargeCfs: Math.max(...outflow),
+      freeboardFt: 4.2,
+    }],
+  });
+  assert.equal(cj.type, 'CityJSON');
+  assert.equal(cj.version, '2.0');
+  assert.equal(cj.CityObjects.GML_MV_001.attributes.minFreeboardFt, 4.2);
+});
