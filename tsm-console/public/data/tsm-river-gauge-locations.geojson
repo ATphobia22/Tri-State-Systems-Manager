@@ -5,7 +5,7 @@
   "authority": "USGS Water Data monitoring-location metadata; NOAA NWPS mappings where verified",
   "crs": "EPSG:4326",
   "sourceArtifact": "artifacts/tsm-river-valley-realtime-stations-v1.json",
-  "lastReviewedAt": "2026-10-18",
+  "lastReviewedAt": "2026-12-13",
   "features": [
     {
       "type": "Feature",
@@ -25,6 +25,31 @@
         "sourceUri": "https://waterdata.usgs.gov/monitoring-location/USGS-03378500/",
         "coordinateSource": "USGS Water Data monitoring-location metadata",
         "coordinateReferenceSystem": "EPSG:4326",
+        "authorityClass": "OBSERVATION",
+        "locationOnly": true,
+        "automaticPolling": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.7563888888889,
+          38.3983333333333
+        ]
+      },
+      "properties": {
+        "stationId": "03377500",
+        "name": "Wabash River at Mt. Carmel, IL",
+        "river": "Wabash River",
+        "status": "active",
+        "nwsId": null,
+        "sourceUri": "https://waterdata.usgs.gov/monitoring-location/USGS-03377500/",
+        "coordinateSource": "USGS Water Data monitoring-location metadata",
+        "coordinateReferenceSystem": "EPSG:4326",
+        "coordinateMethod": "Interpolated from map",
+        "coordinateAccuracySeconds": 3,
         "authorityClass": "OBSERVATION",
         "locationOnly": true,
         "automaticPolling": false

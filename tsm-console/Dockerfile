@@ -43,6 +43,7 @@ WORKDIR /app
 COPY --from=build /app/tsm-console/package.json /app/tsm-console/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/tsm-console/server ./server
+COPY --from=build /app/artifacts /artifacts
 COPY --from=build /app/tsm-console/data ./data
 COPY --from=build /app/tsm-console/data/authority/tsm-authority-registry-v35.json ./tsm-authority-registry-v35.json
 COPY --from=build /app/tsm-console/dist ./dist
@@ -50,5 +51,5 @@ COPY --from=build /app/tsm-console/index.html ./index.html
 RUN addgroup -S tsm && adduser -S -G tsm tsm && mkdir -p /app/.data && chown -R tsm:tsm /app
 USER tsm
 EXPOSE 8787 3000
-HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=12 CMD wget -qO- http://127.0.0.1:8787/ready >/dev/null || exit 1
+HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=12 CMD wget -qO- "http://127.0.0.1:${PORT:-8787}/ready" >/dev/null || exit 1
 CMD ["node", "server/token-proxy.mjs"]

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted TSM evidence backup schedule
+
+[Timer]
+OnCalendar=*-*-* 03:17:00 UTC
+RandomizedDelaySec=20m
+Persistent=true
+Unit=tsm-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           while IFS=: read -r filename expected; do
             key="$RUNNER_TEMP/$filename"
-            curl -fsSL "https://swift.org/keys/$filename" -o "$key"
+            curl --compressed --retry 3 --retry-all-errors --connect-timeout 15 --max-time 60 -fsSL "https://swift.org/keys/$filename" -o "$key"
             actual="$(gpg --batch --show-keys --with-colons "$key" | awk -F: '$1 == "fpr" { print $10; exit }')"
             test "$actual" = "$expected"
             gpg --batch --import "$key"

@@ -1,8 +1,8 @@
 {
   "artifact_type": "tsm.river_valley_realtime_station_registry.v1",
-  "artifact_version": "1.0.3",
-  "version": "1.0.3",
-  "generated_at": "2026-09-14T16:40:00Z",
+  "artifact_version": "1.0.4",
+  "version": "1.0.4",
+  "generated_at": "2026-12-13T17:27:43.337Z",
   "scope": "lower_wabash_ohio_confluence_and_louisville_district_ohio_river_influence_network",
   "registry_scope": "USGS stations only; NWS nodes MTVI3/UNWK2 tracked in the authority registry",
   "authority_policy": {
@@ -83,6 +83,30 @@
       "station_altitude_ft_navd88": 352.71,
       "station_altitude_vertical_datum": "NAVD88",
       "station_altitude_source_uri": "https://waterdata.usgs.gov/monitoring-location/USGS-03378500/",
+      "gage_zero_navd88_ft": null,
+      "gage_zero_conversion_status": "UNVERIFIED_PRODUCT_SEMANTICS"
+    },
+    {
+      "station_id": "03377500",
+      "provider": "USGS",
+      "name": "Wabash River at Mt. Carmel, IL",
+      "river": "Wabash River",
+      "variables": [
+        "00065",
+        "00060"
+      ],
+      "horizontal_crs": "EPSG:4326",
+      "vertical_datum": "SOURCE_GAGE_DATUM",
+      "latitude": 38.3983333333333,
+      "longitude": -87.7563888888889,
+      "coordinate_method": "INTERPOLATED_FROM_MAP",
+      "coordinate_accuracy_seconds": 3,
+      "source_uri": "https://waterdata.usgs.gov/monitoring-location/USGS-03377500/",
+      "status": "active",
+      "station_altitude_ft_navd88": 368.98,
+      "station_altitude_vertical_datum": "NAVD88",
+      "station_altitude_accuracy_ft": 0.02,
+      "station_altitude_source_uri": "https://waterdata.usgs.gov/monitoring-location/USGS-03377500/",
       "gage_zero_navd88_ft": null,
       "gage_zero_conversion_status": "UNVERIFIED_PRODUCT_SEMANTICS"
     },
@@ -279,7 +303,7 @@
     "https://waterdata.usgs.gov/monitoring-location/USGS-03293600/",
     "https://waterdata.usgs.gov/monitoring-location/USGS-03294500/"
   ],
-  "lastReviewedAt": "2026-10-18",
+  "lastReviewedAt": "2026-12-13",
   "historical_or_research_references": [
     {
       "station_id": "03381700",

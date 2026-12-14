@@ -2,3 +2,5 @@
 *.xls filter=lfs diff=lfs merge=lfs -text
 *.kml filter=lfs diff=lfs merge=lfs -text
 *.tif filter=lfs diff=lfs merge=lfs -text
+# This upstream LFS object is missing (GitHub LFS returns 404) and is not used by the TSM console API image.
+op_resources/cdl_metadata/CDL_codes_names_colors.xls -filter -diff -merge text

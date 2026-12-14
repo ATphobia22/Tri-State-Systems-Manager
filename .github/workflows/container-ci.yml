@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'deploy/oracle/**'
+      - '.github/workflows/deploy-oracle.yml'
       - 'tsm-console/Dockerfile'
       - 'tsm-console/docker-compose.yml'
       - 'tsm-console/package*.json'
@@ -16,6 +18,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'deploy/oracle/**'
+      - '.github/workflows/deploy-oracle.yml'
       - 'tsm-console/Dockerfile'
       - 'tsm-console/docker-compose.yml'
       - 'tsm-console/package*.json'
@@ -52,6 +56,33 @@ jobs:
           docker compose -f tsm-console/docker-compose.yml config >/tmp/tsm-compose-config.yml
           grep -q 'Dockerfile' /tmp/tsm-compose-config.yml
 
+      - name: Validate Oracle free-tier production stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n deploy/oracle/bootstrap.sh
+          bash -n deploy/oracle/backup.sh
+          bash -n deploy/oracle/restore.sh
+          env_file="$(mktemp)"
+          trap 'rm -f "$env_file"' EXIT
+          cat > "$env_file" <<'ENV'
+          SOURCE_COMMIT=0123456789abcdef0123456789abcdef01234567
+          API_HOSTNAME=api.example.org
+          OIDC_ISSUER=https://cognito-idp.us-east-2.amazonaws.com/us-east-2_R0UHUtltv
+          OIDC_AUDIENCE=tsm-console-api
+          OIDC_CLIENT_ID=public-client-id
+          OIDC_CLIENT_SECRET=contract-test-client-secret-value
+          OIDC_REDIRECT_URI=https://api.example.org/api/auth/callback
+          OIDC_JWKS_URL=https://cognito-idp.us-east-2.amazonaws.com/us-east-2_R0UHUtltv/.well-known/jwks.json
+          OIDC_SCOPES=openid profile email tsm-console-api/access
+          TSM_SESSION_SECRET=contract-test-session-secret-value-at-least-32
+          TSM_API_READ_ONLY=1
+          ENV
+          docker compose --env-file "$env_file" -f deploy/oracle/compose.yml config --quiet
+          API_HOSTNAME=api.example.org docker run --rm --env API_HOSTNAME \
+            --volume "$GITHUB_WORKSPACE/deploy/oracle/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile
+
       - name: Build canonical application image
         run: docker build --file tsm-console/Dockerfile --tag tsm-console:ci .
 
@@ -60,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           docker image inspect tsm-console:ci --format '{{.Config.User}}' | grep -qx 'tsm'
-          docker image inspect tsm-console:ci --format '{{.Config.Healthcheck}}' | grep -q '127.0.0.1:8787/ready'
+          docker image inspect tsm-console:ci --format '{{json .Config.Healthcheck.Test}}' | grep -Fq '127.0.0.1:${PORT:-8787}/ready'
 
       - name: Start API container with explicit non-production local auth bypass
         shell: bash

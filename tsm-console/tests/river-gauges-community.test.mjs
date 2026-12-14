@@ -7,6 +7,7 @@ const board = await readFile(new URL('../src/components/RiverGaugeBoard.tsx', im
 
 test('community gauge registry includes the primary Wabash and Ohio observations', () => {
   assert.match(source, /03378500/);
+  assert.match(source, /03377500/);
   assert.match(source, /03322000/);
   assert.match(source, /03399800/);
   assert.match(source, /03303280/);

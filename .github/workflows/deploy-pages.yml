@@ -1,6 +1,6 @@
 name: TSM Production Build & Pages Deploy
-# Local-first production deployment: API connectivity is optional.
-# Restored full body 2026-10-14 after truncated intermediate commit.
+# Online-first production deployment: a live HTTPS API is mandatory for main-branch and explicitly requested production deployments.
+# Pull-request verification may omit the API, but that artifact is not deployable.
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
     if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     env:
-      VITE_TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL }}
+      VITE_TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-production.onrender.com' }}
       CYPRESS_INSTALL_BINARY: '0'
       # Pages-only landing; native and local app roots keep the existing memorial route.
       VITE_TSM_PAGES_ATLAS_HOME: 'true'
@@ -59,26 +59,25 @@ jobs:
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
-      - name: Validate public API binding
-        if: ${{ vars.TSM_REQUIRE_LIVE_API == 'true' }}
+      - name: Require live API for production deployment
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_pages) || vars.TSM_REQUIRE_LIVE_API == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
           if [[ -z "${VITE_TSM_API_BASE_URL}" ]]; then
-            echo 'TSM_REQUIRE_LIVE_API=true but TSM_API_BASE_URL is empty.' >&2
+            echo 'TSM_API_BASE_URL is required for production Pages deployment.' >&2
             exit 1
           fi
           [[ "${VITE_TSM_API_BASE_URL}" == https://* ]] || { echo 'VITE_TSM_API_BASE_URL must use HTTPS.' >&2; exit 1; }
-      - name: Informational API binding status
-        if: ${{ vars.TSM_REQUIRE_LIVE_API != 'true' }}
+      - name: Allow API-less pull-request verification
+        if: ${{ github.event_name == 'pull_request' && vars.TSM_REQUIRE_LIVE_API != 'true' }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${VITE_TSM_API_BASE_URL}" ]]; then
-            echo 'Static console builds without live API (local-first).'
-          else
+          if [[ -n "${VITE_TSM_API_BASE_URL}" ]]; then
             [[ "${VITE_TSM_API_BASE_URL}" == https://* ]] || { echo 'API URL must be HTTPS when set.' >&2; exit 1; }
           fi
+          echo 'PR verification without a live API does not prove an online production deployment.'
           [[ "${VITE_TSM_TERRAIN_RGB_URL_TEMPLATE}" == https://* ]] || exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -375,6 +374,12 @@ jobs:
           console.log('PASS: all registered direct-entry route shells exist in the production artifact');
           console.log('PASS: Pages entry stylesheets exist; MapLibre + Atlas CSS eagerly loaded');
           NODE
+      - name: Verify online API production acceptance
+        if: ${{ github.event_name != 'pull_request' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_pages == true)) }}
+        env:
+          TSM_API_BASE_URL: ${{ vars.TSM_API_BASE_URL || 'https://tsm-api-production.onrender.com' }}
+          TSM_EXPECTED_CORS_ORIGIN: https://atphobia22.github.io
+        run: node tsm-console/scripts/ci/verify-online-api.mjs
       - name: Upload separately downloadable Cesium release receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
