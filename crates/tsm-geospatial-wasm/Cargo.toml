@@ -1,0 +1,13 @@
+[package]
+name = "tsm-geospatial-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Deterministic Rust/WASM geospatial kernel for Tri-State Systems Manager (EPSG:2966, ECEF, Octree, Douglas-Peucker, Visvalingam-Whyatt, 4-Tier Semantic Hash)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
