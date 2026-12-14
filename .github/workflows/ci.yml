@@ -145,6 +145,12 @@ jobs:
           python -m json.tool auto-3d-city-builder/schemas/citydb-tile-input-receipt-v1.schema.json >/dev/null
           python -m unittest discover -s auto-3d-city-builder/pipeline -p 'test_validate_citydb_3dtiles.py' -v
 
+      - name: Rust/WASM geospatial kernel & 4-Tier/Rollback tests
+        working-directory: .
+        run: |
+          cargo test --manifest-path crates/tsm-geospatial-wasm/Cargo.toml
+          python3 -m unittest tests.test_four_tier_and_rollback -v
+
       - name: Hydrology fail-closed integration tests
         working-directory: .
         run: |
