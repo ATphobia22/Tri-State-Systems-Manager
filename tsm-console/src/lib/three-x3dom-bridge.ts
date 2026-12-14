@@ -6,7 +6,7 @@
  */
 
 import * as THREE from 'three';
-import type { Lod4ExtrudedMesh } from './cartographic-lod4-hlod';
+import type { Lod4ExtrudedMesh } from './cartographic-lod4-hlod.ts';
 
 export interface ThreeLod4Bundle {
   readonly gmlId: string;

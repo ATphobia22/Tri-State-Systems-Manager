@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { indianaWestToWgs84, wgs84ToIndianaWest } from './geodetic/tsm-coordinate-transformer';
+import { indianaWestToWgs84, wgs84ToIndianaWest } from './geodetic/tsm-coordinate-transformer.ts';
 
 export type Vec2 = readonly [number, number];
 export type Vec3 = readonly [number, number, number];

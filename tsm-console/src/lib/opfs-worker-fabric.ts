@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { douglasPeucker, visvalingamWhyatt, type Vec2 } from './cartographic-lod4-hlod';
+import { douglasPeucker, visvalingamWhyatt, type Vec2 } from './cartographic-lod4-hlod.ts';
 
 export interface OpfsCacheStats {
   readonly backend: 'OPFS_WORKER' | 'IN_MEMORY_FALLBACK';
