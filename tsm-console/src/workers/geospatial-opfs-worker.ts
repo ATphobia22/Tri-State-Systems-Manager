@@ -11,7 +11,7 @@ import {
   visvalingamWhyatt,
   wgs84ToEcef,
   type Vec2,
-} from '../lib/cartographic-lod4-hlod';
+} from '../lib/cartographic-lod4-hlod.ts';
 
 export type WorkerCommand =
   | { id: string; type: 'OPFS_PUT'; key: string; payload: string }

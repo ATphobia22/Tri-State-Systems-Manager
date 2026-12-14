@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Lod4ExtrudedMesh } from './cartographic-lod4-hlod';
+import type { Lod4ExtrudedMesh } from './cartographic-lod4-hlod.ts';
 
 export const LOD4_BUILDING_VERTEX_SHADER = `#version 300 es
 precision highp float;
