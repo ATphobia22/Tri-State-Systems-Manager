@@ -95,8 +95,6 @@ jobs:
           python3 scripts/geospatial/build_cesium_regional_scene.py \
             --cache "${{ runner.temp }}/tsm-cesium-dem" \
             --output tsm-console/public/data/cesium-regional
-      - name: Stage Indiana GIO Mount Vernon footprints and street centerlines
-        run: python3 scripts/geospatial/build_mount_vernon_scene.py --output tsm-console/public/mount-vernon-scene
       - name: Stage pinned Posey visualization preview (not engineering acceptance)
         run: |
           set -euo pipefail
@@ -106,7 +104,12 @@ jobs:
             --output "$footprints"
           python3 scripts/geospatial/stage_cesium_posey_buildings.py \
             --footprints "$footprints" --output tsm-console/public/data/cesium-regional/posey-buildings
-      - name: Verify live Posey source inventory
+      - name: Stage Indiana GIO Mount Vernon footprints and street centerlines
+        run: |
+          python3 scripts/geospatial/build_mount_vernon_scene.py \
+            --buildings-snapshot "${RUNNER_TEMP}/posey-buildings-igio-23082.geojson" \
+            --output tsm-console/public/mount-vernon-scene
+      - name: Verify live Posey source inventory (with verified timestamped snapshot fallback)
         id: posey_source_inventory
         shell: bash
         run: |
@@ -114,7 +117,9 @@ jobs:
           mkdir -p /tmp/tsm-igio tsm-console/public/data
           python3 scripts/geospatial/posey_official_inventory.py \
             --output /tmp/tsm-igio/posey-source-status.json \
-            --require-live
+            --require-live \
+            --allow-verified-snapshot \
+            --verified-snapshot "${RUNNER_TEMP}/posey-buildings-igio-23082.geojson"
           python3 - <<'PY'
           import json
           import os
@@ -139,7 +144,7 @@ jobs:
           python3 scripts/geospatial/acquire-and-enrich-igio-posey-buildings.py \
             --output /tmp/tsm-igio/posey-buildings-igio-enriched.geojson \
             --expected-count "${{ steps.posey_source_inventory.outputs.feature_count }}" \
-            --require-live
+            --cache-snapshot "${RUNNER_TEMP}/posey-buildings-igio-23082.geojson"
           test "$(python3 -c 'import json; print(len(json.load(open("/tmp/tsm-igio/posey-buildings-igio-enriched.geojson"))["features"]))')" = "${{ steps.posey_source_inventory.outputs.feature_count }}"
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson tsm-console/public/data/posey-buildings-igio-enriched.geojson
           cp /tmp/tsm-igio/posey-buildings-igio-enriched.geojson.sha256 tsm-console/public/data/posey-buildings-igio-enriched.geojson.sha256

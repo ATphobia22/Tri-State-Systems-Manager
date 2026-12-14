@@ -126,5 +126,29 @@ class OfficialIdentityTests(unittest.TestCase):
                 mod.write_sealed({"a": 2}, path)
 
 
+    def test_verified_timestamped_snapshot_fallback_verifies_sha256(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "posey-snapshot.geojson"
+            poly = {"type": "Polygon", "coordinates": [[[-87.9, 37.9], [-87.9, 37.91], [-87.89, 37.91], [-87.9, 37.9]]]}
+            raw = json.dumps({
+                "type": "FeatureCollection",
+                "features": [
+                    {"type": "Feature", "properties": {"objectid": 11, "county": "Posey"}, "geometry": poly},
+                    {"type": "Feature", "properties": {"objectid": 5, "county": "Posey"}, "geometry": poly},
+                ],
+            }).encode("utf-8")
+            path.write_bytes(raw)
+            good_sha = mod.digest(raw)
+            receipt = mod.build_inventory_from_verified_snapshot(
+                path, expected_sha256=good_sha, upstream_error="HTTP 503"
+            )
+            self.assertEqual(receipt["official_feature_count"], 2)
+            self.assertEqual(receipt["official_objectids"], [5, 11])
+            self.assertEqual(receipt["acquisition_mode"], "VERIFIED_TIMESTAMPED_SNAPSHOT_FALLBACK")
+            self.assertEqual(receipt["snapshot_version"], mod.PINNED_SNAPSHOT_VERSION)
+            with self.assertRaises(ValueError):
+                mod.build_inventory_from_verified_snapshot(path, expected_sha256="0" * 64)
+
+
 if __name__ == "__main__":
     unittest.main()

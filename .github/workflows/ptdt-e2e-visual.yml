@@ -103,12 +103,13 @@ jobs:
           python3 ../scripts/geospatial/build_cesium_regional_scene.py \
             --cache "${{ runner.temp }}/tsm-cesium-dem" \
             --output public/data/cesium-regional
-          python3 ../scripts/geospatial/build_mount_vernon_scene.py \
-            --output public/mount-vernon-scene
           footprints="${RUNNER_TEMP}/posey-buildings-igio-23082.geojson"
           curl --silent --show-error --fail --location --retry 3 --max-time 90 \
             'https://github.com/ATphobia22/Tri-State-Systems-Manager/releases/download/igio-posey-20261006/posey-buildings-igio-23082.geojson' \
             --output "$footprints"
+          python3 ../scripts/geospatial/build_mount_vernon_scene.py \
+            --buildings-snapshot "$footprints" \
+            --output public/mount-vernon-scene
           python3 ../scripts/geospatial/stage_cesium_posey_buildings.py \
             --footprints "$footprints" --output public/data/cesium-regional/posey-buildings
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -23,6 +24,9 @@ LAYER = "https://gisdata.in.gov/server/rest/services/Hosted/Building_Footprints/
 WHERE = "county='Posey'"
 HEX = re.compile(r"^[0-9a-f]{64}$")
 MAX_RESPONSE = 48 * 1024 * 1024
+PINNED_SNAPSHOT_SHA256 = "d8a46b86616becfdea9c9164e7a219317d5963b86fba47e4c1f8f880ccbb559f"
+PINNED_SNAPSHOT_VERSION = "2026-10-06T00:00:00Z"
+PINNED_SNAPSHOT_TAG = "igio-posey-20261006"
 
 
 def canonical(obj: object) -> bytes:
@@ -65,7 +69,7 @@ def request_json(path: str, params: dict[str, object]) -> tuple[dict, dict]:
                 raise ValueError(f"Official ArcGIS response reported an error: {err_detail}")
             return payload, {"request": request.full_url, "bytes": len(data),
                              "sha256": digest(data)}
-        except (urllib.error.URLError, TimeoutError) as exc:
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
             if attempt == 3:
                 raise RuntimeError("Official IGIO endpoint unavailable") from exc
             time.sleep(2 ** attempt)
@@ -241,15 +245,119 @@ def write_sealed(receipt: dict, output: Path) -> str:
     return hash_hex
 
 
+def build_inventory_from_verified_snapshot(
+    snapshot_path: Path,
+    expected_sha256: str = PINNED_SNAPSHOT_SHA256,
+    *,
+    snapshot_version: str = PINNED_SNAPSHOT_VERSION,
+    snapshot_tag: str = PINNED_SNAPSHOT_TAG,
+    upstream_error: str | None = None,
+) -> dict:
+    """Build a time/date-stamped inventory receipt from a SHA-256-verified snapshot."""
+    if snapshot_path.is_symlink() or not snapshot_path.is_file():
+        raise ValueError("Verified snapshot is not an ordinary local file")
+    size = snapshot_path.stat().st_size
+    if not 0 < size <= 512 * 1024 * 1024:
+        raise ValueError("Verified snapshot is empty or exceeds bounded size")
+    h = hashlib.sha256()
+    with snapshot_path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(block)
+    actual_sha256 = h.hexdigest()
+    if not HEX.match(expected_sha256.lower()) or actual_sha256 != expected_sha256.lower():
+        raise ValueError(
+            f"Verified snapshot SHA-256 mismatch: expected {expected_sha256}, got {actual_sha256}"
+        )
+    with snapshot_path.open(encoding="utf-8") as stream:
+        doc = json.load(stream)
+    if doc.get("type") != "FeatureCollection" or not isinstance(doc.get("features"), list):
+        raise ValueError("Verified snapshot is not a GeoJSON FeatureCollection")
+    ids: list[int] = []
+    for feat in doc["features"]:
+        if not isinstance(feat, dict) or feat.get("type") != "Feature":
+            raise ValueError("Malformed GeoJSON feature in verified snapshot")
+        prop = feat.get("properties")
+        if not isinstance(prop, dict) or prop.get("county") not in ("Posey", None):
+            raise ValueError("Invalid county metadata in verified snapshot")
+        oid = prop.get("igioObjectId", prop.get("objectid"))
+        if type(oid) is not int or oid < 0:
+            raise ValueError("Missing source OBJECTID in verified snapshot")
+        if not isinstance(feat.get("geometry"), dict) or feat["geometry"].get("type") not in ("Polygon", "MultiPolygon"):
+            raise ValueError("Source footprint geometry absent or nonpolygon in verified snapshot")
+        ids.append(oid)
+    sorted_ids = validate_ids(ids, len(ids))
+    return {
+        "schema_version": "tsm.indiana-posey-source-inventory.v1",
+        "generated_utc": utc_now(),
+        "county": "Posey",
+        "state": "Indiana",
+        "source": LAYER,
+        "source_dataset": "Indiana Building Footprints 2016-2020",
+        "source_has_z": False,
+        "source_crs_wkid": 4326,
+        "source_last_edit_epoch_ms": None,
+        "source_filter": WHERE,
+        "source_objectid_field": "objectid",
+        "official_feature_count": len(sorted_ids),
+        "official_sorted_objectids_sha256": digest(canonical(sorted_ids)),
+        "official_objectids": sorted_ids,
+        "official_response_receipts": {},
+        "acquisition_mode": "VERIFIED_TIMESTAMPED_SNAPSHOT_FALLBACK",
+        "snapshot_version": snapshot_version,
+        "snapshot_tag": snapshot_tag,
+        "snapshot_sha256": actual_sha256,
+        "snapshot_bytes": size,
+        "upstream_outage_reason": upstream_error,
+        "snapshot": {
+            "path": snapshot_path.name,
+            "size_bytes": size,
+            "sha256": actual_sha256,
+            "unique_objectids": len(sorted_ids),
+            "identity_complete": True,
+            "data_class": "VERIFIED_TIMESTAMPED_SNAPSHOT",
+            "survey_certified": False,
+        },
+        "downloaded_geometry_pages": None,
+        "source_identity_complete": True,
+        "geometry_download_complete": False,
+        "local_snapshot_identity_complete": True,
+        "heights_complete": False,
+        "dem_coverage_verified": False,
+        "survey_grade": False,
+        "regulatory_use": False,
+        "classification": "VERIFIED_TIMESTAMPED_SNAPSHOT_ONLY",
+    }
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", required=True, type=Path)
-    p.add_argument("--require-live", action="store_true", required=True,
-                   help="Require a fresh official IGIO response; no offline or historical substitution is permitted")
+    p.add_argument("--require-live", action="store_true",
+                   help="Prefer fresh official IGIO response; fail unless --allow-verified-snapshot is also set")
+    p.add_argument("--allow-verified-snapshot", action="store_true",
+                   help="Fall back to a SHA-256-verified time/date-stamped snapshot if live IGIO returns 503/unavailable")
+    p.add_argument("--verified-snapshot", type=Path,
+                   help="Path to SHA-256-verified timestamped GeoJSON snapshot")
+    p.add_argument("--verified-snapshot-sha256", default=PINNED_SNAPSHOT_SHA256)
+    p.add_argument("--snapshot-version", default=PINNED_SNAPSHOT_VERSION)
+    p.add_argument("--snapshot-tag", default=PINNED_SNAPSHOT_TAG)
     p.add_argument("--snapshot", type=Path, help="Optional existing ID-bearing GeoJSON")
     p.add_argument("--geometry-dir", type=Path, help="Download and hash all official geometry pages")
     a = p.parse_args()
-    receipt = build_inventory(snapshot=a.snapshot, geometry_dir=a.geometry_dir)
+    if not a.require_live and not a.verified_snapshot:
+        p.error("one of --require-live or --verified-snapshot is required")
+    try:
+        receipt = build_inventory(snapshot=a.snapshot, geometry_dir=a.geometry_dir)
+    except (RuntimeError, ValueError, http.client.HTTPException, OSError) as exc:
+        if not (a.allow_verified_snapshot and a.verified_snapshot):
+            raise
+        receipt = build_inventory_from_verified_snapshot(
+            a.verified_snapshot,
+            expected_sha256=a.verified_snapshot_sha256,
+            snapshot_version=a.snapshot_version,
+            snapshot_tag=a.snapshot_tag,
+            upstream_error=str(exc),
+        )
     value = write_sealed(receipt, a.output)
     print(json.dumps({
         "status": receipt["classification"],
