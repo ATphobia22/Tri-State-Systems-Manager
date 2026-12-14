@@ -11,6 +11,7 @@ import {
 } from '../lib/cartographic-lod4-hlod';
 import { wgs84ToIndianaWest } from '../lib/geodetic/tsm-coordinate-transformer';
 import { FourTierSemanticIndex } from '../lib/four-tier-semantic-index';
+import { buildIndianaOpenDataSemanticRecords } from '../lib/indiana-open-data-sources';
 import { OpfsWorkerFabricClient } from '../lib/opfs-worker-fabric';
 import { buildThreeLod4Mesh, serializeLod4ToX3domXml } from '../lib/three-x3dom-bridge';
 import { WebGL2CanvasEngine } from '../lib/webgl2-canvas-shaders';
@@ -32,6 +33,7 @@ const SAMPLE_PARCEL_RING: readonly Vec2[] = [
 
 export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
   const [query, setQuery] = useState(props.structureId);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [opfsStatus, setOpfsStatus] = useState('OPFS cache ready');
   const [x3domPreview, setX3domPreview] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -91,12 +93,15 @@ export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
       tags: ['postgis', 'h3', 'rollback', 'merkle', 'lod4'],
       summary: 'PostgreSQL/PostGIS DDL for LOD4 GML buildings, 4-Tier semantic index, and deterministic rollback.',
     });
+    for (const rec of buildIndianaOpenDataSemanticRecords(props.provenanceSha256)) {
+      idx.upsert(rec);
+    }
     return idx;
   }, [props.provenanceSha256, props.structureId]);
 
   const hits = useMemo(
-    () => semanticIndex.search(query, { h3Res10: '8a269a0b48c7fff', requireVerifiedDatum: true, limit: 4 }),
-    [query, semanticIndex],
+    () => semanticIndex.search(query, { h3Res10: '8a269a0b48c7fff', requireVerifiedDatum: verifiedOnly, limit: 5 }),
+    [query, semanticIndex, verifiedOnly],
   );
 
   const metrics = useMemo(() => {
@@ -199,6 +204,10 @@ export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
           <h3>Spatial Kernel, HLOD &amp; Semantic Index Inspector</h3>
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "0.8rem" }}>
+            <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} />
+            <span>EPSG:2966/GEOID18 only</span>
+          </label>
           <button type="button" onClick={() => void handlePersistOpfs()}>
             Cache LOD4 in OPFS Worker
           </button>
