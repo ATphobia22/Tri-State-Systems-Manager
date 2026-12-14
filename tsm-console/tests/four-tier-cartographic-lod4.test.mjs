@@ -148,7 +148,7 @@ test('4-Tier Semantic Index and OPFS Worker fallback operate fail-closed', async
 
   const client = new OpfsWorkerFabricClient();
   await client.putJson('test_key', { ok: true });
-  const loaded = await client.getJson<{ ok: boolean }>('test_key');
+  const loaded = await client.getJson('test_key');
   assert.equal(loaded?.ok, true);
   client.dispose();
 });
