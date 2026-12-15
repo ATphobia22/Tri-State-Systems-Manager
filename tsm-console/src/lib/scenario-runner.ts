@@ -56,6 +56,7 @@
 import { computeSCSRunoff, type SCSRunoffOutput } from './hydrology-runoff';
 import { runDiffusionWave, type DiffusionWaveOutput } from './hydraulics-diffusion2d';
 import { makeProvenance, type Provenance } from './provenance-labels';
+import { tsmApiUrl } from './api-base';
 
 /** Model version stamped on scenario products (provenance only, not a claim). */
 export const SCENARIO_RUNNER_VERSION = 'scenario-runner-v1';
@@ -111,6 +112,29 @@ export interface AlertRecord {
   provenance: Provenance;
 }
 
+export type SolverEngineId = 'tsm-diffusion-2d' | 'itzi-2d-cli' | 'local-diffusion-2d';
+
+export interface SolverCatalogEntry {
+  id: string;
+  name: string;
+  category: string;
+  available: boolean;
+  license: string;
+  authority_class: string;
+  description: string;
+}
+
+export interface BackendScenarioExecutionMeta {
+  mode: 'backend-2d-solver' | 'local-fallback';
+  engine: string;
+  bridgeMode?: string;
+  cflDtMaxSec?: number | null;
+  maxVelocityFps?: number;
+  evidenceSha256?: string;
+  executedAt: string;
+  fallbackReason?: string;
+}
+
 export interface ScenarioResult {
   name: string;
   /** SCS hydrograph; present only when rainfall input was provided. */
@@ -119,6 +143,7 @@ export interface ScenarioResult {
   /** One record per threshold present in the definition. */
   alerts: AlertRecord[];
   provenance: Provenance;
+  executionMeta?: BackendScenarioExecutionMeta;
 }
 
 function fail(message: string): never {
@@ -274,4 +299,179 @@ export function runScenario(def: ScenarioDefinition): ScenarioResult {
     alerts,
     provenance: scenarioProvenance(),
   };
+}
+
+
+export async function fetchSolverCatalog(
+  fetcher: typeof fetch = globalThis.fetch,
+): Promise<{ solvers: SolverCatalogEntry[]; bridgeMode: string }> {
+  try {
+    const resp = await fetcher(tsmApiUrl('/api/v1/solvers/catalog'));
+    if (resp.ok) {
+      const data = await resp.json();
+      if (Array.isArray(data?.solvers)) {
+        return {
+          solvers: data.solvers as SolverCatalogEntry[],
+          bridgeMode: String(data.bridge_mode || 'backend-api'),
+        };
+      }
+    }
+  } catch {
+    // Static GitHub Pages or offline environment
+  }
+  return {
+    solvers: [
+      {
+        id: 'local-diffusion-2d',
+        name: 'Local Browser 2D Diffusive-Wave + SCS-CN',
+        category: '2d-hydraulics',
+        available: true,
+        license: 'MIT',
+        authority_class: 'MODEL_OUTPUT',
+        description: 'Client-side explicit Manning diffusive-wave 2D solver with CFL stability gate.',
+      },
+    ],
+    bridgeMode: 'client-offline',
+  };
+}
+
+export async function runScenarioWithBackend(
+  def: ScenarioDefinition,
+  options: {
+    engine?: SolverEngineId;
+    horizontalCrs?: 'EPSG:2966' | 'EPSG:26916';
+    fetcher?: typeof fetch;
+  } = {},
+): Promise<ScenarioResult> {
+  validateDefinition(def);
+  const engine = options.engine ?? 'tsm-diffusion-2d';
+  const fetcher = options.fetcher ?? globalThis.fetch;
+
+  if (engine === 'local-diffusion-2d') {
+    const localResult = runScenario(def);
+    return {
+      ...localResult,
+      executionMeta: {
+        mode: 'local-fallback',
+        engine: 'local-diffusion-2d',
+        executedAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  const requestBody = {
+    name: def.name,
+    engine,
+    horizontal_crs: options.horizontalCrs ?? 'EPSG:2966',
+    vertical_datum: 'NAVD88',
+    geoid_model: 'GEOID18',
+    duration_hrs: def.durationHrs,
+    dt_sec: def.dtSec,
+    grid: {
+      nx: def.grid.nx,
+      ny: def.grid.ny,
+      dx_ft: def.grid.dxFt,
+      manning_n: def.grid.manningN,
+      elevation_ft: def.grid.elevationFt,
+    },
+    ...(def.rainfall
+      ? {
+          rainfall: {
+            curve_number: def.rainfall.curveNumber,
+            watershed_area_sq_mi: def.rainfall.watershedAreaSqMi,
+            time_hrs: def.rainfall.timeHrs,
+            intensity_in_per_hr: def.rainfall.intensityInPerHr,
+          },
+        }
+      : {}),
+    alert_thresholds: {
+      ...(def.alertThresholds.maxDepthFt !== undefined ? { max_depth_ft: def.alertThresholds.maxDepthFt } : {}),
+      ...(def.alertThresholds.floodedCellCount !== undefined ? { flooded_cell_count: def.alertThresholds.floodedCellCount } : {}),
+      ...(def.alertThresholds.peakDischargeCfs !== undefined ? { peak_discharge_cfs: def.alertThresholds.peakDischargeCfs } : {}),
+    },
+  };
+
+  try {
+    const resp = await fetcher(tsmApiUrl('/api/v1/solvers/2d/run'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(requestBody),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      const prov = makeProvenance(['MODELED', 'DERIVED'], {
+        modelVersion: String(data.engine || engine),
+      });
+      const alerts: AlertRecord[] = Array.isArray(data.alerts)
+        ? data.alerts.map((a: Record<string, unknown>) => ({
+            ruleId: String(a.rule_id || ''),
+            metric: String(a.metric || ''),
+            threshold: Number(a.threshold ?? 0),
+            observed: a.observed === null || a.observed === undefined ? null : Number(a.observed),
+            triggered: a.triggered === 'unknown' ? 'unknown' : Boolean(a.triggered),
+            evaluatedAt: String(a.evaluated_at || new Date().toISOString()),
+            provenance: prov,
+          }))
+        : [];
+      const runoff: SCSRunoffOutput | undefined = data.runoff
+        ? {
+            timeHrs: data.runoff.time_hrs,
+            dischargeCfs: data.runoff.discharge_cfs,
+            totalRunoffInches: data.runoff.total_runoff_inches,
+            peakDischargeCfs: data.runoff.peak_discharge_cfs,
+            provenance: prov,
+          }
+        : undefined;
+      return {
+        name: String(data.name || def.name),
+        ...(runoff ? { runoff } : {}),
+        inundation: {
+          depthFt: data.inundation.depth_ft,
+          maxDepthFt: data.inundation.max_depth_ft,
+          floodedCellCount: data.inundation.flooded_cell_count,
+          totalVolumeFt3: data.inundation.total_volume_ft3,
+          provenance: prov,
+        },
+        alerts,
+        provenance: prov,
+        executionMeta: {
+          mode: 'backend-2d-solver',
+          engine: String(data.engine || engine),
+          bridgeMode: data.bridge_mode ? String(data.bridge_mode) : undefined,
+          cflDtMaxSec: data.inundation?.cfl_dt_max_sec ?? null,
+          maxVelocityFps: data.inundation?.max_velocity_fps,
+          evidenceSha256: data.evidence_sha256 ? String(data.evidence_sha256) : undefined,
+          executedAt: String(data.executed_at || new Date().toISOString()),
+        },
+      };
+    }
+    const errText = await resp.text().catch(() => `HTTP ${resp.status}`);
+    if (resp.status >= 400 && resp.status < 500) {
+      fail(`Backend 2D solver rejected scenario (${resp.status}): ${errText}`);
+    }
+    const fallback = runScenario(def);
+    return {
+      ...fallback,
+      executionMeta: {
+        mode: 'local-fallback',
+        engine: 'local-diffusion-2d',
+        executedAt: new Date().toISOString(),
+        fallbackReason: `Backend returned HTTP ${resp.status}; executed local 2D diffusion-wave solver.`,
+      },
+    };
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('[scenario-runner]')) {
+      throw err;
+    }
+    const fallback = runScenario(def);
+    return {
+      ...fallback,
+      executionMeta: {
+        mode: 'local-fallback',
+        engine: 'local-diffusion-2d',
+        executedAt: new Date().toISOString(),
+        fallbackReason: err instanceof Error ? err.message : 'Backend unreachable; executed local 2D diffusion-wave solver.',
+      },
+    };
+  }
 }

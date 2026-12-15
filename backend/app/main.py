@@ -33,6 +33,7 @@ from backend.api.v1.environmental_journal import router as environmental_journal
 from backend.geospatial.incident_layers import router as incident_layer_router
 from backend.geospatial.source_discovery import router as geospatial_source_discovery_router
 from backend.api.v1.ce_c import router as ce_c_router
+from backend.api.v1.solver_2d import router as solver_2d_router
 
 import httpx
 
@@ -209,6 +210,7 @@ app.include_router(environmental_journal_router)
 app.include_router(incident_layer_router)
 app.include_router(geospatial_source_discovery_router)
 app.include_router(ce_c_router)
+app.include_router(solver_2d_router)
 
 
 
