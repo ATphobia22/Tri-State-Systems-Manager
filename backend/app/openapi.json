@@ -1236,6 +1236,50 @@
           }
         }
       }
+    },
+    "/api/v1/solvers/hecras/inspect": {
+      "post": {
+        "tags": [
+          "solvers"
+        ],
+        "summary": "Inspect Hecras Hdf",
+        "description": "Inspect an operator-supplied HEC-RAS .hdf result file inside the workspace (fail-closed, no synthetic fallback).",
+        "operationId": "inspect_hecras_hdf_api_v1_solvers_hecras_inspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HecRasInspectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Inspect Hecras Hdf Api V1 Solvers Hecras Inspect Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2219,6 +2263,21 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "HecRasInspectRequest": {
+        "properties": {
+          "project_hdf_relative_path": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Project Hdf Relative Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_hdf_relative_path"
+        ],
+        "title": "HecRasInspectRequest"
       }
     },
     "securitySchemes": {

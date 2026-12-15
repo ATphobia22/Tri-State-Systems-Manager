@@ -20,7 +20,7 @@ import { bootstrapOidc } from './auth/oidc-bootstrap.mjs';
 import { calculateGaugeWseNavd88, getHydrologicNode } from './ingestion/hydraulic-calibration.mjs';
 import { evaluateLevel5, listLevel5Proposals, approveLevel5Proposal, executeLevel5Proposal, autonomyStatus } from './autonomy/level5-orchestrator.mjs';
 import { calculateLocalProfileWSE } from './engineering/hydraulic-transfer.mjs';
-import { getSolverCatalog, execute2DSolver } from './engineering/solver-2d-bridge.mjs';
+import { getSolverCatalog, execute2DSolver, executeBishopGeotech } from './engineering/solver-2d-bridge.mjs';
 import { fetchRiverForecasts, fetchRiverNetwork, loadRiverStationRegistry } from './ingestion/river-network-api.mjs';
 import { acceptSyslog } from './alerts/syslog.mjs';
 import { detectTelemetrySourceFailures } from './alerts/telemetry-status.mjs';
@@ -538,6 +538,15 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, result, requestId);
       } catch (error) {
         return json(res, error.status || 422, { ok: false, code: error.code || 'SOLVER_2D_FAILED', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/v1/solvers/geotech/bishop') {
+      try {
+        const body = await readBodyFixed(req);
+        const result = await executeBishopGeotech(body);
+        return json(res, 200, result, requestId);
+      } catch (error) {
+        return json(res, error.status || 422, { ok: false, code: error.code || 'GEOTECH_BISHOP_FAILED', error: error.message }, requestId);
       }
     }
     if (req.method === 'POST' && url.pathname === '/api/v1/alerts/syslog-receiver') {
