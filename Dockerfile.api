@@ -16,6 +16,7 @@ COPY tiles_3d /app/tiles_3d
 COPY reporting_typst /app/reporting_typst
 COPY api /app/api
 COPY database /app/database
+COPY data /app/data
 
 ENV PYTHONPATH=/app
 ENV PTDT_CRS=EPSG:2966

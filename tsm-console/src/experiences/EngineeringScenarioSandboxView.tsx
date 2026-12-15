@@ -6,12 +6,14 @@ import { useEffect, useMemo, useState } from "react";
 import { computeLagBfeFreeboard } from "../lib/lag-bfe-freeboard";
 import {
   fetchSolverCatalog,
+  fetchVerifiedStationDatums,
   runBishopSlopeCheck,
   runScenarioWithBackend,
   type BishopGeotechResult,
   type ScenarioResult,
   type SolverCatalogEntry,
   type SolverEngineId,
+  type VerifiedStationDatumRecord,
 } from "../lib/scenario-runner";
 import { getSignatureExperience } from "./signatureExperiences";
 
@@ -39,6 +41,7 @@ export default function EngineeringScenarioSandboxView(): React.JSX.Element {
   const [scenarioError, setScenarioError] = useState<string | null>(null);
   const [bishopBusy, setBishopBusy] = useState(false);
   const [bishopResult, setBishopResult] = useState<BishopGeotechResult | null>(null);
+  const [stationDatums, setStationDatums] = useState<VerifiedStationDatumRecord[]>([]);
 
   const result = useMemo(
     () => computeLagBfeFreeboard({ lagFt: lag, bfeFt: bfe, verticalDatum: "NAVD88" }),
@@ -47,6 +50,11 @@ export default function EngineeringScenarioSandboxView(): React.JSX.Element {
 
   useEffect(() => {
     let cancelled = false;
+    fetchVerifiedStationDatums()
+      .then((res) => {
+        if (!cancelled) setStationDatums(res.stations);
+      })
+      .catch(() => {});
     fetchSolverCatalog()
       .then((cat) => {
         if (cancelled) return;
@@ -295,6 +303,25 @@ export default function EngineeringScenarioSandboxView(): React.JSX.Element {
           <strong>Factor of Safety (FoS):</strong> {bishopResult.factorOfSafety.toFixed(3)} ·{" "}
           <strong>Status:</strong> {bishopResult.status} ·{" "}
           <strong>Iterations:</strong> {bishopResult.iterations} ({bishopResult.mode})
+        </div>
+      )}
+
+      {stationDatums.length > 0 && (
+        <div style={{ marginTop: 24 }}>
+          <h2 style={{ fontSize: 16, color: "#fbbf24" }}>
+            Verified Tri-State Station NAVD88 Datum Gate ({stationDatums.length} stations)
+          </h2>
+          <div style={{ maxHeight: 200, overflowY: "auto", border: "1px solid #334155", borderRadius: 8, padding: 8, background: "#020617", fontSize: 11 }}>
+            {stationDatums.map((st) => (
+              <div key={st.site_no} style={{ padding: "4px 0", borderBottom: "1px solid #1e293b" }}>
+                <strong>USGS-{st.site_no}</strong> ({st.nwps_lid ?? "no-lid"}) — {st.name}:{" "}
+                {st.verified_navd88_ft !== null ? `${st.verified_navd88_ft} ft NAVD88` : "NAVD88 BLOCKED"}{" "}
+                <span style={{ color: st.datum_status === "VERIFIED_NAVD88" ? "#34d399" : "#fbbf24" }}>
+                  [{st.datum_status}]
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
