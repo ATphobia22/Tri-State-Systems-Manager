@@ -520,6 +520,44 @@ export default function FourDWorkstationView(): JSX.Element {
 
       <TriStateAnchorFabricPanel />
 
+      <section
+        className="tsm-workstation-panel"
+        data-testid="tsm-capabilities-gov-sources"
+        aria-labelledby="tsm-capabilities-gov-title"
+        style={{ marginTop: '1.25rem' }}
+      >
+        <span className="tsm-workstation-eyebrow">
+          OPEN-SOURCE CAPABILITIES &amp; AUTHORITATIVE GOVERNMENT SOURCES
+        </span>
+        <h2 id="tsm-capabilities-gov-title" style={{ marginTop: '0.35rem', marginBottom: '0.5rem' }}>
+          Platform Capabilities &amp; Government Data Sources
+        </h2>
+        <p style={{ marginBottom: '0.85rem' }}>
+          Tri-State Systems Manager is free, open-source (Apache-2.0), and local-first. All modeled outputs are labeled{' '}
+          <code>DERIVED</code> or <code>SCREENING_UNVERIFIED</code> and remain separate from official agency determinations.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem' }}>
+          <article style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.85rem', background: '#ffffff' }}>
+            <h3 style={{ margin: '0 0 0.4rem', fontSize: '1rem' }}>Core Engineering &amp; 4D Twin Capabilities</h3>
+            <ul style={{ margin: 0, paddingLeft: '1.15rem', fontSize: '0.85rem', color: '#334155', lineHeight: 1.55 }}>
+              <li><strong>3D/4D Engines:</strong> MapLibre 4D Valley Twin, Babylon.js 9.26.1 3D Tiles 1.1 (CityGML 3.0 / CityJSON 2.0 LOD0–LOD4), and Cesium 4D Globe.</li>
+              <li><strong>2D Hydraulics &amp; Hydrology:</strong> Deterministic 2D Manning diffusive-wave + USDA NRCS SCS-CN runoff, Itzï 2D CLI adapter, and fail-closed HEC-RAS 2D HDF5 inspection.</li>
+              <li><strong>Geotech &amp; CE-C Freeboard:</strong> Bishop simplified slope-stability screening and LAG/LFE vs. effective BFE freeboard packets with SHA-256 provenance.</li>
+              <li><strong>13-Station Datum Gate:</strong> Fails closed on <code>NGVD29</code>-only (<code>03294500</code>) or unverified (<code>03293600</code>) gauges and flags agency datum deltas (<code>03322000</code>).</li>
+            </ul>
+          </article>
+          <article style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.85rem', background: '#ffffff' }}>
+            <h3 style={{ margin: '0 0 0.4rem', fontSize: '1rem' }}>Government Sources Used</h3>
+            <ul style={{ margin: 0, paddingLeft: '1.15rem', fontSize: '0.85rem', color: '#334155', lineHeight: 1.55 }}>
+              <li><strong>USGS Water Data OGC API &amp; 3DEP:</strong> <code>latest-continuous</code>, <code>monitoring-locations</code>, and 1 m DEM elevation rasters.</li>
+              <li><strong>NOAA NWS NWPS &amp; NGS:</strong> <code>v1/gauges</code> flood categories, NAVD88/NGVD29 datums, GEOID18, and VDatum 4.9.</li>
+              <li><strong>FEMA &amp; USACE:</strong> NFHL REST, OpenFEMA, National Inventory of Dams (NID), National Levee Database (NLD), eHydro, HEC-HMS 4.15, and HEC-RAS.</li>
+              <li><strong>State &amp; Local GIS:</strong> Indiana GIO/IndianaMap, IGWS, IDNR, Posey County XSoft Parcels, Illinois ISGS/ILHMP, Kentucky KyFromAbove, Census TIGER/Line, USDA NRCS SSURGO, and EPA ECHO.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
       <PublishedReleaseEvidence />
 
       <footer className="tsm-workstation-footer">
