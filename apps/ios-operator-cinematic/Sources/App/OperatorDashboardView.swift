@@ -85,6 +85,9 @@ struct OperatorDashboardView: View {
                 }
             }
         }
+        .task {
+            await observations.refresh()
+        }
     }
 
     private var header: some View {
@@ -133,7 +136,7 @@ struct OperatorDashboardView: View {
                     .foregroundStyle(incidentReview ? .orange : TSMStyle.lilac)
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                 Spacer()
-                Text("LOCAL / OFFLINE")
+                Text("ONLINE-FIRST / LOCAL FALLBACK")
                     .foregroundStyle(TSMStyle.pale)
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
             }
@@ -314,7 +317,7 @@ struct OperatorDashboardView: View {
         VStack(spacing: 12) {
             GlassPanel {
                 VStack(alignment: .leading, spacing: 10) {
-                    sectionTitle("AUTHORITY FEEDS", icon: "antenna.radiowaves.left.and.right")
+                    sectionTitle("LIVE AUTHORITY FEEDS", icon: "antenna.radiowaves.left.and.right")
                     Text(observations.statusMessage)
                         .font(.system(size: 12))
                         .foregroundStyle(TSMStyle.pale)
@@ -329,7 +332,7 @@ struct OperatorDashboardView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(TSMStyle.cyan)
                     .disabled(observations.isFetching)
-                    Text("Online only when requested. Readings remain in GAGE_DATUM; NAVD88 conversion is disabled without verified metadata.")
+                    Text("Live observations are requested when this view opens and on manual refresh. If live data cannot be retrieved, no stage value is fabricated; station metadata remains visible. Readings remain in GAGE_DATUM; NAVD88 conversion requires verified metadata.")
                         .font(.system(size: 10))
                         .foregroundStyle(TSMStyle.pale)
                 }

@@ -20,6 +20,8 @@ import { bootstrapOidc } from './auth/oidc-bootstrap.mjs';
 import { calculateGaugeWseNavd88, getHydrologicNode } from './ingestion/hydraulic-calibration.mjs';
 import { evaluateLevel5, listLevel5Proposals, approveLevel5Proposal, executeLevel5Proposal, autonomyStatus } from './autonomy/level5-orchestrator.mjs';
 import { calculateLocalProfileWSE } from './engineering/hydraulic-transfer.mjs';
+import { getSolverCatalog, execute2DSolver, executeBishopGeotech } from './engineering/solver-2d-bridge.mjs';
+import { getStationDatums, getCecTemporalFrames, evaluateCecFreeboard, generateCecPacket } from './engineering/ce-c-bridge.mjs';
 import { fetchRiverForecasts, fetchRiverNetwork, loadRiverStationRegistry } from './ingestion/river-network-api.mjs';
 import { acceptSyslog } from './alerts/syslog.mjs';
 import { detectTelemetrySourceFailures } from './alerts/telemetry-status.mjs';
@@ -35,7 +37,7 @@ const PORT = Number(process.env.PORT || 8787);
  * reverse-proxied deployments.
  */
 const HOST = String(process.env.TSM_HOST || '0.0.0.0');
-const BUILD_SHA = process.env.TSM_BUILD_SHA || process.env.GITHUB_SHA || 'local';
+const BUILD_SHA = process.env.TSM_BUILD_SHA || process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || 'local';
 const ALLOWED_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:5173';
 if (ALLOWED_ORIGIN === '*') throw new Error('CORS_ORIGIN must be an exact trusted origin; wildcard CORS is prohibited.');
 // TSM_AUTH_MODE=disabled: login is dropped. The API serves public/read-only
@@ -43,6 +45,7 @@ if (ALLOWED_ORIGIN === '*') throw new Error('CORS_ORIGIN must be an exact truste
 // TSM_OFFLINE=1: air-gapped mode. Upstream river-data fetches are short-circuited
 // to resilient OFFLINE_MODE instead of attempting network access.
 const AUTH_DISABLED = String(process.env.TSM_AUTH_MODE || 'disabled').toLowerCase() === 'disabled';
+const API_READ_ONLY = ['1', 'true', 'yes'].includes(String(process.env.TSM_API_READ_ONLY || '').toLowerCase());
 const OFFLINE_MODE = ['1', 'true', 'yes'].includes(String(process.env.TSM_OFFLINE || '').toLowerCase());
 function authDisabledJson(res, requestId) {
   return json(res, 503, { ok: false, code: 'AUTH_DISABLED', note: 'Login is disabled in this deployment (TSM_AUTH_MODE=disabled).' }, requestId);
@@ -72,8 +75,8 @@ function allowRuntimeMetrics(clientKey, now = Date.now()) {
   return true;
 }
 function metricRoute(pathname) {
-  if (pathname.startsWith('/api/geospatial')) return 'geospatial';
-  if (pathname.startsWith('/api/v1/engineering') || pathname.startsWith('/api/engineering') || pathname.startsWith('/api/ingest')) return 'engineering';
+  if (pathname.startsWith('/api/geospatial') || pathname.startsWith('/api/v1/geodesy')) return 'geospatial';
+  if (pathname.startsWith('/api/v1/engineering') || pathname.startsWith('/api/v1/solvers') || pathname.startsWith('/api/engineering') || pathname.startsWith('/api/ingest')) return 'engineering';
   if (pathname.startsWith('/api/evidence') || pathname.startsWith('/api/ledger')) return 'evidence';
   if (pathname.startsWith('/api/hydrologic')) return 'hydrologic';
   if (pathname.startsWith('/api/data-sources')) return 'data_fabric';
@@ -213,6 +216,7 @@ const server = http.createServer(async (req, res) => {
           return json(res, error.status || 403, { ok: false, code: error.code || 'AUTHORIZATION_FORBIDDEN', error: error.message }, requestId);
         }
       }
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Authenticated mutations are disabled until durable production storage is configured.' }, requestId);
     }
     if (['/api/hydrologic/community', '/api/hydrologic/live'].includes(url.pathname)) {
       if (req.method !== 'GET') {
@@ -261,6 +265,7 @@ const server = http.createServer(async (req, res) => {
             dischargeCfs: typeof frame.dischargeCfs === 'number' ? frame.dischargeCfs : null,
             dischargeObservedAt: frame.dischargeObservedAt || null,
             sourceUri: observation?.sourceUri || null,
+            stationSourceUri: frame.stationSourceUri || null,
             verticalDatum: observation?.verticalDatum || null,
             error: frame.error || (!validStage ? 'Missing numeric stage, units, or vertical-reference metadata.' : null),
           };
@@ -374,6 +379,8 @@ const server = http.createServer(async (req, res) => {
         local_mode: localMode,
         bind_host: HOST,
         offline_mode: OFFLINE_MODE,
+        api_read_only: API_READ_ONLY,
+        write_mode: API_READ_ONLY ? 'read-only' : 'enabled',
         required_internal_dependencies: { authority_registry: authorityRegistryReady, evidence_store: true, oidc: oidcConfigured },
         ...(authReady ? {} : {
           code: 'AUTH_CONFIGURATION_INCOMPLETE',
@@ -424,6 +431,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/data-sources/catalog') return json(res, 200, { build_sha: BUILD_SHA, sources: listAuthoritativeSources(), health: listSourceHealth(), circuits: listUpstreamCircuitHealth(), authority_boundary: 'Catalog metadata does not confer regulatory authority; source products retain their published status.' }, requestId);
     if (req.method === 'POST' && url.pathname === '/api/community/observations') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Community observations are disabled until durable production storage is configured.' }, requestId);
       try {
         const clientKey = String(req.socket.remoteAddress || 'anonymous').trim();
         const artifact = await submitCommunityObservation(await readBodyFixed(req), Date.now(), clientKey);
@@ -441,6 +449,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ...result, data_authority: 'authoritative-source-response', regulatory_determination: false }, requestId);
     }
     if (req.method === 'POST' && url.pathname === '/api/telemetry/events') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Telemetry ingestion is disabled until durable production storage is configured.' }, requestId);
       const auth = validateTelemetryIngress(req);
       if (!auth.ok) return json(res, auth.status, { ok: false, code: auth.code }, requestId);
       try {
@@ -519,7 +528,56 @@ const server = http.createServer(async (req, res) => {
         return json(res, error.status || 422, { ok: false, code: error.code || 'HYDRAULIC_TRANSFER_FAILED', error: error.message }, requestId);
       }
     }
+    if (req.method === 'GET' && url.pathname === '/api/v1/solvers/catalog') {
+      const catalog = await getSolverCatalog();
+      return json(res, 200, catalog, requestId);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/v1/solvers/2d/run') {
+      try {
+        const body = await readBodyFixed(req);
+        const result = await execute2DSolver(body);
+        return json(res, 200, result, requestId);
+      } catch (error) {
+        return json(res, error.status || 422, { ok: false, code: error.code || 'SOLVER_2D_FAILED', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/v1/solvers/geotech/bishop') {
+      try {
+        const body = await readBodyFixed(req);
+        const result = await executeBishopGeotech(body);
+        return json(res, 200, result, requestId);
+      } catch (error) {
+        return json(res, error.status || 422, { ok: false, code: error.code || 'GEOTECH_BISHOP_FAILED', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'GET' && url.pathname === '/api/v1/geodesy/station-datums') {
+      const datums = await getStationDatums();
+      return json(res, 200, datums, requestId);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/ce-c/temporal-frames') {
+      const frames = await getCecTemporalFrames();
+      return json(res, 200, frames, requestId);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ce-c/freeboard') {
+      try {
+        const body = await readBodyFixed(req);
+        const result = await evaluateCecFreeboard(body);
+        return json(res, 200, result, requestId);
+      } catch (error) {
+        return json(res, error.status || 422, { ok: false, code: error.code || 'CE_C_FREEBOARD_FAILED', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ce-c/packet') {
+      try {
+        const body = await readBodyFixed(req);
+        const result = await generateCecPacket(body);
+        return json(res, 200, result, requestId);
+      } catch (error) {
+        return json(res, error.status || 422, { ok: false, code: error.code || 'CE_C_PACKET_FAILED', error: error.message }, requestId);
+      }
+    }
     if (req.method === 'POST' && url.pathname === '/api/v1/alerts/syslog-receiver') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Syslog ingestion is disabled until durable production storage is configured.' }, requestId);
       try {
         const raw = await new Promise((resolve, reject) => {
           const chunks = [];

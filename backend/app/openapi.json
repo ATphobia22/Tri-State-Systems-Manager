@@ -568,6 +568,118 @@
         }
       }
     },
+    "/api/v1/solvers/catalog": {
+      "get": {
+        "tags": [
+          "solvers"
+        ],
+        "summary": "Get Solvers Catalog",
+        "description": "Return all available open-source / public-domain solvers and their runtime status.",
+        "operationId": "get_solvers_catalog_api_v1_solvers_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Solvers Catalog Api V1 Solvers Catalog Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/solvers/2d/run": {
+      "post": {
+        "tags": [
+          "solvers"
+        ],
+        "summary": "Run 2D Scenario",
+        "description": "Execute coupled SCS-CN hydrology + 2D diffusive-wave hydraulics (or Itzi CLI).",
+        "operationId": "run_2d_scenario_api_v1_solvers_2d_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scenario2DRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Run 2D Scenario Api V1 Solvers 2D Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/solvers/geotech/bishop": {
+      "post": {
+        "tags": [
+          "solvers"
+        ],
+        "summary": "Run Bishop Slope",
+        "description": "Run Bishop simplified-method slope stability check for levee/bank slices.",
+        "operationId": "run_bishop_slope_api_v1_solvers_geotech_bishop_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BishopGeotechRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Run Bishop Slope Api V1 Solvers Geotech Bishop Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/geospatial/posey/manifest": {
       "get": {
         "summary": "Posey Manifest",
@@ -1124,10 +1236,165 @@
           }
         }
       }
+    },
+    "/api/v1/solvers/hecras/inspect": {
+      "post": {
+        "tags": [
+          "solvers"
+        ],
+        "summary": "Inspect Hecras Hdf",
+        "description": "Inspect an operator-supplied HEC-RAS .hdf result file inside the workspace (fail-closed, no synthetic fallback).",
+        "operationId": "inspect_hecras_hdf_api_v1_solvers_hecras_inspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HecRasInspectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Inspect Hecras Hdf Api V1 Solvers Hecras Inspect Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geodesy/station-datums": {
+      "get": {
+        "tags": [
+          "geodesy"
+        ],
+        "summary": "Get Station Datums",
+        "description": "Return the SHA-256-verified Tri-State station NAVD88/NGVD29 datum registry.",
+        "operationId": "get_station_datums_api_v1_geodesy_station_datums_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Station Datums Api V1 Geodesy Station Datums Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geodesy/station-datums/{site_no}/verify": {
+      "get": {
+        "tags": [
+          "geodesy"
+        ],
+        "summary": "Verify Station Datum",
+        "description": "Verify a station's NAVD88 datum live against USGS OGC + NWS NWPS (fail-closed on NGVD29-only).",
+        "operationId": "verify_station_datum_api_v1_geodesy_station_datums__site_no__verify_get",
+        "parameters": [
+          {
+            "name": "site_no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site No"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Verify Station Datum Api V1 Geodesy Station Datums  Site No  Verify Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AlertThresholdsSpec": {
+        "properties": {
+          "max_depth_ft": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Depth Ft"
+          },
+          "flooded_cell_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flooded Cell Count"
+          },
+          "peak_discharge_cfs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Discharge Cfs"
+          }
+        },
+        "type": "object",
+        "title": "AlertThresholdsSpec"
+      },
       "ArtifactRef": {
         "properties": {
           "name": {
@@ -1148,6 +1415,69 @@
           "sha256"
         ],
         "title": "ArtifactRef"
+      },
+      "BishopGeotechRequest": {
+        "properties": {
+          "cohesion_kpa": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Cohesion Kpa"
+          },
+          "friction_angle_deg": {
+            "type": "number",
+            "exclusiveMaximum": 90.0,
+            "minimum": 0.0,
+            "title": "Friction Angle Deg"
+          },
+          "slice_weights_kn": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Slice Weights Kn"
+          },
+          "slice_widths_m": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Slice Widths M"
+          },
+          "alpha_angles_deg": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Alpha Angles Deg"
+          },
+          "pore_pressure_kpa": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Pore Pressure Kpa"
+          },
+          "fos_threshold": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Fos Threshold",
+            "default": 1.2
+          }
+        },
+        "type": "object",
+        "required": [
+          "cohesion_kpa",
+          "friction_angle_deg",
+          "slice_weights_kn",
+          "slice_widths_m",
+          "alpha_angles_deg",
+          "pore_pressure_kpa"
+        ],
+        "title": "BishopGeotechRequest"
       },
       "EnvironmentalRecordInput": {
         "properties": {
@@ -1441,6 +1771,68 @@
         ],
         "title": "FreeboardEvalRequest"
       },
+      "GridSpec": {
+        "properties": {
+          "nx": {
+            "type": "integer",
+            "maximum": 256.0,
+            "minimum": 1.0,
+            "title": "Nx"
+          },
+          "ny": {
+            "type": "integer",
+            "maximum": 256.0,
+            "minimum": 1.0,
+            "title": "Ny"
+          },
+          "dx_ft": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Dx Ft"
+          },
+          "manning_n": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Manning N"
+          },
+          "elevation_ft": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Elevation Ft"
+          },
+          "initial_depth_ft": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Depth Ft"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nx",
+          "ny",
+          "dx_ft",
+          "manning_n",
+          "elevation_ft"
+        ],
+        "title": "GridSpec"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1508,6 +1900,45 @@
           "reason"
         ],
         "title": "LedgerAuthorization"
+      },
+      "RainfallSpec": {
+        "properties": {
+          "curve_number": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Curve Number"
+          },
+          "watershed_area_sq_mi": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Watershed Area Sq Mi"
+          },
+          "time_hrs": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Time Hrs"
+          },
+          "intensity_in_per_hr": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Intensity In Per Hr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "curve_number",
+          "watershed_area_sq_mi",
+          "time_hrs",
+          "intensity_in_per_hr"
+        ],
+        "title": "RainfallSpec"
       },
       "RasCell": {
         "properties": {
@@ -1683,6 +2114,105 @@
         ],
         "title": "RasResultsRequest"
       },
+      "Scenario2DRunRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "tsm-diffusion-2d",
+              "itzi-2d-cli"
+            ],
+            "title": "Engine",
+            "default": "tsm-diffusion-2d"
+          },
+          "horizontal_crs": {
+            "type": "string",
+            "enum": [
+              "EPSG:2966",
+              "EPSG:26916"
+            ],
+            "title": "Horizontal Crs",
+            "default": "EPSG:2966"
+          },
+          "vertical_datum": {
+            "type": "string",
+            "const": "NAVD88",
+            "title": "Vertical Datum",
+            "default": "NAVD88"
+          },
+          "geoid_model": {
+            "type": "string",
+            "const": "GEOID18",
+            "title": "Geoid Model",
+            "default": "GEOID18"
+          },
+          "duration_hrs": {
+            "type": "number",
+            "maximum": 240.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Hrs"
+          },
+          "dt_sec": {
+            "type": "number",
+            "maximum": 3600.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Dt Sec"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/GridSpec"
+          },
+          "rainfall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RainfallSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rainfall_in_per_hr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rainfall In Per Hr"
+          },
+          "alert_thresholds": {
+            "$ref": "#/components/schemas/AlertThresholdsSpec"
+          },
+          "itzi_config_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itzi Config Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "duration_hrs",
+          "dt_sec",
+          "grid"
+        ],
+        "title": "Scenario2DRunRequest"
+      },
       "TypstPacketRequest": {
         "properties": {
           "structure_id": {
@@ -1802,6 +2332,21 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "HecRasInspectRequest": {
+        "properties": {
+          "project_hdf_relative_path": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Project Hdf Relative Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_hdf_relative_path"
+        ],
+        "title": "HecRasInspectRequest"
       }
     },
     "securitySchemes": {

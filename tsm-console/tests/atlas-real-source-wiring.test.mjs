@@ -47,7 +47,7 @@ test('Atlas introduces no synthetic stage, random spatial positions or backgroun
 test('README map illustration is generated from real checked-in sources, not a fake flood surface', () => {
   assert.equal(stations.type, 'FeatureCollection');
   assert.equal(hydro.type, 'FeatureCollection');
-  assert.equal(stations.features.length, 10);
+  assert.equal(stations.features.length, 11);
   assert.equal(hydro.features.length, 20);
   assert.match(svg, /EPSG:4326/);
   assert.match(svg, /USACE eHydro survey extents/);
@@ -69,7 +69,7 @@ test('regional atlas uses a state-spanning vector style, source-backed geometry 
   assert.match(map, /atlas-usgs-gauge-points/);
   assert.match(map, /atlas-usace-ehydro-outline/);
   assert.doesNotMatch(map, /data\/leveed-areas-wabash-v1\.geojson/);
-  assert.equal(stations.features.length, 10);
+  assert.equal(stations.features.length, 11);
   assert.equal(hydro.features.length, 20);
 });
 

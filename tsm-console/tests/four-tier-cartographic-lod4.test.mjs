@@ -30,9 +30,16 @@ import {
 } from '../src/lib/standards-and-agency-db.ts';
 import {
   computeScsRunoffDepthIn,
+  buildMultiLodCityJson20,
   exportLod4BuildingToCityJson20,
   routeMuskingumCungeHydrograph,
 } from '../src/lib/citygml3-dynamizer-hms.ts';
+import {
+  TRI_STATE_MATERIAL_LIBRARY,
+  buildCityJson20Appearance,
+  buildGltf2PbrMaterials,
+  synthesizeMaterialTileRgba,
+} from '../src/lib/pbr-materials-and-appearances.ts';
 
 test('Douglas-Peucker and Visvalingam-Whyatt simplify collinear noise', () => {
   const line = [
@@ -232,4 +239,37 @@ test('Standards & Agency DB + CityJSON 2.0 + HEC-HMS 4.15 Muskingum-Cunge work e
   assert.equal(cj.type, 'CityJSON');
   assert.equal(cj.version, '2.0');
   assert.equal(cj.CityObjects.GML_MV_001.attributes.minFreeboardFt, 4.2);
+});
+
+test('All LOD0-LOD4 geometries, CityJSON Appearance, glTF 2.0 PBR materials, and procedural RGBA tiles build cleanly', () => {
+  assert.ok(TRI_STATE_MATERIAL_LIBRARY.length >= 11);
+  const water = TRI_STATE_MATERIAL_LIBRARY.find((m) => m.id === 'OHIO_RIVER_WATER');
+  assert.ok(water?.waterUniforms && water.waterUniforms.waveSpeedMps > 0);
+
+  const gltfMats = buildGltf2PbrMaterials();
+  assert.equal(gltfMats.length, TRI_STATE_MATERIAL_LIBRARY.length);
+
+  const appearance = buildCityJson20Appearance();
+  assert.equal(appearance.materials.length, TRI_STATE_MATERIAL_LIBRARY.length);
+  assert.equal(appearance.textures.length, TRI_STATE_MATERIAL_LIBRARY.length);
+
+  const tile = synthesizeMaterialTileRgba('BRICK_MASONRY_WALL', 16);
+  assert.equal(tile.length, 16 * 16 * 4);
+
+  const lod4 = extrudeCityGmlLod4Building({
+    gmlId: 'GML_MV_MULTI',
+    footprintLocalM: [[-6, -4], [6, -4], [6, 4], [-6, 4]],
+    baseElevationM: 0,
+    eaveHeightM: 4,
+    ridgeHeightM: 6.8,
+    lodLevel: 4,
+    centroidLonDeg: -87.895,
+    centroidLatDeg: 37.932,
+  });
+  const multi = buildMultiLodCityJson20(lod4, ['0', '1', '2', '3', '4']);
+  assert.deepEqual(
+    multi.CityObjects.GML_MV_MULTI.geometry.map((g) => g.lod),
+    ['0', '1', '2', '3', '4'],
+  );
+  assert.equal(multi.appearance.materials.length, TRI_STATE_MATERIAL_LIBRARY.length);
 });

@@ -35,7 +35,7 @@ def test_checked_in_station_inventory_is_real_and_deterministic() -> None:
     second = asset_registry.build_registry_snapshot()
     assert first == second
     assert first["schemaVersion"] == "1.0.0"
-    assert first["count"] == 10
+    assert first["count"] == 11
     assert first["count"] == len(first["assets"])
     assert first["sourceSha256"] == hashlib.sha256(
         asset_registry.SOURCE_PATH.read_bytes()
@@ -43,6 +43,7 @@ def test_checked_in_station_inventory_is_real_and_deterministic() -> None:
     ids = [asset["assetId"] for asset in first["assets"]]
     assert ids == sorted(set(ids))
     assert "USGS-03378500" in ids
+    assert "USGS-03377500" in ids
     assert "USGS-03322000" in ids
     for item in first["assets"]:
         assert item["evidenceClass"] == "SOURCE_STAGED_LOCATION_ONLY"
@@ -57,7 +58,7 @@ def test_asset_and_twin_routes_share_exact_source_receipt() -> None:
     listed = client.get("/api/assets")
     assert listed.status_code == 200
     data = listed.json()
-    assert data["total"] == 10
+    assert data["total"] == 11
     assert data["assets"][0]["assetId"].startswith("USGS-")
     assert len(data["sourceSha256"]) == 64
     detail = client.get("/api/assets/USGS-03378500")

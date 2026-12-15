@@ -20,6 +20,65 @@ import {
   exportScenarioStudioEvidence,
 } from '../lib/scenario-evidence-export';
 import FloodScenarioAnimation from './FloodScenarioAnimation';
+import {
+  fetchSolverCatalog,
+  runScenarioWithBackend,
+  type ScenarioDefinition,
+  type ScenarioResult,
+  type SolverCatalogEntry,
+  type SolverEngineId,
+} from '../lib/scenario-runner';
+
+const POSEY_VALLEY_PATCH_DEM: number[][] = [
+  [368.0, 366.5, 364.2, 362.0, 362.1, 364.5, 366.8, 368.5],
+  [367.5, 365.8, 363.5, 361.4, 361.6, 363.8, 366.2, 368.1],
+  [367.0, 365.1, 362.8, 360.8, 361.0, 363.2, 365.7, 367.6],
+  [366.5, 364.6, 362.1, 360.2, 360.4, 362.6, 365.1, 367.0],
+  [366.0, 364.0, 361.5, 359.7, 359.9, 362.1, 364.5, 366.4],
+  [365.6, 363.5, 361.0, 359.2, 359.4, 361.6, 364.0, 365.9],
+  [365.1, 363.0, 360.5, 358.8, 359.0, 361.1, 363.5, 365.4],
+  [364.8, 362.6, 360.1, 358.4, 358.6, 360.7, 363.1, 365.0],
+];
+
+function buildCoupled2DScenario(eventId: ScenarioEventId, adaptationId: AdaptationId): ScenarioDefinition {
+  const cnByEvent: Record<ScenarioEventId, { cn: number; peakInHr: number }> = {
+    'screening-100yr': { cn: 82, peakInHr: 2.1 },
+    'screening-500yr': { cn: 88, peakInHr: 3.4 },
+    'historical-1937-context': { cn: 91, peakInHr: 3.9 },
+    'compound-rain-rise': { cn: 86, peakInHr: 2.8 },
+  };
+  const manningFactorByAdapt: Record<AdaptationId, number> = {
+    none: 0.045,
+    'temporary-road-closure': 0.048,
+    'elevated-access-route': 0.05,
+    'facility-hardening-awareness': 0.046,
+    'buyout-zone-awareness': 0.055,
+  };
+  const cfg = cnByEvent[eventId] ?? cnByEvent['screening-100yr'];
+  return {
+    name: `posey-${eventId}-${adaptationId}`,
+    durationHrs: 2,
+    dtSec: 20,
+    grid: {
+      nx: 8,
+      ny: 8,
+      dxFt: 100,
+      manningN: manningFactorByAdapt[adaptationId] ?? 0.045,
+      elevationFt: POSEY_VALLEY_PATCH_DEM,
+    },
+    rainfall: {
+      curveNumber: cfg.cn,
+      watershedAreaSqMi: 1.4,
+      timeHrs: [0, 0.5, 1.0, 1.5, 2.0],
+      intensityInPerHr: [0.4, cfg.peakInHr, cfg.peakInHr * 0.65, 0.25, 0],
+    },
+    alertThresholds: {
+      maxDepthFt: 0.5,
+      floodedCellCount: 16,
+      peakDischargeCfs: 350,
+    },
+  };
+}
 
 const SEV_COLOR: Record<ImpactSeverity, string> = {
   none: '#64748b',
@@ -42,6 +101,28 @@ export default function ScenarioStudioPanel({ onResult }: Props): React.JSX.Elem
   const [reason, setReason] = useState('');
   const [exportBusy, setExportBusy] = useState(false);
   const [exportMsg, setExportMsg] = useState<string | null>(null);
+  const [solverEngine, setSolverEngine] = useState<SolverEngineId>('tsm-diffusion-2d');
+  const [solverCatalog, setSolverCatalog] = useState<SolverCatalogEntry[]>([]);
+  const [solverBridgeMode, setSolverBridgeMode] = useState<string>('checking…');
+  const [solver2DBusy, setSolver2DBusy] = useState(false);
+  const [solver2DResult, setSolver2DResult] = useState<ScenarioResult | null>(null);
+  const [solver2DError, setSolver2DError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchSolverCatalog()
+      .then((cat) => {
+        if (cancelled) return;
+        setSolverCatalog(cat.solvers);
+        setSolverBridgeMode(cat.bridgeMode);
+      })
+      .catch(() => {
+        if (!cancelled) setSolverBridgeMode('client-offline');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,8 +152,27 @@ export default function ScenarioStudioPanel({ onResult }: Props): React.JSX.Elem
     onResult?.(next);
   };
 
+  const runCoupled2DSolver = async (): Promise<void> => {
+    setSolver2DBusy(true);
+    setSolver2DError(null);
+    try {
+      const def = buildCoupled2DScenario(eventId, adaptationId);
+      const res2d = await runScenarioWithBackend(def, {
+        engine: solverEngine,
+        horizontalCrs: 'EPSG:2966',
+      });
+      setSolver2DResult(res2d);
+    } catch (err) {
+      setSolver2DError(err instanceof Error ? err.message : '2D solver execution failed');
+    } finally {
+      setSolver2DBusy(false);
+    }
+  };
+
   const clear = (): void => {
     setResult(null);
+    setSolver2DResult(null);
+    setSolver2DError(null);
     setExportMsg(null);
     onResult?.(null);
   };
@@ -243,6 +343,88 @@ export default function ScenarioStudioPanel({ onResult }: Props): React.JSX.Elem
           <p style={{ marginTop: 8, fontSize: 10, color: '#78716c' }}>{result.disclaimer}</p>
         </div>
       )}
+
+      <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid #334155' }}>
+        <strong style={{ fontSize: 11, color: '#38bdf8' }}>
+          2D Hydraulic Solver Backend (SCS-CN + Diffusive Wave)
+        </strong>
+        <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
+          Bridge: {solverBridgeMode} · CRS: EPSG:2966 / NAVD88 / GEOID18 · MODELED + DERIVED
+        </div>
+        <label style={{ display: 'block', marginTop: 6, fontSize: 11, color: '#cbd5e1' }}>
+          Solver engine
+          <select
+            value={solverEngine}
+            onChange={(e) => setSolverEngine(e.target.value as SolverEngineId)}
+            style={{
+              display: 'block',
+              width: '100%',
+              marginTop: 4,
+              minHeight: 38,
+              background: '#020617',
+              color: '#e2e8f0',
+              border: '1px solid #1e293b',
+              borderRadius: 6,
+            }}
+          >
+            <option value="tsm-diffusion-2d">TSM 2D Diffusive-Wave + SCS-CN (Backend)</option>
+            <option value="itzi-2d-cli">Itzi 2D Shallow-Water CLI (GRASS GIS)</option>
+            <option value="local-diffusion-2d">Local Browser 2D Diffusive-Wave (Offline)</option>
+          </select>
+        </label>
+        {solverCatalog.length > 0 && (
+          <div style={{ marginTop: 4, fontSize: 10, color: '#94a3b8' }}>
+            Registered engines: {solverCatalog.map((s) => `${s.id} (${s.available ? 'ready' : 'unavailable'})`).join(' · ')}
+          </div>
+        )}
+        <button
+          type="button"
+          disabled={solver2DBusy}
+          onClick={() => void runCoupled2DSolver()}
+          style={{
+            marginTop: 8,
+            minHeight: 40,
+            padding: '0.45rem 0.85rem',
+            borderRadius: 8,
+            border: '1px solid #0284c7',
+            background: 'rgba(56,189,248,0.14)',
+            color: '#38bdf8',
+            fontWeight: 700,
+            cursor: solver2DBusy ? 'wait' : 'pointer',
+          }}
+        >
+          {solver2DBusy ? 'Running 2D solver…' : 'Run 2D hydraulic pipeline'}
+        </button>
+        {solver2DError && (
+          <div style={{ marginTop: 6, fontSize: 11, color: '#f87171' }}>{solver2DError}</div>
+        )}
+        {solver2DResult && (
+          <div style={{ marginTop: 8, padding: 8, borderRadius: 6, background: '#020617', border: '1px solid #1e293b', fontSize: 11 }}>
+            <div style={{ color: '#38bdf8', fontWeight: 600 }}>
+              Max depth: {solver2DResult.inundation.maxDepthFt.toFixed(3)} ft · Flooded cells: {solver2DResult.inundation.floodedCellCount} · Vol: {solver2DResult.inundation.totalVolumeFt3.toFixed(0)} ft³
+            </div>
+            {solver2DResult.runoff && (
+              <div style={{ color: '#cbd5e1', marginTop: 3 }}>
+                SCS Runoff: {solver2DResult.runoff.totalRunoffInches.toFixed(3)} in · Peak Q: {solver2DResult.runoff.peakDischargeCfs.toFixed(1)} cfs
+              </div>
+            )}
+            <div style={{ color: '#94a3b8', marginTop: 3, fontSize: 10 }}>
+              Mode: {solver2DResult.executionMeta?.mode} · Engine: {solver2DResult.executionMeta?.engine}
+              {solver2DResult.executionMeta?.cflDtMaxSec ? ` · CFL dt_max: ${solver2DResult.executionMeta.cflDtMaxSec.toFixed(2)}s` : ''}
+            </div>
+            {solver2DResult.executionMeta?.evidenceSha256 && (
+              <div style={{ color: '#a78bfa', marginTop: 2, fontSize: 10, wordBreak: 'break-all' }}>
+                SHA-256: {solver2DResult.executionMeta.evidenceSha256}
+              </div>
+            )}
+            {solver2DResult.executionMeta?.fallbackReason && (
+              <div style={{ color: '#fbbf24', marginTop: 2, fontSize: 10 }}>
+                Fallback: {solver2DResult.executionMeta.fallbackReason}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       <FloodScenarioAnimation />
     </div>
