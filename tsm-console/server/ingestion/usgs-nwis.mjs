@@ -27,6 +27,15 @@ function normalizeQualifier(value) {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
+function normalizeUtcInstant(value) {
+  if (typeof value !== 'string' || !/(?:Z|[+-][0-9]{2}:[0-9]{2})$/i.test(value.trim())) {
+    throw new TypeError('USGS observation time must include an explicit timezone');
+  }
+  const milliseconds = Date.parse(value);
+  if (!Number.isFinite(milliseconds)) throw new TypeError('USGS observation time must be a valid timestamp');
+  return new Date(milliseconds).toISOString();
+}
+
 function normalizeModernFeature(feature, retrievedAt) {
   const properties = feature?.properties || {};
   const stationId = properties.monitoring_location_number || String(properties.monitoring_location_id || '').replace(/^USGS-/, '');
@@ -37,6 +46,7 @@ function normalizeModernFeature(feature, retrievedAt) {
   if (!stationId || !parameterCode || !unit || !observedAt || rawValue == null) {
     throw new TypeError('USGS latest-continuous feature missing station, parameter, unit, time, or value');
   }
+  const canonicalObservedAt = normalizeUtcInstant(observedAt);
   const numeric = Number(rawValue);
   if (!Number.isFinite(numeric)) throw new TypeError('USGS latest-continuous value is not numeric');
   const approvalStatuses = normalizeApprovalStatuses(properties);
@@ -51,7 +61,7 @@ function normalizeModernFeature(feature, retrievedAt) {
   return normalizeSourceRecord({
     sourceId: `USGS-NWIS-${stationId}-${parameterCode}`,
     sourceUri: `${BASE_URL}/items`,
-    observedAt,
+    observedAt: canonicalObservedAt,
     retrievedAt,
     status: provisional ? 'provisional' : 'current',
     dataClass: 'observation',

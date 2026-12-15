@@ -43,8 +43,7 @@ public enum USGSObservationParser {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         return GaugeSnapshot(id: stationID,
-                             siteName: stationID == "03378500" ? "Wabash River at New Harmony, IN" :
-                                       stationID == "03322000" ? "Wabash River at Mount Carmel, IL" : stationID,
+                             siteName: USGSStationRegistry.station(id: stationID)?.name ?? stationID,
                              stageFeet: latest.1,
                              measuredAtISO8601: formatter.string(from: latest.0),
                              gageZeroNAVD88Feet: nil,

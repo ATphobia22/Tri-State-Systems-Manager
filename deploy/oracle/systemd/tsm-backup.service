@@ -1,0 +1,16 @@
+[Unit]
+Description=Encrypted off-host Tri-State Systems Manager evidence backup
+Wants=network-online.target
+After=network-online.target docker.service
+ConditionPathExists=/etc/tsm/backup.env
+ConditionPathExists=/opt/tsm/current/deploy/oracle/backup.sh
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+EnvironmentFile=/etc/tsm/backup.env
+ExecStart=/opt/tsm/current/deploy/oracle/backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
