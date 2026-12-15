@@ -1,5 +1,5 @@
 name: TSM Production Build & Pages Deploy
-# Local-first production deployment: API connectivity is optional.
+# Online-first production deployment: live federal/state APIs & GIS first, with graceful local snapshot fallback.
 # Restored full body 2026-10-14 after truncated intermediate commit.
 
 on:
