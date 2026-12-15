@@ -1,0 +1,12 @@
+{
+  admin off
+}
+
+{$API_HOSTNAME} {
+  encode zstd gzip
+  log {
+    output stdout
+    format json
+  }
+  reverse_proxy api:8787
+}

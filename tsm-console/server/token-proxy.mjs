@@ -35,7 +35,7 @@ const PORT = Number(process.env.PORT || 8787);
  * reverse-proxied deployments.
  */
 const HOST = String(process.env.TSM_HOST || '0.0.0.0');
-const BUILD_SHA = process.env.TSM_BUILD_SHA || process.env.GITHUB_SHA || 'local';
+const BUILD_SHA = process.env.TSM_BUILD_SHA || process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || 'local';
 const ALLOWED_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:5173';
 if (ALLOWED_ORIGIN === '*') throw new Error('CORS_ORIGIN must be an exact trusted origin; wildcard CORS is prohibited.');
 // TSM_AUTH_MODE=disabled: login is dropped. The API serves public/read-only
@@ -43,6 +43,7 @@ if (ALLOWED_ORIGIN === '*') throw new Error('CORS_ORIGIN must be an exact truste
 // TSM_OFFLINE=1: air-gapped mode. Upstream river-data fetches are short-circuited
 // to resilient OFFLINE_MODE instead of attempting network access.
 const AUTH_DISABLED = String(process.env.TSM_AUTH_MODE || 'disabled').toLowerCase() === 'disabled';
+const API_READ_ONLY = ['1', 'true', 'yes'].includes(String(process.env.TSM_API_READ_ONLY || '').toLowerCase());
 const OFFLINE_MODE = ['1', 'true', 'yes'].includes(String(process.env.TSM_OFFLINE || '').toLowerCase());
 function authDisabledJson(res, requestId) {
   return json(res, 503, { ok: false, code: 'AUTH_DISABLED', note: 'Login is disabled in this deployment (TSM_AUTH_MODE=disabled).' }, requestId);
@@ -213,6 +214,7 @@ const server = http.createServer(async (req, res) => {
           return json(res, error.status || 403, { ok: false, code: error.code || 'AUTHORIZATION_FORBIDDEN', error: error.message }, requestId);
         }
       }
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Authenticated mutations are disabled until durable production storage is configured.' }, requestId);
     }
     if (['/api/hydrologic/community', '/api/hydrologic/live'].includes(url.pathname)) {
       if (req.method !== 'GET') {
@@ -261,6 +263,7 @@ const server = http.createServer(async (req, res) => {
             dischargeCfs: typeof frame.dischargeCfs === 'number' ? frame.dischargeCfs : null,
             dischargeObservedAt: frame.dischargeObservedAt || null,
             sourceUri: observation?.sourceUri || null,
+            stationSourceUri: frame.stationSourceUri || null,
             verticalDatum: observation?.verticalDatum || null,
             error: frame.error || (!validStage ? 'Missing numeric stage, units, or vertical-reference metadata.' : null),
           };
@@ -374,6 +377,8 @@ const server = http.createServer(async (req, res) => {
         local_mode: localMode,
         bind_host: HOST,
         offline_mode: OFFLINE_MODE,
+        api_read_only: API_READ_ONLY,
+        write_mode: API_READ_ONLY ? 'read-only' : 'enabled',
         required_internal_dependencies: { authority_registry: authorityRegistryReady, evidence_store: true, oidc: oidcConfigured },
         ...(authReady ? {} : {
           code: 'AUTH_CONFIGURATION_INCOMPLETE',
@@ -424,6 +429,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/data-sources/catalog') return json(res, 200, { build_sha: BUILD_SHA, sources: listAuthoritativeSources(), health: listSourceHealth(), circuits: listUpstreamCircuitHealth(), authority_boundary: 'Catalog metadata does not confer regulatory authority; source products retain their published status.' }, requestId);
     if (req.method === 'POST' && url.pathname === '/api/community/observations') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Community observations are disabled until durable production storage is configured.' }, requestId);
       try {
         const clientKey = String(req.socket.remoteAddress || 'anonymous').trim();
         const artifact = await submitCommunityObservation(await readBodyFixed(req), Date.now(), clientKey);
@@ -441,6 +447,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ...result, data_authority: 'authoritative-source-response', regulatory_determination: false }, requestId);
     }
     if (req.method === 'POST' && url.pathname === '/api/telemetry/events') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Telemetry ingestion is disabled until durable production storage is configured.' }, requestId);
       const auth = validateTelemetryIngress(req);
       if (!auth.ok) return json(res, auth.status, { ok: false, code: auth.code }, requestId);
       try {
@@ -520,6 +527,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (req.method === 'POST' && url.pathname === '/api/v1/alerts/syslog-receiver') {
+      if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Syslog ingestion is disabled until durable production storage is configured.' }, requestId);
       try {
         const raw = await new Promise((resolve, reject) => {
           const chunks = [];

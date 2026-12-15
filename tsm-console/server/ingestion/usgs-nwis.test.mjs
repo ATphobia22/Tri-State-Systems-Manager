@@ -53,6 +53,19 @@ function modernFeature({
   };
 }
 
+test('modern API normalizes explicit offset timestamps to canonical UTC instants', () => {
+  const records = parseUsgsLatestContinuous({
+    features: [modernFeature({ time: '2026-11-30T12:00:00-05:00' })],
+  }, '2026-11-30T17:02:00Z');
+  assert.equal(records[0].observedAt, '2026-11-30T17:00:00.000Z');
+});
+
+test('modern API rejects observation timestamps without an explicit timezone', () => {
+  assert.throws(() => parseUsgsLatestContinuous({
+    features: [modernFeature({ time: '2026-11-30T12:00:00' })],
+  }, '2026-11-30T17:02:00Z'), /explicit timezone/);
+});
+
 test('modern API uses plural approvals_status and keeps unapproved data provisional', () => {
   const retrievedAt = '2026-11-30T17:02:00Z';
   const records = parseUsgsLatestContinuous({

@@ -38,7 +38,7 @@ final class EngineeringCoreTests: XCTestCase {
     func testCodableEvidenceState() throws {
         let encoded = try JSONEncoder().encode(SiteSnapshot.offlineDemo)
         let decoded = try JSONDecoder().decode(SiteSnapshot.self, from: encoded)
-        XCTAssertEqual(decoded.gauges.map(\.id), ["03378500", "03322000"])
+        XCTAssertEqual(decoded.gauges.map(\.id), ["03378500", "03377500"])
     }
 }
 
@@ -68,6 +68,16 @@ extension EngineeringCoreTests {
     func testTamperedEnvelopeFormatFails() {
         let envelope = OfflineSceneEnvelope(payloadBase64: "notbase64!!", payloadSHA256: "bad")
         XCTAssertThrowsError(try envelope.decodeUntrustedPayload())
+    }
+
+    func testUSGSStationRegistryUsesCorrectWabashStations() {
+        XCTAssertEqual(USGSStationRegistry.wabash.map(\.id), ["03378500", "03377500"])
+        XCTAssertEqual(USGSStationRegistry.wabash.map(\.name), [
+            "Wabash River at New Harmony, IN",
+            "Wabash River at Mount Carmel, IL"
+        ])
+        XCTAssertEqual(USGSStationRegistry.station(id: "03322000")?.name,
+                       "Ohio River at Evansville, IN")
     }
 
     func testUSGSObservationParserKeepsGageDatumAndFiltersStation() throws {
