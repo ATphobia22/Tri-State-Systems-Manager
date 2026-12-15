@@ -1280,6 +1280,75 @@
           }
         }
       }
+    },
+    "/api/v1/geodesy/station-datums": {
+      "get": {
+        "tags": [
+          "geodesy"
+        ],
+        "summary": "Get Station Datums",
+        "description": "Return the SHA-256-verified Tri-State station NAVD88/NGVD29 datum registry.",
+        "operationId": "get_station_datums_api_v1_geodesy_station_datums_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Station Datums Api V1 Geodesy Station Datums Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geodesy/station-datums/{site_no}/verify": {
+      "get": {
+        "tags": [
+          "geodesy"
+        ],
+        "summary": "Verify Station Datum",
+        "description": "Verify a station's NAVD88 datum live against USGS OGC + NWS NWPS (fail-closed on NGVD29-only).",
+        "operationId": "verify_station_datum_api_v1_geodesy_station_datums__site_no__verify_get",
+        "parameters": [
+          {
+            "name": "site_no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Site No"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Verify Station Datum Api V1 Geodesy Station Datums  Site No  Verify Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

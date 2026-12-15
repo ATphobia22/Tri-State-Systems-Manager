@@ -584,3 +584,35 @@ export async function runBishopSlopeCheck(
     mode: 'local-fallback',
   };
 }
+
+
+export interface VerifiedStationDatumRecord {
+  site_no: string;
+  nwps_lid: string | null;
+  name: string;
+  river: string;
+  verified_navd88_ft: number | null;
+  nwps_ngvd29_ft: number | null;
+  datum_status: string;
+  notes: string;
+}
+
+export async function fetchVerifiedStationDatums(
+  fetcher: typeof fetch = globalThis.fetch,
+): Promise<{ stations: VerifiedStationDatumRecord[]; snapshotSha256?: string }> {
+  try {
+    const resp = await fetcher(tsmApiUrl('/api/v1/geodesy/station-datums'));
+    if (resp.ok) {
+      const data = await resp.json();
+      if (Array.isArray(data?.stations)) {
+        return {
+          stations: data.stations as VerifiedStationDatumRecord[],
+          snapshotSha256: data.snapshot_sha256 ? String(data.snapshot_sha256) : undefined,
+        };
+      }
+    }
+  } catch {
+    // Offline fallback
+  }
+  return { stations: [] };
+}
