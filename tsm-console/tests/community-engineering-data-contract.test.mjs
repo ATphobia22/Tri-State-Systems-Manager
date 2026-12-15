@@ -39,6 +39,9 @@ test('river registry preserves verified USGS station identities', async () => {
   const registry = await readJson('artifacts/tsm-river-valley-realtime-stations-v1.json');
   const stations = new Map(registry.verified_observation_stations.map((station) => [station.station_id, station]));
   assert.equal(stations.get('03378500')?.name, 'Wabash River at New Harmony, IN');
+  assert.equal(stations.get('03377500')?.name, 'Wabash River at Mt. Carmel, IL');
+  assert.equal(stations.get('03377500')?.vertical_datum, 'SOURCE_GAGE_DATUM');
+  assert.equal(stations.get('03377500')?.gage_zero_navd88_ft, null);
   assert.equal(stations.get('03322000')?.name, 'Ohio River at Evansville, IN');
   assert.equal(stations.get('03381700')?.name, 'Ohio River at Old Shawneetown, IL-KY');
   assert.equal(stations.get('03322420')?.name, 'OHIO RIVER AT UNIONTOWN DAM, KY');
