@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timezone
+import os
+from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -254,3 +256,34 @@ def run_bishop_slope(req: BishopGeotechRequest) -> dict[str, Any]:
         "authority_class": "MODEL_OUTPUT",
         "human_review_required": True,
     }
+
+
+class HecRasInspectRequest(BaseModel):
+    project_hdf_relative_path: str = Field(min_length=1, max_length=512)
+
+
+@router.post("/hecras/inspect")
+def inspect_hecras_hdf(req: HecRasInspectRequest) -> dict[str, Any]:
+    """Inspect an operator-supplied HEC-RAS .hdf result file inside the workspace (fail-closed, no synthetic fallback)."""
+    from backend.api.v1.errors import HydraulicSolverError
+    from backend.api.v1.hecras_solver import inspect_hecras_2d_output
+
+    repo_root = Path(os.environ.get("TSM_REPO_ROOT", Path(__file__).resolve().parents[3])).resolve()
+    candidate = (repo_root / req.project_hdf_relative_path).resolve()
+    if candidate != repo_root and repo_root not in candidate.parents:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "PATH_ESCAPE_BLOCKED", "detail": "Path must stay within repository workspace."},
+        )
+    if not candidate.exists() or not candidate.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "HECRAS_HDF_NOT_FOUND", "detail": "Supplied HEC-RAS .hdf artifact does not exist."},
+        )
+    try:
+        return {"ok": True, **inspect_hecras_2d_output(candidate)}
+    except (HydraulicSolverError, OSError, RuntimeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "HECRAS_INSPECT_FAILED", "detail": str(exc)},
+        ) from exc

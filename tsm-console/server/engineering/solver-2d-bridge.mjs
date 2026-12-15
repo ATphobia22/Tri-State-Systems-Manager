@@ -377,3 +377,116 @@ export async function execute2DSolver(
   }
   return runDiffusionWaveNode(payload);
 }
+
+
+export async function executeBishopGeotech(
+  payload,
+  { fastApiUrl = process.env.TSM_FASTAPI_URL || '' } = {},
+) {
+  const trimmed = String(fastApiUrl || '').trim().replace(/\/$/, '');
+  if (trimmed) {
+    try {
+      const resp = await fetch(`${trimmed}/api/v1/solvers/geotech/bishop`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+      const data = await resp.json().catch(() => null);
+      if (resp.ok && data) {
+        return { ...data, bridge_mode: 'fastapi-upstream' };
+      }
+      if (resp.status >= 400 && resp.status < 500 && data) {
+        throw Object.assign(new Error(data?.detail?.detail || data?.error || 'Geotech validation failed'), {
+          status: resp.status,
+          code: data?.detail?.code || 'GEOTECH_INPUT_INVALID',
+        });
+      }
+    } catch (error) {
+      if (error?.status && error.status < 500) throw error;
+    }
+  }
+
+  // Deterministic Node-side Bishop simplified-method fallback
+  const cohesion = Number(payload?.cohesion_kpa);
+  const phiDeg = Number(payload?.friction_angle_deg);
+  const weights = payload?.slice_weights_kn;
+  const widths = payload?.slice_widths_m;
+  const alphasDeg = payload?.alpha_angles_deg;
+  const pore = payload?.pore_pressure_kpa;
+  const fosThreshold = Number(payload?.fos_threshold ?? 1.2);
+  const maxIter = Number(payload?.max_iterations ?? 100);
+  const tol = Number(payload?.tolerance ?? 0.001);
+
+  if (!Number.isFinite(cohesion) || cohesion < 0 || !Number.isFinite(phiDeg) || phiDeg < 0 || phiDeg >= 90) {
+    throw Object.assign(new Error('Invalid cohesion_kpa or friction_angle_deg'), { status: 422, code: 'GEOTECH_INPUT_INVALID' });
+  }
+  if (!Array.isArray(weights) || !Array.isArray(widths) || !Array.isArray(alphasDeg) || !Array.isArray(pore) ||
+      weights.length === 0 || weights.length !== widths.length || weights.length !== alphasDeg.length || weights.length !== pore.length) {
+    throw Object.assign(new Error('All slice arrays must be non-empty and identical length'), { status: 422, code: 'GEOTECH_INPUT_INVALID' });
+  }
+
+  const phi = (phiDeg * Math.PI) / 180;
+  const tanPhi = Math.tan(phi);
+  let sumDriving = 0;
+  for (let i = 0; i < weights.length; i += 1) {
+    const a = (Number(alphasDeg[i]) * Math.PI) / 180;
+    sumDriving += Number(weights[i]) * Math.sin(a);
+  }
+  if (sumDriving <= 1e-12) {
+    return {
+      ok: true,
+      factor_of_safety: 999.0,
+      converged: true,
+      iterations: 0,
+      status: 'NO_DRIVING_FORCE',
+      critical_threshold_violated: false,
+      method_version: 'TSM-BISHOP-SIMPLIFIED-NODE-V1',
+      input_sha256: sha256Canonical(payload),
+      bridge_mode: 'node-middleware-local',
+      authority_class: 'MODEL_OUTPUT',
+      human_review_required: true,
+    };
+  }
+
+  let fos = 1.5;
+  let converged = false;
+  let iterations = 0;
+  for (let iter = 1; iter <= maxIter; iter += 1) {
+    iterations = iter;
+    let sumResisting = 0;
+    for (let i = 0; i < weights.length; i += 1) {
+      const a = (Number(alphasDeg[i]) * Math.PI) / 180;
+      const mAlpha = Math.cos(a) + (Math.sin(a) * tanPhi) / fos;
+      if (mAlpha <= 1e-6) {
+        throw Object.assign(new Error('Bishop m_alpha denominator approached zero'), { status: 422, code: 'GEOTECH_INPUT_INVALID' });
+      }
+      const w = Number(weights[i]);
+      const b = Number(widths[i]);
+      const u = Number(pore[i]);
+      const num = cohesion * b + (w - u * b) * tanPhi;
+      sumResisting += num / mAlpha;
+    }
+    const nextFos = sumResisting / sumDriving;
+    if (Math.abs(nextFos - fos) < tol) {
+      fos = nextFos;
+      converged = true;
+      break;
+    }
+    fos = nextFos;
+  }
+
+  return {
+    ok: true,
+    factor_of_safety: Number(fos.toFixed(4)),
+    converged,
+    iterations,
+    status: fos < fosThreshold ? 'CRITICAL_BELOW_THRESHOLD' : 'ABOVE_THRESHOLD',
+    critical_threshold_violated: fos < fosThreshold,
+    method_version: 'TSM-BISHOP-SIMPLIFIED-NODE-V1',
+    input_sha256: sha256Canonical(payload),
+    bridge_mode: 'node-middleware-local',
+    authority_class: 'MODEL_OUTPUT',
+    human_review_required: true,
+  };
+}

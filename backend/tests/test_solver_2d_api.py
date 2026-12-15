@@ -146,5 +146,18 @@ class TestSolver2DApi(unittest.TestCase):
         self.assertGreater(data["factor_of_safety"], 0.0)
 
 
+    def test_hecras_inspect_fails_closed_on_missing_and_traversal(self) -> None:
+        resp_trav = self.client.post(
+            "/api/v1/solvers/hecras/inspect",
+            json={"project_hdf_relative_path": "../../../etc/passwd"},
+        )
+        self.assertEqual(resp_trav.status_code, 400)
+
+        resp_missing = self.client.post(
+            "/api/v1/solvers/hecras/inspect",
+            json={"project_hdf_relative_path": "data/does-not-exist.p01.hdf"},
+        )
+        self.assertEqual(resp_missing.status_code, 404)
+
 if __name__ == "__main__":
     unittest.main()

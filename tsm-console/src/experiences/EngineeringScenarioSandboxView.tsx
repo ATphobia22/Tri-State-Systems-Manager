@@ -6,7 +6,9 @@ import { useEffect, useMemo, useState } from "react";
 import { computeLagBfeFreeboard } from "../lib/lag-bfe-freeboard";
 import {
   fetchSolverCatalog,
+  runBishopSlopeCheck,
   runScenarioWithBackend,
+  type BishopGeotechResult,
   type ScenarioResult,
   type SolverCatalogEntry,
   type SolverEngineId,
@@ -35,6 +37,8 @@ export default function EngineeringScenarioSandboxView(): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const [scenarioResult, setScenarioResult] = useState<ScenarioResult | null>(null);
   const [scenarioError, setScenarioError] = useState<string | null>(null);
+  const [bishopBusy, setBishopBusy] = useState(false);
+  const [bishopResult, setBishopResult] = useState<BishopGeotechResult | null>(null);
 
   const result = useMemo(
     () => computeLagBfeFreeboard({ lagFt: lag, bfeFt: bfe, verticalDatum: "NAVD88" }),
@@ -56,6 +60,24 @@ export default function EngineeringScenarioSandboxView(): React.JSX.Element {
       cancelled = true;
     };
   }, []);
+
+  const handleRunBishop = async (): Promise<void> => {
+    setBishopBusy(true);
+    try {
+      const res = await runBishopSlopeCheck({
+        cohesionKpa: 12,
+        frictionAngleDeg: 28,
+        sliceWeightsKn: [120, 180, 140],
+        sliceWidthsM: [2, 2, 2],
+        alphaAnglesDeg: [12, 22, 30],
+        porePressureKpa: [10, 15, 12],
+        fosThreshold: 1.2,
+      });
+      setBishopResult(res);
+    } finally {
+      setBishopBusy(false);
+    }
+  };
 
   const handleRun2D = async (): Promise<void> => {
     setBusy(true);
@@ -245,6 +267,34 @@ export default function EngineeringScenarioSandboxView(): React.JSX.Element {
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      <h2 style={{ fontSize: 16, marginTop: 24, color: "#34d399" }}>
+        Levee / Riverbank Bishop Slope Stability Check
+      </h2>
+      <button
+        type="button"
+        disabled={bishopBusy}
+        onClick={() => void handleRunBishop()}
+        style={{
+          marginTop: 8,
+          padding: "8px 14px",
+          borderRadius: 8,
+          border: "1px solid #059669",
+          background: "rgba(52,211,153,0.14)",
+          color: "#34d399",
+          fontWeight: 700,
+          cursor: bishopBusy ? "wait" : "pointer",
+        }}
+      >
+        {bishopBusy ? "Evaluating Bishop FoS…" : "Run Bishop Slope Stability"}
+      </button>
+      {bishopResult && (
+        <div style={{ marginTop: 10, padding: 10, borderRadius: 8, border: "1px solid #1e293b", background: "#020617", fontSize: 12 }}>
+          <strong>Factor of Safety (FoS):</strong> {bishopResult.factorOfSafety.toFixed(3)} ·{" "}
+          <strong>Status:</strong> {bishopResult.status} ·{" "}
+          <strong>Iterations:</strong> {bishopResult.iterations} ({bishopResult.mode})
         </div>
       )}
 

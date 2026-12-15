@@ -475,3 +475,112 @@ export async function runScenarioWithBackend(
     };
   }
 }
+
+
+export interface BishopGeotechInput {
+  cohesionKpa: number;
+  frictionAngleDeg: number;
+  sliceWeightsKn: number[];
+  sliceWidthsM: number[];
+  alphaAnglesDeg: number[];
+  porePressureKpa: number[];
+  fosThreshold?: number;
+}
+
+export interface BishopGeotechResult {
+  factorOfSafety: number;
+  converged: boolean;
+  iterations: number;
+  status: string;
+  criticalThresholdViolated: boolean;
+  methodVersion: string;
+  inputSha256?: string;
+  mode: 'backend-geotech' | 'local-fallback';
+}
+
+export async function runBishopSlopeCheck(
+  input: BishopGeotechInput,
+  fetcher: typeof fetch = globalThis.fetch,
+): Promise<BishopGeotechResult> {
+  const body = {
+    cohesion_kpa: input.cohesionKpa,
+    friction_angle_deg: input.frictionAngleDeg,
+    slice_weights_kn: input.sliceWeightsKn,
+    slice_widths_m: input.sliceWidthsM,
+    alpha_angles_deg: input.alphaAnglesDeg,
+    pore_pressure_kpa: input.porePressureKpa,
+    fos_threshold: input.fosThreshold ?? 1.2,
+  };
+  try {
+    const resp = await fetcher(tsmApiUrl('/api/v1/solvers/geotech/bishop'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      return {
+        factorOfSafety: Number(data.factor_of_safety),
+        converged: Boolean(data.converged),
+        iterations: Number(data.iterations ?? 0),
+        status: String(data.status || 'ABOVE_THRESHOLD'),
+        criticalThresholdViolated: Boolean(data.critical_threshold_violated),
+        methodVersion: String(data.method_version || 'TSM-BISHOP-SIMPLIFIED'),
+        inputSha256: data.input_sha256 ? String(data.input_sha256) : undefined,
+        mode: 'backend-geotech',
+      };
+    }
+  } catch {
+    // Fall back to deterministic client Bishop calculation
+  }
+
+  const phi = (input.frictionAngleDeg * Math.PI) / 180;
+  const tanPhi = Math.tan(phi);
+  const fosThreshold = input.fosThreshold ?? 1.2;
+  let sumDriving = 0;
+  for (let i = 0; i < input.sliceWeightsKn.length; i += 1) {
+    sumDriving += input.sliceWeightsKn[i] * Math.sin((input.alphaAnglesDeg[i] * Math.PI) / 180);
+  }
+  if (sumDriving <= 1e-12) {
+    return {
+      factorOfSafety: 999.0,
+      converged: true,
+      iterations: 0,
+      status: 'NO_DRIVING_FORCE',
+      criticalThresholdViolated: false,
+      methodVersion: 'TSM-BISHOP-CLIENT-FALLBACK',
+      mode: 'local-fallback',
+    };
+  }
+  let fos = 1.5;
+  let converged = false;
+  let iterations = 0;
+  for (let iter = 1; iter <= 100; iter += 1) {
+    iterations = iter;
+    let sumResisting = 0;
+    for (let i = 0; i < input.sliceWeightsKn.length; i += 1) {
+      const a = (input.alphaAnglesDeg[i] * Math.PI) / 180;
+      const mAlpha = Math.cos(a) + (Math.sin(a) * tanPhi) / fos;
+      const w = input.sliceWeightsKn[i];
+      const b = input.sliceWidthsM[i];
+      const u = input.porePressureKpa[i];
+      sumResisting += (input.cohesionKpa * b + (w - u * b) * tanPhi) / mAlpha;
+    }
+    const nextFos = sumResisting / sumDriving;
+    if (Math.abs(nextFos - fos) < 0.001) {
+      fos = nextFos;
+      converged = true;
+      break;
+    }
+    fos = nextFos;
+  }
+  return {
+    factorOfSafety: Number(fos.toFixed(4)),
+    converged,
+    iterations,
+    status: fos < fosThreshold ? 'CRITICAL_BELOW_THRESHOLD' : 'ABOVE_THRESHOLD',
+    criticalThresholdViolated: fos < fosThreshold,
+    methodVersion: 'TSM-BISHOP-CLIENT-FALLBACK',
+    mode: 'local-fallback',
+  };
+}

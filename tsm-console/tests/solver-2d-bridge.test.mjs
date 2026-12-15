@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getSolverCatalog, execute2DSolver } from '../server/engineering/solver-2d-bridge.mjs';
+import { getSolverCatalog, execute2DSolver, executeBishopGeotech } from '../server/engineering/solver-2d-bridge.mjs';
 
 test('getSolverCatalog falls back cleanly to local middleware catalog when FastAPI is absent', async () => {
   const catalog = await getSolverCatalog({ fastApiUrl: '' });
@@ -70,4 +70,23 @@ test('execute2DSolver rejects invalid horizontal CRS fail-closed', async () => {
       ),
     /EPSG:2966/,
   );
+});
+
+test('executeBishopGeotech computes deterministic Factor of Safety in Node middleware', async () => {
+  const res = await executeBishopGeotech(
+    {
+      cohesion_kpa: 12,
+      friction_angle_deg: 28,
+      slice_weights_kn: [120, 180, 140],
+      slice_widths_m: [2, 2, 2],
+      alpha_angles_deg: [12, 22, 30],
+      pore_pressure_kpa: [10, 15, 12],
+      fos_threshold: 1.2,
+    },
+    { fastApiUrl: '' },
+  );
+  assert.equal(res.ok, true);
+  assert.equal(res.bridge_mode, 'node-middleware-local');
+  assert.equal(res.converged, true);
+  assert.ok(res.factor_of_safety > 0);
 });
