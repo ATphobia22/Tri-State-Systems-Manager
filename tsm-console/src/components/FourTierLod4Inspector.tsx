@@ -13,7 +13,8 @@ import { wgs84ToIndianaWest } from '../lib/geodetic/tsm-coordinate-transformer';
 import { FourTierSemanticIndex } from '../lib/four-tier-semantic-index';
 import { buildIndianaOpenDataSemanticRecords } from '../lib/indiana-open-data-sources';
 import { buildStandardsAndAgencySemanticRecords } from '../lib/standards-and-agency-db';
-import { exportLod4BuildingToCityJson20, routeMuskingumCungeHydrograph } from '../lib/citygml3-dynamizer-hms';
+import { buildMultiLodCityJson20, exportLod4BuildingToCityJson20, routeMuskingumCungeHydrograph } from '../lib/citygml3-dynamizer-hms';
+import { TRI_STATE_MATERIAL_LIBRARY } from '../lib/pbr-materials-and-appearances';
 import { OpfsWorkerFabricClient } from '../lib/opfs-worker-fabric';
 import { buildThreeLod4Mesh, serializeLod4ToX3domXml } from '../lib/three-x3dom-bridge';
 import { WebGL2CanvasEngine } from '../lib/webgl2-canvas-shaders';
@@ -153,6 +154,7 @@ export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
       diffusivityFt2PerSec: 1200,
       dtSeconds: 900,
     });
+    const multiLod = buildMultiLodCityJson20(lod4, ['0', '1', '2', '3', '4']);
     const cityJson = exportLod4BuildingToCityJson20(lod4, {
       gmlId: lod4.gmlId,
       attributeRef: 'waterSurfaceElevFtNavd88',
@@ -177,6 +179,8 @@ export function FourTierLod4Inspector(props: FourTierLod4InspectorProps) {
       traversal,
       hmsPeakCfs: Math.max(...hmsOutflow),
       cityJsonVertices: cityJson.vertices.length,
+      multiLodCount: multiLod.CityObjects[lod4.gmlId].geometry.length,
+      materialCount: TRI_STATE_MATERIAL_LIBRARY.length,
     };
   }, [props]);
 
