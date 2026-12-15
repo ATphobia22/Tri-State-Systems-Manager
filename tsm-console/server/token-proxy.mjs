@@ -21,6 +21,7 @@ import { calculateGaugeWseNavd88, getHydrologicNode } from './ingestion/hydrauli
 import { evaluateLevel5, listLevel5Proposals, approveLevel5Proposal, executeLevel5Proposal, autonomyStatus } from './autonomy/level5-orchestrator.mjs';
 import { calculateLocalProfileWSE } from './engineering/hydraulic-transfer.mjs';
 import { getSolverCatalog, execute2DSolver, executeBishopGeotech } from './engineering/solver-2d-bridge.mjs';
+import { getStationDatums, getCecTemporalFrames, evaluateCecFreeboard, generateCecPacket } from './engineering/ce-c-bridge.mjs';
 import { fetchRiverForecasts, fetchRiverNetwork, loadRiverStationRegistry } from './ingestion/river-network-api.mjs';
 import { acceptSyslog } from './alerts/syslog.mjs';
 import { detectTelemetrySourceFailures } from './alerts/telemetry-status.mjs';
@@ -74,7 +75,7 @@ function allowRuntimeMetrics(clientKey, now = Date.now()) {
   return true;
 }
 function metricRoute(pathname) {
-  if (pathname.startsWith('/api/geospatial')) return 'geospatial';
+  if (pathname.startsWith('/api/geospatial') || pathname.startsWith('/api/v1/geodesy')) return 'geospatial';
   if (pathname.startsWith('/api/v1/engineering') || pathname.startsWith('/api/v1/solvers') || pathname.startsWith('/api/engineering') || pathname.startsWith('/api/ingest')) return 'engineering';
   if (pathname.startsWith('/api/evidence') || pathname.startsWith('/api/ledger')) return 'evidence';
   if (pathname.startsWith('/api/hydrologic')) return 'hydrologic';
@@ -547,6 +548,32 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, result, requestId);
       } catch (error) {
         return json(res, error.status || 422, { ok: false, code: error.code || 'GEOTECH_BISHOP_FAILED', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'GET' && url.pathname === '/api/v1/geodesy/station-datums') {
+      const datums = await getStationDatums();
+      return json(res, 200, datums, requestId);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/ce-c/temporal-frames') {
+      const frames = await getCecTemporalFrames();
+      return json(res, 200, frames, requestId);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ce-c/freeboard') {
+      try {
+        const body = await readBodyFixed(req);
+        const result = await evaluateCecFreeboard(body);
+        return json(res, 200, result, requestId);
+      } catch (error) {
+        return json(res, error.status || 422, { ok: false, code: error.code || 'CE_C_FREEBOARD_FAILED', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ce-c/packet') {
+      try {
+        const body = await readBodyFixed(req);
+        const result = await generateCecPacket(body);
+        return json(res, 200, result, requestId);
+      } catch (error) {
+        return json(res, error.status || 422, { ok: false, code: error.code || 'CE_C_PACKET_FAILED', error: error.message }, requestId);
       }
     }
     if (req.method === 'POST' && url.pathname === '/api/v1/alerts/syslog-receiver') {

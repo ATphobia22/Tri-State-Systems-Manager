@@ -1,3 +1,4 @@
+import { tsmApiUrl } from '../lib/api-base';
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import CommunityFloodHistory from '../components/CommunityFloodHistory';
@@ -197,10 +198,9 @@ export default function FourDWorkstationView(): JSX.Element {
   const handleExportTypstPacket = useCallback(async (structureId: string, frameId: string) => {
     const structure = CE_C_SCREENING_STRUCTURES.find((s) => s.structureId === structureId);
     if (!structure) return;
-    const apiBase = import.meta.env.VITE_TSM_API_BASE_URL?.trim();
-    if (!pages && apiBase) {
+    if (!pages) {
       try {
-        const response = await fetch(`${apiBase.replace(/\/+$/, '')}/api/ce-c/packet`, {
+        const response = await fetch(tsmApiUrl('/api/ce-c/packet'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

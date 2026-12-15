@@ -1,0 +1,534 @@
+{
+  "schema_version": "tsm-station-datums-v1",
+  "generated_at_utc": "2026-12-15T15:39:02.246184Z",
+  "authoritative_references": {
+    "usgs_ogc_monitoring_locations": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations",
+    "nws_nwps_gauges": "https://api.water.noaa.gov/nwps/v1/gauges",
+    "noaa_ngs_datasheets": "https://geodesy.noaa.gov/datasheets/",
+    "noaa_ngs_web_services": "https://geodesy.noaa.gov/web_services/",
+    "noaa_vdatum": "https://vdatum.noaa.gov/docs/services.html",
+    "noaa_coops_benchmarks": "https://tidesandcurrents.noaa.gov/",
+    "usgs_policy_wma_2020_02": "USGS Policy WMA 2020.02 (Vertical Datum Standards for Streamgages)"
+  },
+  "vertical_datum_target": "NAVD88",
+  "geoid_model": "GEOID18",
+  "station_count": 13,
+  "stations": [
+    {
+      "site_no": "03378500",
+      "nwps_lid": "NHRI3",
+      "name": "Wabash River at New Harmony, IN",
+      "river": "Wabash River",
+      "coordinates_wgs84": [
+        -87.94141452141561,
+        38.13089124398878
+      ],
+      "usgs_altitude_ft": 352.71,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.02,
+      "usgs_altitude_method": "Level or other surveyed method.",
+      "nwps_navd88_ft": 352.71,
+      "nwps_ngvd29_ft": 353.07,
+      "verified_navd88_ft": 352.71,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 23,
+          "flow": -9999
+        },
+        "moderate": {
+          "stage": 20,
+          "flow": -9999
+        },
+        "minor": {
+          "stage": 15,
+          "flow": -9999
+        },
+        "action": {
+          "stage": 10,
+          "flow": -9999
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (Level or other surveyed method.).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03378500?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03378500"
+      ]
+    },
+    {
+      "site_no": "03377500",
+      "nwps_lid": "MCRI2",
+      "name": "Wabash River at Mount Carmel, IL",
+      "river": "Wabash River",
+      "coordinates_wgs84": [
+        -87.7563888888889,
+        38.3983333333333
+      ],
+      "usgs_altitude_ft": 368.98,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.02,
+      "usgs_altitude_method": "Global Positioning System.",
+      "nwps_navd88_ft": 368.98,
+      "nwps_ngvd29_ft": null,
+      "verified_navd88_ft": 368.98,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 32,
+          "flow": -9999
+        },
+        "moderate": {
+          "stage": 25,
+          "flow": -9999
+        },
+        "minor": {
+          "stage": 19,
+          "flow": -9999
+        },
+        "action": {
+          "stage": 11,
+          "flow": -9999
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (Global Positioning System.).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03377500?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03377500"
+      ]
+    },
+    {
+      "site_no": "03322000",
+      "nwps_lid": "EVVI3",
+      "name": "Ohio River at Evansville, IN",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -87.57640285193835,
+        37.97228264107407
+      ],
+      "usgs_altitude_ft": 328.32,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.05,
+      "usgs_altitude_method": "GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System",
+      "nwps_navd88_ft": 328.38,
+      "nwps_ngvd29_ft": 328.7,
+      "verified_navd88_ft": 328.32,
+      "datum_status": "VERIFIED_NAVD88_WITH_AGENCY_DELTA",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 52,
+          "flow": -9999
+        },
+        "moderate": {
+          "stage": 48,
+          "flow": -9999
+        },
+        "minor": {
+          "stage": 42,
+          "flow": -9999
+        },
+        "action": {
+          "stage": 24,
+          "flow": -9999
+        }
+      },
+      "notes": "USGS altitude 328.32 ft NAVD88 differs from NWS NWPS 328.38 ft NAVD88 by -0.06 ft; human PE reconciliation advised.",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03322000?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03322000"
+      ]
+    },
+    {
+      "site_no": "03304300",
+      "nwps_lid": "NBGI3",
+      "name": "Ohio River at Newburgh Lock and Dam, IN",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -87.3750073246418,
+        37.9283776944039
+      ],
+      "usgs_altitude_ft": 329.2,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.06,
+      "usgs_altitude_method": "GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System",
+      "nwps_navd88_ft": 329.2,
+      "nwps_ngvd29_ft": 329.46,
+      "verified_navd88_ft": 329.2,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 56,
+          "flow": -9999
+        },
+        "moderate": {
+          "stage": 48,
+          "flow": -9999
+        },
+        "minor": {
+          "stage": 38,
+          "flow": -9999
+        },
+        "action": {
+          "stage": 35,
+          "flow": -9999
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03304300?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03304300"
+      ]
+    },
+    {
+      "site_no": "03322420",
+      "nwps_lid": "UNWK2",
+      "name": "Ohio River at Uniontown Dam, KY",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -87.9983356426059,
+        37.7971555584685
+      ],
+      "usgs_altitude_ft": 310.95,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.27,
+      "usgs_altitude_method": "GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System",
+      "nwps_navd88_ft": 310.95,
+      "nwps_ngvd29_ft": null,
+      "verified_navd88_ft": 310.95,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 60,
+          "flow": -9999
+        },
+        "moderate": {
+          "stage": 49,
+          "flow": -9999
+        },
+        "minor": {
+          "stage": 37,
+          "flow": -9999
+        },
+        "action": {
+          "stage": 33,
+          "flow": -9999
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03322420?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03322420"
+      ]
+    },
+    {
+      "site_no": "03381700",
+      "nwps_lid": "SHNI2",
+      "name": "Ohio River at Old Shawneetown, IL-KY",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -88.1347222222222,
+        37.6925
+      ],
+      "usgs_altitude_ft": 309.1,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.01,
+      "usgs_altitude_method": "Level or other surveyed method.",
+      "nwps_navd88_ft": 309.1,
+      "nwps_ngvd29_ft": 309.43,
+      "verified_navd88_ft": 309.1,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 53,
+          "flow": -9999
+        },
+        "moderate": {
+          "stage": 43,
+          "flow": -9999
+        },
+        "minor": {
+          "stage": 33,
+          "flow": -9999
+        },
+        "action": {
+          "stage": 30,
+          "flow": -9999
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (Level or other surveyed method.).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03381700?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03381700"
+      ]
+    },
+    {
+      "site_no": "03399800",
+      "nwps_lid": "SMLI2",
+      "name": "Ohio River at Smithland Dam, Smithland, KY",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -88.4272615640516,
+        37.1592221479973
+      ],
+      "usgs_altitude_ft": 289.09,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.2,
+      "usgs_altitude_method": "GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System",
+      "nwps_navd88_ft": 289.1,
+      "nwps_ngvd29_ft": 289.29,
+      "verified_navd88_ft": 289.09,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 50,
+          "flow": -9999
+        },
+        "moderate": {
+          "stage": 48,
+          "flow": -9999
+        },
+        "minor": {
+          "stage": 40,
+          "flow": -9999
+        },
+        "action": {
+          "stage": 35,
+          "flow": -9999
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03399800?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03399800"
+      ]
+    },
+    {
+      "site_no": "03303280",
+      "nwps_lid": "CNNI3",
+      "name": "Ohio River at Cannelton Dam at Cannelton, IN",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -86.7055417913802,
+        37.8995008762744
+      ],
+      "usgs_altitude_ft": 346.98,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.17,
+      "usgs_altitude_method": "GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System",
+      "nwps_navd88_ft": 346.98,
+      "nwps_ngvd29_ft": null,
+      "verified_navd88_ft": 346.98,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 50,
+          "flow": 718011
+        },
+        "moderate": {
+          "stage": 46,
+          "flow": 589209
+        },
+        "minor": {
+          "stage": 42,
+          "flow": 470997
+        },
+        "action": {
+          "stage": 40,
+          "flow": 416464
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03303280?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03303280"
+      ]
+    },
+    {
+      "site_no": "03612600",
+      "nwps_lid": "OLMI2",
+      "name": "Ohio River at Olmsted, IL",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -89.0584040037475,
+        37.1792186733202
+      ],
+      "usgs_altitude_ft": 278.13,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.15,
+      "usgs_altitude_method": "GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System",
+      "nwps_navd88_ft": 278.13,
+      "nwps_ngvd29_ft": 278.81,
+      "verified_navd88_ft": 278.13,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 47,
+          "flow": -9999
+        },
+        "moderate": {
+          "stage": 42,
+          "flow": -9999
+        },
+        "minor": {
+          "stage": 36,
+          "flow": -9999
+        },
+        "action": {
+          "stage": 34,
+          "flow": -9999
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03612600?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03612600"
+      ]
+    },
+    {
+      "site_no": "03277200",
+      "nwps_lid": "MKLK2",
+      "name": "Ohio River at Markland Dam near Warsaw, KY",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -84.9723888888889,
+        38.77525
+      ],
+      "usgs_altitude_ft": 406.65,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.13,
+      "usgs_altitude_method": "GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System",
+      "nwps_navd88_ft": 406.65,
+      "nwps_ngvd29_ft": null,
+      "verified_navd88_ft": 406.65,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 74,
+          "flow": 971648
+        },
+        "moderate": {
+          "stage": 62,
+          "flow": 727077
+        },
+        "minor": {
+          "stage": 51,
+          "flow": 523438
+        },
+        "action": {
+          "stage": 49,
+          "flow": -9999
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (GNSS2 - Level 2 Quality Survey Grade Global Navigation Satellite System).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03277200?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03277200"
+      ]
+    },
+    {
+      "site_no": "03293600",
+      "nwps_lid": null,
+      "name": "Ohio River at McAlpine Dam - Headwater",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -85.7819078884051,
+        38.2822919392914
+      ],
+      "usgs_altitude_ft": null,
+      "usgs_vertical_datum": null,
+      "usgs_altitude_accuracy_ft": null,
+      "usgs_altitude_method": null,
+      "nwps_navd88_ft": null,
+      "nwps_ngvd29_ft": null,
+      "verified_navd88_ft": null,
+      "datum_status": "BLOCKED_GAGE_DATUM_ONLY",
+      "flood_categories_stage_ft": null,
+      "notes": "No published NAVD88 station datum on USGS OGC or NWS NWPS; fail-closed.",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03293600?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03293600"
+      ]
+    },
+    {
+      "site_no": "03294500",
+      "nwps_lid": "MLPK2",
+      "name": "Ohio River at Louisville, KY",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -85.7991305041063,
+        38.2803473627806
+      ],
+      "usgs_altitude_ft": 373.18,
+      "usgs_vertical_datum": "NGVD29",
+      "usgs_altitude_accuracy_ft": 1.0,
+      "usgs_altitude_method": "Interpolated from topographic map.",
+      "nwps_navd88_ft": null,
+      "nwps_ngvd29_ft": 373.18,
+      "verified_navd88_ft": null,
+      "datum_status": "NGVD29_CONVERSION_REQUIRED",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 73,
+          "flow": 880255
+        },
+        "moderate": {
+          "stage": 65,
+          "flow": 696455
+        },
+        "minor": {
+          "stage": 55,
+          "flow": 520995
+        },
+        "action": {
+          "stage": 53,
+          "flow": 487251
+        }
+      },
+      "notes": "Published datum is NGVD29 only; fail-closed against NAVD88 until converted via NOAA VDatum 4.9 / VERTCON.",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03294500?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03294500"
+      ]
+    },
+    {
+      "site_no": "03293551",
+      "nwps_lid": "MLUK2",
+      "name": "Ohio River upstream of McAlpine Dam at railroad bridge at Louisville, KY",
+      "river": "Ohio River",
+      "coordinates_wgs84": [
+        -85.7688518284703,
+        38.2659037628604
+      ],
+      "usgs_altitude_ft": 406.68,
+      "usgs_vertical_datum": "NAVD88",
+      "usgs_altitude_accuracy_ft": 0.05,
+      "usgs_altitude_method": "Level or other surveyed method.",
+      "nwps_navd88_ft": 406.68,
+      "nwps_ngvd29_ft": null,
+      "verified_navd88_ft": 406.68,
+      "datum_status": "VERIFIED_NAVD88",
+      "flood_categories_stage_ft": {
+        "major": {
+          "stage": 38,
+          "flow": 783550
+        },
+        "moderate": {
+          "stage": 30,
+          "flow": 630001
+        },
+        "minor": {
+          "stage": 23,
+          "flow": 512700
+        },
+        "action": {
+          "stage": 21,
+          "flow": 484486
+        }
+      },
+      "notes": "Verified NAVD88 station elevation via USGS OGC (Level or other surveyed method.).",
+      "sources": [
+        "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/USGS-03293551?f=json",
+        "https://api.water.noaa.gov/nwps/v1/gauges/03293551"
+      ]
+    }
+  ]
+}
