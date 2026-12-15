@@ -20,6 +20,7 @@ import { bootstrapOidc } from './auth/oidc-bootstrap.mjs';
 import { calculateGaugeWseNavd88, getHydrologicNode } from './ingestion/hydraulic-calibration.mjs';
 import { evaluateLevel5, listLevel5Proposals, approveLevel5Proposal, executeLevel5Proposal, autonomyStatus } from './autonomy/level5-orchestrator.mjs';
 import { calculateLocalProfileWSE } from './engineering/hydraulic-transfer.mjs';
+import { getSolverCatalog, execute2DSolver } from './engineering/solver-2d-bridge.mjs';
 import { fetchRiverForecasts, fetchRiverNetwork, loadRiverStationRegistry } from './ingestion/river-network-api.mjs';
 import { acceptSyslog } from './alerts/syslog.mjs';
 import { detectTelemetrySourceFailures } from './alerts/telemetry-status.mjs';
@@ -74,7 +75,7 @@ function allowRuntimeMetrics(clientKey, now = Date.now()) {
 }
 function metricRoute(pathname) {
   if (pathname.startsWith('/api/geospatial')) return 'geospatial';
-  if (pathname.startsWith('/api/v1/engineering') || pathname.startsWith('/api/engineering') || pathname.startsWith('/api/ingest')) return 'engineering';
+  if (pathname.startsWith('/api/v1/engineering') || pathname.startsWith('/api/v1/solvers') || pathname.startsWith('/api/engineering') || pathname.startsWith('/api/ingest')) return 'engineering';
   if (pathname.startsWith('/api/evidence') || pathname.startsWith('/api/ledger')) return 'evidence';
   if (pathname.startsWith('/api/hydrologic')) return 'hydrologic';
   if (pathname.startsWith('/api/data-sources')) return 'data_fabric';
@@ -524,6 +525,19 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { ok: true, ...result, station_wse: station }, requestId);
       } catch (error) {
         return json(res, error.status || 422, { ok: false, code: error.code || 'HYDRAULIC_TRANSFER_FAILED', error: error.message }, requestId);
+      }
+    }
+    if (req.method === 'GET' && url.pathname === '/api/v1/solvers/catalog') {
+      const catalog = await getSolverCatalog();
+      return json(res, 200, catalog, requestId);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/v1/solvers/2d/run') {
+      try {
+        const body = await readBodyFixed(req);
+        const result = await execute2DSolver(body);
+        return json(res, 200, result, requestId);
+      } catch (error) {
+        return json(res, error.status || 422, { ok: false, code: error.code || 'SOLVER_2D_FAILED', error: error.message }, requestId);
       }
     }
     if (req.method === 'POST' && url.pathname === '/api/v1/alerts/syslog-receiver') {
