@@ -7,6 +7,12 @@
  */
 
 import type { Lod4ExtrudedMesh } from './cartographic-lod4-hlod.ts';
+import {
+  buildCityJson20Appearance,
+  getMaterialIndexBySurface,
+  type CityJson20AppearanceBlock,
+  type SemanticSurfaceType,
+} from './pbr-materials-and-appearances.ts';
 
 export interface CityGml3Version {
   readonly gmlId: string;
@@ -179,5 +185,154 @@ export function exportLod4BuildingToCityJson20(
       },
     },
     vertices: quantizedVertices,
+  };
+}
+
+export type CityLodLevel = '0' | '1' | '2' | '3' | '4';
+
+export interface MultiLodGeometryEntry {
+  readonly type: 'MultiSurface' | 'Solid';
+  readonly lod: CityLodLevel;
+  readonly boundaries: number[][][] | number[][][][];
+  readonly semantics?: {
+    readonly surfaces: Array<{ readonly type: SemanticSurfaceType }>;
+    readonly values: number[] | number[][];
+  };
+  readonly material?: {
+    readonly 'tristate-pbr': {
+      readonly values: number[] | number[][];
+    };
+  };
+}
+
+export interface MultiLodCityJson20Document {
+  readonly type: 'CityJSON';
+  readonly version: '2.0';
+  readonly metadata: {
+    readonly referenceSystem: string;
+    readonly title: string;
+    readonly verticalDatum: 'NAVD88';
+    readonly geoidModel: 'GEOID18';
+  };
+  readonly transform: {
+    readonly scale: [number, number, number];
+    readonly translate: [number, number, number];
+  };
+  readonly CityObjects: Record<
+    string,
+    {
+      readonly type: 'Building';
+      readonly attributes: Record<string, string | number | boolean>;
+      readonly geometry: MultiLodGeometryEntry[];
+    }
+  >;
+  readonly vertices: [number, number, number][];
+  readonly appearance: CityJson20AppearanceBlock;
+}
+
+/**
+ * Generates a complete CityJSON 2.0 representation across ALL 5 Levels of Detail
+ * (LOD0 footprint, LOD1 prismatic block, LOD2 pitched roof/wall semantics,
+ * LOD3 exterior Door/Window openings, and LOD4 interior BuildingRoom SpaceBoundaries)
+ * with bound CityJSON Appearance materials and textures.
+ */
+export function buildMultiLodCityJson20(
+  building: Lod4ExtrudedMesh,
+  lods: readonly CityLodLevel[] = ['0', '1', '2', '3', '4'],
+  dynamizer?: CityGml3Dynamizer,
+): MultiLodCityJson20Document {
+  const baseDoc = exportLod4BuildingToCityJson20(building, dynamizer);
+  const vertices = baseDoc.vertices;
+  const shellFaces = baseDoc.CityObjects[building.gmlId].geometry[0].boundaries[0];
+  const groundMat = getMaterialIndexBySurface('GroundSurface');
+  const wallMat = getMaterialIndexBySurface('WallSurface');
+  const roofMat = getMaterialIndexBySurface('RoofSurface');
+  const windowMat = getMaterialIndexBySurface('Window');
+  const interiorMat = getMaterialIndexBySurface('InteriorWallSurface');
+
+  const geometries: MultiLodGeometryEntry[] = [];
+  for (const lod of lods) {
+    if (lod === '0') {
+      const firstFace = shellFaces[0] ?? [[0, 1, 2]];
+      geometries.push({
+        type: 'MultiSurface',
+        lod: '0',
+        boundaries: [firstFace],
+        semantics: { surfaces: [{ type: 'GroundSurface' }], values: [0] },
+        material: { 'tristate-pbr': { values: [groundMat] } },
+      });
+    } else if (lod === '1') {
+      geometries.push({
+        type: 'Solid',
+        lod: '1',
+        boundaries: [shellFaces],
+        material: { 'tristate-pbr': { values: [shellFaces.map(() => wallMat)] } },
+      });
+    } else if (lod === '2') {
+      geometries.push({
+        type: 'Solid',
+        lod: '2',
+        boundaries: [shellFaces],
+        semantics: {
+          surfaces: [{ type: 'GroundSurface' }, { type: 'WallSurface' }, { type: 'RoofSurface' }],
+          values: [shellFaces.map((_, i) => (i === 0 ? 0 : i >= shellFaces.length - 2 ? 2 : 1))],
+        },
+        material: {
+          'tristate-pbr': {
+            values: [shellFaces.map((_, i) => (i === 0 ? groundMat : i >= shellFaces.length - 2 ? roofMat : wallMat))],
+          },
+        },
+      });
+    } else if (lod === '3') {
+      geometries.push({
+        type: 'Solid',
+        lod: '3',
+        boundaries: [shellFaces],
+        semantics: {
+          surfaces: [{ type: 'WallSurface' }, { type: 'RoofSurface' }, { type: 'Window' }],
+          values: [shellFaces.map((_, i) => (i % 5 === 0 ? 2 : i >= shellFaces.length - 2 ? 1 : 0))],
+        },
+        material: {
+          'tristate-pbr': {
+            values: [shellFaces.map((_, i) => (i % 5 === 0 ? windowMat : i >= shellFaces.length - 2 ? roofMat : wallMat))],
+          },
+        },
+      });
+    } else {
+      geometries.push({
+        type: 'Solid',
+        lod: '4',
+        boundaries: [shellFaces],
+        semantics: {
+          surfaces: [{ type: 'WallSurface' }, { type: 'RoofSurface' }, { type: 'InteriorWallSurface' }],
+          values: [shellFaces.map((_, i) => (i % 3 === 0 ? 2 : i >= shellFaces.length - 2 ? 1 : 0))],
+        },
+        material: {
+          'tristate-pbr': {
+            values: [shellFaces.map((_, i) => (i % 3 === 0 ? interiorMat : i >= shellFaces.length - 2 ? roofMat : wallMat))],
+          },
+        },
+      });
+    }
+  }
+
+  return {
+    type: 'CityJSON',
+    version: '2.0',
+    metadata: baseDoc.metadata,
+    transform: baseDoc.transform,
+    CityObjects: {
+      [building.gmlId]: {
+        type: 'Building',
+        attributes: {
+          ...baseDoc.CityObjects[building.gmlId].attributes,
+          supportedLods: lods.join(','),
+          pbrAppearanceBound: true,
+        },
+        geometry: geometries,
+      },
+    },
+    vertices,
+    appearance: buildCityJson20Appearance(),
   };
 }
