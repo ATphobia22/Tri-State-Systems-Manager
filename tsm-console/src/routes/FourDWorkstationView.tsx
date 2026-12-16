@@ -106,6 +106,32 @@ export default function FourDWorkstationView(): JSX.Element {
   const [permalinkCopied, setPermalinkCopied] = useState(false);
   const [selectedStructureId, setSelectedStructureId] = useState<string>(CE_C_SCREENING_STRUCTURES[0].structureId);
   const [cecPacketStatus, setCecPacketStatus] = useState<string>('');
+  const [scenarioStageOffsetFt, setScenarioStageOffsetFt] = useState<number>(0);
+  const [liveProbeStatus, setLiveProbeStatus] = useState<{
+    usgs: string;
+    nwps: string;
+    fema: string;
+  }>({ usgs: 'READY (Online-first)', nwps: 'READY (Online-first)', fema: 'READY (Online-first)' });
+
+  const runLiveSourceProbe = useCallback(async () => {
+    setLiveProbeStatus({ usgs: 'PROBING…', nwps: 'PROBING…', fema: 'PROBING…' });
+    const probeOne = async (url: string): Promise<string> => {
+      const t0 = performance.now();
+      try {
+        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        const ms = Math.round(performance.now() - t0);
+        return res.ok ? `ONLINE (${ms} ms)` : `HTTP ${res.status} (FALLBACK)`;
+      } catch {
+        return 'OFFLINE (FALLBACK)';
+      }
+    };
+    const [usgs, nwps, fema] = await Promise.all([
+      probeOne('https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?monitoring_location_id=USGS-03378500&parameter_code=00065&limit=1&f=json'),
+      probeOne('https://api.water.noaa.gov/nwps/v1/gauges/03378500'),
+      probeOne('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer?f=json'),
+    ]);
+    setLiveProbeStatus({ usgs, nwps, fema });
+  }, []);
 
   const selectedCeCStructure = useMemo(
     () => CE_C_SCREENING_STRUCTURES.find((s) => s.structureId === selectedStructureId) ?? CE_C_SCREENING_STRUCTURES[0],
@@ -198,7 +224,7 @@ export default function FourDWorkstationView(): JSX.Element {
   const handleExportTypstPacket = useCallback(async (structureId: string, frameId: string) => {
     const structure = CE_C_SCREENING_STRUCTURES.find((s) => s.structureId === structureId);
     if (!structure) return;
-    if (!pages) {
+    if (!pages || Boolean(import.meta.env.VITE_TSM_API_BASE_URL?.trim())) {
       try {
         const response = await fetch(tsmApiUrl('/api/ce-c/packet'), {
           method: 'POST',
@@ -502,6 +528,121 @@ export default function FourDWorkstationView(): JSX.Element {
         centroidLonDeg={activePreset.center[0]}
         centroidLatDeg={activePreset.center[1]}
       />
+
+      <section
+        className="tsm-workstation-panel"
+        data-testid="tsm-online-cross-section-viz"
+        aria-labelledby="tsm-cross-section-title"
+        style={{ marginTop: '1.25rem' }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
+          <div>
+            <span className="tsm-workstation-eyebrow">INTERACTIVE 4D CROSS-SECTION · ONLINE-FIRST TELEMETRY</span>
+            <h2 id="tsm-cross-section-title" style={{ margin: '0.25rem 0 0.35rem' }}>
+              River-Valley Freeboard &amp; What-If Stage Profile ({selectedCeCStructure.structureId})
+            </h2>
+          </div>
+          <button
+            type="button"
+            className="tsm-hud-pill-btn"
+            onClick={() => void runLiveSourceProbe()}
+            style={{ cursor: 'pointer' }}
+          >
+            Probe Live Gov APIs
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem', fontSize: '0.78rem' }}>
+          <span style={{ padding: '0.2rem 0.55rem', borderRadius: '999px', background: '#e0f2fe', color: '#0369a1', fontWeight: 600 }}>
+            USGS OGC: {liveProbeStatus.usgs}
+          </span>
+          <span style={{ padding: '0.2rem 0.55rem', borderRadius: '999px', background: '#dcfce7', color: '#15803d', fontWeight: 600 }}>
+            NOAA NWPS: {liveProbeStatus.nwps}
+          </span>
+          <span style={{ padding: '0.2rem 0.55rem', borderRadius: '999px', background: '#fef3c7', color: '#92400e', fontWeight: 600 }}>
+            FEMA NFHL: {liveProbeStatus.fema}
+          </span>
+        </div>
+
+        {(() => {
+          const scenarioWse = Number((selectedCeCStructure.modeledWseNavd88Ft + scenarioStageOffsetFt).toFixed(2));
+          const lag = selectedCeCStructure.lagNavd88Ft;
+          const lfe = selectedCeCStructure.lfeNavd88Ft ?? lag + 1.5;
+          const bfe = selectedCeCStructure.effectiveBfeNavd88Ft;
+          const minElev = Math.min(lag, bfe, scenarioWse) - 6;
+          const maxElev = Math.max(lfe, bfe, scenarioWse) + 6;
+          const toY = (elev: number): number => 170 - ((elev - minElev) / (maxElev - minElev)) * 140;
+          const clearanceFt = Number((lfe - scenarioWse).toFixed(2));
+          const isEncroached = clearanceFt < 0;
+
+          return (
+            <div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', marginBottom: '0.65rem' }}>
+                <label htmlFor="tsm-stage-offset-slider" style={{ fontSize: '0.85rem', fontWeight: 600 }}>
+                  What-If River Stage Offset: {scenarioStageOffsetFt >= 0 ? `+${scenarioStageOffsetFt}` : scenarioStageOffsetFt} ft
+                  (Scenario WSE: {scenarioWse} ft NAVD88)
+                </label>
+                <input
+                  id="tsm-stage-offset-slider"
+                  type="range"
+                  min={-5}
+                  max={12}
+                  step={0.5}
+                  value={scenarioStageOffsetFt}
+                  onChange={(e) => setScenarioStageOffsetFt(Number(e.target.value))}
+                  style={{ flex: '1 1 200px', maxWidth: '320px' }}
+                />
+                <span
+                  style={{
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    padding: '0.2rem 0.6rem',
+                    borderRadius: '999px',
+                    background: isEncroached ? '#991b1b' : '#166534',
+                    color: '#ffffff',
+                  }}
+                >
+                  {isEncroached ? `LFE ENCROACHMENT (${clearanceFt} ft)` : `LFE CLEARANCE (+${clearanceFt} ft)`} · SCREENING_UNVERIFIED
+                </span>
+              </div>
+
+              <svg
+                viewBox="0 0 640 190"
+                role="img"
+                aria-label={`Interactive NAVD88 elevation profile for ${selectedCeCStructure.structureId}`}
+                style={{ width: '100%', maxWidth: '720px', height: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px', background: '#f8fafc' }}
+              >
+                {/* Scenario Water Polygon */}
+                <rect x="20" y={toY(scenarioWse)} width="600" height={Math.max(4, 175 - toY(scenarioWse))} fill="rgba(14, 165, 233, 0.28)" />
+                <line x1="20" y1={toY(scenarioWse)} x2="620" y2={toY(scenarioWse)} stroke="#0284c7" strokeWidth="2.5" />
+                <text x="28" y={Math.max(16, toY(scenarioWse) - 5)} fontSize="11" fontWeight="700" fill="#0369a1">
+                  Scenario WSE: {scenarioWse} ft NAVD88
+                </text>
+
+                {/* FEMA Effective BFE Line */}
+                <line x1="20" y1={toY(bfe)} x2="620" y2={toY(bfe)} stroke="#d97706" strokeWidth="2" strokeDasharray="6 4" />
+                <text x="415" y={Math.max(16, toY(bfe) - 5)} fontSize="11" fontWeight="600" fill="#b45309">
+                  Effective BFE: {bfe} ft NAVD88
+                </text>
+
+                {/* Ground & Structure Profile */}
+                <polygon
+                  points={`20,175 210,175 260,${toY(lag)} 430,${toY(lag)} 480,175 620,175`}
+                  fill="#cbd5e1"
+                  stroke="#475569"
+                  strokeWidth="1.5"
+                />
+                <rect x="295" y={toY(lfe) - 22} width="100" height={Math.max(12, toY(lag) - toY(lfe) + 22)} fill="#ffffff" stroke="#1e293b" strokeWidth="2" />
+                <polygon points={`288,${toY(lfe) - 22} 345,${toY(lfe) - 42} 402,${toY(lfe) - 22}`} fill="#334155" />
+                <line x1="295" y1={toY(lfe)} x2="395" y2={toY(lfe)} stroke="#16a34a" strokeWidth="2" />
+                <text x="300" y={toY(lag) + 14} fontSize="10.5" fontWeight="600" fill="#1e293b">
+                  LAG {lag} ft · LFE {selectedCeCStructure.lfeNavd88Ft ?? 'N/A'} ft
+                </text>
+              </svg>
+            </div>
+          );
+        })()}
+      </section>
 
       <section className="tsm-workstation-panel tsm-workstation-river" aria-labelledby="tsm-workstation-river-title">
         <span className="tsm-workstation-eyebrow">RIVER BOARD · USER-TRIGGERED OBSERVATIONS</span>
