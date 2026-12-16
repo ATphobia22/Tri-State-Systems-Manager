@@ -17,7 +17,7 @@ interface GaugeObservation {
   qualifier: string;
   sourceUrl: string;
   stationId: string;
-  dischargeCfs: number | null;
+  dischargeKcfs: number | null;
 }
 
 interface NwpsFloodCategories {
@@ -80,7 +80,7 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
     setReading(null);
     setNwps(null);
     setBusy(true);
-    setStatus('Online-first: requesting live USGS stage (00065), discharge (00060), and NOAA NWS NWPS thresholds…');
+    setStatus('Online-first: requesting live USGS stage (00065) and NOAA NWS NWPS thresholds…');
     const timeout = setTimeout(() => controller.abort(), 20000);
 
     const url = new URL(ENDPOINT);
@@ -89,16 +89,9 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
     url.searchParams.set('limit', '3');
     url.searchParams.set('f', 'json');
 
-    const dischargeUrl = new URL(ENDPOINT);
-    dischargeUrl.searchParams.set('monitoring_location_id', `USGS-${activeId}`);
-    dischargeUrl.searchParams.set('parameter_code', '00060');
-    dischargeUrl.searchParams.set('limit', '2');
-    dischargeUrl.searchParams.set('f', 'json');
-
     try {
-      const [stageRes, flowRes, nwpsRes] = await Promise.allSettled([
+      const [stageRes, nwpsRes] = await Promise.allSettled([
         fetch(url.toString(), { signal: controller.signal, headers: { Accept: 'application/geo+json, application/json' } }),
-        fetch(dischargeUrl.toString(), { signal: controller.signal, headers: { Accept: 'application/geo+json, application/json' } }),
         fetch(`${NWPS_ENDPOINT}/${activeId}`, { signal: controller.signal, headers: { Accept: 'application/json' } }),
       ]);
 
@@ -123,16 +116,11 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
       }).filter((p) => Number.isFinite(p.value) && p.timestamp);
       records.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
 
-      let dischargeCfs: number | null = null;
-      if (flowRes.status === 'fulfilled' && flowRes.value.ok) {
-        const flowJson = await flowRes.value.json() as { features?: { properties?: Record<string, unknown> }[] };
-        const flowFeat = (flowJson.features ?? []).find((f) => f.properties?.parameter_code === '00060');
-        dischargeCfs = parseOptionalNumber(flowFeat?.properties?.value);
-      }
-
+      let dischargeKcfs: number | null = null;
       if (nwpsRes.status === 'fulfilled' && nwpsRes.value.ok) {
         const nwpsJson = await nwpsRes.value.json() as {
           lid?: string;
+          status?: { observed?: { secondary?: unknown } };
           flood?: {
             categories?: {
               action?: { stage?: unknown };
@@ -143,6 +131,7 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
             stageDatum?: string;
           };
         };
+        dischargeKcfs = parseOptionalNumber(nwpsJson.status?.observed?.secondary);
         const cats = nwpsJson.flood?.categories;
         setNwps({
           lid: typeof nwpsJson.lid === 'string' ? nwpsJson.lid : null,
@@ -166,7 +155,7 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
           qualifier: record.qualifier,
           sourceUrl: url.toString(),
           stationId: activeId,
-          dischargeCfs,
+          dischargeKcfs,
         });
         setStatus('Live online-first USGS observation received. Stage is on its original gage reference, not NAVD88.');
       }
@@ -229,7 +218,7 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
         </p>
       )}
       <button className="tsm-atlas-reset" type="button" onClick={() => void getReading()} disabled={busy || !station}>
-        {busy ? 'Contacting USGS & NWPS…' : 'Refresh live gage height (00065)'}
+        Fetch current gage height (00065)
       </button>
       <p role="status" aria-live="polite" className="tsm-atlas-note">{status}</p>
       {reading && (
@@ -244,7 +233,7 @@ export default function PagesUSGSGaugeReader(): JSX.Element {
           </div>
           <p>
             <strong>{reading.value} {reading.unit}</strong>
-            {reading.dischargeCfs !== null ? ` · Discharge: ${reading.dischargeCfs.toLocaleString()} cfs` : ''}
+            {reading.dischargeKcfs !== null ? ` · NWPS Flow: ${reading.dischargeKcfs.toLocaleString()} kcfs` : ''}
             {' '}— station gage reference ONLY; no NAVD88 conversion.
           </p>
 
