@@ -1,1377 +1,13 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "TSM Companion API",
-    "description": "Provisional intake only. This service does not submit, issue, or approve anything with FEMA or any agency. Human authority remains final; every accepted artifact requires human review.",
-    "version": "1.0.0"
-  },
-  "paths": {
-    "/evidence/lock-packet": {
-      "post": {
-        "tags": [
-          "evidence-lock"
-        ],
-        "summary": "Create Lock Packet",
-        "operationId": "create_lock_packet_evidence_lock_packet_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EvidenceLockRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EvidenceLockResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/assets": {
-      "get": {
-        "tags": [
-          "regional-asset-registry"
-        ],
-        "summary": "List Assets",
-        "description": "Bounded, source-specific asset list. Never claim more than the staged data.",
-        "operationId": "list_assets_api_assets_get",
-        "parameters": [
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 1000,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Assets Api Assets Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/assets/{asset_id}": {
-      "get": {
-        "tags": [
-          "regional-asset-registry"
-        ],
-        "summary": "Get Asset",
-        "operationId": "get_asset_api_assets__asset_id__get",
-        "parameters": [
-          {
-            "name": "asset_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Asset Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Asset Api Assets  Asset Id  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/twins/{asset_id}": {
-      "get": {
-        "tags": [
-          "regional-asset-registry"
-        ],
-        "summary": "Get Twin",
-        "description": "Expose a twin reference only, until actual observation/state evidence exists.",
-        "operationId": "get_twin_api_twins__asset_id__get",
-        "parameters": [
-          {
-            "name": "asset_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Asset Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Twin Api Twins  Asset Id  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/environmental/journal": {
-      "post": {
-        "tags": [
-          "Environmental journal"
-        ],
-        "summary": "Append Environmental Record",
-        "operationId": "append_environmental_record_api_environmental_journal_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnvironmentalRecordInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Append Environmental Record Api Environmental Journal Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "Environmental journal"
-        ],
-        "summary": "Read Environmental Records",
-        "operationId": "read_environmental_records_api_environmental_journal_get",
-        "parameters": [
-          {
-            "name": "cellId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 15,
-                  "maxLength": 15
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cellid"
-            }
-          },
-          {
-            "name": "beforeRecordedAt",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 20,
-                  "maxLength": 40
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Beforerecordedat"
-            }
-          },
-          {
-            "name": "beforeRecordId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 160
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Beforerecordid"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Read Environmental Records Api Environmental Journal Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/geospatial/incident-layers": {
-      "get": {
-        "tags": [
-          "incident-layers"
-        ],
-        "summary": "Incident Index",
-        "operationId": "incident_index_api_geospatial_incident_layers_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Incident Index Api Geospatial Incident Layers Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/geospatial/incident-layers/{layer_id}/geojson": {
-      "get": {
-        "tags": [
-          "incident-layers"
-        ],
-        "summary": "Incident Geojson",
-        "operationId": "incident_geojson_api_geospatial_incident_layers__layer_id__geojson_get",
-        "parameters": [
-          {
-            "name": "layer_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Layer Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Incident Geojson Api Geospatial Incident Layers  Layer Id  Geojson Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/geospatial/source-discovery": {
-      "get": {
-        "tags": [
-          "source-discovery"
-        ],
-        "summary": "Source Discovery",
-        "operationId": "source_discovery_api_geospatial_source_discovery_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Source Discovery Api Geospatial Source Discovery Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ce-c/temporal-frames": {
-      "get": {
-        "tags": [
-          "ce-c-4d"
-        ],
-        "summary": "Get Temporal Frames",
-        "description": "Return 4D temporal frames (t0, t_now, t+n) with fail-closed gage-zero status.",
-        "operationId": "get_temporal_frames_api_ce_c_temporal_frames_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Get Temporal Frames Api Ce C Temporal Frames Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ce-c/freeboard": {
-      "post": {
-        "tags": [
-          "ce-c-4d"
-        ],
-        "summary": "Evaluate Freeboard",
-        "description": "Compute LAG/LFE freeboard against effective BFE and modeled NAVD88 WSE.",
-        "operationId": "evaluate_freeboard_api_ce_c_freeboard_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FreeboardEvalRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Evaluate Freeboard Api Ce C Freeboard Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ce-c/provenance": {
-      "get": {
-        "tags": [
-          "ce-c-4d"
-        ],
-        "summary": "Get Provenance Status",
-        "description": "Verify the append-only SHA-256 Merkle provenance ledger.",
-        "operationId": "get_provenance_status_api_ce_c_provenance_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Get Provenance Status Api Ce C Provenance Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ce-c/packet": {
-      "post": {
-        "tags": [
-          "ce-c-4d"
-        ],
-        "summary": "Generate Ce C Packet",
-        "description": "Assemble and optionally compile a CE-C Typst engineering packet.",
-        "operationId": "generate_ce_c_packet_api_ce_c_packet_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TypstPacketRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Generate Ce C Packet Api Ce C Packet Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/solvers/catalog": {
-      "get": {
-        "tags": [
-          "solvers"
-        ],
-        "summary": "Get Solvers Catalog",
-        "description": "Return all available open-source / public-domain solvers and their runtime status.",
-        "operationId": "get_solvers_catalog_api_v1_solvers_catalog_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Get Solvers Catalog Api V1 Solvers Catalog Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/solvers/2d/run": {
-      "post": {
-        "tags": [
-          "solvers"
-        ],
-        "summary": "Run 2D Scenario",
-        "description": "Execute coupled SCS-CN hydrology + 2D diffusive-wave hydraulics (or Itzi CLI).",
-        "operationId": "run_2d_scenario_api_v1_solvers_2d_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Scenario2DRunRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Run 2D Scenario Api V1 Solvers 2D Run Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/solvers/geotech/bishop": {
-      "post": {
-        "tags": [
-          "solvers"
-        ],
-        "summary": "Run Bishop Slope",
-        "description": "Run Bishop simplified-method slope stability check for levee/bank slices.",
-        "operationId": "run_bishop_slope_api_v1_solvers_geotech_bishop_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BishopGeotechRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Run Bishop Slope Api V1 Solvers Geotech Bishop Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/geospatial/posey/manifest": {
-      "get": {
-        "summary": "Posey Manifest",
-        "description": "Return the immutable registered Posey 2020 asset manifest.",
-        "operationId": "posey_manifest_api_geospatial_posey_manifest_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Posey Manifest Api Geospatial Posey Manifest Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/geospatial/posey/raster": {
-      "get": {
-        "summary": "Posey Raster",
-        "description": "Stream a bounded Posey terrain/orthophoto raster from an allowlisted source.",
-        "operationId": "posey_raster_api_geospatial_posey_raster_get",
-        "parameters": [
-          {
-            "name": "bbox",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Bbox"
-            }
-          },
-          {
-            "name": "width",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 1024,
-              "title": "Width"
-            }
-          },
-          {
-            "name": "height",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "default": 1024,
-              "title": "Height"
-            }
-          },
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "terrain",
-              "title": "Kind"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/engineering/ras-results": {
-      "post": {
-        "summary": "Ingest Ras Results",
-        "description": "Validate and persist operator-supplied HEC-RAS model-output evidence.",
-        "operationId": "ingest_ras_results_api_engineering_ras_results_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RasResultsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Ingest Ras Results Api Engineering Ras Results Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ledger/append": {
-      "post": {
-        "summary": "Ledger Append",
-        "description": "Append a model/evidence artifact to the local audit ledger only after human authorization.",
-        "operationId": "ledger_append_api_ledger_append_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LedgerAppendRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Ledger Append Api Ledger Append Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/health": {
-      "get": {
-        "summary": "Health",
-        "operationId": "health_health_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Health Health Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/evidence/push": {
-      "post": {
-        "summary": "Push Evidence",
-        "description": "Accept an evidence packet into the local outbox.\n\nValidates the packet SHA-256 against the canonical (sort_keys) JSON of the\npacket body. On mismatch, stores a quarantine record with the original\nclaimed digest and integrity warning. The response is an unsigned receipt\nof INTAKE ONLY — it never claims FEMA\nsubmission, acceptance, or approval.",
-        "operationId": "push_evidence_api_evidence_push_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EvidencePushRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Push Evidence Api Evidence Push Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/geospatial/posey/parcels": {
-      "get": {
-        "summary": "Posey Parcel Geometry",
-        "description": "Serve verified public Posey parcel geometry with WTH record provenance.",
-        "operationId": "posey_parcel_geometry_api_geospatial_posey_parcels_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Posey Parcel Geometry Api Geospatial Posey Parcels Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/hydrologic/posey/openmi-wse": {
-      "get": {
-        "summary": "Posey Openmi Wse",
-        "description": "Expose one current USGS-derived WSE observation as an OpenMI-compatible envelope.",
-        "operationId": "posey_openmi_wse_api_hydrologic_posey_openmi_wse_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Posey Openmi Wse Api Hydrologic Posey Openmi Wse Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/hydrologic/nodes": {
-      "get": {
-        "summary": "Hydrologic Nodes",
-        "description": "Serve the USACE hydrologic node registry example.\n\nRead-only. Null numerics mean 'not published by the authority' and must\nnever be interpolated or converted downstream.",
-        "operationId": "hydrologic_nodes_api_hydrologic_nodes_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Hydrologic Nodes Api Hydrologic Nodes Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/hydrologic/snapshot/stations": {
-      "get": {
-        "summary": "Hydrologic Snapshot Stations",
-        "description": "Static registry behind the snapshot button. No live data here.",
-        "operationId": "hydrologic_snapshot_stations_api_hydrologic_snapshot_stations_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Hydrologic Snapshot Stations Api Hydrologic Snapshot Stations Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/hydrologic/snapshot": {
-      "post": {
-        "summary": "Hydrologic Snapshot",
-        "description": "Fetch a one-time live snapshot of all registry gauges.\n\nUser-initiated only: this route performs no polling, keeps no schedule,\nand persists nothing. Values are USGS instantaneous observations as of\nthe fetch moment, marked provisional. Stations the upstream service does\nnot return are reported unavailable — never invented.",
-        "operationId": "hydrologic_snapshot_api_hydrologic_snapshot_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Hydrologic Snapshot Api Hydrologic Snapshot Post"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/webhooks/gauge-ingest": {
-      "post": {
-        "summary": "Gauge Ingest",
-        "description": "Accept gauge readings into quarantine.\n\nEvery reading is provenance-hashed and written to the quarantine dir.\nNothing here is authoritative: human_review_required is always true.\n\nThe request body is streamed with a hard byte cap (413 on exceed) so a\nsingle webhook call cannot force unbounded disk writes.",
-        "operationId": "gauge_ingest_api_webhooks_gauge_ingest_post",
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Gauge Ingest Api Webhooks Gauge Ingest Post"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/catalog/counties": {
-      "get": {
-        "summary": "Catalog Counties",
-        "description": "List the 8 tri-state counties with dataset availability.",
-        "operationId": "catalog_counties_api_catalog_counties_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Catalog Counties Api Catalog Counties Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/catalog/county/{fips}": {
-      "get": {
-        "summary": "Catalog County",
-        "description": "Detailed file listing for one county.",
-        "operationId": "catalog_county_api_catalog_county__fips__get",
-        "parameters": [
-          {
-            "name": "fips",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Fips"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Catalog County Api Catalog County  Fips  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/catalog/regional": {
-      "get": {
-        "summary": "Catalog Regional",
-        "description": "List regional (multi-county) datasets.",
-        "operationId": "catalog_regional_api_catalog_regional_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Catalog Regional Api Catalog Regional Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/geospatial/county/{fips}/parcels": {
-      "get": {
-        "summary": "County Parcels",
-        "description": "Serve a county's parcel GeoJSON. Use ?limit=N to cap features.",
-        "operationId": "county_parcels_api_geospatial_county__fips__parcels_get",
-        "parameters": [
-          {
-            "name": "fips",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Fips"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 5000,
-              "minimum": 0,
-              "default": 0,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response County Parcels Api Geospatial County  Fips  Parcels Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/geospatial/county/{fips}/floodplain": {
-      "get": {
-        "summary": "County Floodplain",
-        "description": "Serve a county's flood-zone GeoJSON. Use ?limit=N to cap features.",
-        "operationId": "county_floodplain_api_geospatial_county__fips__floodplain_get",
-        "parameters": [
-          {
-            "name": "fips",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Fips"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 5000,
-              "minimum": 0,
-              "default": 0,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response County Floodplain Api Geospatial County  Fips  Floodplain Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/solvers/hecras/inspect": {
-      "post": {
-        "tags": [
-          "solvers"
-        ],
-        "summary": "Inspect Hecras Hdf",
-        "description": "Inspect an operator-supplied HEC-RAS .hdf result file inside the workspace (fail-closed, no synthetic fallback).",
-        "operationId": "inspect_hecras_hdf_api_v1_solvers_hecras_inspect_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HecRasInspectRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Inspect Hecras Hdf Api V1 Solvers Hecras Inspect Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/geodesy/station-datums": {
-      "get": {
-        "tags": [
-          "geodesy"
-        ],
-        "summary": "Get Station Datums",
-        "description": "Return the SHA-256-verified Tri-State station NAVD88/NGVD29 datum registry.",
-        "operationId": "get_station_datums_api_v1_geodesy_station_datums_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Get Station Datums Api V1 Geodesy Station Datums Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/geodesy/station-datums/{site_no}/verify": {
-      "get": {
-        "tags": [
-          "geodesy"
-        ],
-        "summary": "Verify Station Datum",
-        "description": "Verify a station's NAVD88 datum live against USGS OGC + NWS NWPS (fail-closed on NGVD29-only).",
-        "operationId": "verify_station_datum_api_v1_geodesy_station_datums__site_no__verify_get",
-        "parameters": [
-          {
-            "name": "site_no",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Site No"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Verify Station Datum Api V1 Geodesy Station Datums  Site No  Verify Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  },
   "components": {
     "schemas": {
       "AlertThresholdsSpec": {
         "properties": {
-          "max_depth_ft": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Max Depth Ft"
-          },
           "flooded_cell_count": {
             "anyOf": [
               {
-                "type": "integer",
-                "minimum": 0.0
+                "minimum": 0.0,
+                "type": "integer"
               },
               {
                 "type": "null"
@@ -1379,11 +15,23 @@
             ],
             "title": "Flooded Cell Count"
           },
+          "max_depth_ft": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Depth Ft"
+          },
           "peak_discharge_cfs": {
             "anyOf": [
               {
-                "type": "number",
-                "minimum": 0.0
+                "minimum": 0.0,
+                "type": "number"
               },
               {
                 "type": "null"
@@ -1392,83 +40,82 @@
             "title": "Peak Discharge Cfs"
           }
         },
-        "type": "object",
-        "title": "AlertThresholdsSpec"
+        "title": "AlertThresholdsSpec",
+        "type": "object"
       },
       "ArtifactRef": {
         "properties": {
           "name": {
-            "type": "string",
             "minLength": 1,
-            "title": "Name"
+            "title": "Name",
+            "type": "string"
           },
           "sha256": {
-            "type": "string",
             "maxLength": 64,
             "minLength": 64,
-            "title": "Sha256"
+            "title": "Sha256",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "name",
           "sha256"
         ],
-        "title": "ArtifactRef"
+        "title": "ArtifactRef",
+        "type": "object"
       },
       "BishopGeotechRequest": {
         "properties": {
-          "cohesion_kpa": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Cohesion Kpa"
-          },
-          "friction_angle_deg": {
-            "type": "number",
-            "exclusiveMaximum": 90.0,
-            "minimum": 0.0,
-            "title": "Friction Angle Deg"
-          },
-          "slice_weights_kn": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Slice Weights Kn"
-          },
-          "slice_widths_m": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Slice Widths M"
-          },
           "alpha_angles_deg": {
             "items": {
               "type": "number"
             },
-            "type": "array",
             "minItems": 1,
-            "title": "Alpha Angles Deg"
+            "title": "Alpha Angles Deg",
+            "type": "array"
+          },
+          "cohesion_kpa": {
+            "minimum": 0.0,
+            "title": "Cohesion Kpa",
+            "type": "number"
+          },
+          "fos_threshold": {
+            "default": 1.2,
+            "exclusiveMinimum": 0.0,
+            "title": "Fos Threshold",
+            "type": "number"
+          },
+          "friction_angle_deg": {
+            "exclusiveMaximum": 90.0,
+            "minimum": 0.0,
+            "title": "Friction Angle Deg",
+            "type": "number"
           },
           "pore_pressure_kpa": {
             "items": {
               "type": "number"
             },
-            "type": "array",
             "minItems": 1,
-            "title": "Pore Pressure Kpa"
+            "title": "Pore Pressure Kpa",
+            "type": "array"
           },
-          "fos_threshold": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Fos Threshold",
-            "default": 1.2
+          "slice_weights_kn": {
+            "items": {
+              "type": "number"
+            },
+            "minItems": 1,
+            "title": "Slice Weights Kn",
+            "type": "array"
+          },
+          "slice_widths_m": {
+            "items": {
+              "type": "number"
+            },
+            "minItems": 1,
+            "title": "Slice Widths M",
+            "type": "array"
           }
         },
-        "type": "object",
         "required": [
           "cohesion_kpa",
           "friction_angle_deg",
@@ -1477,77 +124,216 @@
           "alpha_angles_deg",
           "pore_pressure_kpa"
         ],
-        "title": "BishopGeotechRequest"
+        "title": "BishopGeotechRequest",
+        "type": "object"
+      },
+      "CityJsonLodRequest": {
+        "properties": {
+          "base_elevation_ft": {
+            "title": "Base Elevation Ft",
+            "type": "number"
+          },
+          "building_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Building Id",
+            "type": "string"
+          },
+          "crs_epsg": {
+            "default": 2966,
+            "title": "Crs Epsg",
+            "type": "integer"
+          },
+          "footprint_xy": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "minItems": 3,
+            "title": "Footprint Xy",
+            "type": "array"
+          },
+          "height_provenance": {
+            "default": "DERIVED_SCREENING",
+            "title": "Height Provenance",
+            "type": "string"
+          },
+          "roof_height_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roof Height Ft"
+          },
+          "roof_type": {
+            "default": "flat",
+            "title": "Roof Type",
+            "type": "string"
+          },
+          "target_lod": {
+            "default": "1",
+            "pattern": "^[0-4]$",
+            "title": "Target Lod",
+            "type": "string"
+          }
+        },
+        "required": [
+          "building_id",
+          "footprint_xy",
+          "base_elevation_ft"
+        ],
+        "title": "CityJsonLodRequest",
+        "type": "object"
+      },
+      "EfaraTriageRequest": {
+        "properties": {
+          "bfe_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bfe Ft"
+          },
+          "fld_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fld Zone"
+          },
+          "freeboard_required_ft": {
+            "default": 2.0,
+            "minimum": 0.0,
+            "title": "Freeboard Required Ft",
+            "type": "number"
+          },
+          "has_basement": {
+            "default": false,
+            "title": "Has Basement",
+            "type": "boolean"
+          },
+          "has_delineated_floodway": {
+            "default": true,
+            "title": "Has Delineated Floodway",
+            "type": "boolean"
+          },
+          "has_mapped_floodplain": {
+            "default": true,
+            "title": "Has Mapped Floodplain",
+            "type": "boolean"
+          },
+          "in_other_stream_floodplain_without_floodway": {
+            "default": false,
+            "title": "In Other Stream Floodplain Without Floodway",
+            "type": "boolean"
+          },
+          "lowest_floor_ft": {
+            "title": "Lowest Floor Ft",
+            "type": "number"
+          },
+          "map_scale": {
+            "default": 12000,
+            "title": "Map Scale",
+            "type": "integer"
+          },
+          "nearest_fep_same_stream": {
+            "default": true,
+            "title": "Nearest Fep Same Stream",
+            "type": "boolean"
+          },
+          "source_dnr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Dnr"
+          },
+          "upstream_drainage_sqmi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream Drainage Sqmi"
+          },
+          "vertical_datum": {
+            "default": "NAVD88",
+            "title": "Vertical Datum",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lowest_floor_ft"
+        ],
+        "title": "EfaraTriageRequest",
+        "type": "object"
       },
       "EnvironmentalRecordInput": {
+        "additionalProperties": false,
         "properties": {
-          "recordId": {
-            "type": "string",
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Recordid"
-          },
           "cellId": {
-            "type": "string",
             "maxLength": 15,
             "minLength": 15,
-            "title": "Cellid"
+            "title": "Cellid",
+            "type": "string"
           },
-          "recordedAt": {
-            "type": "string",
-            "maxLength": 40,
-            "minLength": 20,
-            "title": "Recordedat"
+          "evidenceClass": {
+            "enum": [
+              "observed",
+              "derived",
+              "simulated"
+            ],
+            "title": "Evidenceclass",
+            "type": "string"
           },
           "kind": {
-            "type": "string",
             "enum": [
               "weather",
               "season",
               "visitation",
               "environment"
             ],
-            "title": "Kind"
+            "title": "Kind",
+            "type": "string"
           },
-          "evidenceClass": {
-            "type": "string",
-            "enum": [
-              "observed",
-              "derived",
-              "simulated"
-            ],
-            "title": "Evidenceclass"
+          "recordId": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Recordid",
+            "type": "string"
           },
-          "sourceUri": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2048
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sourceuri"
-          },
-          "sourceSha256": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64,
-                "minLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sourcesha256"
+          "recordedAt": {
+            "maxLength": 40,
+            "minLength": 20,
+            "title": "Recordedat",
+            "type": "string"
           },
           "sourceLicense": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 256
+                "maxLength": 256,
+                "type": "string"
               },
               {
                 "type": "null"
@@ -1555,23 +341,46 @@
             ],
             "title": "Sourcelicense"
           },
+          "sourceSha256": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcesha256"
+          },
+          "sourceUri": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceuri"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          },
           "visibility": {
-            "type": "string",
+            "default": "restricted",
             "enum": [
               "restricted",
               "public"
             ],
             "title": "Visibility",
-            "default": "restricted"
-          },
-          "values": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Values"
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "recordId",
           "cellId",
@@ -1579,21 +388,28 @@
           "kind",
           "evidenceClass"
         ],
-        "title": "EnvironmentalRecordInput"
+        "title": "EnvironmentalRecordInput",
+        "type": "object"
       },
       "EvidenceLockRequest": {
+        "additionalProperties": false,
         "properties": {
-          "lag_navd88": {
-            "type": "number",
-            "maximum": 450.0,
-            "minimum": 300.0,
-            "title": "Lag Navd88"
-          },
           "bfe_navd88": {
-            "type": "number",
             "maximum": 450.0,
             "minimum": 300.0,
-            "title": "Bfe Navd88"
+            "title": "Bfe Navd88",
+            "type": "number"
+          },
+          "human_authorized": {
+            "default": false,
+            "title": "Human Authorized",
+            "type": "boolean"
+          },
+          "lag_navd88": {
+            "maximum": 450.0,
+            "minimum": 300.0,
+            "title": "Lag Navd88",
+            "type": "number"
           },
           "panel_number": {
             "anyOf": [
@@ -1606,10 +422,16 @@
             ],
             "title": "Panel Number"
           },
-          "human_authorized": {
-            "type": "boolean",
-            "title": "Human Authorized",
-            "default": false
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
           },
           "reviewer_identity": {
             "anyOf": [
@@ -1621,61 +443,48 @@
               }
             ],
             "title": "Reviewer Identity"
-          },
-          "review_reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Reason"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "lag_navd88",
           "bfe_navd88"
         ],
-        "title": "EvidenceLockRequest"
+        "title": "EvidenceLockRequest",
+        "type": "object"
       },
       "EvidenceLockResponse": {
+        "additionalProperties": false,
         "properties": {
           "artifact_schema": {
-            "type": "string",
-            "title": "Artifact Schema"
-          },
-          "timestamp_epoch": {
-            "type": "integer",
-            "title": "Timestamp Epoch"
-          },
-          "immutable_hash": {
-            "type": "string",
-            "title": "Immutable Hash"
+            "title": "Artifact Schema",
+            "type": "string"
           },
           "freeboard_ft": {
-            "type": "number",
-            "title": "Freeboard Ft"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
+            "title": "Freeboard Ft",
+            "type": "number"
           },
           "human_authorized": {
-            "type": "boolean",
-            "title": "Human Authorized"
+            "title": "Human Authorized",
+            "type": "boolean"
+          },
+          "immutable_hash": {
+            "title": "Immutable Hash",
+            "type": "string"
           },
           "payload": {
             "additionalProperties": true,
-            "type": "object",
-            "title": "Payload"
+            "title": "Payload",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "timestamp_epoch": {
+            "title": "Timestamp Epoch",
+            "type": "integer"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "artifact_schema",
           "timestamp_epoch",
@@ -1685,31 +494,32 @@
           "human_authorized",
           "payload"
         ],
-        "title": "EvidenceLockResponse"
+        "title": "EvidenceLockResponse",
+        "type": "object"
       },
       "EvidencePacket": {
+        "additionalProperties": true,
         "properties": {
-          "case_id": {
-            "type": "string",
-            "minLength": 1,
-            "title": "Case Id"
-          },
           "artifacts": {
             "items": {
               "$ref": "#/components/schemas/ArtifactRef"
             },
-            "type": "array",
             "minItems": 1,
-            "title": "Artifacts"
+            "title": "Artifacts",
+            "type": "array"
+          },
+          "case_id": {
+            "minLength": 1,
+            "title": "Case Id",
+            "type": "string"
           }
         },
-        "additionalProperties": true,
-        "type": "object",
         "required": [
           "case_id",
           "artifacts"
         ],
-        "title": "EvidencePacket"
+        "title": "EvidencePacket",
+        "type": "object"
       },
       "EvidencePushRequest": {
         "properties": {
@@ -1717,30 +527,28 @@
             "$ref": "#/components/schemas/EvidencePacket"
           },
           "packet_sha256": {
-            "type": "string",
             "maxLength": 64,
             "minLength": 64,
-            "title": "Packet Sha256"
+            "title": "Packet Sha256",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "packet",
           "packet_sha256"
         ],
-        "title": "EvidencePushRequest"
+        "title": "EvidencePushRequest",
+        "type": "object"
       },
       "FreeboardEvalRequest": {
         "properties": {
-          "structure_id": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Structure Id"
+          "effective_bfe_navd88_ft": {
+            "title": "Effective Bfe Navd88 Ft",
+            "type": "number"
           },
           "lag_navd88_ft": {
-            "type": "number",
-            "title": "Lag Navd88 Ft"
+            "title": "Lag Navd88 Ft",
+            "type": "number"
           },
           "lfe_navd88_ft": {
             "anyOf": [
@@ -1753,47 +561,32 @@
             ],
             "title": "Lfe Navd88 Ft"
           },
-          "effective_bfe_navd88_ft": {
-            "type": "number",
-            "title": "Effective Bfe Navd88 Ft"
-          },
           "modeled_wse_navd88_ft": {
-            "type": "number",
-            "title": "Modeled Wse Navd88 Ft"
+            "title": "Modeled Wse Navd88 Ft",
+            "type": "number"
+          },
+          "structure_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Structure Id",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "structure_id",
           "lag_navd88_ft",
           "effective_bfe_navd88_ft",
           "modeled_wse_navd88_ft"
         ],
-        "title": "FreeboardEvalRequest"
+        "title": "FreeboardEvalRequest",
+        "type": "object"
       },
       "GridSpec": {
         "properties": {
-          "nx": {
-            "type": "integer",
-            "maximum": 256.0,
-            "minimum": 1.0,
-            "title": "Nx"
-          },
-          "ny": {
-            "type": "integer",
-            "maximum": 256.0,
-            "minimum": 1.0,
-            "title": "Ny"
-          },
           "dx_ft": {
-            "type": "number",
             "exclusiveMinimum": 0.0,
-            "title": "Dx Ft"
-          },
-          "manning_n": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Manning N"
+            "title": "Dx Ft",
+            "type": "number"
           },
           "elevation_ft": {
             "items": {
@@ -1802,8 +595,8 @@
               },
               "type": "array"
             },
-            "type": "array",
-            "title": "Elevation Ft"
+            "title": "Elevation Ft",
+            "type": "array"
           },
           "initial_depth_ft": {
             "anyOf": [
@@ -1821,9 +614,25 @@
               }
             ],
             "title": "Initial Depth Ft"
+          },
+          "manning_n": {
+            "exclusiveMinimum": 0.0,
+            "title": "Manning N",
+            "type": "number"
+          },
+          "nx": {
+            "maximum": 256.0,
+            "minimum": 1.0,
+            "title": "Nx",
+            "type": "integer"
+          },
+          "ny": {
+            "maximum": 256.0,
+            "minimum": 1.0,
+            "title": "Ny",
+            "type": "integer"
           }
         },
-        "type": "object",
         "required": [
           "nx",
           "ny",
@@ -1831,7 +640,8 @@
           "manning_n",
           "elevation_ft"
         ],
-        "title": "GridSpec"
+        "title": "GridSpec",
+        "type": "object"
       },
       "HTTPValidationError": {
         "properties": {
@@ -1839,114 +649,167 @@
             "items": {
               "$ref": "#/components/schemas/ValidationError"
             },
-            "type": "array",
-            "title": "Detail"
+            "title": "Detail",
+            "type": "array"
           }
         },
-        "type": "object",
-        "title": "HTTPValidationError"
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HecRasInspectRequest": {
+        "properties": {
+          "project_hdf_relative_path": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Project Hdf Relative Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_hdf_relative_path"
+        ],
+        "title": "HecRasInspectRequest",
+        "type": "object"
       },
       "LedgerAppendRequest": {
         "properties": {
           "artifact_id": {
-            "type": "string",
             "maxLength": 256,
             "minLength": 1,
-            "title": "Artifact Id"
+            "title": "Artifact Id",
+            "type": "string"
           },
           "human_authorization": {
             "$ref": "#/components/schemas/LedgerAuthorization"
           }
         },
-        "type": "object",
         "required": [
           "artifact_id",
           "human_authorization"
         ],
-        "title": "LedgerAppendRequest"
+        "title": "LedgerAppendRequest",
+        "type": "object"
       },
       "LedgerAuthorization": {
         "properties": {
-          "reviewer_identity": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Reviewer Identity"
-          },
           "authorization_id": {
-            "type": "string",
             "maxLength": 256,
             "minLength": 1,
-            "title": "Authorization Id"
+            "title": "Authorization Id",
+            "type": "string"
           },
           "authorized_at": {
-            "type": "string",
             "maxLength": 128,
             "minLength": 1,
-            "title": "Authorized At"
+            "title": "Authorized At",
+            "type": "string"
           },
           "reason": {
-            "type": "string",
             "maxLength": 2048,
             "minLength": 1,
-            "title": "Reason"
+            "title": "Reason",
+            "type": "string"
+          },
+          "reviewer_identity": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reviewer Identity",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "reviewer_identity",
           "authorization_id",
           "authorized_at",
           "reason"
         ],
-        "title": "LedgerAuthorization"
+        "title": "LedgerAuthorization",
+        "type": "object"
       },
       "RainfallSpec": {
         "properties": {
           "curve_number": {
-            "type": "number",
+            "exclusiveMinimum": 0.0,
             "maximum": 100.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Curve Number"
-          },
-          "watershed_area_sq_mi": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Watershed Area Sq Mi"
-          },
-          "time_hrs": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Time Hrs"
+            "title": "Curve Number",
+            "type": "number"
           },
           "intensity_in_per_hr": {
             "items": {
               "type": "number"
             },
-            "type": "array",
             "minItems": 1,
-            "title": "Intensity In Per Hr"
+            "title": "Intensity In Per Hr",
+            "type": "array"
+          },
+          "time_hrs": {
+            "items": {
+              "type": "number"
+            },
+            "minItems": 1,
+            "title": "Time Hrs",
+            "type": "array"
+          },
+          "watershed_area_sq_mi": {
+            "exclusiveMinimum": 0.0,
+            "title": "Watershed Area Sq Mi",
+            "type": "number"
           }
         },
-        "type": "object",
         "required": [
           "curve_number",
           "watershed_area_sq_mi",
           "time_hrs",
           "intensity_in_per_hr"
         ],
-        "title": "RainfallSpec"
+        "title": "RainfallSpec",
+        "type": "object"
       },
       "RasCell": {
         "properties": {
+          "depth_ft": {
+            "minimum": 0.0,
+            "title": "Depth Ft",
+            "type": "number"
+          },
           "id": {
-            "type": "string",
             "maxLength": 256,
             "minLength": 1,
-            "title": "Id"
+            "title": "Id",
+            "type": "string"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon"
+          },
+          "wse_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wse Ft"
           },
           "x_native": {
             "anyOf": [
@@ -1969,91 +832,52 @@
               }
             ],
             "title": "Y Native"
-          },
-          "lon": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lon"
-          },
-          "lat": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lat"
-          },
-          "depth_ft": {
-            "type": "number",
-            "minimum": 0.0,
-            "title": "Depth Ft"
-          },
-          "wse_ft": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Wse Ft"
           }
         },
-        "type": "object",
         "required": [
           "id",
           "depth_ft"
         ],
-        "title": "RasCell"
+        "title": "RasCell",
+        "type": "object"
       },
       "RasMeta": {
         "properties": {
-          "plan_id": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Plan Id"
-          },
-          "source": {
-            "type": "string",
-            "maxLength": 512,
-            "minLength": 1,
-            "title": "Source",
-            "default": "geotiff:unknown"
-          },
-          "content_hash_sha256": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{64}$",
-            "title": "Content Hash Sha256"
-          },
           "authority_class": {
-            "type": "string",
             "maxLength": 128,
             "minLength": 1,
-            "title": "Authority Class"
+            "title": "Authority Class",
+            "type": "string"
+          },
+          "content_hash_sha256": {
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "title": "Content Hash Sha256",
+            "type": "string"
           },
           "derivation_class": {
-            "type": "string",
+            "default": "HEC_RAS_DEPTH_DOWNSAMPLE",
             "maxLength": 128,
             "minLength": 1,
             "title": "Derivation Class",
-            "default": "HEC_RAS_DEPTH_DOWNSAMPLE"
+            "type": "string"
+          },
+          "horizontal_crs_note": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizontal Crs Note"
           },
           "model_note": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 1024
+                "maxLength": 1024,
+                "type": "string"
               },
               {
                 "type": "null"
@@ -2061,111 +885,120 @@
             ],
             "title": "Model Note"
           },
-          "horizontal_crs_note": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Horizontal Crs Note"
+          "plan_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "source": {
+            "default": "geotiff:unknown",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "plan_id",
           "content_hash_sha256",
           "authority_class"
         ],
-        "title": "RasMeta"
+        "title": "RasMeta",
+        "type": "object"
       },
       "RasResultsRequest": {
         "properties": {
-          "meta": {
-            "$ref": "#/components/schemas/RasMeta"
+          "bfe_navd88_ft": {
+            "title": "Bfe Navd88 Ft",
+            "type": "number"
           },
           "cells": {
             "items": {
               "$ref": "#/components/schemas/RasCell"
             },
-            "type": "array",
             "maxItems": 100000,
             "minItems": 1,
-            "title": "Cells"
-          },
-          "bfe_navd88_ft": {
-            "type": "number",
-            "title": "Bfe Navd88 Ft"
+            "title": "Cells",
+            "type": "array"
           },
           "lag_navd88_ft": {
-            "type": "number",
-            "title": "Lag Navd88 Ft"
+            "title": "Lag Navd88 Ft",
+            "type": "number"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RasMeta"
           }
         },
-        "type": "object",
         "required": [
           "meta",
           "cells",
           "bfe_navd88_ft",
           "lag_navd88_ft"
         ],
-        "title": "RasResultsRequest"
+        "title": "RasResultsRequest",
+        "type": "object"
       },
       "Scenario2DRunRequest": {
         "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Name"
+          "alert_thresholds": {
+            "$ref": "#/components/schemas/AlertThresholdsSpec"
+          },
+          "dt_sec": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 3600.0,
+            "title": "Dt Sec",
+            "type": "number"
+          },
+          "duration_hrs": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 240.0,
+            "title": "Duration Hrs",
+            "type": "number"
           },
           "engine": {
-            "type": "string",
+            "default": "tsm-diffusion-2d",
             "enum": [
               "tsm-diffusion-2d",
               "itzi-2d-cli"
             ],
             "title": "Engine",
-            "default": "tsm-diffusion-2d"
+            "type": "string"
+          },
+          "geoid_model": {
+            "const": "GEOID18",
+            "default": "GEOID18",
+            "title": "Geoid Model",
+            "type": "string"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/GridSpec"
           },
           "horizontal_crs": {
-            "type": "string",
+            "default": "EPSG:2966",
             "enum": [
               "EPSG:2966",
               "EPSG:26916"
             ],
             "title": "Horizontal Crs",
-            "default": "EPSG:2966"
+            "type": "string"
           },
-          "vertical_datum": {
-            "type": "string",
-            "const": "NAVD88",
-            "title": "Vertical Datum",
-            "default": "NAVD88"
+          "itzi_config_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itzi Config Text"
           },
-          "geoid_model": {
-            "type": "string",
-            "const": "GEOID18",
-            "title": "Geoid Model",
-            "default": "GEOID18"
-          },
-          "duration_hrs": {
-            "type": "number",
-            "maximum": 240.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Duration Hrs"
-          },
-          "dt_sec": {
-            "type": "number",
-            "maximum": 3600.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Dt Sec"
-          },
-          "grid": {
-            "$ref": "#/components/schemas/GridSpec"
+          "name": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
           },
           "rainfall": {
             "anyOf": [
@@ -2180,8 +1013,8 @@
           "rainfall_in_per_hr": {
             "anyOf": [
               {
-                "type": "number",
-                "minimum": 0.0
+                "minimum": 0.0,
+                "type": "number"
               },
               {
                 "type": "null"
@@ -2189,59 +1022,54 @@
             ],
             "title": "Rainfall In Per Hr"
           },
-          "alert_thresholds": {
-            "$ref": "#/components/schemas/AlertThresholdsSpec"
-          },
-          "itzi_config_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Itzi Config Text"
+          "vertical_datum": {
+            "const": "NAVD88",
+            "default": "NAVD88",
+            "title": "Vertical Datum",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "name",
           "duration_hrs",
           "dt_sec",
           "grid"
         ],
-        "title": "Scenario2DRunRequest"
+        "title": "Scenario2DRunRequest",
+        "type": "object"
       },
       "TypstPacketRequest": {
         "properties": {
-          "structure_id": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Structure Id"
+          "effective_bfe_navd88_ft": {
+            "title": "Effective Bfe Navd88 Ft",
+            "type": "number"
           },
-          "parcel_id": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Parcel Id"
+          "epistemic_class": {
+            "default": "SCENARIO",
+            "enum": [
+              "OBSERVED",
+              "DERIVED",
+              "SCENARIO",
+              "REGULATORY"
+            ],
+            "title": "Epistemic Class",
+            "type": "string"
           },
           "firm_panel": {
-            "type": "string",
             "maxLength": 64,
             "minLength": 1,
-            "title": "Firm Panel"
+            "title": "Firm Panel",
+            "type": "string"
           },
-          "sfha_zone": {
-            "type": "string",
-            "maxLength": 32,
+          "frame_id": {
+            "maxLength": 64,
             "minLength": 1,
-            "title": "Sfha Zone"
+            "title": "Frame Id",
+            "type": "string"
           },
           "lag_navd88_ft": {
-            "type": "number",
-            "title": "Lag Navd88 Ft"
+            "title": "Lag Navd88 Ft",
+            "type": "number"
           },
           "lfe_navd88_ft": {
             "anyOf": [
@@ -2254,33 +1082,29 @@
             ],
             "title": "Lfe Navd88 Ft"
           },
-          "effective_bfe_navd88_ft": {
-            "type": "number",
-            "title": "Effective Bfe Navd88 Ft"
-          },
           "modeled_wse_navd88_ft": {
-            "type": "number",
-            "title": "Modeled Wse Navd88 Ft"
+            "title": "Modeled Wse Navd88 Ft",
+            "type": "number"
           },
-          "frame_id": {
-            "type": "string",
-            "maxLength": 64,
+          "parcel_id": {
+            "maxLength": 128,
             "minLength": 1,
-            "title": "Frame Id"
+            "title": "Parcel Id",
+            "type": "string"
           },
-          "epistemic_class": {
-            "type": "string",
-            "enum": [
-              "OBSERVED",
-              "DERIVED",
-              "SCENARIO",
-              "REGULATORY"
-            ],
-            "title": "Epistemic Class",
-            "default": "SCENARIO"
+          "sfha_zone": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Sfha Zone",
+            "type": "string"
+          },
+          "structure_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Structure Id",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "structure_id",
           "parcel_id",
@@ -2291,10 +1115,18 @@
           "modeled_wse_navd88_ft",
           "frame_id"
         ],
-        "title": "TypstPacketRequest"
+        "title": "TypstPacketRequest",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
           "loc": {
             "items": {
               "anyOf": [
@@ -2306,53 +1138,1659 @@
                 }
               ]
             },
-            "type": "array",
-            "title": "Location"
+            "title": "Location",
+            "type": "array"
           },
           "msg": {
-            "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "type": "string"
           },
           "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
+            "title": "Error Type",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "loc",
           "msg",
           "type"
         ],
-        "title": "ValidationError"
-      },
-      "HecRasInspectRequest": {
-        "properties": {
-          "project_hdf_relative_path": {
-            "type": "string",
-            "maxLength": 512,
-            "minLength": 1,
-            "title": "Project Hdf Relative Path"
-          }
-        },
-        "type": "object",
-        "required": [
-          "project_hdf_relative_path"
-        ],
-        "title": "HecRasInspectRequest"
+        "title": "ValidationError",
+        "type": "object"
       }
     },
     "securitySchemes": {
       "HTTPBearer": {
-        "type": "http",
-        "scheme": "bearer"
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Provisional intake only. This service does not submit, issue, or approve anything with FEMA or any agency. Human authority remains final; every accepted artifact requires human review.",
+    "title": "TSM Companion API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/assets": {
+      "get": {
+        "description": "Bounded, source-specific asset list. Never claim more than the staged data.",
+        "operationId": "list_assets_api_assets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Assets Api Assets Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Assets",
+        "tags": [
+          "regional-asset-registry"
+        ]
+      }
+    },
+    "/api/assets/{asset_id}": {
+      "get": {
+        "operationId": "get_asset_api_assets__asset_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Asset Api Assets  Asset Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Asset",
+        "tags": [
+          "regional-asset-registry"
+        ]
+      }
+    },
+    "/api/catalog/counties": {
+      "get": {
+        "description": "List the 8 tri-state counties with dataset availability.",
+        "operationId": "catalog_counties_api_catalog_counties_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Catalog Counties Api Catalog Counties Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalog Counties"
+      }
+    },
+    "/api/catalog/county/{fips}": {
+      "get": {
+        "description": "Detailed file listing for one county.",
+        "operationId": "catalog_county_api_catalog_county__fips__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fips",
+            "required": true,
+            "schema": {
+              "title": "Fips",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Catalog County Api Catalog County  Fips  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Catalog County"
+      }
+    },
+    "/api/catalog/regional": {
+      "get": {
+        "description": "List regional (multi-county) datasets.",
+        "operationId": "catalog_regional_api_catalog_regional_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Catalog Regional Api Catalog Regional Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalog Regional"
+      }
+    },
+    "/api/ce-c/freeboard": {
+      "post": {
+        "description": "Compute LAG/LFE freeboard against effective BFE and modeled NAVD88 WSE.",
+        "operationId": "evaluate_freeboard_api_ce_c_freeboard_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreeboardEvalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Evaluate Freeboard Api Ce C Freeboard Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate Freeboard",
+        "tags": [
+          "ce-c-4d"
+        ]
+      }
+    },
+    "/api/ce-c/packet": {
+      "post": {
+        "description": "Assemble and optionally compile a CE-C Typst engineering packet.",
+        "operationId": "generate_ce_c_packet_api_ce_c_packet_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypstPacketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Generate Ce C Packet Api Ce C Packet Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Ce C Packet",
+        "tags": [
+          "ce-c-4d"
+        ]
+      }
+    },
+    "/api/ce-c/provenance": {
+      "get": {
+        "description": "Verify the append-only SHA-256 Merkle provenance ledger.",
+        "operationId": "get_provenance_status_api_ce_c_provenance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Provenance Status Api Ce C Provenance Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Provenance Status",
+        "tags": [
+          "ce-c-4d"
+        ]
+      }
+    },
+    "/api/ce-c/temporal-frames": {
+      "get": {
+        "description": "Return 4D temporal frames (t0, t_now, t+n) with fail-closed gage-zero status.",
+        "operationId": "get_temporal_frames_api_ce_c_temporal_frames_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Temporal Frames Api Ce C Temporal Frames Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Temporal Frames",
+        "tags": [
+          "ce-c-4d"
+        ]
+      }
+    },
+    "/api/engineering/ras-results": {
+      "post": {
+        "description": "Validate and persist operator-supplied HEC-RAS model-output evidence.",
+        "operationId": "ingest_ras_results_api_engineering_ras_results_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RasResultsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ingest Ras Results Api Engineering Ras Results Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ingest Ras Results"
+      }
+    },
+    "/api/environmental/journal": {
+      "get": {
+        "operationId": "read_environmental_records_api_environmental_journal_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cellId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 15,
+                  "minLength": 15,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cellid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beforeRecordedAt",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "minLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beforerecordedat"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beforeRecordId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beforerecordid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Environmental Records Api Environmental Journal Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Environmental Records",
+        "tags": [
+          "Environmental journal"
+        ]
+      },
+      "post": {
+        "operationId": "append_environmental_record_api_environmental_journal_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentalRecordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Append Environmental Record Api Environmental Journal Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Append Environmental Record",
+        "tags": [
+          "Environmental journal"
+        ]
+      }
+    },
+    "/api/evidence/push": {
+      "post": {
+        "description": "Accept an evidence packet into the local outbox.\n\nValidates the packet SHA-256 against the canonical (sort_keys) JSON of the\npacket body. On mismatch, stores a quarantine record with the original\nclaimed digest and integrity warning. The response is an unsigned receipt\nof INTAKE ONLY \u2014 it never claims FEMA\nsubmission, acceptance, or approval.",
+        "operationId": "push_evidence_api_evidence_push_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidencePushRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Push Evidence Api Evidence Push Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Push Evidence"
+      }
+    },
+    "/api/geospatial/county/{fips}/floodplain": {
+      "get": {
+        "description": "Serve a county's flood-zone GeoJSON. Use ?limit=N to cap features.",
+        "operationId": "county_floodplain_api_geospatial_county__fips__floodplain_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fips",
+            "required": true,
+            "schema": {
+              "title": "Fips",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 5000,
+              "minimum": 0,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response County Floodplain Api Geospatial County  Fips  Floodplain Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "County Floodplain"
+      }
+    },
+    "/api/geospatial/county/{fips}/parcels": {
+      "get": {
+        "description": "Serve a county's parcel GeoJSON. Use ?limit=N to cap features.",
+        "operationId": "county_parcels_api_geospatial_county__fips__parcels_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fips",
+            "required": true,
+            "schema": {
+              "title": "Fips",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 5000,
+              "minimum": 0,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response County Parcels Api Geospatial County  Fips  Parcels Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "County Parcels"
+      }
+    },
+    "/api/geospatial/incident-layers": {
+      "get": {
+        "operationId": "incident_index_api_geospatial_incident_layers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Incident Index Api Geospatial Incident Layers Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Incident Index",
+        "tags": [
+          "incident-layers"
+        ]
+      }
+    },
+    "/api/geospatial/incident-layers/{layer_id}/geojson": {
+      "get": {
+        "operationId": "incident_geojson_api_geospatial_incident_layers__layer_id__geojson_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "layer_id",
+            "required": true,
+            "schema": {
+              "title": "Layer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Incident Geojson Api Geospatial Incident Layers  Layer Id  Geojson Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Incident Geojson",
+        "tags": [
+          "incident-layers"
+        ]
+      }
+    },
+    "/api/geospatial/posey/manifest": {
+      "get": {
+        "description": "Return the immutable registered Posey 2020 asset manifest.",
+        "operationId": "posey_manifest_api_geospatial_posey_manifest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Posey Manifest Api Geospatial Posey Manifest Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Posey Manifest"
+      }
+    },
+    "/api/geospatial/posey/parcels": {
+      "get": {
+        "description": "Serve verified public Posey parcel geometry with WTH record provenance.",
+        "operationId": "posey_parcel_geometry_api_geospatial_posey_parcels_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Posey Parcel Geometry Api Geospatial Posey Parcels Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Posey Parcel Geometry"
+      }
+    },
+    "/api/geospatial/posey/raster": {
+      "get": {
+        "description": "Stream a bounded Posey terrain/orthophoto raster from an allowlisted source.",
+        "operationId": "posey_raster_api_geospatial_posey_raster_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "in": "query",
+            "name": "width",
+            "required": false,
+            "schema": {
+              "default": 1024,
+              "title": "Width",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "height",
+            "required": false,
+            "schema": {
+              "default": 1024,
+              "title": "Height",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "terrain",
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Posey Raster"
+      }
+    },
+    "/api/geospatial/source-discovery": {
+      "get": {
+        "operationId": "source_discovery_api_geospatial_source_discovery_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Source Discovery Api Geospatial Source Discovery Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Source Discovery",
+        "tags": [
+          "source-discovery"
+        ]
+      }
+    },
+    "/api/hydrologic/nodes": {
+      "get": {
+        "description": "Serve the USACE hydrologic node registry example.\n\nRead-only. Null numerics mean 'not published by the authority' and must\nnever be interpolated or converted downstream.",
+        "operationId": "hydrologic_nodes_api_hydrologic_nodes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hydrologic Nodes Api Hydrologic Nodes Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Hydrologic Nodes"
+      }
+    },
+    "/api/hydrologic/posey/openmi-wse": {
+      "get": {
+        "description": "Expose one current USGS-derived WSE observation as an OpenMI-compatible envelope.",
+        "operationId": "posey_openmi_wse_api_hydrologic_posey_openmi_wse_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Posey Openmi Wse Api Hydrologic Posey Openmi Wse Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Posey Openmi Wse"
+      }
+    },
+    "/api/hydrologic/snapshot": {
+      "post": {
+        "description": "Fetch a one-time live snapshot of all registry gauges.\n\nUser-initiated only: this route performs no polling, keeps no schedule,\nand persists nothing. Values are USGS instantaneous observations as of\nthe fetch moment, marked provisional. Stations the upstream service does\nnot return are reported unavailable \u2014 never invented.",
+        "operationId": "hydrologic_snapshot_api_hydrologic_snapshot_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hydrologic Snapshot Api Hydrologic Snapshot Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Hydrologic Snapshot"
+      }
+    },
+    "/api/hydrologic/snapshot/stations": {
+      "get": {
+        "description": "Static registry behind the snapshot button. No live data here.",
+        "operationId": "hydrologic_snapshot_stations_api_hydrologic_snapshot_stations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hydrologic Snapshot Stations Api Hydrologic Snapshot Stations Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Hydrologic Snapshot Stations"
+      }
+    },
+    "/api/ledger/append": {
+      "post": {
+        "description": "Append a model/evidence artifact to the local audit ledger only after human authorization.",
+        "operationId": "ledger_append_api_ledger_append_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerAppendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ledger Append Api Ledger Append Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ledger Append"
+      }
+    },
+    "/api/twins/{asset_id}": {
+      "get": {
+        "description": "Expose a twin reference only, until actual observation/state evidence exists.",
+        "operationId": "get_twin_api_twins__asset_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Twin Api Twins  Asset Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Twin",
+        "tags": [
+          "regional-asset-registry"
+        ]
+      }
+    },
+    "/api/v1/converters/cityjson-lod": {
+      "post": {
+        "description": "Convert a footprint + elevation record into a CityJSON 2.0 LOD0-LOD4 object.",
+        "operationId": "convert_cityjson_lod_api_v1_converters_cityjson_lod_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CityJsonLodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Convert Cityjson Lod Api V1 Converters Cityjson Lod Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Convert Cityjson Lod",
+        "tags": [
+          "nld-and-lod"
+        ]
+      }
+    },
+    "/api/v1/geodesy/station-datums": {
+      "get": {
+        "description": "Return the SHA-256-verified Tri-State station NAVD88/NGVD29 datum registry.",
+        "operationId": "get_station_datums_api_v1_geodesy_station_datums_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Station Datums Api V1 Geodesy Station Datums Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Station Datums",
+        "tags": [
+          "geodesy"
+        ]
+      }
+    },
+    "/api/v1/geodesy/station-datums/{site_no}/verify": {
+      "get": {
+        "description": "Verify a station's NAVD88 datum live against USGS OGC + NWS NWPS (fail-closed on NGVD29-only).",
+        "operationId": "verify_station_datum_api_v1_geodesy_station_datums__site_no__verify_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_no",
+            "required": true,
+            "schema": {
+              "title": "Site No",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Verify Station Datum Api V1 Geodesy Station Datums  Site No  Verify Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Station Datum",
+        "tags": [
+          "geodesy"
+        ]
+      }
+    },
+    "/api/v1/indiana-dnr/best-available": {
+      "get": {
+        "description": "Query Indiana DNR Best Available Floodplain polygons read-only (EPSG:26916 -> GeoJSON).",
+        "operationId": "get_indiana_dnr_best_available_api_v1_indiana_dnr_best_available_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "min_lon",
+            "required": true,
+            "schema": {
+              "title": "Min Lon",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_lat",
+            "required": true,
+            "schema": {
+              "title": "Min Lat",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_lon",
+            "required": true,
+            "schema": {
+              "title": "Max Lon",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_lat",
+            "required": true,
+            "schema": {
+              "title": "Max Lat",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 2000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Indiana Dnr Best Available Api V1 Indiana Dnr Best Available Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Indiana Dnr Best Available",
+        "tags": [
+          "nld-and-lod"
+        ]
+      }
+    },
+    "/api/v1/indiana-dnr/efara-triage": {
+      "post": {
+        "description": "Fail-closed INFIP 2.0 eFARA & freeboard screening (requires NAVD88).",
+        "operationId": "post_indiana_dnr_efara_triage_api_v1_indiana_dnr_efara_triage_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EfaraTriageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Post Indiana Dnr Efara Triage Api V1 Indiana Dnr Efara Triage Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Indiana Dnr Efara Triage",
+        "tags": [
+          "nld-and-lod"
+        ]
+      }
+    },
+    "/api/v1/lod/spec": {
+      "get": {
+        "description": "Return canonical OGC CityGML 3.0 / CityJSON 2.0 LOD0-LOD4 specification matrix.",
+        "operationId": "get_lod_specification_api_v1_lod_spec_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Lod Specification Api V1 Lod Spec Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Lod Specification",
+        "tags": [
+          "nld-and-lod"
+        ]
+      }
+    },
+    "/api/v1/nld/levees": {
+      "get": {
+        "description": "Query public USACE National Levee Database (NLD2) systems read-only.",
+        "operationId": "get_nld_levees_api_v1_nld_levees_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "IN",
+              "maxLength": 2,
+              "minLength": 2,
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "county",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "County"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Nld Levees Api V1 Nld Levees Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Nld Levees",
+        "tags": [
+          "nld-and-lod"
+        ]
+      }
+    },
+    "/api/v1/solvers/2d/run": {
+      "post": {
+        "description": "Execute coupled SCS-CN hydrology + 2D diffusive-wave hydraulics (or Itzi CLI).",
+        "operationId": "run_2d_scenario_api_v1_solvers_2d_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Scenario2DRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Run 2D Scenario Api V1 Solvers 2D Run Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run 2D Scenario",
+        "tags": [
+          "solvers"
+        ]
+      }
+    },
+    "/api/v1/solvers/catalog": {
+      "get": {
+        "description": "Return all available open-source / public-domain solvers and their runtime status.",
+        "operationId": "get_solvers_catalog_api_v1_solvers_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Solvers Catalog Api V1 Solvers Catalog Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Solvers Catalog",
+        "tags": [
+          "solvers"
+        ]
+      }
+    },
+    "/api/v1/solvers/geotech/bishop": {
+      "post": {
+        "description": "Run Bishop simplified-method slope stability check for levee/bank slices.",
+        "operationId": "run_bishop_slope_api_v1_solvers_geotech_bishop_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BishopGeotechRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Run Bishop Slope Api V1 Solvers Geotech Bishop Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Bishop Slope",
+        "tags": [
+          "solvers"
+        ]
+      }
+    },
+    "/api/v1/solvers/hecras/inspect": {
+      "post": {
+        "description": "Inspect an operator-supplied HEC-RAS .hdf result file inside the workspace (fail-closed, no synthetic fallback).",
+        "operationId": "inspect_hecras_hdf_api_v1_solvers_hecras_inspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HecRasInspectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Inspect Hecras Hdf Api V1 Solvers Hecras Inspect Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect Hecras Hdf",
+        "tags": [
+          "solvers"
+        ]
+      }
+    },
+    "/api/webhooks/gauge-ingest": {
+      "post": {
+        "description": "Accept gauge readings into quarantine.\n\nEvery reading is provenance-hashed and written to the quarantine dir.\nNothing here is authoritative: human_review_required is always true.\n\nThe request body is streamed with a hard byte cap (413 on exceed) so a\nsingle webhook call cannot force unbounded disk writes.",
+        "operationId": "gauge_ingest_api_webhooks_gauge_ingest_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Gauge Ingest Api Webhooks Gauge Ingest Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Gauge Ingest"
+      }
+    },
+    "/evidence/lock-packet": {
+      "post": {
+        "operationId": "create_lock_packet_evidence_lock_packet_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceLockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceLockResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Lock Packet",
+        "tags": [
+          "evidence-lock"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
       }
     }
   }
