@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0.0",
+  "verified_date": "2026-12-17",
+  "title": "Indiana DNR Best Available Floodplain, INFIP, INAFSM & FEMA Reference Registry",
+  "authority_warning": "Indiana DNR Best Available Floodplain data (source_dnr=IDNR_MR / IDNR_ZONEA) do NOT meet requirements for publication in official FEMA FIRMs/NFHL. Keep strictly separate from FEMA effective NFHL regulatory determinations.",
+  "live_rest_services": [
+    {
+      "id": "idnr-best-available-floodhazard-prod",
+      "name": "FloodHazard_BestAvai_DNR_Water_PROD (FeatureServer Layer 0)",
+      "url": "https://gisdata.in.gov/server/rest/services/Hosted/FloodHazard_BestAvai_DNR_Water_PROD/FeatureServer/0",
+      "service_item_id": "736e24139eb04173acffe8e9fb4764ef",
+      "crs_epsg": 26916,
+      "units": "esriMeters",
+      "max_record_count": 2000,
+      "supported_formats": [
+        "JSON",
+        "geoJSON",
+        "PBF"
+      ],
+      "source_dnr_codes": {
+        "NFHL": "FEMA Zone AE / Administrative / Riverine Floodway",
+        "IDNR_MR": "DNR Detailed or Approximate Floodway (state-modeled)",
+        "IDNR_ZONEA": "DNR Approximate Floodway (Zone A quality study)"
+      },
+      "coverage_note": "18,000+ stream miles of Zone A quality studies with BFEs & floodways."
+    }
+  ],
+  "companion_datasets": [
+    {
+      "id": "idnr-flood-elevation-pts",
+      "name": "Flood_Elevation_Pts_DNR_Water",
+      "vertical_datum": "NAVD88",
+      "horizontal_crs": "NAD83 / UTM Zone 16N (EPSG:26916, meters)",
+      "source_page": "https://www.in.gov/dnr/water/surface-water/indiana-floodplain-mapping/the-indiana-best-available-floodplain-mapping/"
+    }
+  ],
+  "portals_and_applications": [
+    {
+      "id": "indianamap-best-available",
+      "url": "https://www.indianamap.org/datasets/INMap::floodhazard-bestavai-dnr-water-prod/explore?showTable=true",
+      "role": "IndianaMap explore/table viewer"
+    },
+    {
+      "id": "infip-experience-efara",
+      "url": "https://experience.arcgis.com/experience/8bf315c8212f44c387f528be429327c5",
+      "role": "INFIP Experience \u2014 generates official eFARA PDF reports (with Request a Review of Determination on p. 3)"
+    },
+    {
+      "id": "idnr-legacy-webapp",
+      "url": "https://gisdata.in.gov/portal/apps/webappviewer/index.html?id=7039bc8214154fd299da631f969064ea",
+      "role": "Legacy WebAppViewer used for address/lat-lon floodplain lookup & INDOT docs"
+    },
+    {
+      "id": "idnr-dowunity",
+      "url": "https://dowunity.dnr.in.gov/",
+      "role": "Indiana DNR Division of Water portal (registered reference)"
+    },
+    {
+      "id": "fema-hub-idnr-mirror",
+      "url": "https://gis-fema.hub.arcgis.com/maps/bc9a83f16d76421b98bedd85da8f2f81/explore",
+      "role": "FEMA Hub mirror of IDNR Best Available layer (NOT effective FEMA NFHL)"
+    },
+    {
+      "id": "idnr-floodplain-mapping",
+      "url": "https://www.in.gov/dnr/water/surface-water/indiana-floodplain-mapping/",
+      "role": "IDNR CTP mapping hub"
+    },
+    {
+      "id": "idnr-floodplain-faqs",
+      "url": "https://www.in.gov/dnr/water/surface-water/indiana-floodplain-mapping/indiana-floodplain-mapping-faqs/",
+      "role": "FIRM update lifecycle (Discovery, CCO, 90-day appeal, LFD 6-month adoption)"
+    },
+    {
+      "id": "idnr-infip-2-pdf",
+      "url": "https://secure.in.gov/dnr/water/files/wa-INFIP-2-0.pdf",
+      "role": "INFIP 2.0 user guide PDF"
+    },
+    {
+      "id": "fema-indiana",
+      "url": "https://www.fema.gov/states/indiana",
+      "role": "FEMA Indiana state portal"
+    },
+    {
+      "id": "fema-flood-maps",
+      "url": "https://www.fema.gov/flood-maps",
+      "role": "FEMA official flood maps entry"
+    },
+    {
+      "id": "inafsm-home",
+      "url": "https://www.inafsm.org/",
+      "role": "Indiana Association for Floodplain and Stormwater Management"
+    },
+    {
+      "id": "inafsm-flood-data",
+      "url": "https://www.inafsm.org/flood-information-and-data",
+      "role": "Indiana H&H Model Library, Quick Guide (2025), Technical Bulletins, Model Ordinance"
+    },
+    {
+      "id": "inafsm-portal-pdf",
+      "url": "https://www.inafsm.org/assets/Conference/2022/portal.pdf",
+      "role": "INAFSM 2022 Conference portal guide"
+    },
+    {
+      "id": "indy-flood-mgmt",
+      "url": "https://www.indy.gov/activity/flood-management",
+      "role": "Marion County floodplain management & public flood-safety reference"
+    }
+  ],
+  "statutory_notes_indiana": [
+    {
+      "bill": "HEA 1401 (IC 14-28-3)",
+      "summary": "DNR must update portal within 90 days of law/rule changes and notify affected property owners within 90 days of Best Available layer changes and prior to FEMA submission."
+    },
+    {
+      "bill": "SEA 242",
+      "summary": "Repealed IC 14-28-1-40 (removed state mandate requiring local floodplain administrators to use DNR Best Available mapping instead of effective FIRMs)."
+    },
+    {
+      "bill": "SEA 140 (IC 14-28-1-22)",
+      "summary": "Modified logjam permit exemptions and public-entity property ownership rules."
+    }
+  ]
+}

@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from backend.adapters.indiana_dnr_best_available import query_idnr_best_available_bbox
 from backend.adapters.nld_levee_adapter import query_nld_systems
 from backend.converters.lod_converter import LOD_SPECIFICATION_MATRIX, convert_building_to_cityjson
 
@@ -66,3 +67,24 @@ def convert_cityjson_lod(payload: CityJsonLodRequest) -> dict[str, Any]:
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/indiana-dnr/best-available")
+def get_indiana_dnr_best_available(
+    min_lon: float = Query(...),
+    min_lat: float = Query(...),
+    max_lon: float = Query(...),
+    max_lat: float = Query(...),
+    limit: int = Query(default=100, ge=1, le=2000),
+) -> dict[str, Any]:
+    """Query Indiana DNR Best Available Floodplain polygons read-only (EPSG:26916 -> GeoJSON)."""
+    try:
+        return query_idnr_best_available_bbox(
+            min_lon=min_lon,
+            min_lat=min_lat,
+            max_lon=max_lon,
+            max_lat=max_lat,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
