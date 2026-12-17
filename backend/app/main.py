@@ -35,6 +35,7 @@ from backend.geospatial.source_discovery import router as geospatial_source_disc
 from backend.api.v1.ce_c import router as ce_c_router
 from backend.api.v1.solver_2d import router as solver_2d_router
 from backend.api.v1.geodesy import router as geodesy_router
+from backend.api.v1.nld_and_lod import router as nld_and_lod_router
 
 import httpx
 
@@ -213,6 +214,7 @@ app.include_router(geospatial_source_discovery_router)
 app.include_router(ce_c_router)
 app.include_router(solver_2d_router)
 app.include_router(geodesy_router)
+app.include_router(nld_and_lod_router)
 
 
 

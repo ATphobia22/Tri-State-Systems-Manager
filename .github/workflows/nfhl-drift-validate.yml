@@ -1,0 +1,60 @@
+name: FEMA NFHL Schema Drift Validation
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-nfhl-schema:
+    name: Validate FEMA NFHL MapServer metadata (Layer 28 S_FLD_HAZ_AR)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Query public FEMA NFHL MapServer REST metadata
+        id: nfhl_check
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/nfhl
+          url="https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer?f=json"
+          layer_url="https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28?f=json"
+          curl --silent --show-error --fail --retry 3 --max-time 30 "$url" -o artifacts/nfhl/nfhl-mapserver.json
+          curl --silent --show-error --fail --retry 3 --max-time 30 "$layer_url" -o artifacts/nfhl/nfhl-layer28.json
+          python3 - << 'PY'
+          import hashlib, json
+          from datetime import datetime, timezone
+          with open("artifacts/nfhl/nfhl-mapserver.json", "r", encoding="utf-8") as f:
+              svc = json.load(f)
+          with open("artifacts/nfhl/nfhl-layer28.json", "r", encoding="utf-8") as f:
+              l28 = json.load(f)
+          layer_ids = {l.get("id") for l in svc.get("layers", [])}
+          assert 28 in layer_ids, f"Layer 28 (S_FLD_HAZ_AR) missing from NFHL MapServer! Found: {sorted(layer_ids)}"
+          fields = [fld.get("name") for fld in l28.get("fields", [])]
+          required = {"FLD_ZONE", "ZONE_SUBTY", "SFHA_TF"}
+          missing = sorted(required - set(fields))
+          assert not missing, f"Missing required NFHL Layer 28 fields: {missing}"
+          receipt = {
+              "checked_at_utc": datetime.now(timezone.utc).isoformat(),
+              "service_url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "layer_28_name": l28.get("name"),
+              "layer_count": len(layer_ids),
+              "layer_28_field_count": len(fields),
+              "required_fields_present": sorted(required),
+              "service_sha256": hashlib.sha256(open("artifacts/nfhl/nfhl-mapserver.json", "rb").read()).hexdigest(),
+              "layer_28_sha256": hashlib.sha256(open("artifacts/nfhl/nfhl-layer28.json", "rb").read()).hexdigest(),
+          }
+          with open("artifacts/nfhl/nfhl-drift-receipt.json", "w", encoding="utf-8") as out:
+              json.dump(receipt, out, indent=2)
+          print(json.dumps(receipt, indent=2))
+          PY
+
+      - name: Upload NFHL drift receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nfhl-drift-receipt
+          path: artifacts/nfhl/nfhl-drift-receipt.json
+          retention-days: 30

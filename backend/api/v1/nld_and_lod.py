@@ -1,0 +1,68 @@
+"""FastAPI router for USACE NLD2 levees and OGC CityJSON 2.0 LOD0-LOD4 conversion."""
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from backend.adapters.nld_levee_adapter import query_nld_systems
+from backend.converters.lod_converter import LOD_SPECIFICATION_MATRIX, convert_building_to_cityjson
+
+router = APIRouter(prefix="/api/v1", tags=["nld-and-lod"])
+
+
+class CityJsonLodRequest(BaseModel):
+    building_id: str = Field(..., min_length=1, max_length=128)
+    footprint_xy: list[list[float]] = Field(..., min_length=3)
+    base_elevation_ft: float
+    roof_height_ft: float | None = None
+    target_lod: str = Field(default="1", pattern=r"^[0-4]$")
+    crs_epsg: int = Field(default=2966)
+    height_provenance: str = Field(default="DERIVED_SCREENING")
+    roof_type: str = Field(default="flat")
+
+
+@router.get("/nld/levees")
+def get_nld_levees(
+    state: str = Query(default="IN", min_length=2, max_length=2),
+    county: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """Query public USACE National Levee Database (NLD2) systems read-only."""
+    try:
+        return query_nld_systems(state=state, county=county, query_text=q)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/lod/spec")
+def get_lod_specification() -> dict[str, Any]:
+    """Return canonical OGC CityGML 3.0 / CityJSON 2.0 LOD0-LOD4 specification matrix."""
+    return {
+        "standard": "OGC CityGML 3.0 / CityJSON 2.0.2 / 3D Tiles 1.1",
+        "references": [
+            "https://www.ogc.org/standards/citygml/",
+            "https://www.cityjson.org/specs/",
+            "https://docs.ogc.org/cs/22-025r4/22-025r4.html",
+        ],
+        "levels": LOD_SPECIFICATION_MATRIX,
+    }
+
+
+@router.post("/converters/cityjson-lod")
+def convert_cityjson_lod(payload: CityJsonLodRequest) -> dict[str, Any]:
+    """Convert a footprint + elevation record into a CityJSON 2.0 LOD0-LOD4 object."""
+    try:
+        return convert_building_to_cityjson(
+            building_id=payload.building_id,
+            footprint_xy=payload.footprint_xy,
+            base_elevation_ft=payload.base_elevation_ft,
+            roof_height_ft=payload.roof_height_ft,
+            target_lod=payload.target_lod,
+            crs_epsg=payload.crs_epsg,
+            height_provenance=payload.height_provenance,
+            roof_type=payload.roof_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
