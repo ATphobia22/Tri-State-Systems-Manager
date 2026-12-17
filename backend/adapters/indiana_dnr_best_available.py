@@ -118,3 +118,107 @@ def query_idnr_best_available_bbox(
             json.dumps(result, sort_keys=True, separators=(",", ":")).encode("utf-8")
         ).hexdigest()
         return result
+
+
+def evaluate_efara_triage(
+    *,
+    lowest_floor_ft: float,
+    bfe_ft: float | None = None,
+    vertical_datum: str = "NAVD88",
+    source_dnr: str | None = None,
+    nearest_fep_same_stream: bool = True,
+    has_delineated_floodway: bool = True,
+    has_mapped_floodplain: bool = True,
+    in_other_stream_floodplain_without_floodway: bool = False,
+    upstream_drainage_sqmi: float | None = None,
+    fld_zone: str | None = None,
+    freeboard_required_ft: float = 2.0,
+    has_basement: bool = False,
+    map_scale: int = 12000,
+) -> dict[str, Any]:
+    """Fail-closed Indiana DNR INFIP 2.0 eFARA & freeboard screening helper.
+
+    Derived from Indiana DNR Division of Water INFIP 2.0 Presentation & Quick Guide
+    (portal.pdf, Sept 2022) and Indiana statutory context (IC 14-28-1, SEA 242).
+    """
+    import math
+
+    if not isinstance(lowest_floor_ft, (int, float)) or not math.isfinite(lowest_floor_ft):
+        raise ValueError("lowest_floor_ft must be a finite number")
+    if bfe_ft is not None and (not isinstance(bfe_ft, (int, float)) or not math.isfinite(bfe_ft)):
+        raise ValueError("bfe_ft must be a finite number when provided")
+    if not isinstance(freeboard_required_ft, (int, float)) or not math.isfinite(freeboard_required_ft) or freeboard_required_ft < 0:
+        raise ValueError("freeboard_required_ft must be a finite non-negative number")
+    if map_scale not in {6000, 12000, 24000}:
+        raise ValueError("map_scale must be one of 6000, 12000, or 24000 (INFIP 2.0 options)")
+
+    datum_norm = (vertical_datum or "").strip().upper()
+    if datum_norm != "NAVD88":
+        raise ValueError(
+            f"Fail-closed datum guard: eFARA screening requires NAVD88 (got '{vertical_datum}'). "
+            "Convert elevations explicitly before screening."
+        )
+
+    dnr_review_triggers: list[str] = []
+    if bfe_ft is None:
+        dnr_review_triggers.append("BFE_UNAVAILABLE_ON_PAGE_1")
+    if not nearest_fep_same_stream:
+        dnr_review_triggers.append("NEAREST_FEP_DIFFERENT_STREAM")
+    if not has_delineated_floodway:
+        dnr_review_triggers.append("NO_DELINEATED_FLOODWAY")
+    if not has_mapped_floodplain:
+        dnr_review_triggers.append("STREAM_HAS_NO_MAPPED_FLOODPLAIN")
+    if in_other_stream_floodplain_without_floodway:
+        dnr_review_triggers.append("OTHER_STREAM_FLOODPLAIN_WITHOUT_OWN_FLOODWAY")
+
+    zone_norm = (fld_zone or "").strip().upper()
+    fara_triggers: list[str] = []
+    if zone_norm == "A" or zone_norm.startswith("ZONE A"):
+        fara_triggers.append("ZONE_A_AREA")
+    if not has_mapped_floodplain:
+        fara_triggers.append("UNMAPPED_FLOOD_PRONE_AREA")
+    if upstream_drainage_sqmi is not None and math.isfinite(upstream_drainage_sqmi) and upstream_drainage_sqmi > 1.0:
+        fara_triggers.append("UPSTREAM_DRAINAGE_OVER_1_SQMI")
+
+    freeboard_margin_ft: float | None = None
+    meets_freeboard: bool | None = None
+    if bfe_ft is not None:
+        freeboard_margin_ft = round(float(lowest_floor_ft) - float(bfe_ft), 3)
+        meets_freeboard = freeboard_margin_ft >= float(freeboard_required_ft)
+
+    authority_class = classify_idnr_source(source_dnr)
+    result: dict[str, Any] = {
+        "epistemic_class": "DERIVED",
+        "human_authority_final": True,
+        "authority_class": authority_class,
+        "vertical_datum": "NAVD88",
+        "map_scale": map_scale,
+        "lowest_floor_ft_navd88": float(lowest_floor_ft),
+        "bfe_ft_navd88": float(bfe_ft) if bfe_ft is not None else None,
+        "has_basement_note": (
+            "Basement counts as lowest floor for local freeboard screening." if has_basement else None
+        ),
+        "freeboard_required_ft": float(freeboard_required_ft),
+        "freeboard_margin_ft": freeboard_margin_ft,
+        "meets_freeboard_screening": meets_freeboard,
+        "requires_dnr_staff_review": len(dnr_review_triggers) > 0,
+        "dnr_staff_review_triggers": dnr_review_triggers,
+        "fara_recommended": len(fara_triggers) > 0,
+        "fara_triggers": fara_triggers,
+        "insurance_notice": (
+            "ONLY the currently effective FEMA FIRM/NFHL governs mandatory flood insurance. "
+            "Indiana DNR Best Available Floodplain Layer (BAFL) does NOT relieve mandatory coverage."
+        ),
+        "contacts": {
+            "indiana_dnr_water_email": "water_inquiry@dnr.IN.gov",
+            "indiana_dnr_infip_email": "infipinquiry@dnr.IN.gov",
+            "indiana_dnr_phone": "1-877-928-3755 (option 1) / 317-232-4160",
+            "fema_loma_oas_phone": "1-877-336-2627",
+            "usace_louisville_regulatory_phone": "(502) 315-6686",
+        },
+        "source_reference": "https://www.inafsm.org/assets/Conference/2022/portal.pdf",
+    }
+    result["payload_sha256"] = hashlib.sha256(
+        json.dumps(result, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return result

@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from backend.adapters.indiana_dnr_best_available import query_idnr_best_available_bbox
+from backend.adapters.indiana_dnr_best_available import evaluate_efara_triage, query_idnr_best_available_bbox
 from backend.adapters.nld_levee_adapter import query_nld_systems
 from backend.converters.lod_converter import LOD_SPECIFICATION_MATRIX, convert_building_to_cityjson
 
@@ -88,3 +88,28 @@ def get_indiana_dnr_best_available(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class EfaraTriageRequest(BaseModel):
+    lowest_floor_ft: float
+    bfe_ft: float | None = None
+    vertical_datum: str = Field(default="NAVD88")
+    source_dnr: str | None = None
+    nearest_fep_same_stream: bool = True
+    has_delineated_floodway: bool = True
+    has_mapped_floodplain: bool = True
+    in_other_stream_floodplain_without_floodway: bool = False
+    upstream_drainage_sqmi: float | None = None
+    fld_zone: str | None = None
+    freeboard_required_ft: float = Field(default=2.0, ge=0.0)
+    has_basement: bool = False
+    map_scale: int = Field(default=12000)
+
+
+@router.post("/indiana-dnr/efara-triage")
+def post_indiana_dnr_efara_triage(payload: EfaraTriageRequest) -> dict[str, Any]:
+    """Fail-closed INFIP 2.0 eFARA & freeboard screening (requires NAVD88)."""
+    try:
+        return evaluate_efara_triage(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
