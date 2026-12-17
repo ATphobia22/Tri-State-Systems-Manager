@@ -31,9 +31,12 @@ test('Vite resolves to a release patched against GHSA-p4f5-76q4-ffq7', () => {
   assert.equal(lock.packages[''].devDependencies.vite, manifest.devDependencies.vite);
 });
 
-test('Rolldown resolves the patched native bundler used by Vite 8.3.x', () => {
+test('Rolldown resolves a patched native bundler (>=1.2.17) used by Vite', () => {
   const bundler = lock.packages['node_modules/rolldown'];
   assert.ok(bundler, 'Rolldown must exist in the npm lock');
   assert.ok(atLeast(bundler.version, '1.2.17'), 'Rolldown 1.2.16 predates the security fix');
-  assert.match(lock.packages['node_modules/vite'].dependencies.rolldown, /1\.2\.(1[7-9]|[2-9]\d)/);
+  const declared = lock.packages['node_modules/vite'].dependencies.rolldown;
+  const match = /^[\^~]?(\d+\.\d+\.\d+)$/.exec(declared ?? '');
+  assert.ok(match, `Rolldown range must resolve to a concrete >=1.2.17 version (got ${declared})`);
+  assert.ok(atLeast(match[1], '1.2.17'), `Vite declares vulnerable Rolldown range: ${declared}`);
 });
