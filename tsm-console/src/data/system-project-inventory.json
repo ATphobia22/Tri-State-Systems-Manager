@@ -231,12 +231,12 @@
   },
   {
     "id": "itzi",
-    "name": "Itz\u00ef 2D + Manning/SCS-CN",
+    "name": "Itzï 2D + Manning/SCS-CN",
     "category": "Hydrology, Hydraulics & Gov Data",
     "license": "GPL-2.0+",
     "status": "BACKEND_ADAPTER",
     "defaultEnabled": true,
-    "role": "Deterministic 2D diffusive-wave + SCS-CN & optional Itz\u00ef CLI",
+    "role": "Deterministic 2D diffusive-wave + SCS-CN & optional Itzï CLI",
     "url": "https://www.itzi.org/"
   },
   {
@@ -478,5 +478,55 @@
     "defaultEnabled": true,
     "role": "Parse Gate, CodeQL, secret scan, NFHL drift & Pages attestation",
     "url": "https://github.com/ATphobia22/Tri-State-Systems-Manager/actions"
+  },
+  {
+    "id": "protocol_buffers",
+    "name": "Protocol Buffers (openmi / engineering / evidence_artifact)",
+    "category": "Data Exchange & Binary Schemas",
+    "license": "BSD-3-Clause",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Typed wire schemas for OpenMI exchange items, evidence artifacts, SHA-256 digests, and Meshtastic telemetry",
+    "url": "https://github.com/protocolbuffers/protobuf"
+  },
+  {
+    "id": "flatbuffers",
+    "name": "FlatBuffers (Zero-Copy Binary Arrays)",
+    "category": "Data Exchange & Binary Schemas",
+    "license": "Apache-2.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Transitive in lockfile; candidate zero-copy format for bulk 3DEP terrain, 2.55M FEPs, and 4D hydraulic frames",
+    "url": "https://github.com/google/flatbuffers"
+  },
+  {
+    "id": "citygml_cityjson_lod",
+    "name": "OGC CityGML 3.0 / CityJSON 2.0.2 (LOD0–LOD4)",
+    "category": "3D Tiles, Geospatial & Modeling",
+    "license": "Apache-2.0",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Building footprint-to-CityJSON 2.0 LOD0–LOD4 converter & spec matrix in backend/converters/lod_converter.py",
+    "url": "https://www.cityjson.org/specs/"
+  },
+  {
+    "id": "drawio_skill",
+    "name": "draw.io Architecture Diagrams (drawio-skill)",
+    "category": "Assurance, Testing & Release",
+    "license": "MIT",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Editable, CI-testable architecture diagrams generated from Protobuf, OpenAPI, and PostGIS SQL",
+    "url": "https://github.com/Agents365-ai/drawio-skill"
+  },
+  {
+    "id": "grpcurl",
+    "name": "grpcurl",
+    "category": "Assurance, Testing & Release",
+    "license": "MIT",
+    "status": "CLI_OPTIONAL",
+    "defaultEnabled": false,
+    "role": "Optional CLI smoke-test tool for future gRPC / ConnectRPC endpoints exposing openmi.proto",
+    "url": "https://github.com/fullstorydev/grpcurl"
   }
 ]
