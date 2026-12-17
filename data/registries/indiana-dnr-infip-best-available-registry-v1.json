@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "verified_date": "2026-12-17",
   "title": "Indiana DNR Best Available Floodplain, INFIP, INAFSM & FEMA Reference Registry",
   "authority_warning": "Indiana DNR Best Available Floodplain data (source_dnr=IDNR_MR / IDNR_ZONEA) do NOT meet requirements for publication in official FEMA FIRMs/NFHL. Keep strictly separate from FEMA effective NFHL regulatory determinations.",
@@ -22,7 +22,7 @@
         "IDNR_MR": "DNR Detailed or Approximate Floodway (state-modeled)",
         "IDNR_ZONEA": "DNR Approximate Floodway (Zone A quality study)"
       },
-      "coverage_note": "18,000+ stream miles of Zone A quality studies with BFEs & floodways."
+      "coverage_note": "Completed in 2018; nearly 19,000 stream miles mapped/modeled with 2,550,000 Flood Elevation Points (FEPs) spaced at 50-foot intervals along stream centerlines and overbanks (or lake boundaries), referenced to NAVD88. Updated regularly and on demand."
     }
   ],
   "companion_datasets": [
@@ -31,7 +31,13 @@
       "name": "Flood_Elevation_Pts_DNR_Water",
       "vertical_datum": "NAVD88",
       "horizontal_crs": "NAD83 / UTM Zone 16N (EPSG:26916, meters)",
-      "source_page": "https://www.in.gov/dnr/water/surface-water/indiana-floodplain-mapping/the-indiana-best-available-floodplain-mapping/"
+      "source_page": "https://www.in.gov/dnr/water/surface-water/indiana-floodplain-mapping/the-indiana-best-available-floodplain-mapping/",
+      "point_count": 2550000,
+      "spacing_feet": 50,
+      "stream_miles_approx": 19000,
+      "completed_year": 2018,
+      "placement": "Along stream centerlines and overbanks (or lake boundaries)",
+      "update_cadence": "Updated regularly and on demand"
     }
   ],
   "portals_and_applications": [
@@ -43,7 +49,7 @@
     {
       "id": "infip-experience-efara",
       "url": "https://experience.arcgis.com/experience/8bf315c8212f44c387f528be429327c5",
-      "role": "INFIP Experience \u2014 generates official eFARA PDF reports (with Request a Review of Determination on p. 3)"
+      "role": "INFIP Experience — generates official eFARA PDF reports (with Request a Review of Determination on p. 3)"
     },
     {
       "id": "idnr-legacy-webapp",
@@ -112,6 +118,10 @@
       "summary": "DNR must update portal within 90 days of law/rule changes and notify affected property owners within 90 days of Best Available layer changes and prior to FEMA submission."
     },
     {
+      "bill": "IC 14-28-1-40 (historical, July 1, 2022)",
+      "summary": "Referenced in the Sept 2022 INFIP 2.0 guide (portal.pdf): originally required local floodplain administrators to use Indiana DNR BAFL. Subsequently repealed by SEA 242."
+    },
+    {
       "bill": "SEA 242",
       "summary": "Repealed IC 14-28-1-40 (removed state mandate requiring local floodplain administrators to use DNR Best Available mapping instead of effective FIRMs)."
     },
@@ -119,5 +129,82 @@
       "bill": "SEA 140 (IC 14-28-1-22)",
       "summary": "Modified logjam permit exemptions and public-entity property ownership rules."
     }
-  ]
+  ],
+  "source_document": {
+    "title": "INFIP 2.0 Presentation & Quick Guide (Indiana DNR Division of Water)",
+    "filename": "portal.pdf",
+    "date": "2022-09",
+    "presenters": [
+      "Doug Wagner, CFM",
+      "Alysson Oliger"
+    ],
+    "url": "https://www.inafsm.org/assets/Conference/2022/portal.pdf",
+    "pages": 25
+  },
+  "bafl_vs_fema_firm": {
+    "flood_insurance_determinations": "ONLY the currently effective FEMA FIRM / NFHL may be used.",
+    "mandatory_insurance_relief": "BAFL does NOT relieve mandatory flood insurance coverage.",
+    "detailed_study_equivalence": "BAFL does not meet full requirements of a detailed FEMA study.",
+    "fara_triggers": [
+      "Zone A areas",
+      "Unmapped flood-prone areas",
+      "Sites with upstream drainage area greater than 1 square mile"
+    ]
+  },
+  "efara_workflow": {
+    "portal_url": "https://experience.arcgis.com/experience/8bf315c8212f44c387f528be429327c5",
+    "vanity_url": "https://infip.dnr.IN.gov",
+    "geoprocessing_job": "CreateINFIPReport",
+    "output_artifact": "INFIPReportPDF",
+    "map_scale_options": [
+      6000,
+      12000,
+      24000
+    ],
+    "steps": [
+      "Zoom in on the target site until Flood Elevation Points (FEPs) appear.",
+      "Open the FARA Report Generator widget.",
+      "Place a Point of Interest (POI) at the site.",
+      "Select MapScale (6000, 12000, or 24000) and click Run.",
+      "Download the generated INFIPReportPDF (delete previous point via red trash can before running a new site)."
+    ],
+    "dnr_staff_review_triggers": [
+      "Base Flood Elevation (BFE) on page 1 is unavailable.",
+      "Nearest FEP belongs to a different stream.",
+      "No delineated floodway exists at the site.",
+      "Stream has no mapped floodplain.",
+      "Site lies in the mapped floodplain of a different stream without its own floodway."
+    ]
+  },
+  "permitting_and_contacts": {
+    "indiana_dnr_division_of_water": {
+      "general_email": "water_inquiry@dnr.IN.gov",
+      "infip_email": "infipinquiry@dnr.IN.gov",
+      "toll_free_phone": "1-877-928-3755 (option 1)",
+      "direct_phone": "317-232-4160",
+      "flood_control_act": "IC 14-28-1 (permit required for construction, fill, or excavation in a floodway)",
+      "permit_info_url": "https://www.in.gov/dnr/water/2455.htm",
+      "e_application_url": "https://www.in.gov/dnr/water/4998.htm",
+      "historical_enhanced_access_fee_usd": 15.0,
+      "local_freeboard_note": "Local ordinances may require lowest floor (including basement) >= 2 ft above BFE."
+    },
+    "community_better_data_submissions": {
+      "email": "water_inquiry@dnr.IN.gov",
+      "accepted_types": [
+        "Surveyed Cross-Sections",
+        "Bridges/Culverts",
+        "Other locally verified engineering data"
+      ]
+    },
+    "fema_loma_oas": {
+      "description": "Letter of Map Amendment - Out As Shown: no elevation certificate required when structure is clearly outside the SFHA on the effective FIRM.",
+      "instructions_url": "http://www.fema.gov/mt-ez-form-instructions",
+      "phone": "1-877-336-2627"
+    },
+    "usace_louisville_district_regulatory": {
+      "jurisdiction": "Section 404 Clean Water Act / Section 10 Rivers and Harbors Act",
+      "address": "PO Box 59, Louisville, KY 40201-0059",
+      "phone": "(502) 315-6686"
+    }
+  }
 }
