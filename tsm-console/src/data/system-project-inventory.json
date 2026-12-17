@@ -1,0 +1,482 @@
+[
+  {
+    "id": "cesium",
+    "name": "CesiumJS / 3D Tiles 1.1",
+    "category": "Geospatial & 4D",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Regional 4D globe, terrain, roads & temporal replay",
+    "url": "https://cesium.com/platform/cesiumjs/"
+  },
+  {
+    "id": "openusd",
+    "name": "OpenUSD",
+    "category": "Geospatial & 4D",
+    "license": "TOST-1.0 (Open)",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Multi-layer scene composition sublayers (packages/openusd/)",
+    "url": "https://openusd.org/"
+  },
+  {
+    "id": "postgis",
+    "name": "PostGIS",
+    "category": "Geospatial & 4D",
+    "license": "GPL-2.0+",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Spatial vector/raster database schema & parcel indexing",
+    "url": "https://postgis.net/"
+  },
+  {
+    "id": "maplibre",
+    "name": "MapLibre GL JS",
+    "category": "Geospatial & 4D",
+    "license": "BSD-3-Clause",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Primary 2D/3D Valley Twin & 4D Atlas renderer",
+    "url": "https://maplibre.org/"
+  },
+  {
+    "id": "h3",
+    "name": "Uber H3 Spatial Index",
+    "category": "Geospatial & 4D",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Hexagonal hierarchical spatial indexing & environmental journal",
+    "url": "https://h3geo.org/"
+  },
+  {
+    "id": "babylonjs",
+    "name": "Babylon.js 9.26.1",
+    "category": "Geospatial & 4D",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "3D Tiles 1.1 CityGML 3.0 / CityJSON 2.0 city showcase",
+    "url": "https://www.babylonjs.com/"
+  },
+  {
+    "id": "openmvg",
+    "name": "OpenMVG",
+    "category": "Photogrammetry & Point Clouds",
+    "license": "MPL-2.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Structure-from-Motion (SfM) photogrammetry pipeline candidate",
+    "url": "https://github.com/openMVG/openMVG"
+  },
+  {
+    "id": "micmac",
+    "name": "MicMac",
+    "category": "Photogrammetry & Point Clouds",
+    "license": "CECILL-B",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "High-precision photogrammetric terrain & facade reconstruction",
+    "url": "https://github.com/MICMACIGN/micmac"
+  },
+  {
+    "id": "opendronemap",
+    "name": "OpenDroneMap (ODM)",
+    "category": "Photogrammetry & Point Clouds",
+    "license": "AGPL-3.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Drone orthophoto, DSM & point-cloud processing pipeline",
+    "url": "https://www.opendronemap.org/"
+  },
+  {
+    "id": "webodm",
+    "name": "WebODM",
+    "category": "Photogrammetry & Point Clouds",
+    "license": "AGPL-3.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Browser UI & task manager for OpenDroneMap jobs",
+    "url": "https://www.webodm.org/"
+  },
+  {
+    "id": "pdal",
+    "name": "PDAL (COPC / LAZ)",
+    "category": "Photogrammetry & Point Clouds",
+    "license": "BSD-3-Clause",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Point cloud filtering, COPC roof sampling & LiDAR QA",
+    "url": "https://pdal.io/"
+  },
+  {
+    "id": "gdal",
+    "name": "GDAL / OGR",
+    "category": "Photogrammetry & Point Clouds",
+    "license": "MIT",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Raster/vector CRS transforms, GeoTIFF & COG processing",
+    "url": "https://gdal.org/"
+  },
+  {
+    "id": "nerfstudio",
+    "name": "Nerfstudio",
+    "category": "Radiance Fields & Compression",
+    "license": "Apache-2.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Modular NeRF & neural scene reconstruction research",
+    "url": "https://docs.nerf.studio/"
+  },
+  {
+    "id": "gsplat",
+    "name": "gsplat",
+    "category": "Radiance Fields & Compression",
+    "license": "Apache-2.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "CUDA-accelerated 3D Gaussian Splatting training library",
+    "url": "https://github.com/nerfstudio-project/gsplat"
+  },
+  {
+    "id": "opensplat",
+    "name": "OpenSplat",
+    "category": "Radiance Fields & Compression",
+    "license": "AGPL-3.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Cross-platform open-source 3D Gaussian Splatting CLI",
+    "url": "https://github.com/pierotofy/OpenSplat"
+  },
+  {
+    "id": "draco",
+    "name": "Google Draco",
+    "category": "Radiance Fields & Compression",
+    "license": "Apache-2.0",
+    "status": "CLI_OPTIONAL",
+    "defaultEnabled": true,
+    "role": "glTF/3D Tiles mesh geometry compression",
+    "url": "https://google.github.io/draco/"
+  },
+  {
+    "id": "ktx2",
+    "name": "KTX2 / Basis Universal",
+    "category": "Radiance Fields & Compression",
+    "license": "Apache-2.0",
+    "status": "CLI_OPTIONAL",
+    "defaultEnabled": true,
+    "role": "GPU-compressed PBR texture container for 3D Tiles",
+    "url": "https://www.khronos.org/ktx/"
+  },
+  {
+    "id": "av1",
+    "name": "AV1 Video Codec",
+    "category": "Radiance Fields & Compression",
+    "license": "BSD-2-Clause",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Royalty-free compressed 4D cinematic replay video encoding",
+    "url": "https://aomedia.org/specifications/av1/"
+  },
+  {
+    "id": "telemac",
+    "name": "TELEMAC-MASCARET",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "GPL-3.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "2D/3D finite-element free-surface river hydraulics candidate",
+    "url": "https://www.opentelemac.org/"
+  },
+  {
+    "id": "lisflood_fp",
+    "name": "LISFLOOD-FP",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "GPL-3.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Raster 2D floodplain inundation model reference",
+    "url": "https://www.seamlesswave.com/LISFLOOD8.0"
+  },
+  {
+    "id": "swmm",
+    "name": "EPA SWMM",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "Public Domain",
+    "status": "CLI_OPTIONAL",
+    "defaultEnabled": true,
+    "role": "Urban stormwater runoff & pipe network routing",
+    "url": "https://www.epa.gov/water-research/storm-water-management-model-swmm"
+  },
+  {
+    "id": "modflow",
+    "name": "USGS MODFLOW 6",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "CC0-1.0",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Groundwater flow & levee underseepage modeling reference",
+    "url": "https://www.usgs.gov/software/modflow-6-usgs-modular-hydrologic-model"
+  },
+  {
+    "id": "hecras",
+    "name": "USACE HEC-RAS 2D / HDF5",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "Public Domain",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Fail-closed HDF5 plan/geometry inspector (backend/api/v1/solver_2d.py)",
+    "url": "https://www.hec.usace.army.mil/software/hec-ras/"
+  },
+  {
+    "id": "itzi",
+    "name": "Itz\u00ef 2D + Manning/SCS-CN",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "GPL-2.0+",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Deterministic 2D diffusive-wave + SCS-CN & optional Itz\u00ef CLI",
+    "url": "https://www.itzi.org/"
+  },
+  {
+    "id": "fema_nfhl",
+    "name": "FEMA NFHL / OpenFEMA",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "Public Domain",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Layer 28 S_FLD_HAZ_AR reference + nightly schema drift check",
+    "url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer"
+  },
+  {
+    "id": "usgs_3dep",
+    "name": "USGS 3DEP (1 m DEM / COPC)",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "Public Domain",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Terrain-RGB tiles, bare-earth elevation & Class 6 roof sampling",
+    "url": "https://www.usgs.gov/3d-elevation-program"
+  },
+  {
+    "id": "usgs_ogc_nwps",
+    "name": "USGS OGC & NOAA NWPS",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "Public Domain",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Online-first live 00065 stage, flood categories & datum audits",
+    "url": "https://api.waterdata.usgs.gov/ogcapi/v1/"
+  },
+  {
+    "id": "idnr_best_avail",
+    "name": "Indiana DNR Best Available (INFIP)",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "Public Record",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "FeatureServer/0 adapter (EPSG:26916; kept separate from NFHL)",
+    "url": "https://gisdata.in.gov/server/rest/services/Hosted/FloodHazard_BestAvai_DNR_Water_PROD/FeatureServer/0"
+  },
+  {
+    "id": "usace_nld2",
+    "name": "USACE NLD2 Levee Database",
+    "category": "Hydrology, Hydraulics & Gov Data",
+    "license": "Public Domain",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Read-only levee inventory adapter (UNVERIFIED_PROTECTION)",
+    "url": "https://levees.sec.usace.army.mil/data-services/services/"
+  },
+  {
+    "id": "datasmith",
+    "name": "Datasmith / Direct Link",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary (Epic)",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "Unreal Engine CAD/BIM import concept (not in browser runtime)",
+    "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/datasmith-overview"
+  },
+  {
+    "id": "revit",
+    "name": "Autodesk Revit",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "External BIM authoring -> IFC/glTF interop only",
+    "url": "https://www.autodesk.com/products/revit/overview"
+  },
+  {
+    "id": "archicad",
+    "name": "Graphisoft Archicad",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "External BIM authoring -> IFC interop only",
+    "url": "https://graphisoft.com/solutions/archicad"
+  },
+  {
+    "id": "sketchup",
+    "name": "SketchUp Pro",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "External massing -> glTF/OBJ interop only",
+    "url": "https://www.sketchup.com/"
+  },
+  {
+    "id": "rhino",
+    "name": "Rhino 3D",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "External NURBS/parametric modeling -> glTF/OBJ interop only",
+    "url": "https://www.rhino3d.com/"
+  },
+  {
+    "id": "3dsmax",
+    "name": "Autodesk 3ds Max",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "External visualization/DCC pipeline reference only",
+    "url": "https://www.autodesk.com/products/3ds-max/overview"
+  },
+  {
+    "id": "cinema4d",
+    "name": "Maxon Cinema 4D",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "External motion/DCC pipeline reference only",
+    "url": "https://www.maxon.net/en/cinema-4d"
+  },
+  {
+    "id": "solidworks",
+    "name": "SOLIDWORKS",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "External mechanical/structural CAD reference only",
+    "url": "https://www.solidworks.com/"
+  },
+  {
+    "id": "navisworks",
+    "name": "Autodesk Navisworks",
+    "category": "CAD, BIM & Datasmith Interop",
+    "license": "Proprietary",
+    "status": "RESEARCH_REFERENCE",
+    "defaultEnabled": false,
+    "role": "External clash-detection & coordination reference only",
+    "url": "https://www.autodesk.com/products/navisworks/overview"
+  },
+  {
+    "id": "crs_datum_gate",
+    "name": "CRS / Datum Validation Gate",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "13-station SHA-256 NAVD88/NGVD29/GEOID18 fail-closed gate",
+    "url": "https://github.com/ATphobia22/Tri-State-Systems-Manager/blob/main/data/geodesy/tristate-station-datums-verified.json"
+  },
+  {
+    "id": "sha256_provenance",
+    "name": "SHA-256 Provenance Receipts",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Byte-level integrity hashes for packets, tilesets & API payloads",
+    "url": "https://atphobia22.github.io/Tri-State-Systems-Manager/cesium-release-receipt.json"
+  },
+  {
+    "id": "merkle_audit",
+    "name": "Merkle Audit Records",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Append-only evidence chain verification in /ledger/",
+    "url": "https://atphobia22.github.io/Tri-State-Systems-Manager/ledger/"
+  },
+  {
+    "id": "pe_signoff_gate",
+    "name": "PE Sign-Off Gates",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Labels outputs SCREENING_UNVERIFIED; human authority final",
+    "url": "https://github.com/ATphobia22/Tri-State-Systems-Manager/blob/main/docs/architecture/ENGINEERING-ASSURANCE-STANDARD.md"
+  },
+  {
+    "id": "typst",
+    "name": "Typst Reporting",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0",
+    "status": "BACKEND_ADAPTER",
+    "defaultEnabled": true,
+    "role": "Automated CE-C screening report PDF template generation",
+    "url": "https://typst.app/"
+  },
+  {
+    "id": "vitest",
+    "name": "Vitest",
+    "category": "Assurance, Testing & Release",
+    "license": "MIT",
+    "status": "CLI_OPTIONAL",
+    "defaultEnabled": true,
+    "role": "Fast TypeScript unit testing framework candidate",
+    "url": "https://vitest.dev/"
+  },
+  {
+    "id": "playwright",
+    "name": "Playwright",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0",
+    "status": "CLI_OPTIONAL",
+    "defaultEnabled": true,
+    "role": "Cross-browser E2E testing (complements Cypress checks)",
+    "url": "https://playwright.dev/"
+  },
+  {
+    "id": "docker_compose",
+    "name": "Docker Compose",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Multi-service local & CI runtime orchestration",
+    "url": "https://docs.docker.com/compose/"
+  },
+  {
+    "id": "offline_packaging",
+    "name": "Offline Packaging & Tauri",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0 / MIT",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Linux/Windows offline runtime bundles & desktop-v0.3.0 installers",
+    "url": "https://v2.tauri.app/"
+  },
+  {
+    "id": "release_quality",
+    "name": "Release-Quality CI Controls",
+    "category": "Assurance, Testing & Release",
+    "license": "Apache-2.0",
+    "status": "INTEGRATED",
+    "defaultEnabled": true,
+    "role": "Parse Gate, CodeQL, secret scan, NFHL drift & Pages attestation",
+    "url": "https://github.com/ATphobia22/Tri-State-Systems-Manager/actions"
+  }
+]
