@@ -180,3 +180,30 @@ The live snapshot and source register now record the DEM catalog result. The nex
 The direct FEMA NFHL point query is now refreshed and returned `FLD_ZONE=AE`, `STATIC_BFE=-9999`, and `V_DATUM=null`. The query confirms the Zone AE point intersection but provides no usable BFE or datum. A full parcel-geometry query against FEMA's NFHL service did not complete through the research connector, so no parcel-wide FEMA overlay is claimed.
 
 Separately, the live Indiana CSLF service successfully queried the entire candidate parcel polygon and returned an intersecting state floodplain polygon (`cslf_id=3785`, `pre_zone=AE`, `new_zone=AE`, source `STUDY10`). This is stronger than the earlier centroid-only state result, but it is still a topological intersection, not a coverage percentage, house-footprint overlay, depth, or BFE. Review the effective FEMA panel, any LOMC, and Indiana INFIP/FARA before regulatory conclusions.
+
+
+## Addendum — 2026-12-18 Live Federal & State Deep-Dive Verification
+
+Queried directly on **2026-12-18** against live public federal/state endpoints at verified IGIO 2025 parcel centroid **`-88.00535128, 37.84579909`** (Parcel `65-19-08-100-008.001-010`, ~2.445 acres, Posey County FIPS `18129`).
+
+| Field | Live Observed Value | Source |
+| --- | --- | --- |
+| Effective FIRM Panel | **`18129C0300C`** (effective **`2014-11-05`**, scale `1:24,000`) | FEMA NFHL Layer 3 (`S_FIRM_Pan`) |
+| NFIP Community ID (`CID`) | **`180209`** (`POSEY COUNTY`, `COMM_NO: 0209`, `ANI_TF: F`) | FEMA NFHL Layer 22 (`S_Pol_Ar`) |
+| Mapped Flood Zone | **Zone AE** (`SFHA_TF: "T"`, `STATIC_BFE: -9999` sentinel) | FEMA NFHL Layer 28 + IDNR (`source_dnr: "NFHL"`, `objectid: 3665`) |
+| Nearby FEMA BFE Line | **`369.0 ft NAVD88`** (`18129C_STUDY3`) | FEMA NFHL Layer 16 (`S_BFE`) |
+| Nearby Cross-Sections | `18129C_17`: **`369.1 ft`**, `18129C_7`: **`369.8 ft`**, `18129C_6`: **`370.2 ft`**, `18129C_11`: **`370.4 ft NAVD88`** | FEMA NFHL Layer 14 (`S_XS`) |
+| Nearby Active LOMRs | None returned within ±0.01° | FEMA NFHL Layer 1 (`S_LOMR`) |
+| Nearest USGS Streamgages | `USGS-03322420` (Ohio R. at Uniontown Dam, KY, ~5.4 km), `USGS-03378605` (Wabash R. nr New Haven, IL, ~11.2 km), `USGS-03322250` (Ohio R. at Mt Vernon, IN, ~13.3 km) | USGS OGC API `monitoring-locations` |
+
+### Full-Parcel USGS 3DEP 1m DEM Sweep (`units=Feet`, Acquired `10/3/2020`)
+
+Resolves the earlier Oct 15 unit quarantine: raw USGS EPQS JSON explicitly requested `units=Feet` and returned `361.99838690218945` at the centroid.
+
+- **Samples (9 points):** centroid `361.998 ft`, corners `361.240`, `361.563`, `362.014`, `360.442 ft`, interior quarter-grid `361.618`, `361.653`, `361.408`, `361.878 ft`.
+- **Summary:** `MIN = 360.442 ft`, `MAX = 362.014 ft`, `MEAN = 361.535 ft`, **total parcel relief = `1.572 ft`**.
+- **Screening gap vs. nearby `369.0 ft NAVD88` BFE:** **`-8.56 ft` to `-6.99 ft` below BFE** (*interpolated DEM only — NOT a certified survey or Lowest Adjacent Grade*).
+
+### Screening Conclusion
+- Standard natural-ground **LOMA** appears **unlikely** based on the 1m DEM surface (`~7.0–8.6 ft` below nearby BFE across the entire parcel).
+- Final regulatory status requires a licensed Indiana surveyor's **Elevation Certificate** (`LAG`, `LFE`, `FFH` in `NAVD88`) and review via [FEMA MIP](https://hazards.fema.gov/femaportal/wps/portal/miphome).

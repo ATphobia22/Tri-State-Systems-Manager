@@ -110,6 +110,11 @@
       "id": "indy-flood-mgmt",
       "url": "https://www.indy.gov/activity/flood-management",
       "role": "Marion County floodplain management & public flood-safety reference"
+    },
+    {
+      "id": "fema-mip-home",
+      "url": "https://hazards.fema.gov/femaportal/wps/portal/miphome",
+      "role": "FEMA Mapping Information Platform (MIP) — canonical session-free portal for Online LOMC, eLOMA, LOMR-F, and LOMR submissions"
     }
   ],
   "statutory_notes_indiana": [
