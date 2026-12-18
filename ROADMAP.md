@@ -33,7 +33,7 @@ Authoritative registry: [`docs/validation/NOT-COMPLETE-REGISTRY-2026-10-18.md`](
 - [x] Interactive 4D River-Valley Cross-Section & What-If Stage Offset SVG simulator (`FourDWorkstationView.tsx`)
 - [x] Node engineering middleware bridges (`solver-2d-bridge.mjs`, `ce-c-bridge.mjs`) with browser-local fallbacks
 - [ ] Complete dashboard, docs, playground, and admin views against stable authenticated APIs
-- [ ] Add nightly `nfhl:validate` drift job and NLD read-only overlay verification
+- [x] Nightly `nfhl-drift-validate.yml` schema drift job (cron `'17 7 * * *'`, passing on `main`) & read-only USACE NLD2 adapter (`backend/adapters/nld_levee_adapter.py`, `GET /api/v1/nld/levees`)
 
 ## P3 — Cinematic & multi-engine 3D
 - [x] Multi-engine 4D Workstation switching live between **MapLibre 4D**, **Babylon.js 9.26.1 3D Tiles 1.1**, and **Cesium 4D**
@@ -42,11 +42,38 @@ Authoritative registry: [`docs/validation/NOT-COMPLETE-REGISTRY-2026-10-18.md`](
 
 ## P4 — Evidence / LOMA & regulatory packets
 - [x] CE-C Command HUD (`LAG`/`LFE` vs. effective `BFE`) and SHA-256 / Typst screening packet export
+- [x] Live Tri-State **LOMA / LOMR-F / Risk Rating 2.0 / FEMA MIP** screening (`backend/adapters/loma_screening.py`, `POST /api/v1/floodplain/loma-screening`), Indiana DNR **INFIP 2.0 `eFARA` triage** (`POST /api/v1/indiana-dnr/efara-triage`), and browser-native `FloodplainPeWorkbench.tsx` (verified with `13101 Bonebank Rd` deep-dive addendum)
 - [ ] Case 26-05-2022A human-gated review packet (FIRM → BAFL → field survey)
 
 ## P5 — Engineering packages
 - [x] Core surveying/COGO/geodesy modules and deterministic tests in `tools/survey/` & `tsm-console/src/lib/`
+- [x] **PLS / PE / FEMA MIP Suite** (`backend/engineering/floodplain_pe_suite.py`): EC + **44 CFR 60.3(c)(5) / FEMA TB-1** flood openings, Manning's + bisection normal-depth solver, Rational Method, **NRCS TR-55 SCS-CN**, Risk Rating 2.0 readiness, OpenAPI synced (`backend/app/openapi.json`)
 - [ ] Full LandXML / OpenMI / forecasting / approval-workflow package hardening and contract coverage
+
+## P6 — Surveyor & PE Field Certification Suite (planned)
+- [ ] LandXML / CSV field-survey import mapped directly to `EPSG:2966` / `EPSG:26916` + `NAVD88` / `GEOID18`
+- [ ] Elevation Certificate PDF field extraction & cross-check against `44 CFR 60.3(c)(5)` / `FEMA TB-1`
+- [ ] `865 IAC 1-12-7` relative positional accuracy reporting & sealed PLS/PE workflow export
+
+## P7 — Full Eight-County Tri-State Coverage (IN / KY / IL) (planned)
+- [ ] Reconcile remaining 267 of 23,082 Posey County building heights
+- [ ] Extend verified parcel, 3DEP DEM, FIRM/NFHL, and datum coverage across Vanderburgh, Warrick, Gibson (IN), Henderson, Union (KY), and Gallatin, White (IL)
+- [ ] County-level CRS/datum/epoch/units provenance catalog report
+
+## P8 — Zero-Copy Binary Streaming & Open Standards (planned)
+- [ ] FlatBuffers schema & streaming profile for bulk 3DEP terrain, 2.55M Indiana DNR FEPs, and 4D hydraulic time-step frames (`docs/architecture/BINARY-DATA-PROFILES.md`)
+- [ ] Full OGC CityGML 3.0 / CityJSON 2.0.2 round-trip validation beyond LOD1 screening
+- [ ] Optional ConnectRPC / `openmi.proto` service smoke-tested with `grpcurl`
+
+## P9 — Community Resilience, Alerts & Mitigation Grants (planned)
+- [ ] Offline-first field telemetry sync (Meshtastic / local cache) with provenance hashes
+- [ ] Automated flood-watch threshold alerts tied to live USGS `00065` & NOAA NWS NWPS stages
+- [ ] Mitigation grant readiness packet exports (FEMA FMA / HMGP / BRIC) alongside Risk Rating 2.0 checklists
+
+## P10 — Governance, Packaging & Long-Term Verification (planned)
+- [ ] Version-controlled editable `.drawio` architecture diagrams projected from Protobuf, OpenAPI, and PostGIS SQL
+- [ ] Reproducible air-gapped Docker Compose bundle & Windows 11 UE5.8 Shipping acceptance logs
+- [ ] Ongoing nightly federal API drift monitoring & open community PE peer-review archive
 
 ## Completion sequencing
 
