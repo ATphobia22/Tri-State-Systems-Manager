@@ -51,7 +51,7 @@ Authoritative registry: [`docs/validation/NOT-COMPLETE-REGISTRY-2026-10-18.md`](
 - [ ] Full LandXML / OpenMI / forecasting / approval-workflow package hardening and contract coverage
 
 ## P6 — Surveyor & PE Field Certification Suite (planned)
-- [ ] LandXML / CSV field-survey import mapped directly to `EPSG:2966` / `EPSG:26916` + `NAVD88` / `GEOID18`
+- [x] LandXML / CSV (`PNEZD`/`PENZD`) field-survey importer (`backend/engineering/survey_importer.py`, `POST /api/v1/survey/import-csv`, `POST /api/v1/survey/import-landxml`) with fail-closed `EPSG:2966`/`26916` + `NAVD88`/`GEOID18` and Indiana `865 IAC 1-12-7` / `865 IAC 1-12-22` RPA checks
 - [ ] Elevation Certificate PDF field extraction & cross-check against `44 CFR 60.3(c)(5)` / `FEMA TB-1`
 - [ ] `865 IAC 1-12-7` relative positional accuracy reporting & sealed PLS/PE workflow export
 

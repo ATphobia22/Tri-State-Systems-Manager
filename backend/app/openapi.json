@@ -1521,6 +1521,113 @@
           "has_elevation_certificate"
         ],
         "title": "Rr2ReadinessRequest"
+      },
+      "SurveyCsvImportRequest": {
+        "properties": {
+          "csv_text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Csv Text"
+          },
+          "crs_epsg": {
+            "type": "integer",
+            "title": "Crs Epsg",
+            "default": 2966
+          },
+          "vertical_datum": {
+            "type": "string",
+            "title": "Vertical Datum",
+            "default": "NAVD88"
+          },
+          "geoid_model": {
+            "type": "string",
+            "title": "Geoid Model",
+            "default": "GEOID18"
+          },
+          "column_order": {
+            "type": "string",
+            "title": "Column Order",
+            "default": "PNEZD"
+          },
+          "survey_class": {
+            "type": "string",
+            "title": "Survey Class",
+            "default": "SUBURBAN"
+          },
+          "measured_rpa_ft": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Rpa Ft"
+          },
+          "is_route_survey": {
+            "type": "boolean",
+            "title": "Is Route Survey",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "csv_text"
+        ],
+        "title": "SurveyCsvImportRequest"
+      },
+      "SurveyLandXmlImportRequest": {
+        "properties": {
+          "xml_text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Xml Text"
+          },
+          "crs_epsg": {
+            "type": "integer",
+            "title": "Crs Epsg",
+            "default": 2966
+          },
+          "vertical_datum": {
+            "type": "string",
+            "title": "Vertical Datum",
+            "default": "NAVD88"
+          },
+          "geoid_model": {
+            "type": "string",
+            "title": "Geoid Model",
+            "default": "GEOID18"
+          },
+          "survey_class": {
+            "type": "string",
+            "title": "Survey Class",
+            "default": "SUBURBAN"
+          },
+          "measured_rpa_ft": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Rpa Ft"
+          },
+          "is_route_survey": {
+            "type": "boolean",
+            "title": "Is Route Survey",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "xml_text"
+        ],
+        "title": "SurveyLandXmlImportRequest"
       }
     },
     "securitySchemes": {
@@ -3428,6 +3535,94 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Post Rr2 Readiness Api V1 Engineering Rr2 Readiness Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/survey/import-csv": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Survey Import Csv",
+        "description": "Import PNEZD/PENZD field-survey CSV with EPSG:2966/26916 + NAVD88/GEOID18 + 865 IAC 1-12-7 checks.",
+        "operationId": "post_survey_import_csv_api_v1_survey_import_csv_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyCsvImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Survey Import Csv Api V1 Survey Import Csv Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/survey/import-landxml": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Survey Import Landxml",
+        "description": "Safely import LandXML CgPoint survey data with EPSG:2966/26916 + NAVD88/GEOID18 + 865 IAC 1-12-7 checks.",
+        "operationId": "post_survey_import_landxml_api_v1_survey_import_landxml_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyLandXmlImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Survey Import Landxml Api V1 Survey Import Landxml Post"
                 }
               }
             }

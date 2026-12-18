@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from backend.adapters.indiana_dnr_best_available import evaluate_efara_triage, query_idnr_best_available_bbox
 from backend.adapters.loma_screening import screen_property_floodplain
+from backend.engineering.survey_importer import import_survey_csv, import_survey_landxml
 from backend.engineering.floodplain_pe_suite import (
     compute_mannings_channel,
     compute_rational_peak,
@@ -235,3 +236,42 @@ def post_scs_cn_runoff(payload: ScsCnRunoffRequest) -> dict[str, Any]:
 def post_rr2_readiness(payload: Rr2ReadinessRequest) -> dict[str, Any]:
     """Transparent NFIP Risk Rating 2.0 readiness checklist (no fabricated dollar quotes)."""
     return evaluate_rr2_readiness(**payload.model_dump())
+
+
+class SurveyCsvImportRequest(BaseModel):
+    csv_text: str = Field(..., min_length=1)
+    crs_epsg: int = Field(default=2966)
+    vertical_datum: str = Field(default="NAVD88")
+    geoid_model: str = Field(default="GEOID18")
+    column_order: str = Field(default="PNEZD")
+    survey_class: str = Field(default="SUBURBAN")
+    measured_rpa_ft: float | None = Field(default=None, ge=0.0)
+    is_route_survey: bool = False
+
+
+class SurveyLandXmlImportRequest(BaseModel):
+    xml_text: str = Field(..., min_length=1)
+    crs_epsg: int = Field(default=2966)
+    vertical_datum: str = Field(default="NAVD88")
+    geoid_model: str = Field(default="GEOID18")
+    survey_class: str = Field(default="SUBURBAN")
+    measured_rpa_ft: float | None = Field(default=None, ge=0.0)
+    is_route_survey: bool = False
+
+
+@router.post("/survey/import-csv")
+def post_survey_import_csv(payload: SurveyCsvImportRequest) -> dict[str, Any]:
+    """Import PNEZD/PENZD field-survey CSV with EPSG:2966/26916 + NAVD88/GEOID18 + 865 IAC 1-12-7 checks."""
+    try:
+        return import_survey_csv(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/survey/import-landxml")
+def post_survey_import_landxml(payload: SurveyLandXmlImportRequest) -> dict[str, Any]:
+    """Safely import LandXML CgPoint survey data with EPSG:2966/26916 + NAVD88/GEOID18 + 865 IAC 1-12-7 checks."""
+    try:
+        return import_survey_landxml(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
