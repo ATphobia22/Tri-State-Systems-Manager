@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from backend.adapters.indiana_dnr_best_available import evaluate_efara_triage, query_idnr_best_available_bbox
+from backend.adapters.loma_screening import screen_property_floodplain
 from backend.adapters.nld_levee_adapter import query_nld_systems
 from backend.converters.lod_converter import LOD_SPECIFICATION_MATRIX, convert_building_to_cityjson
 
@@ -111,5 +112,27 @@ def post_indiana_dnr_efara_triage(payload: EfaraTriageRequest) -> dict[str, Any]
     """Fail-closed INFIP 2.0 eFARA & freeboard screening (requires NAVD88)."""
     try:
         return evaluate_efara_triage(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class LomaScreeningRequest(BaseModel):
+    lon: float = Field(..., ge=-180.0, le=180.0)
+    lat: float = Field(..., ge=-90.0, le=90.0)
+    address: str | None = None
+    state: str = Field(default="IN", min_length=2, max_length=2)
+    surveyed_lag_ft_navd88: float | None = None
+    surveyed_lfe_ft_navd88: float | None = None
+    on_engineered_fill: bool | None = None
+    has_engineered_flood_vents: bool | None = None
+    has_basement: bool = False
+    parcel_sample_points: list[list[float]] | None = None
+
+
+@router.post("/floodplain/loma-screening")
+def post_floodplain_loma_screening(payload: LomaScreeningRequest) -> dict[str, Any]:
+    """Run live FEMA NFHL + USGS EPQS (+ IN DNR when IN) LOMA/LOMR-F/RR2.0 screening."""
+    try:
+        return screen_property_floodplain(**payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

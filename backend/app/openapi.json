@@ -1157,6 +1157,112 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "LomaScreeningRequest": {
+        "properties": {
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "State",
+            "default": "IN"
+          },
+          "surveyed_lag_ft_navd88": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surveyed Lag Ft Navd88"
+          },
+          "surveyed_lfe_ft_navd88": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surveyed Lfe Ft Navd88"
+          },
+          "on_engineered_fill": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Engineered Fill"
+          },
+          "has_engineered_flood_vents": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Engineered Flood Vents"
+          },
+          "has_basement": {
+            "type": "boolean",
+            "title": "Has Basement",
+            "default": false
+          },
+          "parcel_sample_points": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcel Sample Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lon",
+          "lat"
+        ],
+        "title": "LomaScreeningRequest"
       }
     },
     "securitySchemes": {
@@ -1686,7 +1792,7 @@
     },
     "/api/evidence/push": {
       "post": {
-        "description": "Accept an evidence packet into the local outbox.\n\nValidates the packet SHA-256 against the canonical (sort_keys) JSON of the\npacket body. On mismatch, stores a quarantine record with the original\nclaimed digest and integrity warning. The response is an unsigned receipt\nof INTAKE ONLY \u2014 it never claims FEMA\nsubmission, acceptance, or approval.",
+        "description": "Accept an evidence packet into the local outbox.\n\nValidates the packet SHA-256 against the canonical (sort_keys) JSON of the\npacket body. On mismatch, stores a quarantine record with the original\nclaimed digest and integrity warning. The response is an unsigned receipt\nof INTAKE ONLY — it never claims FEMA\nsubmission, acceptance, or approval.",
         "operationId": "push_evidence_api_evidence_push_post",
         "requestBody": {
           "content": {
@@ -2084,7 +2190,7 @@
     },
     "/api/hydrologic/snapshot": {
       "post": {
-        "description": "Fetch a one-time live snapshot of all registry gauges.\n\nUser-initiated only: this route performs no polling, keeps no schedule,\nand persists nothing. Values are USGS instantaneous observations as of\nthe fetch moment, marked provisional. Stations the upstream service does\nnot return are reported unavailable \u2014 never invented.",
+        "description": "Fetch a one-time live snapshot of all registry gauges.\n\nUser-initiated only: this route performs no polling, keeps no schedule,\nand persists nothing. Values are USGS instantaneous observations as of\nthe fetch moment, marked provisional. Stations the upstream service does\nnot return are reported unavailable — never invented.",
         "operationId": "hydrologic_snapshot_api_hydrologic_snapshot_post",
         "responses": {
           "200": {
@@ -2791,6 +2897,50 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/v1/floodplain/loma-screening": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Floodplain Loma Screening",
+        "description": "Run live FEMA NFHL + USGS EPQS (+ IN DNR when IN) LOMA/LOMR-F/RR2.0 screening.",
+        "operationId": "post_floodplain_loma_screening_api_v1_floodplain_loma_screening_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LomaScreeningRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Floodplain Loma Screening Api V1 Floodplain Loma Screening Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   }
