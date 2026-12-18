@@ -9,6 +9,7 @@ import SCSRunoffWorkbench from '../components/SCSRunoffWorkbench';
 import TriStateDigitalTwinMap from '../components/TriStateDigitalTwinMap';
 import TriStateAnchorFabricPanel from '../components/TriStateAnchorFabricPanel';
 import SystemInventoryPanel from '../components/SystemInventoryPanel';
+import FloodplainPeWorkbench from '../components/FloodplainPeWorkbench';
 import CeCCommandHud, { type StructureInspectionRecord } from '../components/CeCCommandHud';
 import { FourTierLod4Inspector } from '../components/FourTierLod4Inspector';
 import type { BuildingMaterialStyle } from '../lib/babylon-building-materials';
@@ -699,6 +700,8 @@ export default function FourDWorkstationView(): JSX.Element {
           </article>
         </div>
       </section>
+
+      <FloodplainPeWorkbench />
 
       <SystemInventoryPanel />
 
