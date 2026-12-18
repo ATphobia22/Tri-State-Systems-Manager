@@ -8,6 +8,14 @@ from pydantic import BaseModel, Field
 
 from backend.adapters.indiana_dnr_best_available import evaluate_efara_triage, query_idnr_best_available_bbox
 from backend.adapters.loma_screening import screen_property_floodplain
+from backend.engineering.floodplain_pe_suite import (
+    compute_mannings_channel,
+    compute_rational_peak,
+    compute_scs_cn_runoff,
+    evaluate_elevation_certificate,
+    evaluate_rr2_readiness,
+    get_pe_pls_standards_registry,
+)
 from backend.adapters.nld_levee_adapter import query_nld_systems
 from backend.converters.lod_converter import LOD_SPECIFICATION_MATRIX, convert_building_to_cityjson
 
@@ -136,3 +144,94 @@ def post_floodplain_loma_screening(payload: LomaScreeningRequest) -> dict[str, A
         return screen_property_floodplain(**payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class ElevationCertificateRequest(BaseModel):
+    bfe_ft_navd88: float
+    lag_ft_navd88: float
+    lfe_ft_navd88: float
+    vertical_datum: str = Field(default="NAVD88")
+    freeboard_required_ft: float = Field(default=2.0, ge=0.0)
+    enclosed_area_sqft: float | None = Field(default=None, ge=0.0)
+    opening_count: int | None = Field(default=None, ge=0)
+    net_open_area_sqin: float | None = Field(default=None, ge=0.0)
+    max_opening_bottom_above_grade_ft: float | None = None
+    has_basement: bool = False
+
+
+class ManningsChannelRequest(BaseModel):
+    bottom_width_ft: float = Field(..., gt=0.0)
+    side_slope_z: float = Field(default=0.0, ge=0.0)
+    depth_ft: float | None = Field(default=None, gt=0.0)
+    target_discharge_cfs: float | None = Field(default=None, gt=0.0)
+    slope_ft_per_ft: float = Field(..., gt=0.0)
+    mannings_n: float = Field(..., gt=0.0)
+
+
+class RationalPeakRequest(BaseModel):
+    runoff_coeff_c: float = Field(..., gt=0.0, le=1.0)
+    intensity_in_hr: float = Field(..., gt=0.0)
+    area_acres: float = Field(..., gt=0.0)
+
+
+class ScsCnRunoffRequest(BaseModel):
+    precipitation_in: float = Field(..., ge=0.0)
+    curve_number: float = Field(..., ge=30.0, le=100.0)
+    area_acres: float | None = Field(default=None, ge=0.0)
+
+
+class Rr2ReadinessRequest(BaseModel):
+    has_elevation_certificate: bool
+    first_floor_height_ft: float | None = None
+    machinery_above_bfe: bool | None = None
+    has_compliant_tb1_vents: bool | None = None
+    loma_eligible: bool = False
+    in_sfha: bool = True
+
+
+@router.get("/engineering/standards")
+def get_engineering_standards() -> dict[str, Any]:
+    """Return verified FEMA, Indiana PLS/PE, NRCS TR-55, and geodetic standards."""
+    return get_pe_pls_standards_registry()
+
+
+@router.post("/engineering/elevation-certificate")
+def post_elevation_certificate(payload: ElevationCertificateRequest) -> dict[str, Any]:
+    """Compute FEMA EC geometry, freeboard, and 44 CFR 60.3(c)(5) / TB-1 opening checks."""
+    try:
+        return evaluate_elevation_certificate(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/engineering/mannings-channel")
+def post_mannings_channel(payload: ManningsChannelRequest) -> dict[str, Any]:
+    """Open-channel Manning's equation & bisection normal-depth solver (US customary)."""
+    try:
+        return compute_mannings_channel(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/engineering/rational-peak")
+def post_rational_peak(payload: RationalPeakRequest) -> dict[str, Any]:
+    """Rational Method peak discharge (Q = C * i * A, cfs)."""
+    try:
+        return compute_rational_peak(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/engineering/scs-cn-runoff")
+def post_scs_cn_runoff(payload: ScsCnRunoffRequest) -> dict[str, Any]:
+    """NRCS/SCS TR-55 Curve Number runoff depth (in) and volume (acre-ft)."""
+    try:
+        return compute_scs_cn_runoff(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/engineering/rr2-readiness")
+def post_rr2_readiness(payload: Rr2ReadinessRequest) -> dict[str, Any]:
+    """Transparent NFIP Risk Rating 2.0 readiness checklist (no fabricated dollar quotes)."""
+    return evaluate_rr2_readiness(**payload.model_dump())

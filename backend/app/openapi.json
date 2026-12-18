@@ -1263,6 +1263,264 @@
           "lat"
         ],
         "title": "LomaScreeningRequest"
+      },
+      "ElevationCertificateRequest": {
+        "properties": {
+          "bfe_ft_navd88": {
+            "type": "number",
+            "title": "Bfe Ft Navd88"
+          },
+          "lag_ft_navd88": {
+            "type": "number",
+            "title": "Lag Ft Navd88"
+          },
+          "lfe_ft_navd88": {
+            "type": "number",
+            "title": "Lfe Ft Navd88"
+          },
+          "vertical_datum": {
+            "type": "string",
+            "title": "Vertical Datum",
+            "default": "NAVD88"
+          },
+          "freeboard_required_ft": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Freeboard Required Ft",
+            "default": 2.0
+          },
+          "enclosed_area_sqft": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enclosed Area Sqft"
+          },
+          "opening_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Count"
+          },
+          "net_open_area_sqin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Open Area Sqin"
+          },
+          "max_opening_bottom_above_grade_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Opening Bottom Above Grade Ft"
+          },
+          "has_basement": {
+            "type": "boolean",
+            "title": "Has Basement",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "bfe_ft_navd88",
+          "lag_ft_navd88",
+          "lfe_ft_navd88"
+        ],
+        "title": "ElevationCertificateRequest"
+      },
+      "ManningsChannelRequest": {
+        "properties": {
+          "bottom_width_ft": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Bottom Width Ft"
+          },
+          "side_slope_z": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Side Slope Z",
+            "default": 0.0
+          },
+          "depth_ft": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depth Ft"
+          },
+          "target_discharge_cfs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Discharge Cfs"
+          },
+          "slope_ft_per_ft": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Slope Ft Per Ft"
+          },
+          "mannings_n": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Mannings N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bottom_width_ft",
+          "slope_ft_per_ft",
+          "mannings_n"
+        ],
+        "title": "ManningsChannelRequest"
+      },
+      "RationalPeakRequest": {
+        "properties": {
+          "runoff_coeff_c": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Runoff Coeff C"
+          },
+          "intensity_in_hr": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Intensity In Hr"
+          },
+          "area_acres": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Area Acres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runoff_coeff_c",
+          "intensity_in_hr",
+          "area_acres"
+        ],
+        "title": "RationalPeakRequest"
+      },
+      "ScsCnRunoffRequest": {
+        "properties": {
+          "precipitation_in": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Precipitation In"
+          },
+          "curve_number": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 30.0,
+            "title": "Curve Number"
+          },
+          "area_acres": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Acres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "precipitation_in",
+          "curve_number"
+        ],
+        "title": "ScsCnRunoffRequest"
+      },
+      "Rr2ReadinessRequest": {
+        "properties": {
+          "has_elevation_certificate": {
+            "type": "boolean",
+            "title": "Has Elevation Certificate"
+          },
+          "first_floor_height_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Floor Height Ft"
+          },
+          "machinery_above_bfe": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machinery Above Bfe"
+          },
+          "has_compliant_tb1_vents": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Compliant Tb1 Vents"
+          },
+          "loma_eligible": {
+            "type": "boolean",
+            "title": "Loma Eligible",
+            "default": false
+          },
+          "in_sfha": {
+            "type": "boolean",
+            "title": "In Sfha",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_elevation_certificate"
+        ],
+        "title": "Rr2ReadinessRequest"
       }
     },
     "securitySchemes": {
@@ -2926,6 +3184,250 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Post Floodplain Loma Screening Api V1 Floodplain Loma Screening Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/engineering/standards": {
+      "get": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Get Engineering Standards",
+        "description": "Return verified FEMA, Indiana PLS/PE, NRCS TR-55, and geodetic standards.",
+        "operationId": "get_engineering_standards_api_v1_engineering_standards_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Engineering Standards Api V1 Engineering Standards Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/engineering/elevation-certificate": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Elevation Certificate",
+        "description": "Compute FEMA EC geometry, freeboard, and 44 CFR 60.3(c)(5) / TB-1 opening checks.",
+        "operationId": "post_elevation_certificate_api_v1_engineering_elevation_certificate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElevationCertificateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Elevation Certificate Api V1 Engineering Elevation Certificate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/engineering/mannings-channel": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Mannings Channel",
+        "description": "Open-channel Manning's equation & bisection normal-depth solver (US customary).",
+        "operationId": "post_mannings_channel_api_v1_engineering_mannings_channel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManningsChannelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Mannings Channel Api V1 Engineering Mannings Channel Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/engineering/rational-peak": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Rational Peak",
+        "description": "Rational Method peak discharge (Q = C * i * A, cfs).",
+        "operationId": "post_rational_peak_api_v1_engineering_rational_peak_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RationalPeakRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Rational Peak Api V1 Engineering Rational Peak Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/engineering/scs-cn-runoff": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Scs Cn Runoff",
+        "description": "NRCS/SCS TR-55 Curve Number runoff depth (in) and volume (acre-ft).",
+        "operationId": "post_scs_cn_runoff_api_v1_engineering_scs_cn_runoff_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScsCnRunoffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Scs Cn Runoff Api V1 Engineering Scs Cn Runoff Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/engineering/rr2-readiness": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Rr2 Readiness",
+        "description": "Transparent NFIP Risk Rating 2.0 readiness checklist (no fabricated dollar quotes).",
+        "operationId": "post_rr2_readiness_api_v1_engineering_rr2_readiness_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rr2ReadinessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Rr2 Readiness Api V1 Engineering Rr2 Readiness Post"
                 }
               }
             }
