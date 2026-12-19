@@ -1628,6 +1628,31 @@
           "xml_text"
         ],
         "title": "SurveyLandXmlImportRequest"
+      },
+      "EcTextParseRequest": {
+        "properties": {
+          "ec_text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Ec Text"
+          },
+          "freeboard_required_ft": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Freeboard Required Ft",
+            "default": 2.0
+          },
+          "has_basement": {
+            "type": "boolean",
+            "title": "Has Basement",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "ec_text"
+        ],
+        "title": "EcTextParseRequest"
       }
     },
     "securitySchemes": {
@@ -3623,6 +3648,50 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Post Survey Import Landxml Api V1 Survey Import Landxml Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/survey/parse-ec-text": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Survey Parse Ec Text",
+        "description": "Extract FEMA Elevation Certificate fields from text and cross-check TB-1 / freeboard.",
+        "operationId": "post_survey_parse_ec_text_api_v1_survey_parse_ec_text_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EcTextParseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Survey Parse Ec Text Api V1 Survey Parse Ec Text Post"
                 }
               }
             }
