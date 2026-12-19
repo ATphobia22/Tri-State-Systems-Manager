@@ -20,10 +20,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/nfhl
-          url="https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer?f=json"
-          layer_url="https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28?f=json"
-          curl --silent --show-error --fail --retry 3 --max-time 30 "$url" -o artifacts/nfhl/nfhl-mapserver.json
-          curl --silent --show-error --fail --retry 3 --max-time 30 "$layer_url" -o artifacts/nfhl/nfhl-layer28.json
+          fetch_json() {
+            local primary="$1"
+            local fallback="$2"
+            local dest="$3"
+            if curl --silent --show-error --fail --http1.1 --retry 4 --retry-delay 5 --retry-all-errors --max-time 30 "$primary" -o "$dest"; then
+              return 0
+            fi
+            echo "Primary endpoint failed ($primary); retrying fallback ($fallback)..."
+            curl --silent --show-error --fail --http1.1 --retry 4 --retry-delay 5 --retry-all-errors --max-time 30 "$fallback" -o "$dest"
+          }
+          fetch_json \
+            "https://hazards.fema.gov/gis/nfhl/rest/services/public/NFHL/MapServer?f=json" \
+            "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer?f=json" \
+            "artifacts/nfhl/nfhl-mapserver.json"
+          fetch_json \
+            "https://hazards.fema.gov/gis/nfhl/rest/services/public/NFHL/MapServer/28?f=json" \
+            "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28?f=json" \
+            "artifacts/nfhl/nfhl-layer28.json"
           python3 - << 'PY'
           import hashlib, json
           from datetime import datetime, timezone
@@ -39,7 +53,7 @@ jobs:
           assert not missing, f"Missing required NFHL Layer 28 fields: {missing}"
           receipt = {
               "checked_at_utc": datetime.now(timezone.utc).isoformat(),
-              "service_url": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+              "service_url": "https://hazards.fema.gov/gis/nfhl/rest/services/public/NFHL/MapServer",
               "layer_28_name": l28.get("name"),
               "layer_count": len(layer_ids),
               "layer_28_field_count": len(fields),
