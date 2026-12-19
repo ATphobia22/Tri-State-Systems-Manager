@@ -19,7 +19,14 @@ from backend.engineering.floodplain_pe_suite import (
     get_pe_pls_standards_registry,
 )
 from backend.adapters.nld_levee_adapter import query_nld_systems
+from backend.converters.cityjson_roundtrip import validate_cityjson_roundtrip
 from backend.converters.lod_converter import LOD_SPECIFICATION_MATRIX, convert_building_to_cityjson
+from backend.engineering.flood_watch_and_grants import (
+    evaluate_flood_watch_thresholds,
+    evaluate_mitigation_grant_readiness,
+)
+from backend.engineering.rpa_certification_report import build_certification_packet
+from backend.geodesy.county_provenance_catalog import get_county_provenance_catalog
 
 router = APIRouter(prefix="/api/v1", tags=["nld-and-lod"])
 
@@ -289,5 +296,101 @@ def post_survey_parse_ec_text(payload: EcTextParseRequest) -> dict[str, Any]:
     """Extract FEMA Elevation Certificate fields from text and cross-check TB-1 / freeboard."""
     try:
         return parse_ec_text(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class CertificationPacketRequest(BaseModel):
+    project_name: str = Field(..., min_length=1, max_length=200)
+    county: str = Field(..., min_length=1, max_length=100)
+    state: str = Field(default="IN", min_length=2, max_length=2)
+    parcel_id: str | None = None
+    crs_epsg: int = Field(default=2966)
+    vertical_datum: str = Field(default="NAVD88")
+    geoid_model: str = Field(default="GEOID18")
+    survey_class: str = Field(default="SUBURBAN")
+    baseline_distance_ft: float = Field(default=500.0, ge=0.0)
+    measured_rpa_ft: float | None = Field(default=None, ge=0.0)
+    is_route_survey: bool = False
+    survey_point_count: int = Field(default=0, ge=0)
+    survey_import_sha256: str | None = None
+    ec_check_summary: dict[str, Any] | None = None
+    floodplain_screening_summary: dict[str, Any] | None = None
+    no_rise_summary: dict[str, Any] | None = None
+
+
+@router.post("/survey/certification-packet")
+def post_survey_certification_packet(payload: CertificationPacketRequest) -> dict[str, Any]:
+    """Generate unsealed Indiana 865 IAC 1-12-7 RPA JSON, Markdown, and Typst certification packet."""
+    try:
+        return build_certification_packet(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/geodesy/county-provenance-catalog")
+def get_geodesy_county_provenance_catalog(
+    state: str | None = Query(default=None, min_length=2, max_length=2),
+) -> dict[str, Any]:
+    """Return eight-county Tri-State (IN/KY/IL) CRS, datum, epoch, and provenance catalog."""
+    try:
+        return get_county_provenance_catalog(state_filter=state)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class CityJsonRoundtripRequest(BaseModel):
+    cityjson_doc: dict[str, Any]
+
+
+@router.post("/converters/cityjson-roundtrip")
+def post_cityjson_roundtrip(payload: CityJsonRoundtripRequest) -> dict[str, Any]:
+    """Validate CityJSON 2.0.x <-> CityGML 3.0 round-trip integrity and CRS/vertex bounds."""
+    try:
+        return validate_cityjson_roundtrip(payload.cityjson_doc)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class FloodWatchEvaluateRequest(BaseModel):
+    station_id: str = Field(..., min_length=1, max_length=64)
+    observed_stage_ft: float
+    observed_datum: str = Field(default="NAVD88")
+    observed_at_utc: str = Field(..., min_length=10)
+    threshold_datum: str = Field(default="NAVD88")
+    action_stage_ft: float | None = None
+    minor_flood_ft: float | None = None
+    moderate_flood_ft: float | None = None
+    major_flood_ft: float | None = None
+    max_age_minutes: int = Field(default=120, ge=1)
+    now_utc: str | None = None
+
+
+@router.post("/resilience/flood-watch-evaluate")
+def post_flood_watch_evaluate(payload: FloodWatchEvaluateRequest) -> dict[str, Any]:
+    """Classify gauge stage against flood thresholds with fail-closed datum and staleness checks."""
+    try:
+        return evaluate_flood_watch_thresholds(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class MitigationGrantReadinessRequest(BaseModel):
+    community_name: str = Field(..., min_length=1, max_length=160)
+    nfip_participating: bool
+    has_active_hmp: bool
+    has_elevation_certificate: bool
+    has_bca_inputs: bool
+    has_ehp_screening: bool
+    has_local_cost_share_plan: bool
+    is_repetitive_loss_property: bool = False
+    is_severe_repetitive_loss: bool = False
+
+
+@router.post("/resilience/mitigation-grant-readiness")
+def post_mitigation_grant_readiness(payload: MitigationGrantReadinessRequest) -> dict[str, Any]:
+    """Evaluate FEMA FMA / HMGP / BRIC mitigation grant readiness checklist."""
+    try:
+        return evaluate_mitigation_grant_readiness(**payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

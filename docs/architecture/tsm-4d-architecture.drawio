@@ -1,0 +1,37 @@
+<mxfile host="app.diagrams.net" modified="2026-12-18T21:30:00Z" agent="TSM" version="24.7.0">
+  <diagram id="tsm-4d-arch" name="TSM 4D Architecture">
+    <mxGraphModel dx="1200" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ui" value="Browser Console (GitHub Pages)&#xa;MapLibre 4D | Babylon.js 9 | Cesium 4D&#xa;FloodplainPeWorkbench | USGS/NOAA Reader" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="60" width="320" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="FastAPI v1 Contract Layer&#xa;backend/api/v1/nld_and_lod.py&#xa;OpenAPI Synced (openapi.json)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="470" y="60" width="280" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="eng" value="Survey &amp; PE Engineering Suite&#xa;survey_importer | ec_pdf_parser | rpa_certification_report&#xa;floodplain_pe_suite | flood_watch_and_grants" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="470" y="210" width="340" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="geo" value="Fail-Closed Geodesy Gate&#xa;EPSG:2966 / EPSG:26916 | NAVD88 / GEOID18&#xa;13-Station SHA-256 DB | 8-County Catalog" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="210" width="320" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="conv" value="Open Standards &amp; Streaming&#xa;CityJSON 2.0.2 &lt;-&gt; CityGML 3.0 Round-Trip&#xa;FlatBuffers (tsm_hydro_frame.fbs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="370" width="320" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ext" value="Read-Only Federal &amp; State Adapters&#xa;FEMA NFHL / MIP | USGS 3DEP / OGC 00065&#xa;NOAA NWS NWPS | USACE NLD2 | IDNR INFIP 2.0" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="470" y="370" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ledger" value="SHA-256 Provenance &amp; Human-Authority Ledger&#xa;Unsealed PLS/PE Markdown + Typst Drafts&#xa;human_authority_final: true" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="250" y="510" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="ui" target="api"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="api" target="eng"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="eng" target="geo"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="api" target="ext"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="geo" target="conv"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="eng" target="ledger"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

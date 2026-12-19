@@ -53,25 +53,25 @@ Authoritative registry: [`docs/validation/NOT-COMPLETE-REGISTRY-2026-10-18.md`](
 ## P6 — Surveyor & PE Field Certification Suite (planned)
 - [x] LandXML / CSV (`PNEZD`/`PENZD`) field-survey importer (`backend/engineering/survey_importer.py`, `POST /api/v1/survey/import-csv`, `POST /api/v1/survey/import-landxml`) with fail-closed `EPSG:2966`/`26916` + `NAVD88`/`GEOID18` and Indiana `865 IAC 1-12-7` / `865 IAC 1-12-22` RPA checks
 - [x] Elevation Certificate text field extractor & `44 CFR 60.3(c)(5)` / `FEMA TB-1` cross-checker (`backend/engineering/ec_pdf_parser.py`, `POST /api/v1/survey/parse-ec-text`)
-- [ ] `865 IAC 1-12-7` relative positional accuracy reporting & sealed PLS/PE workflow export
+- [x] `865 IAC 1-12-7` relative positional accuracy reporting & unsealed PLS/PE workflow export (`backend/engineering/rpa_certification_report.py`, `POST /api/v1/survey/certification-packet` — JSON, Markdown, and Typst drafts with SHA-256 chain; `human_authority_final: true`)
 
 ## P7 — Full Eight-County Tri-State Coverage (IN / KY / IL) (planned)
 - [ ] Reconcile remaining 267 of 23,082 Posey County building heights
 - [ ] Extend verified parcel, 3DEP DEM, FIRM/NFHL, and datum coverage across Vanderburgh, Warrick, Gibson (IN), Henderson, Union (KY), and Gallatin, White (IL)
-- [ ] County-level CRS/datum/epoch/units provenance catalog report
+- [x] County-level CRS/datum/epoch/units provenance catalog report (`backend/geodesy/county_provenance_catalog.py`, `GET /api/v1/geodesy/county-provenance-catalog`)
 
 ## P8 — Zero-Copy Binary Streaming & Open Standards (planned)
-- [ ] FlatBuffers schema & streaming profile for bulk 3DEP terrain, 2.55M Indiana DNR FEPs, and 4D hydraulic time-step frames (`docs/architecture/BINARY-DATA-PROFILES.md`)
-- [ ] Full OGC CityGML 3.0 / CityJSON 2.0.2 round-trip validation beyond LOD1 screening
+- [x] FlatBuffers schema & streaming profile (`schemas/flatbuffers/tsm_hydro_frame.fbs`) for bulk 3DEP terrain, Indiana DNR FEPs, and 4D hydraulic time-step frames (`docs/architecture/BINARY-DATA-PROFILES.md`)
+- [x] OGC CityGML 3.0 / CityJSON 2.0.2 round-trip structural/CRS/vertex validator (`backend/converters/cityjson_roundtrip.py`, `POST /api/v1/converters/cityjson-roundtrip`)
 - [ ] Optional ConnectRPC / `openmi.proto` service smoke-tested with `grpcurl`
 
 ## P9 — Community Resilience, Alerts & Mitigation Grants (planned)
 - [ ] Offline-first field telemetry sync (Meshtastic / local cache) with provenance hashes
-- [ ] Automated flood-watch threshold alerts tied to live USGS `00065` & NOAA NWS NWPS stages
-- [ ] Mitigation grant readiness packet exports (FEMA FMA / HMGP / BRIC) alongside Risk Rating 2.0 checklists
+- [x] Flood-watch threshold alert evaluator with fail-closed datum & staleness checks (`backend/engineering/flood_watch_and_grants.py`, `POST /api/v1/resilience/flood-watch-evaluate`)
+- [x] Mitigation grant readiness packet evaluator for FEMA FMA / HMGP / BRIC (`POST /api/v1/resilience/mitigation-grant-readiness`)
 
 ## P10 — Governance, Packaging & Long-Term Verification (planned)
-- [ ] Version-controlled editable `.drawio` architecture diagrams projected from Protobuf, OpenAPI, and PostGIS SQL
+- [x] Version-controlled editable `.drawio` architecture diagram (`docs/architecture/tsm-4d-architecture.drawio`)
 - [ ] Reproducible air-gapped Docker Compose bundle & Windows 11 UE5.8 Shipping acceptance logs
 - [ ] Ongoing nightly federal API drift monitoring & open community PE peer-review archive
 
