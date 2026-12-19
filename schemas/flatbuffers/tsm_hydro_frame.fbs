@@ -1,0 +1,60 @@
+// FlatBuffers IDL schema for zero-copy streaming of TSM 4D terrain tiles,
+// Indiana DNR INFIP 2.0 Flood Elevation Points (FEPs), and hydraulic time-step frames.
+// License: Apache-2.0 / MIT compatible with Tri-State Systems Manager.
+
+namespace tsm.hydro;
+
+enum ProvenanceClass : byte {
+  Observed = 0,
+  Derived = 1,
+  DerivedEngineeringScreening = 2,
+  ExtractedScreeningRequiresVerification = 3
+}
+
+table GeodeticHeader {
+  crs_epsg: uint32;              // Allowed: 2966 (NAD83 / IN East ftUS) or 26916 (UTM 16N m)
+  vertical_datum: string;        // Required: "NAVD88"
+  geoid_model: string;           // Required: "GEOID18"
+  nad83_epoch: string;           // e.g. "NAD83(2011) epoch 2010.00"
+  horizontal_unit: string;       // "ftUS" or "m"
+  vertical_unit: string;         // "ft" or "m"
+  provenance: ProvenanceClass;
+  source_sha256: string;
+}
+
+table TerrainTile3DEP {
+  header: GeodeticHeader;
+  tile_id: string;
+  origin_x: double;
+  origin_y: double;
+  spacing_xy: float;
+  rows: uint32;
+  cols: uint32;
+  elevations: [float];           // Row-major elevations in header.vertical_unit
+}
+
+table FepPoint {
+  x: double;
+  y: double;
+  bfe_100yr_ft: float;           // NAVD88
+  fep_500yr_ft: float;           // NAVD88
+  stream_id: uint32;
+}
+
+table FepSampleBatch {
+  header: GeodeticHeader;
+  batch_id: string;
+  points: [FepPoint];
+}
+
+table HydroTimeStepFrame {
+  header: GeodeticHeader;
+  run_id: string;
+  timestamp_epoch_s: double;
+  cell_ids: [uint32];
+  water_surface_elev_ft: [float];
+  depth_ft: [float];
+  velocity_fps: [float];
+}
+
+root_type HydroTimeStepFrame;

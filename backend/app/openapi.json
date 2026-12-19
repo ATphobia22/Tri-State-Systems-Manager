@@ -1653,6 +1653,308 @@
           "ec_text"
         ],
         "title": "EcTextParseRequest"
+      },
+      "CertificationPacketRequest": {
+        "properties": {
+          "project_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Project Name"
+          },
+          "county": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "County"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "State",
+            "default": "IN"
+          },
+          "parcel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcel Id"
+          },
+          "crs_epsg": {
+            "type": "integer",
+            "title": "Crs Epsg",
+            "default": 2966
+          },
+          "vertical_datum": {
+            "type": "string",
+            "title": "Vertical Datum",
+            "default": "NAVD88"
+          },
+          "geoid_model": {
+            "type": "string",
+            "title": "Geoid Model",
+            "default": "GEOID18"
+          },
+          "survey_class": {
+            "type": "string",
+            "title": "Survey Class",
+            "default": "SUBURBAN"
+          },
+          "baseline_distance_ft": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Baseline Distance Ft",
+            "default": 500.0
+          },
+          "measured_rpa_ft": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Rpa Ft"
+          },
+          "is_route_survey": {
+            "type": "boolean",
+            "title": "Is Route Survey",
+            "default": false
+          },
+          "survey_point_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Survey Point Count",
+            "default": 0
+          },
+          "survey_import_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survey Import Sha256"
+          },
+          "ec_check_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ec Check Summary"
+          },
+          "floodplain_screening_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floodplain Screening Summary"
+          },
+          "no_rise_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Rise Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_name",
+          "county"
+        ],
+        "title": "CertificationPacketRequest"
+      },
+      "CityJsonRoundtripRequest": {
+        "properties": {
+          "cityjson_doc": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Cityjson Doc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cityjson_doc"
+        ],
+        "title": "CityJsonRoundtripRequest"
+      },
+      "FloodWatchEvaluateRequest": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Station Id"
+          },
+          "observed_stage_ft": {
+            "type": "number",
+            "title": "Observed Stage Ft"
+          },
+          "observed_datum": {
+            "type": "string",
+            "title": "Observed Datum",
+            "default": "NAVD88"
+          },
+          "observed_at_utc": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Observed At Utc"
+          },
+          "threshold_datum": {
+            "type": "string",
+            "title": "Threshold Datum",
+            "default": "NAVD88"
+          },
+          "action_stage_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Stage Ft"
+          },
+          "minor_flood_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minor Flood Ft"
+          },
+          "moderate_flood_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderate Flood Ft"
+          },
+          "major_flood_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Major Flood Ft"
+          },
+          "max_age_minutes": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Max Age Minutes",
+            "default": 120
+          },
+          "now_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now Utc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "observed_stage_ft",
+          "observed_at_utc"
+        ],
+        "title": "FloodWatchEvaluateRequest"
+      },
+      "MitigationGrantReadinessRequest": {
+        "properties": {
+          "community_name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Community Name"
+          },
+          "nfip_participating": {
+            "type": "boolean",
+            "title": "Nfip Participating"
+          },
+          "has_active_hmp": {
+            "type": "boolean",
+            "title": "Has Active Hmp"
+          },
+          "has_elevation_certificate": {
+            "type": "boolean",
+            "title": "Has Elevation Certificate"
+          },
+          "has_bca_inputs": {
+            "type": "boolean",
+            "title": "Has Bca Inputs"
+          },
+          "has_ehp_screening": {
+            "type": "boolean",
+            "title": "Has Ehp Screening"
+          },
+          "has_local_cost_share_plan": {
+            "type": "boolean",
+            "title": "Has Local Cost Share Plan"
+          },
+          "is_repetitive_loss_property": {
+            "type": "boolean",
+            "title": "Is Repetitive Loss Property",
+            "default": false
+          },
+          "is_severe_repetitive_loss": {
+            "type": "boolean",
+            "title": "Is Severe Repetitive Loss",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "community_name",
+          "nfip_participating",
+          "has_active_hmp",
+          "has_elevation_certificate",
+          "has_bca_inputs",
+          "has_ehp_screening",
+          "has_local_cost_share_plan"
+        ],
+        "title": "MitigationGrantReadinessRequest"
       }
     },
     "securitySchemes": {
@@ -2182,7 +2484,7 @@
     },
     "/api/evidence/push": {
       "post": {
-        "description": "Accept an evidence packet into the local outbox.\n\nValidates the packet SHA-256 against the canonical (sort_keys) JSON of the\npacket body. On mismatch, stores a quarantine record with the original\nclaimed digest and integrity warning. The response is an unsigned receipt\nof INTAKE ONLY — it never claims FEMA\nsubmission, acceptance, or approval.",
+        "description": "Accept an evidence packet into the local outbox.\n\nValidates the packet SHA-256 against the canonical (sort_keys) JSON of the\npacket body. On mismatch, stores a quarantine record with the original\nclaimed digest and integrity warning. The response is an unsigned receipt\nof INTAKE ONLY \u2014 it never claims FEMA\nsubmission, acceptance, or approval.",
         "operationId": "push_evidence_api_evidence_push_post",
         "requestBody": {
           "content": {
@@ -2580,7 +2882,7 @@
     },
     "/api/hydrologic/snapshot": {
       "post": {
-        "description": "Fetch a one-time live snapshot of all registry gauges.\n\nUser-initiated only: this route performs no polling, keeps no schedule,\nand persists nothing. Values are USGS instantaneous observations as of\nthe fetch moment, marked provisional. Stations the upstream service does\nnot return are reported unavailable — never invented.",
+        "description": "Fetch a one-time live snapshot of all registry gauges.\n\nUser-initiated only: this route performs no polling, keeps no schedule,\nand persists nothing. Values are USGS instantaneous observations as of\nthe fetch moment, marked provisional. Stations the upstream service does\nnot return are reported unavailable \u2014 never invented.",
         "operationId": "hydrologic_snapshot_api_hydrologic_snapshot_post",
         "responses": {
           "200": {
@@ -3692,6 +3994,236 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Post Survey Parse Ec Text Api V1 Survey Parse Ec Text Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/survey/certification-packet": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Survey Certification Packet",
+        "description": "Generate unsealed Indiana 865 IAC 1-12-7 RPA JSON, Markdown, and Typst certification packet.",
+        "operationId": "post_survey_certification_packet_api_v1_survey_certification_packet_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertificationPacketRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Survey Certification Packet Api V1 Survey Certification Packet Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geodesy/county-provenance-catalog": {
+      "get": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Get Geodesy County Provenance Catalog",
+        "description": "Return eight-county Tri-State (IN/KY/IL) CRS, datum, epoch, and provenance catalog.",
+        "operationId": "get_geodesy_county_provenance_catalog_api_v1_geodesy_county_provenance_catalog_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Geodesy County Provenance Catalog Api V1 Geodesy County Provenance Catalog Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/converters/cityjson-roundtrip": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Cityjson Roundtrip",
+        "description": "Validate CityJSON 2.0.x <-> CityGML 3.0 round-trip integrity and CRS/vertex bounds.",
+        "operationId": "post_cityjson_roundtrip_api_v1_converters_cityjson_roundtrip_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CityJsonRoundtripRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Cityjson Roundtrip Api V1 Converters Cityjson Roundtrip Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resilience/flood-watch-evaluate": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Flood Watch Evaluate",
+        "description": "Classify gauge stage against flood thresholds with fail-closed datum and staleness checks.",
+        "operationId": "post_flood_watch_evaluate_api_v1_resilience_flood_watch_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FloodWatchEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Flood Watch Evaluate Api V1 Resilience Flood Watch Evaluate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resilience/mitigation-grant-readiness": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Mitigation Grant Readiness",
+        "description": "Evaluate FEMA FMA / HMGP / BRIC mitigation grant readiness checklist.",
+        "operationId": "post_mitigation_grant_readiness_api_v1_resilience_mitigation_grant_readiness_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MitigationGrantReadinessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Mitigation Grant Readiness Api V1 Resilience Mitigation Grant Readiness Post"
                 }
               }
             }
