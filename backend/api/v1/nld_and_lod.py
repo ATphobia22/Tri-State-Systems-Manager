@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from backend.adapters.indiana_dnr_best_available import evaluate_efara_triage, query_idnr_best_available_bbox
 from backend.adapters.loma_screening import screen_property_floodplain
+from backend.engineering.ec_pdf_parser import parse_ec_text
 from backend.engineering.survey_importer import import_survey_csv, import_survey_landxml
 from backend.engineering.floodplain_pe_suite import (
     compute_mannings_channel,
@@ -273,5 +274,20 @@ def post_survey_import_landxml(payload: SurveyLandXmlImportRequest) -> dict[str,
     """Safely import LandXML CgPoint survey data with EPSG:2966/26916 + NAVD88/GEOID18 + 865 IAC 1-12-7 checks."""
     try:
         return import_survey_landxml(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class EcTextParseRequest(BaseModel):
+    ec_text: str = Field(..., min_length=1)
+    freeboard_required_ft: float = Field(default=2.0, ge=0.0)
+    has_basement: bool = False
+
+
+@router.post("/survey/parse-ec-text")
+def post_survey_parse_ec_text(payload: EcTextParseRequest) -> dict[str, Any]:
+    """Extract FEMA Elevation Certificate fields from text and cross-check TB-1 / freeboard."""
+    try:
+        return parse_ec_text(**payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

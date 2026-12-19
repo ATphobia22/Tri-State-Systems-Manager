@@ -52,7 +52,7 @@ Authoritative registry: [`docs/validation/NOT-COMPLETE-REGISTRY-2026-10-18.md`](
 
 ## P6 — Surveyor & PE Field Certification Suite (planned)
 - [x] LandXML / CSV (`PNEZD`/`PENZD`) field-survey importer (`backend/engineering/survey_importer.py`, `POST /api/v1/survey/import-csv`, `POST /api/v1/survey/import-landxml`) with fail-closed `EPSG:2966`/`26916` + `NAVD88`/`GEOID18` and Indiana `865 IAC 1-12-7` / `865 IAC 1-12-22` RPA checks
-- [ ] Elevation Certificate PDF field extraction & cross-check against `44 CFR 60.3(c)(5)` / `FEMA TB-1`
+- [x] Elevation Certificate text field extractor & `44 CFR 60.3(c)(5)` / `FEMA TB-1` cross-checker (`backend/engineering/ec_pdf_parser.py`, `POST /api/v1/survey/parse-ec-text`)
 - [ ] `865 IAC 1-12-7` relative positional accuracy reporting & sealed PLS/PE workflow export
 
 ## P7 — Full Eight-County Tri-State Coverage (IN / KY / IL) (planned)
