@@ -24,6 +24,11 @@ foreach($name in $required){
   }
   if($r.schemaVersion -ne "TSM-NativeRoundTrip-1.0"){throw "$name receipt schema mismatch"}
   if($r.adapter -ne $name){throw "$name receipt adapter mismatch"}
+  $testedAt=[DateTimeOffset]::MinValue
+  if(-not [DateTimeOffset]::TryParse([string]$r.testedAtUtc,[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::RoundtripKind,[ref]$testedAt)){throw "$name receipt testedAtUtc is not a valid ISO-8601 timestamp"}
+  if($testedAt.Offset -ne [TimeSpan]::Zero){throw "$name receipt testedAtUtc must be UTC"}
+  if($r.units -isnot [System.Management.Automation.PSCustomObject] -and $r.units -isnot [System.Collections.IDictionary]){throw "$name receipt units must be a JSON object"}
+  if(@($r.units.PSObject.Properties).Count -eq 0 -and $r.units -isnot [System.Collections.IDictionary]){throw "$name receipt units must not be empty"}
   foreach($hashField in @("canonicalModelSha256","sourceAssetSha256","importedAssetSha256","exportedAssetSha256","provenanceDigest","solverEvidenceDigest")){
     if([string]$r.$hashField -notmatch '^[a-fA-F0-9]{64}$'){throw "$name receipt has invalid $hashField"}
   }
@@ -33,9 +38,22 @@ foreach($name in $required){
   foreach($assetField in @("sourceAssetPath","importedAssetPath","exportedAssetPath")){
     $relative=[string]$r.$assetField
     if([IO.Path]::IsPathRooted($relative) -or $relative -match '(^|[\\/])\.\.([\\/]|$)'){throw "$name has unsafe artifact path: $relative"}
+    if([string]::IsNullOrWhiteSpace($relative) -or $relative.Contains(':') -or $relative -match '[\x00-\x1f]'){throw "$name has invalid artifact path"}
+    $segments=$relative -split '[\\/]'
+    if(@($segments | Where-Object { $_ -eq '' -or $_ -eq '.' -or $_ -eq '..' }).Count -gt 0){throw "$name has unsafe artifact path segment: $relative"}
     $absolute=[IO.Path]::GetFullPath((Join-Path $evidenceRoot $relative))
-    if(-not $absolute.StartsWith($evidenceRoot+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw "$name artifact path escapes evidence directory"}
-    if(-not (Test-Path -LiteralPath $absolute -PathType Leaf)){throw "$name artifact missing: $relative"}
+    $rootPrefix=$evidenceRoot.TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar)+[IO.Path]::DirectorySeparatorChar
+    if(-not $absolute.StartsWith($rootPrefix,[StringComparison]::OrdinalIgnoreCase)){throw "$name artifact path escapes evidence directory"}
+    $cursor=$evidenceRoot
+    $rootItem=Get-Item -LiteralPath $cursor -Force
+    if(($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw "Evidence directory must not be a reparse point: $cursor"}
+    foreach($segment in $segments){
+      $cursor=Join-Path $cursor $segment
+      if(-not (Test-Path -LiteralPath $cursor)){throw "$name artifact missing: $relative"}
+      $item=Get-Item -LiteralPath $cursor -Force
+      if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw "$name artifact traverses a reparse point: $cursor"}
+    }
+    if(-not (Test-Path -LiteralPath $absolute -PathType Leaf)){throw "$name artifact missing or not a file: $relative"}
     $hashField=if($assetField -eq "sourceAssetPath"){"sourceAssetSha256"}elseif($assetField -eq "importedAssetPath"){"importedAssetSha256"}else{"exportedAssetSha256"}
     $actual=(Get-FileHash -LiteralPath $absolute -Algorithm SHA256).Hash.ToLowerInvariant()
     if($actual -cne ([string]$r.$hashField).ToLowerInvariant()){throw "$name artifact hash mismatch: $relative"}
@@ -62,14 +80,16 @@ foreach($name in $required){
 }
 $passed=@($rows|Where-Object status -eq "PASS").Count
 $overall=if($passed -eq 6){"PASS"}else{"BLOCKED"}
+$hasBaseline=($null -ne $baseline)
+if(-not $hasBaseline -and $RequireAllRoundTrips){$overall="BLOCKED"}
 $receipt=[ordered]@{
  schemaVersion="TSM-WindowsNativeAcceptance-1.0"
  repository="ATphobia22/Tri-State-Systems-Manager"
  gitCommit=(git -C $repoRoot rev-parse HEAD)
  generatedAtUtc=(Get-Date).ToUniversalTime().ToString("o")
- canonicalModelSha256=$baseline.canonicalModelSha256
- canonicalModelId=$baseline.modelId
- canonicalModelVersion=$baseline.modelVersion
+ canonicalModelSha256=$(if($hasBaseline){$baseline.canonicalModelSha256}else{$null})
+ canonicalModelId=$(if($hasBaseline){$baseline.modelId}else{$null})
+ canonicalModelVersion=$(if($hasBaseline){$baseline.modelVersion}else{$null})
  operatingSystem=[Environment]::OSVersion.VersionString
  architecture=[Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
  adapterCount=6
@@ -82,4 +102,5 @@ $parent=Split-Path -Parent $OutputReceipt
 New-Item -ItemType Directory -Force -Path $parent | Out-Null
 $receipt | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $OutputReceipt -Encoding utf8
 Write-Output ($receipt | ConvertTo-Json -Depth 10)
+if(-not $hasBaseline){throw "Native acceptance blocked: no adapter receipt supplied a canonical model baseline; $passed/6 adapter receipts passed."}
 if($RequireAllRoundTrips -and $overall -ne "PASS"){throw "Native acceptance blocked: $passed/6 adapter round-trip receipts passed."}
