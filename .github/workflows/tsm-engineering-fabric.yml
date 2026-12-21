@@ -11,7 +11,7 @@ on:
       - "scripts/third-party/**"
       - "scripts/ci/validate-engineering-fabric.mjs"
       - "tsm-console/package.json"
-      - "tsm-console/tests/engineering-fabric-contract.test.mjs"
+      - "tsm-console/tests/engineering-fabric-contract.test.mjs"\n      - "architecture/module-catalog/**"\n      - "scripts/ci/validate-tsm-module-catalog.mjs"\n      - "tests/contracts/tsm-module-catalog.test.mjs"
       - ".github/workflows/tsm-engineering-fabric.yml"
   pull_request:
     branches: [main]
@@ -39,5 +39,5 @@ jobs:
         run: node scripts/ci/validate-engineering-fabric.mjs
       - name: Run engineering fabric tests
         run: node --test tsm-console/tests/engineering-fabric-contract.test.mjs integrations/engineering-fabric/adapters/adapter-contract.test.mjs
-      - name: Syntax-check deterministic kernel and canonical adapter runtime
+      - name: Validate requested module ownership catalog\n        run: node scripts/ci/validate-tsm-module-catalog.mjs\n      - name: Test requested module ownership catalog\n        run: node --test tests/contracts/tsm-module-catalog.test.mjs\n      - name: Syntax-check deterministic kernel and canonical adapter runtime
         run: python3 -m py_compile integrations/engineering-fabric/engineering_kernel.py integrations/engineering-fabric/canonical_model.py integrations/engineering-fabric/adapters/blender/import_tsm_model.py

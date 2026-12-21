@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "build": "npm run build:uacf && npm --prefix tsm-console run build",
-    "test": "npm run verify:uacf && npm --prefix tsm-console run test:all && python3 -m pytest backend/tests -q && node tsm-console/scripts/parse-check.mjs && npm run test:weather-reference && npm run test:apple-shortcuts-api && npm run test:apple-platform && npm run test:npm-workspaces && npm run test:apple-mapkit-reference && npm run test:open-source-register && npm run test:posey-government-evidence && npm run test:posey-geodetic-reference",
+    "test": "npm run verify:uacf && npm --prefix tsm-console run test:all && python3 -m pytest backend/tests -q && node tsm-console/scripts/parse-check.mjs && npm run test:weather-reference && npm run test:apple-shortcuts-api && npm run test:apple-platform && npm run test:npm-workspaces && npm run test:apple-mapkit-reference && npm run test:open-source-register && npm run test:posey-government-evidence && npm run test:posey-geodetic-reference && npm run validate:module-catalog && npm run test:module-catalog",
     "lint": "turbo run lint",
     "clean": "turbo run clean",
     "typecheck": "npm run build:uacf && npm --prefix tsm-console run check:type",
@@ -46,7 +46,9 @@
     "test:posey-geodetic-reference": "node --test tests/contracts/posey-geodetic-reference.test.mjs",
     "test:geodesy": "tsx --test tests/contracts/geodesy-validation.test.ts",
     "test:lidar": "tsx --test tests/contracts/lidar-classification.test.ts",
-    "test:agriculture": "tsx --test tests/contracts/agriculture-evidence.test.ts"
+    "test:agriculture": "tsx --test tests/contracts/agriculture-evidence.test.ts",
+    "validate:module-catalog": "node scripts/ci/validate-tsm-module-catalog.mjs",
+    "test:module-catalog": "node --test tests/contracts/tsm-module-catalog.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.2",

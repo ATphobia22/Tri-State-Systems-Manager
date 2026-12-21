@@ -1,0 +1,1050 @@
+{
+  "schemaVersion": "TSM-ModuleCatalog-1.0",
+  "catalogId": "tsm-requested-module-inventory",
+  "generatedFromCommit": "e5263a6b8c0e530cb8b69969967415ecad65a3dd",
+  "generatedAt": "2026-12-21",
+  "moduleCount": 103,
+  "canonicalAuthority": {
+    "name": "TSM Engineering Data Fabric",
+    "modelSchema": "contracts/engineering/canonical-engineering-model-v1.schema.json",
+    "runtime": "integrations/engineering-fabric/canonical_model.py",
+    "policy": "one canonical engineering model; modules and application adapters may derive presentation artifacts but cannot silently mutate engineering authority"
+  },
+  "statusDefinitions": {
+    "native_plugin_present": "A native Unreal plugin descriptor exists in the current main tree; this is not a claim of compiled/verified functionality.",
+    "repository_capability_present": "An existing repository path is mapped as the capability owner; this is not a separate TSM-prefixed module.",
+    "not_inventoried": "No exact module implementation path was located; do not treat a name or alias as an implementation."
+  },
+  "modules": [
+    {
+      "id": "tsmnative",
+      "name": "TSMnative",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Source/TSMNative/TSMEngineeringRuntimeSubsystem.h",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcinematics",
+      "name": "TSMCinematics",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMCinematics/TSMCinematics.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcommandcenter",
+      "name": "TSMCommandCenter",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMCommandCenter/TSMCommandCenter.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcore",
+      "name": "TSMCore",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMCore/TSMCore.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmgis",
+      "name": "TSMGIS",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMGIS/TSMGIS.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmexport",
+      "name": "TSMExport",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMExport/TSMExport.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmh3",
+      "name": "TSMH3",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMH3/TSMH3.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmimport",
+      "name": "TSMImport",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMImport/TSMImport.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmhydrology",
+      "name": "TSMHydrology",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMHydrology/TSMHydrology.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsminfrastructure",
+      "name": "TSMInfrastructure",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMInfrastructure/TSMInfrastructure.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmregulatory",
+      "name": "TSMRegulatory",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMRegulatory/TSMRegulatory.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmparcel",
+      "name": "TSMParcel",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMParcel/TSMParcel.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmsimulation",
+      "name": "TSMSimulation",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMSimulation/TSMSimulation.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmtelemetry",
+      "name": "TSMTelemetry",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMTelemetry/TSMTelemetry.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmterrain",
+      "name": "TSMTerrain",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMTerrain/TSMTerrain.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmtimemachine",
+      "name": "TSMTimeMachine",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMTimeMachine/TSMTimeMachine.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmweather",
+      "name": "TSMWeather",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMWeather/TSMWeather.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmmap",
+      "name": "TSMMap",
+      "status": "repository_capability_present",
+      "ownerPath": "tsm-console/ios/App/App/TSMMapDataFabricService.swift",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcounty",
+      "name": "TSMCounty",
+      "status": "repository_capability_present",
+      "ownerPath": "auto-3d-city-builder/schemas/ky_il_index.json",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmengine",
+      "name": "TSMEngine",
+      "status": "repository_capability_present",
+      "ownerPath": "integrations/engineering-fabric/engineering_kernel.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmvfx",
+      "name": "TSMVfx",
+      "status": "repository_capability_present",
+      "ownerPath": "renderer_4d",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcrypto",
+      "name": "TSMCrypto",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMCrypto/TSMCrypto.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmevidence",
+      "name": "TSMEvidence",
+      "status": "native_plugin_present",
+      "ownerPath": "tsm-native/Plugins/TSMEvidence/TSMEvidence.uplugin",
+      "architectureRole": "native-unreal-plugin",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmdb",
+      "name": "TSMDb",
+      "status": "repository_capability_present",
+      "ownerPath": "database",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmagent",
+      "name": "TSMAgent",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/agent-runtime",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmworker",
+      "name": "TSMWorker",
+      "status": "repository_capability_present",
+      "ownerPath": "integrations/engineering-fabric/worker-runner.mjs",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmskill",
+      "name": "TSMSkill",
+      "status": "repository_capability_present",
+      "ownerPath": "skills",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmengineer",
+      "name": "TSMEngineer",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/engineering/hec_hms_ras_workflow.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcertifier",
+      "name": "TSMCertifier",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/engineering/rpa_certification_report.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmsurvey",
+      "name": "TSMSurvey",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/survey/adjustment.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmtools",
+      "name": "TSMTools",
+      "status": "repository_capability_present",
+      "ownerPath": "tools",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmconnectors",
+      "name": "TSMConnectors",
+      "status": "repository_capability_present",
+      "ownerPath": "providers",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmplugins",
+      "name": "TSMPlugIns",
+      "status": "repository_capability_present",
+      "ownerPath": "tsm-native/Plugins",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmdata",
+      "name": "TSMData",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/data-fabric",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmfabric",
+      "name": "TSMFabric",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/data-fabric",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmgeo",
+      "name": "TSMGeo",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/geo",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmspatial",
+      "name": "TSMSpatial",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/geo",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmlogs",
+      "name": "TSMLogs",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/observability",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmerror",
+      "name": "TSMError",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/api/v1/errors.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmhud",
+      "name": "TSMHUD",
+      "status": "repository_capability_present",
+      "ownerPath": "tsm-native/Source/TSMNative/TSMEngineeringHUD.h",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmui",
+      "name": "TSMUI",
+      "status": "repository_capability_present",
+      "ownerPath": "apps/dashboard/src/App.tsx",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmux",
+      "name": "TSMUX",
+      "status": "repository_capability_present",
+      "ownerPath": "apps/dashboard/src/App.tsx",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmgps",
+      "name": "TSMGps",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/survey/total_station.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcalculator",
+      "name": "TSMCalculator",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/least-squares",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmlang",
+      "name": "TSMLang",
+      "status": "repository_capability_present",
+      "ownerPath": "tsm-console/src",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmadaptor",
+      "name": "TSMAdaptor",
+      "status": "repository_capability_present",
+      "ownerPath": "integrations/engineering-fabric/canonical_model.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmopenmi",
+      "name": "TSMOpenMI",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/openmi_service.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmlaw",
+      "name": "TSMLaw",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/regulatory_authority_boundary.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmuser",
+      "name": "TSMUser",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/tenancy",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmsettings",
+      "name": "TSMSettings",
+      "status": "repository_capability_present",
+      "ownerPath": "config",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmdeveloper",
+      "name": "TSMDeveloper",
+      "status": "repository_capability_present",
+      "ownerPath": ".agents/skills/README.md",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmunreal",
+      "name": "TSMUnreal",
+      "status": "repository_capability_present",
+      "ownerPath": "tsm-native/TSMNative.uproject",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmunity",
+      "name": "TSMUnity",
+      "status": "repository_capability_present",
+      "ownerPath": "integrations/engineering-fabric/adapters/unity/TSMCanonicalImport.cs",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmblender",
+      "name": "TSMBlender",
+      "status": "repository_capability_present",
+      "ownerPath": "integrations/engineering-fabric/adapters/blender/import_tsm_model.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmtwinmotion",
+      "name": "TSMTwinMotion",
+      "status": "repository_capability_present",
+      "ownerPath": "integrations/engineering-fabric/adapters/twinmotion/README.md",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmepic",
+      "name": "TSMEpic",
+      "status": "repository_capability_present",
+      "ownerPath": "tsm-native/TSMNative.uproject",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcesuim",
+      "name": "TSMCesuim",
+      "status": "repository_capability_present",
+      "ownerPath": "auto-3d-city-builder/viewer/cesium_app.js",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmdigitaltwin",
+      "name": "TSMDigitalTwin",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/twin",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmscience",
+      "name": "TSMScience",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/compute",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmmath",
+      "name": "TSMMath",
+      "status": "repository_capability_present",
+      "ownerPath": "native/archimedes",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmfema",
+      "name": "TSMFEMA",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/geospatial/fema/openfema_client.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmgrantmatrix",
+      "name": "TSMGrantMatrix",
+      "status": "repository_capability_present",
+      "ownerPath": "artifacts/grants/tri-state-flood-resilience-program-registry-v1.json",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmmetrics",
+      "name": "TSMMetrics",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/observability",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmriverwatch",
+      "name": "TSMRiverWatch",
+      "status": "repository_capability_present",
+      "ownerPath": "artifacts/tsm-river-valley-realtime-stations-v1.json",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmusace",
+      "name": "TSMUSACE",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/engineering/hec_ras_worker.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmindnr",
+      "name": "TSMINDNR",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/adapters/indiana_dnr_best_available.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmregistry",
+      "name": "TSMRegistry",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/registry",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsminfip",
+      "name": "TSMINFIP",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/geospatial/fema",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmarcgis",
+      "name": "TSMARCGis",
+      "status": "repository_capability_present",
+      "ownerPath": "docs/ESRI-INTEGRATION-INVENTORY-2026-10-17.md",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmlod",
+      "name": "TSMLOD",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/converters/lod_converter.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmart",
+      "name": "TSMArt",
+      "status": "repository_capability_present",
+      "ownerPath": "assets",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmverified",
+      "name": "TSMVerified",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts/cinema/Invoke-TSMVerifiedMovieRender.ps1",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmhelp",
+      "name": "TSMHelp",
+      "status": "repository_capability_present",
+      "ownerPath": "docs",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmmanual",
+      "name": "TSMManual",
+      "status": "repository_capability_present",
+      "ownerPath": "docs",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmquantum",
+      "name": "TSMQuantum",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/quantum",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmupdater",
+      "name": "TSMUpdater",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts/native",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmonline",
+      "name": "TSMOnline",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts/native/Build-TSMOnlineInstaller.ps1",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmoffline",
+      "name": "TSMoffline",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts/native/Verify-TSMOfflineLaunch.ps1",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmsnapshot",
+      "name": "TSMSnapshot",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/artifacts",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmml",
+      "name": "TSMML",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/compute",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmllm",
+      "name": "TSMLLM",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts/windows/Install-TSM-LLM-Toolchain.ps1",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmsqlite",
+      "name": "TSMSQLite",
+      "status": "repository_capability_present",
+      "ownerPath": "tsm-native/Source/TSMNative/TSMEmbeddedStore.h",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmcloudflare",
+      "name": "TSMCloudFlare",
+      "status": "repository_capability_present",
+      "ownerPath": "deploy",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmg1p",
+      "name": "TSMG1P",
+      "status": "repository_capability_present",
+      "ownerPath": "artifacts/grants/tri-state-flood-resilience-program-registry-v1.json",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmglp",
+      "name": "TSMGLP",
+      "status": "repository_capability_present",
+      "ownerPath": "artifacts/grants/tri-state-flood-resilience-program-registry-v1.json",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmresearch",
+      "name": "TSMResearch",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/research",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmwgithub",
+      "name": "TSMWGithub",
+      "status": "repository_capability_present",
+      "ownerPath": ".github/workflows/ci.yml",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmactions",
+      "name": "TSMActions",
+      "status": "repository_capability_present",
+      "ownerPath": ".github/workflows/ci.yml",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmrunner",
+      "name": "TSMRunner",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts/native/Validate-NativeRunner.ps1",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmdedicate",
+      "name": "TSMDedicate",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts/native/Invoke-Windows11RunnerPreflight.ps1",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmlayers",
+      "name": "TSMLayers",
+      "status": "repository_capability_present",
+      "ownerPath": "architecture/contracts/spatial-layer-manifest-v1.json",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmmaterials",
+      "name": "TSMMaterials",
+      "status": "repository_capability_present",
+      "ownerPath": "tsm-native/Plugins/TSMCinematics/README.md",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmdcouments",
+      "name": "TSMDcouments",
+      "status": "repository_capability_present",
+      "ownerPath": "docs",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsminstructions",
+      "name": "TSMInstructions",
+      "status": "repository_capability_present",
+      "ownerPath": ".agents/skills/README.md",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmweb",
+      "name": "TSMWeb",
+      "status": "repository_capability_present",
+      "ownerPath": "apps/dashboard/src/App.tsx",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmpdf",
+      "name": "TSMPDF",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/engineering/ec_pdf_parser.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsminstaller",
+      "name": "TSMInstaller",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts/native/Build-TSMOnlineInstaller.ps1",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmscripts",
+      "name": "TSMScripts",
+      "status": "repository_capability_present",
+      "ownerPath": "scripts",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmstudio",
+      "name": "TSMStudio",
+      "status": "repository_capability_present",
+      "ownerPath": "apps/dashboard/src/App.tsx",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmgraphics",
+      "name": "TSMGraphics",
+      "status": "repository_capability_present",
+      "ownerPath": "renderer_4d",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmsecurity",
+      "name": "TSMSecurity",
+      "status": "repository_capability_present",
+      "ownerPath": "packages/security",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmwrangler",
+      "name": "TSMWrangler",
+      "status": "repository_capability_present",
+      "ownerPath": "deploy",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    },
+    {
+      "id": "tsmgov",
+      "name": "TSMGov",
+      "status": "repository_capability_present",
+      "ownerPath": "backend/gov/site_constants.py",
+      "architectureRole": "existing-capability-alias",
+      "canonicalAuthority": "TSM Engineering Data Fabric",
+      "engineeringModelPath": "integrations/engineering-fabric/canonical_model.py",
+      "adapterPolicy": "must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence"
+    }
+  ]
+}
