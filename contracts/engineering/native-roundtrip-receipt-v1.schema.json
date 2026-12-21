@@ -9,6 +9,7 @@
     "adapter",
     "modelId",
     "modelVersion",
+    "canonicalModelSha256",
     "sourceAssetPath",
     "sourceAssetSha256",
     "importedAssetPath",
@@ -139,6 +140,10 @@
     "testedAtUtc": {
       "type": "string",
       "format": "date-time"
+    },
+    "canonicalModelSha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
     }
   }
 }
