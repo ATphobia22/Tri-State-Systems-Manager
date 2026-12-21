@@ -491,8 +491,11 @@ export class McpCapabilityProvider implements CapabilityProvider {
       if (!isObject(parsed) || parsed.jsonrpc !== '2.0') {
         throw new McpProtocolError('MCP server returned an invalid JSON-RPC response.');
       }
-      if (parsed.error) {
-        throw new McpProtocolError(parsed.error.message, parsed.error.code, undefined, parsed.error.data);
+      const rpcError = isObject(parsed.error) ? parsed.error : undefined;
+      if (rpcError) {
+        const message = typeof rpcError.message === 'string' ? rpcError.message : 'MCP JSON-RPC error.';
+        const code = typeof rpcError.code === 'number' ? rpcError.code : undefined;
+        throw new McpProtocolError(message, code, undefined, rpcError.data);
       }
       if (parsed.id !== id || !isObject(parsed.result)) {
         throw new McpProtocolError('MCP response ID or result does not match the request.');
