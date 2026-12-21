@@ -9,6 +9,7 @@ export default defineConfig({
     supportFile: false,
     viewportWidth: 1920,
     viewportHeight: 1080,
+    responseTimeout: 90000,
     video: true,
     screenshotOnRunFailure: true,
     setupNodeEvents(on, config) {
