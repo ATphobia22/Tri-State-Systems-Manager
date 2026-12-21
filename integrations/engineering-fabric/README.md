@@ -64,15 +64,19 @@ remain explicit; no adapter silently converts them.
 
 Mapbox GeoJSON is restricted to WGS84 geographic coordinates (RFC 7946).
 Projected source data must be transformed upstream and the transformation
-evidence recorded before packaging. The Mapbox adapter rejects implicit
-conversion.
+evidence recorded before packaging. The Mapbox adapter rejects implicit conversion and rejects any GeoJSON
+receipt whose declared axis order is not longitude-latitude (RFC 7946).
 
 ## Operational acceptance
 
 Contract tests verify adapter receipts, hashes, path confinement, format
 compatibility and Mapbox CRS policy. Native application tests require the
-corresponding vendor application and licensed SDK on a dedicated runner.
-Contract CI does not claim to have run those applications.
+corresponding vendor application and licensed SDK on a dedicated Windows runner.
+Contract CI does not claim to have run those applications. Unity documents its
+CLI as experimental; pin the installed CLI version and verify `unity --help`
+and exit-code behavior on the target Windows image before relying on it in CI.
+Unreal BuildGraph is invoked through `Engine\\Build\\BatchFiles\\RunUAT.bat`.
+HEC-RAS must be installed from USACE and its version recorded with each solver run.
 
 Official implementation references:
 - Blender Python API: https://docs.blender.org/api/current/

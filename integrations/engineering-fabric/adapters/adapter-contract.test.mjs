@@ -88,6 +88,18 @@ test("Mapbox refuses projected CRS and does not silently reproject", async () =>
   } finally { await rm(f.directory, { recursive: true, force: true }); }
 });
 
+
+test("Mapbox refuses latitude-longitude axis order", async () => {
+  const f = await fixture(".geojson", "OGC:CRS84");
+  try {
+    f.model.spatialReference.axisOrder = "latitude-longitude";
+    await writeFile(f.modelPath, JSON.stringify(f.model));
+    const result = run(["export", f.modelPath, "--target", "mapbox", "--output", join(f.directory, "..", "mapbox-axis-" + f.directory.split("/").pop())]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /longitude-latitude axis order/);
+  } finally { await rm(f.directory, { recursive: true, force: true }); }
+});
+
 test("unsupported native asset formats fail closed", async () => {
   const f = await fixture(".geojson");
   try {

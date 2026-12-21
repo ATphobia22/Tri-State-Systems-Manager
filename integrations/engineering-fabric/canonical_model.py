@@ -80,6 +80,11 @@ def export_adapter(model_path: Path, target: str, output_dir: Path) -> dict[str,
     model_path=model_path.resolve(); model=json.loads(model_path.read_text(encoding="utf-8")); source_root=model_path.parent
     validate_model(model,source_root,True)
     for asset in model["assets"]: check_target_asset(target,asset)
+    if target=="mapbox" and any(Path(asset["path"]).suffix.lower()==".geojson" for asset in model["assets"]):
+        if str(model["spatialReference"]["horizontalCrs"]).upper() not in {"EPSG:4326","OGC:CRS84"}:
+            raise ValueError("Mapbox GeoJSON requires WGS84 geographic coordinates; reproject upstream with recorded transformation evidence")
+        if model["spatialReference"]["axisOrder"]!="longitude-latitude":
+            raise ValueError("Mapbox GeoJSON requires longitude-latitude axis order (RFC 7946)")
     output_dir=output_dir.resolve()
     if output_dir==source_root or source_root in output_dir.parents: raise ValueError("adapter output must not be inside the canonical model directory")
     output_dir.mkdir(parents=True,exist_ok=True); asset_dir=output_dir/"assets"; asset_dir.mkdir(exist_ok=True)
