@@ -44,9 +44,17 @@ foreach($name in $required){
     $absolute=[IO.Path]::GetFullPath((Join-Path $evidenceRoot $relative))
     $rootPrefix=$evidenceRoot.TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar)+[IO.Path]::DirectorySeparatorChar
     if(-not $absolute.StartsWith($rootPrefix,[StringComparison]::OrdinalIgnoreCase)){throw "$name artifact path escapes evidence directory"}
+    $probe=$evidenceRoot
+    while(-not [string]::IsNullOrWhiteSpace($probe)){
+      if(Test-Path -LiteralPath $probe){
+        $ancestor=Get-Item -LiteralPath $probe -Force
+        if(($ancestor.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw "Evidence path traverses a reparse point: $probe"}
+      }
+      $parent=[IO.Directory]::GetParent($probe)
+      if($null -eq $parent -or $parent.FullName -eq $probe){break}
+      $probe=$parent.FullName
+    }
     $cursor=$evidenceRoot
-    $rootItem=Get-Item -LiteralPath $cursor -Force
-    if(($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw "Evidence directory must not be a reparse point: $cursor"}
     foreach($segment in $segments){
       $cursor=Join-Path $cursor $segment
       if(-not (Test-Path -LiteralPath $cursor)){throw "$name artifact missing: $relative"}
