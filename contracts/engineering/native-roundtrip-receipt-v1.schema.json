@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tsm.local/contracts/engineering/native-roundtrip-receipt-v1.schema.json",
+  "title": "TSM Native Application Round-Trip Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "adapter",
+    "modelId",
+    "modelVersion",
+    "sourceAssetPath",
+    "sourceAssetSha256",
+    "importedAssetPath",
+    "importedAssetSha256",
+    "exportedAssetPath",
+    "exportedAssetSha256",
+    "horizontalCrs",
+    "verticalDatum",
+    "axisOrder",
+    "units",
+    "provenanceDigest",
+    "solverEvidenceDigest",
+    "applicationName",
+    "applicationVersion",
+    "geometryCheckStatus",
+    "metadataCheckStatus",
+    "coordinateCheckStatus",
+    "unitsCheckStatus",
+    "provenanceCheckStatus",
+    "solverEvidenceCheckStatus",
+    "roundTripStatus",
+    "operatorOrAutomationIdentity",
+    "testedAtUtc"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "TSM-NativeRoundTrip-1.0"
+    },
+    "adapter": {
+      "enum": [
+        "blender",
+        "unity",
+        "unreal",
+        "twinmotion",
+        "mapbox",
+        "natron"
+      ]
+    },
+    "modelId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "modelVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "sourceAssetPath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceAssetSha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "importedAssetPath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "importedAssetSha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "exportedAssetPath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "exportedAssetSha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "horizontalCrs": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verticalDatum": {
+      "type": "string",
+      "minLength": 1
+    },
+    "axisOrder": {
+      "type": "string",
+      "minLength": 1
+    },
+    "units": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "provenanceDigest": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "solverEvidenceDigest": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "applicationName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "applicationVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "geometryCheckStatus": {
+      "const": "PASS"
+    },
+    "metadataCheckStatus": {
+      "const": "PASS"
+    },
+    "coordinateCheckStatus": {
+      "const": "PASS"
+    },
+    "unitsCheckStatus": {
+      "const": "PASS"
+    },
+    "provenanceCheckStatus": {
+      "const": "PASS"
+    },
+    "solverEvidenceCheckStatus": {
+      "const": "PASS"
+    },
+    "roundTripStatus": {
+      "const": "PASS"
+    },
+    "operatorOrAutomationIdentity": {
+      "type": "string",
+      "minLength": 1
+    },
+    "testedAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

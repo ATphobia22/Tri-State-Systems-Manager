@@ -22,6 +22,7 @@ for(const module of catalog.modules){
   }else{
     assert.ok(module.ownerPath,"mapped module requires ownerPath: "+module.name);
     assert.ok(existsSync(resolve(root,module.ownerPath)),"mapped owner path missing: "+module.name+" -> "+module.ownerPath);
+    if(module.status==="repository_area_present") assert.equal(module.architectureRole,"repository-area");
   }
   assert.equal(module.adapterPolicy,"must-preserve-model-id-version-crs-vertical-datum-axis-order-units-provenance-solver-evidence");
 }

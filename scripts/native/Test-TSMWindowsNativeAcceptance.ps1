@@ -18,7 +18,7 @@ foreach($name in $required){
     continue
   }
   $r=Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
-  foreach($field in @("schemaVersion","adapter","modelId","modelVersion","sourceAssetSha256","importedAssetSha256","exportedAssetSha256","horizontalCrs","verticalDatum","axisOrder","units","provenanceDigest","solverEvidenceDigest","applicationName","applicationVersion","roundTripStatus","operatorOrAutomationIdentity","testedAtUtc")){
+  foreach($field in @("schemaVersion","adapter","modelId","modelVersion","sourceAssetPath","sourceAssetSha256","importedAssetPath","importedAssetSha256","exportedAssetPath","exportedAssetSha256","horizontalCrs","verticalDatum","axisOrder","units","provenanceDigest","solverEvidenceDigest","applicationName","applicationVersion","geometryCheckStatus","metadataCheckStatus","coordinateCheckStatus","unitsCheckStatus","provenanceCheckStatus","solverEvidenceCheckStatus","roundTripStatus","operatorOrAutomationIdentity","testedAtUtc")){
     if($null -eq $r.$field -or [string]::IsNullOrWhiteSpace([string]$r.$field)){throw "$name receipt missing required field: $field"}
   }
   if($r.schemaVersion -ne "TSM-NativeRoundTrip-1.0"){throw "$name receipt schema mismatch"}
@@ -26,8 +26,20 @@ foreach($name in $required){
   foreach($hashField in @("sourceAssetSha256","importedAssetSha256","exportedAssetSha256","provenanceDigest","solverEvidenceDigest")){
     if([string]$r.$hashField -notmatch '^[a-fA-F0-9]{64}$'){throw "$name receipt has invalid $hashField"}
   }
+  foreach($check in @("geometryCheckStatus","metadataCheckStatus","coordinateCheckStatus","unitsCheckStatus","provenanceCheckStatus","solverEvidenceCheckStatus")){
+    if($r.$check -ne "PASS"){throw "$name failed $check"}
+  }
+  foreach($assetField in @("sourceAssetPath","importedAssetPath","exportedAssetPath")){
+    $relative=[string]$r.$assetField
+    if([IO.Path]::IsPathRooted($relative) -or $relative -match '(^|[\\/])\.\.([\\/]|$)'){throw "$name has unsafe artifact path: $relative"}
+    $absolute=[IO.Path]::GetFullPath((Join-Path $evidenceRoot $relative))
+    if(-not $absolute.StartsWith($evidenceRoot+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw "$name artifact path escapes evidence directory"}
+    if(-not (Test-Path -LiteralPath $absolute -PathType Leaf)){throw "$name artifact missing: $relative"}
+    $hashField=if($assetField -eq "sourceAssetPath"){"sourceAssetSha256"}elseif($assetField -eq "importedAssetPath"){"importedAssetSha256"}else{"exportedAssetSha256"}
+    $actual=(Get-FileHash -LiteralPath $absolute -Algorithm SHA256).Hash.ToLowerInvariant()
+    if($actual -cne ([string]$r.$hashField).ToLowerInvariant()){throw "$name artifact hash mismatch: $relative"}
+  }
   if($r.roundTripStatus -ne "PASS"){throw "$name native round-trip did not pass"}
-  if($r.importedAssetSha256 -ne $r.sourceAssetSha256){throw "$name import evidence does not bind to source hash"}
   $rows+=@{adapter=$name;status="PASS";receipt=(Split-Path -Leaf $receiptPath);modelId=$r.modelId;modelVersion=$r.modelVersion;applicationVersion=$r.applicationVersion}
 }
 $passed=@($rows|Where-Object status -eq "PASS").Count

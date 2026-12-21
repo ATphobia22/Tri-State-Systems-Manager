@@ -10,6 +10,7 @@ The 103 requested names are classified as:
 - `repository_capability_present`: an existing repository capability owns
   the domain. The TSM-prefixed name is an alias/facade in the catalog, not a
   second implementation.
+- `repository_area_present`: related files or assets exist under a directory, but this is not proof of a compiled module.
 - `not_inventoried`: no implementation path was found for the requested name.
   It remains unassigned; no empty module, fake service, generated terrain, or
   placeholder implementation is created to inflate coverage.
