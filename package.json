@@ -25,6 +25,7 @@
     "test:local-hydrology": "tsx --test tests/contracts/local-hydrology-provider.test.ts",
     "verify:uacf": "npm run build:uacf && npm run test:uacf && npm run test:uacf-contracts && npm run test:evidence && npm run test:geodesy && npm run test:lidar && npm run test:agriculture && npm run test:gates-hydrology && npm run test:autonomy-ladder && npm run test:local-hydrology && npm run test:twin-fabric && npm run test:uacf-agent && npm run test:uacf-providers && npm run test:uacf-apps && npm run test:government-fabric && npm run test:culvert-power",
     "test:mcp": "tsx --test tests/contracts/mcp-capability-provider.test.ts",
+    "test:engineering-apps": "node --test tests/contracts/engineering-application-matrix.test.mjs && node scripts/ci/validate-engineering-application-matrix.mjs",
     "test:twin-fabric": "tsx --test tests/contracts/unified-twin-fabric.test.ts",
     "test:uacf-agent": "tsx --test tests/contracts/agent-runtime.test.ts",
     "test:uacf-providers": "tsx --test tests/contracts/provider-boundaries.test.ts",

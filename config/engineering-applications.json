@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "product": "Tri-State River Valley Engineering Platform",
+  "target": {
+    "os": "Windows 11 x64",
+    "architecture": "x86_64",
+    "deployment": "local-first workstation with optional online data and tool services"
+  },
+  "installationPolicy": {
+    "operatorConsentRequired": true,
+    "installProprietaryApplications": false,
+    "bundleThirdPartyApplications": false,
+    "automaticCredentialProvisioning": false,
+    "automaticCertificateIssuance": false,
+    "automaticNetworkListenerExposure": false,
+    "retainVendorEulas": true,
+    "requireSha256ForDownloadedArtifacts": true
+  },
+  "dimensionalModel": {
+    "name": "5D engineering twin",
+    "dimensions": [
+      "3D spatial geometry and attributes",
+      "4D time, sequence and simulation state",
+      "5D quantities, cost estimates and lifecycle schedule"
+    ],
+    "rule": "Time-series hydraulic simulation results remain separate from project schedule/cost dimensions; neither may overwrite authoritative survey or regulatory inputs."
+  },
+  "commonContracts": [
+    {
+      "id": "ogc-3d-tiles",
+      "version": "1.1",
+      "role": "streaming visualization of massive 3D geospatial content",
+      "authority": "presentation",
+      "url": "https://www.ogc.org/standards/3dtiles/"
+    },
+    {
+      "id": "citygml",
+      "version": "3.0",
+      "role": "semantic 3D city and regional object model",
+      "authority": "semantic-exchange",
+      "url": "https://www.ogc.org/standards/citygml/"
+    },
+    {
+      "id": "ogc-api-features",
+      "version": "1.0.1-core",
+      "role": "HTTP feature discovery and query; CRS extensions are separate parts",
+      "authority": "data-access",
+      "url": "https://www.ogc.org/standards/ogcapi-features/"
+    },
+    {
+      "id": "gltf",
+      "version": "2.0",
+      "role": "renderable mesh, material, camera and animation exchange",
+      "authority": "presentation",
+      "url": "https://www.khronos.org/gltf/"
+    },
+    {
+      "id": "geopackage",
+      "version": "1.4",
+      "role": "portable spatial feature and tile container",
+      "authority": "data-exchange",
+      "url": "https://www.ogc.org/standard/geopackage/"
+    },
+    {
+      "id": "cog",
+      "version": "1.0",
+      "role": "cloud-optimized raster delivery",
+      "authority": "data-exchange",
+      "url": "https://www.ogc.org/standard/cloud-optimized-geotiff/"
+    },
+    {
+      "id": "stac",
+      "version": "1.0",
+      "role": "spatiotemporal asset discovery and metadata",
+      "authority": "catalog",
+      "url": "https://stacspec.org/"
+    },
+    {
+      "id": "landxml",
+      "version": "1.2",
+      "role": "civil and land-survey exchange where supported by the target tool",
+      "authority": "survey-exchange",
+      "url": "https://www.landxml.org/"
+    },
+    {
+      "id": "ifc",
+      "version": "4.3",
+      "role": "building and infrastructure BIM exchange",
+      "authority": "bim-exchange",
+      "url": "https://www.buildingsmart.org/standards/bsi-standards/industry-foundation-classes/"
+    },
+    {
+      "id": "geojson",
+      "version": "RFC 7946",
+      "role": "web feature interchange using WGS84 longitude/latitude",
+      "authority": "data-exchange",
+      "url": "https://www.rfc-editor.org/rfc/rfc7946"
+    }
+  ],
+  "geodeticPolicy": {
+    "horizontalCrs": "Must be declared per dataset and transformation; preserve NAD83(2011) / EPSG:2966 or EPSG:26916 where those are the verified source/target choices. Never assign a regional CRS solely from a project default.",
+    "verticalDatum": "Must be explicit per elevation source (e.g. NAVD88, NGVD29, or local datum); preserve geoid model and geoid version when conversion is performed.",
+    "epoch": "Record coordinate epoch when source frame or transformation requires it.",
+    "units": "Store SI internally for calculations unless a documented contract requires another unit; record input/output units and conversion.",
+    "transformationEvidence": [
+      "source CRS and datum",
+      "target CRS and datum",
+      "coordinate epoch",
+      "grid file and SHA-256",
+      "operation pipeline",
+      "software and version",
+      "accuracy and residuals",
+      "input and output hashes"
+    ]
+  },
+  "governmentSources": [
+    {
+      "id": "usgs-3dep",
+      "role": "elevation and lidar source",
+      "url": "https://www.usgs.gov/3d-elevation-program",
+      "rule": "Read each DEM header and metadata; resolution, projection, horizontal datum and vertical datum vary by product."
+    },
+    {
+      "id": "usgs-3dhp",
+      "role": "modern elevation-derived hydrography",
+      "url": "https://www.usgs.gov/3d-hydrography-program/about",
+      "rule": "3DHP is replacing NHD, WBD and NHDPlus HR; preserve product version and acquisition lineage."
+    },
+    {
+      "id": "fema-nfhl",
+      "role": "effective digital flood hazard map layer",
+      "url": "https://www.fema.gov/flood-maps/national-flood-hazard-layer",
+      "rule": "Preserve DFIRM ID, FIRM panel, effective date, LOMR status and source release. NFHL map layers are not a substitute for a site-specific hydraulic model."
+    },
+    {
+      "id": "usace-nld",
+      "role": "levee inventory and public geospatial services",
+      "url": "https://nld.sec.usace.army.mil/data-services/services/",
+      "rule": "Treat levee inventory attributes as source records; do not infer levee certification or hydraulic performance from presence in the inventory."
+    },
+    {
+      "id": "noaa-ngs",
+      "role": "geodetic control and reference frames",
+      "url": "https://www.ngs.noaa.gov/GEOID/GEOID18/",
+      "rule": "GEOID18 is intended for NAD83(2011) epoch 2010.00 to produce NAVD88-compatible orthometric heights in its coverage area; do not mix beta modernization products into operational layers."
+    }
+  ],
+  "applications": [
+    {
+      "id": "blender",
+      "name": "Blender",
+      "state": "partial",
+      "authorityClass": "authoring-and-visualization",
+      "license": {
+        "spdx": "GPL-3.0-or-later",
+        "distribution": "external-vendor-download",
+        "bundleInTsm": false
+      },
+      "interfaces": {
+        "api": "bpy Python API",
+        "cli": "blender.exe --background --python <script> --python-exit-code 1",
+        "repoAdapters": [
+          "tools/geospatial_exchange/blender_validate.py",
+          "scripts/3d-tiles/bake-pbr-standard.py"
+        ],
+        "officialDocs": [
+          "https://docs.blender.org/api/current/info_overview.html",
+          "https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html"
+        ]
+      },
+      "formats": [
+        ".blend",
+        ".glb",
+        ".gltf",
+        ".obj",
+        ".fbx",
+        "OGC 3D Tiles via reviewed add-on"
+      ],
+      "policy": [
+        "Run as a separate authoring process.",
+        "Preserve source hashes, CRS, vertical datum, transform, plugin version and license in asset receipts.",
+        "Gaussian splats and photogrammetry are visualization artifacts unless independently validated as engineering geometry."
+      ],
+      "gates": [
+        "headless script exit-code verification",
+        "glTF validation",
+        "source and transform receipt",
+        "geodetic control comparison",
+        "offline dependency audit"
+      ]
+    },
+    {
+      "id": "unity",
+      "name": "Unity",
+      "state": "partial",
+      "authorityClass": "simulation-and-visualization",
+      "license": {
+        "spdx": "Proprietary-EULA",
+        "distribution": "Unity-Hub-and-vendor-license",
+        "bundleInTsm": false
+      },
+      "interfaces": {
+        "api": "Unity Editor C# APIs and package interfaces",
+        "cli": "Unity CLI; `unity mcp` for local MCP tool exposure",
+        "repoAdapters": [
+          "integrations/unity-mcp/gateway.mjs",
+          "integrations/unity-mcp/policy.json",
+          "integrations/unity-mcp/gateway.test.mjs"
+        ],
+        "officialDocs": [
+          "https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli",
+          "https://docs.unity3d.com/Manual/EditorScripting.html"
+        ]
+      },
+      "formats": [
+        ".unity",
+        ".prefab",
+        ".asset",
+        ".fbx",
+        ".glb",
+        ".gltf",
+        "GeoJSON",
+        "OGC 3D Tiles through compatible packages"
+      ],
+      "policy": [
+        "Use the current Unity CLI MCP mode; the in-editor MCP server bundled with the AI Assistant package is deprecated.",
+        "Target the specific Unity project path and local editor instance.",
+        "Keep writes, asset imports, builds and publishing behind human approval.",
+        "Unity Python Scripting is editor-only and its support is scheduled to end; use C# Editor extensions for durable automation."
+      ],
+      "gates": [
+        "Unity Editor and CLI version match",
+        "MCP tool allowlist",
+        "local-only relay verification",
+        "read-only inspection smoke test",
+        "human approval test for writes",
+        "headless build and test result"
+      ]
+    },
+    {
+      "id": "mapbox",
+      "name": "Mapbox GL JS",
+      "state": "external-optional",
+      "authorityClass": "web-map-presentation",
+      "license": {
+        "spdx": "Mapbox-commercial-service-terms",
+        "distribution": "npm-or-vendor-cdn",
+        "bundleInTsm": false
+      },
+      "interfaces": {
+        "api": "Mapbox GL JS JavaScript API",
+        "cli": "npm package / browser runtime",
+        "repoAdapters": [
+          "tsm-console/src/lib/terrain-rgb-decode.ts",
+          "packages/geo/src/terrain/TerrainRgbCodec.ts"
+        ],
+        "primaryRuntime": "MapLibre GL JS",
+        "officialDocs": [
+          "https://docs.mapbox.com/mapbox-gl-js/guides/",
+          "https://docs.mapbox.com/mapbox-gl-js/guides/get-started/use-with-cdn/"
+        ]
+      },
+      "formats": [
+        "Mapbox Style JSON",
+        "vector tiles",
+        "raster tiles",
+        "Terrain-RGB",
+        "GeoJSON",
+        "PMTiles"
+      ],
+      "policy": [
+        "Mapbox-hosted services require an operator-owned access token and are subject to Mapbox account and service terms.",
+        "Do not place secret tokens in source control or desktop bundles.",
+        "MapLibre is the default open-source renderer for local and offline maps; Terrain-RGB encoding is an interchange format, not proof of Mapbox service dependency."
+      ],
+      "gates": [
+        "token-free MapLibre offline test",
+        "Mapbox token scope and URL restriction review when enabled",
+        "style and source attribution audit",
+        "terrain datum and unit validation"
+      ]
+    },
+    {
+      "id": "natron",
+      "name": "Natron",
+      "state": "external-optional",
+      "authorityClass": "cinematic-post-production",
+      "license": {
+        "spdx": "GPL-3.0-or-later",
+        "distribution": "external-vendor-download",
+        "bundleInTsm": false
+      },
+      "interfaces": {
+        "api": "Natron Python scripting and OpenFX/PyPlug",
+        "cli": "NatronRenderer.exe <project-or-script>",
+        "repoAdapters": [
+          "docs/cinema/ACES-OCIO-COLOR-PIPELINE.md",
+          "docs/ASSET_PIPELINE_COMPRESSION.md"
+        ],
+        "officialDocs": [
+          "https://natron.readthedocs.io/en/rb-2.6/devel/commandline.html",
+          "https://github.com/NatronGitHub/Natron"
+        ]
+      },
+      "formats": [
+        ".ntp",
+        "OpenEXR",
+        ".exr",
+        ".dpx",
+        ".tiff",
+        ".png",
+        ".jpg",
+        "OpenFX"
+      ],
+      "policy": [
+        "Keep Natron in a separate post-production process due to GPL licensing.",
+        "Rendered frames are presentation artifacts, never engineering calculations or survey evidence.",
+        "Record OCIO configuration, color space, bit depth, frame range and output hashes."
+      ],
+      "gates": [
+        "headless render exit status",
+        "EXR channel and bit-depth check",
+        "OCIO configuration hash",
+        "frame checksum manifest",
+        "source-to-render provenance"
+      ]
+    },
+    {
+      "id": "unreal",
+      "name": "Unreal Engine",
+      "state": "partial",
+      "authorityClass": "native-3d-engineering-visualization",
+      "license": {
+        "spdx": "Epic-EULA",
+        "distribution": "Epic-Games-Launcher-or-source-access",
+        "bundleInTsm": false
+      },
+      "interfaces": {
+        "api": "UE Editor Python API (experimental/editor-only), C++ plugins, Blueprint",
+        "cli": "UnrealEditor-Cmd.exe -ExecutePythonScript or -run=pythonscript",
+        "repoAdapters": [
+          "tsm-native/TSMNative.uproject",
+          "runtime/unreal/Plugins/TSMCore/README.md",
+          "scripts/configure_unreal_tools.py",
+          "scripts/create_unreal_asset_manifest.py"
+        ],
+        "officialDocs": [
+          "https://dev.epicgames.com/documentation/unreal-engine/scripting-the-unreal-editor-using-python",
+          "https://dev.epicgames.com/documentation/en-us/unreal-engine/datasmith-export-sdk-guidelines"
+        ]
+      },
+      "formats": [
+        "OGC 3D Tiles via Cesium for Unreal",
+        ".glb",
+        ".gltf",
+        ".fbx",
+        ".udatasmith",
+        "OpenEXR",
+        "LandXML via reviewed import pipeline"
+      ],
+      "policy": [
+        "Editor Python is not available in packaged runtime; do not use it as a gameplay runtime dependency.",
+        "Use explicit ECEF/ENU/local transforms and preserve the source geodetic reference.",
+        "No native Shipping acceptance claim until a clean Windows host build, launch and offline asset closure are verified."
+      ],
+      "gates": [
+        "UE version and plugin manifest match",
+        "asset manifest hash and transform receipt",
+        "tileset dependency closure",
+        "clean Windows Shipping build",
+        "network-disabled startup",
+        "headed rendering and frame inspection"
+      ]
+    },
+    {
+      "id": "twinmotion",
+      "name": "Twinmotion",
+      "state": "external-optional",
+      "authorityClass": "architectural-and-cinematic-presentation",
+      "license": {
+        "spdx": "Epic-EULA",
+        "distribution": "Epic-Games-Launcher-or-vendor-installer",
+        "bundleInTsm": false
+      },
+      "interfaces": {
+        "api": "Datasmith import/export and Direct Link where supported by source application",
+        "cli": "No general-purpose unattended automation contract is assumed",
+        "repoAdapters": [
+          "docs/unreal-cesium-integration.md",
+          "docs/unreal-authoring-tools.md"
+        ],
+        "officialDocs": [
+          "https://dev.epicgames.com/documentation/en-us/twinmotion/datasmith-exporter-plugins-overview",
+          "https://dev.epicgames.com/documentation/twinmotion/import-process-in-twinmotion"
+        ]
+      },
+      "formats": [
+        ".udatasmith plus sidecar asset folder",
+        ".glb",
+        ".gltf",
+        ".fbx",
+        ".obj",
+        ".skp",
+        "LAS/LAZ point clouds",
+        "heightmaps"
+      ],
+      "policy": [
+        "Use Datasmith File Import or Direct Link only for supported application pairs.",
+        "Preserve the `.udatasmith` file and its asset folder together with relative references.",
+        "Do not claim unattended CI rendering or automated project control without a separately verified supported interface.",
+        "Twinmotion is an optional licensed presentation application, not a required TSM runtime."
+      ],
+      "gates": [
+        "supported source/exporter version",
+        "Datasmith sidecar completeness",
+        "reimport and update test",
+        "license entitlement review",
+        "manual visual acceptance"
+      ]
+    }
+  ],
+  "releaseGates": [
+    "All source data retains publisher, retrieval time, license, source hash, source CRS, vertical datum, epoch and effective date where applicable.",
+    "All derived assets retain transformation parameters, tool versions, input/output hashes and validation reports.",
+    "No application is marked production-integrated solely because its format is listed or its executable is installed.",
+    "Windows installer does not bundle GPL or proprietary applications without a separately reviewed distribution and license path.",
+    "No private signing certificate or provider credential is generated or committed by repository automation.",
+    "Clean Windows 11 x64 installation, update, rollback, uninstallation, offline startup and signed-artifact verification are separate release gates."
+  ]
+}
