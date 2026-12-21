@@ -26,6 +26,14 @@ from backend.engineering.flood_watch_and_grants import (
     evaluate_mitigation_grant_readiness,
 )
 from backend.engineering.rpa_certification_report import build_certification_packet
+from backend.engineering.financial_audit_guard import (
+    build_financial_evidence_envelope,
+    evaluate_bcr_sensitivity,
+    evaluate_cost_escalation,
+    evaluate_funding_and_deadline_integrity,
+    evaluate_rate_benchmark_sanity,
+    evaluate_sffas42_deferred_maintenance,
+)
 from backend.geodesy.county_provenance_catalog import get_county_provenance_catalog
 
 router = APIRouter(prefix="/api/v1", tags=["nld-and-lod"])
@@ -392,5 +400,123 @@ def post_mitigation_grant_readiness(payload: MitigationGrantReadinessRequest) ->
     """Evaluate FEMA FMA / HMGP / BRIC mitigation grant readiness checklist."""
     try:
         return evaluate_mitigation_grant_readiness(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class BcrSensitivityRequest(BaseModel):
+    project_name: str = Field(..., min_length=1, max_length=200)
+    annual_benefits_usd: float = Field(..., ge=0.0)
+    annual_costs_usd: float = Field(..., ge=0.0)
+    analysis_horizon_years: int = Field(default=50, ge=1)
+    discount_rates: list[float] | None = None
+    upfront_cost_usd: float = Field(default=0.0, ge=0.0)
+    includes_stable_or_declining_scenario: bool = False
+    uses_assumed_one_to_one_mitigation_offset: bool = False
+    agency_claimed_bcr: float | None = Field(default=None, ge=0.0)
+
+
+@router.post("/audit/bcr-sensitivity")
+def post_audit_bcr_sensitivity(payload: BcrSensitivityRequest) -> dict[str, Any]:
+    """Multi-rate BCR stress test flagging discount-rate sensitivity and 1:1 mitigation offsets."""
+    try:
+        return evaluate_bcr_sensitivity(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class CostEscalationRequest(BaseModel):
+    project_name: str = Field(..., min_length=1, max_length=200)
+    original_authorized_cost_usd: float = Field(..., gt=0.0)
+    current_estimated_cost_usd: float = Field(..., ge=0.0)
+    original_completion_year: int
+    current_completion_year: int
+    incremental_funding_penalty_usd: float = Field(default=0.0, ge=0.0)
+    foregone_interest_usd: float = Field(default=0.0, ge=0.0)
+    excluded_liabilities: list[str] | None = None
+    cap_multiplier: float = Field(default=1.20, gt=0.0)
+
+
+@router.post("/audit/cost-escalation")
+def post_audit_cost_escalation(payload: CostEscalationRequest) -> dict[str, Any]:
+    """Track cost growth, schedule slip, foregone interest, and excluded liabilities."""
+    try:
+        return evaluate_cost_escalation(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class Sffas42DeferredMaintenanceRequest(BaseModel):
+    entity_name: str = Field(..., min_length=1, max_length=200)
+    fiscal_year: int
+    beginning_balance_usd: float | None = None
+    ending_balance_usd: float | None = None
+    asset_level_disaggregated: bool
+    documents_fix_as_fail_backlog: bool
+    reported_portfolio_total_only: bool = False
+
+
+@router.post("/audit/sffas42-deferred-maintenance")
+def post_audit_sffas42(payload: Sffas42DeferredMaintenanceRequest) -> dict[str, Any]:
+    """Validate deferred maintenance reporting against SFFAS 42 and GAO-19-20."""
+    try:
+        return evaluate_sffas42_deferred_maintenance(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class RateBenchmarkRequest(BaseModel):
+    commodity_or_line_item: str = Field(..., min_length=1, max_length=160)
+    agency_assumed_rate: float = Field(..., ge=0.0)
+    independent_benchmark_rate: float = Field(..., gt=0.0)
+    benchmark_source: str = Field(..., min_length=1, max_length=240)
+    unit_label: str = Field(default="USD/ton")
+    divergence_threshold_pct: float = Field(default=15.0, ge=0.0)
+    alternative_modes_evaluated: bool = True
+
+
+@router.post("/audit/rate-benchmark")
+def post_audit_rate_benchmark(payload: RateBenchmarkRequest) -> dict[str, Any]:
+    """Cross-check agency-assumed unit or transport rates against independent public benchmarks."""
+    try:
+        return evaluate_rate_benchmark_sanity(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class FinancialEvidenceEnvelopeRequest(BaseModel):
+    claim_id: str = Field(..., min_length=1, max_length=80)
+    claim_summary: str = Field(..., min_length=1, max_length=400)
+    source_url: str = Field(..., min_length=1, max_length=500)
+    source_sha256: str = Field(..., min_length=1, max_length=128)
+    retrieved_at_utc: str = Field(..., min_length=10)
+    access_status: str = Field(default="OBSERVED")
+    conflicting_audit_sources: list[str] | None = None
+
+
+@router.post("/audit/evidence-envelope")
+def post_audit_evidence_envelope(payload: FinancialEvidenceEnvelopeRequest) -> dict[str, Any]:
+    """Wrap a financial claim in an immutable SHA-256 evidence envelope with conflict links."""
+    try:
+        return build_financial_evidence_envelope(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class FundingDeadlineIntegrityRequest(BaseModel):
+    program_or_contract_name: str = Field(..., min_length=1, max_length=200)
+    labeled_status: str = Field(..., min_length=1, max_length=40)
+    deadline_date_iso: str | None = None
+    reference_date_iso: str | None = None
+    funding_classification: str = Field(default="ILLUSTRATIVE_DRAFT")
+    contract_obligation_usd: float = Field(default=0.0, ge=0.0)
+    available_appropriation_usd: float = Field(default=0.0, ge=0.0)
+
+
+@router.post("/audit/funding-deadline-integrity")
+def post_audit_funding_deadline(payload: FundingDeadlineIntegrityRequest) -> dict[str, Any]:
+    """Check deadline drift, draft-vs-committed labels, and Antideficiency Act exposure."""
+    try:
+        return evaluate_funding_and_deadline_integrity(**payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -1955,6 +1955,379 @@
           "has_local_cost_share_plan"
         ],
         "title": "MitigationGrantReadinessRequest"
+      },
+      "BcrSensitivityRequest": {
+        "properties": {
+          "project_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Project Name"
+          },
+          "annual_benefits_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Annual Benefits Usd"
+          },
+          "annual_costs_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Annual Costs Usd"
+          },
+          "analysis_horizon_years": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Analysis Horizon Years",
+            "default": 50
+          },
+          "discount_rates": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Rates"
+          },
+          "upfront_cost_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Upfront Cost Usd",
+            "default": 0.0
+          },
+          "includes_stable_or_declining_scenario": {
+            "type": "boolean",
+            "title": "Includes Stable Or Declining Scenario",
+            "default": false
+          },
+          "uses_assumed_one_to_one_mitigation_offset": {
+            "type": "boolean",
+            "title": "Uses Assumed One To One Mitigation Offset",
+            "default": false
+          },
+          "agency_claimed_bcr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agency Claimed Bcr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_name",
+          "annual_benefits_usd",
+          "annual_costs_usd"
+        ],
+        "title": "BcrSensitivityRequest"
+      },
+      "CostEscalationRequest": {
+        "properties": {
+          "project_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Project Name"
+          },
+          "original_authorized_cost_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Original Authorized Cost Usd"
+          },
+          "current_estimated_cost_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Current Estimated Cost Usd"
+          },
+          "original_completion_year": {
+            "type": "integer",
+            "title": "Original Completion Year"
+          },
+          "current_completion_year": {
+            "type": "integer",
+            "title": "Current Completion Year"
+          },
+          "incremental_funding_penalty_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Incremental Funding Penalty Usd",
+            "default": 0.0
+          },
+          "foregone_interest_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Foregone Interest Usd",
+            "default": 0.0
+          },
+          "excluded_liabilities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excluded Liabilities"
+          },
+          "cap_multiplier": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Cap Multiplier",
+            "default": 1.2
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_name",
+          "original_authorized_cost_usd",
+          "current_estimated_cost_usd",
+          "original_completion_year",
+          "current_completion_year"
+        ],
+        "title": "CostEscalationRequest"
+      },
+      "Sffas42DeferredMaintenanceRequest": {
+        "properties": {
+          "entity_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Entity Name"
+          },
+          "fiscal_year": {
+            "type": "integer",
+            "title": "Fiscal Year"
+          },
+          "beginning_balance_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beginning Balance Usd"
+          },
+          "ending_balance_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ending Balance Usd"
+          },
+          "asset_level_disaggregated": {
+            "type": "boolean",
+            "title": "Asset Level Disaggregated"
+          },
+          "documents_fix_as_fail_backlog": {
+            "type": "boolean",
+            "title": "Documents Fix As Fail Backlog"
+          },
+          "reported_portfolio_total_only": {
+            "type": "boolean",
+            "title": "Reported Portfolio Total Only",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_name",
+          "fiscal_year",
+          "asset_level_disaggregated",
+          "documents_fix_as_fail_backlog"
+        ],
+        "title": "Sffas42DeferredMaintenanceRequest"
+      },
+      "RateBenchmarkRequest": {
+        "properties": {
+          "commodity_or_line_item": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Commodity Or Line Item"
+          },
+          "agency_assumed_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Agency Assumed Rate"
+          },
+          "independent_benchmark_rate": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Independent Benchmark Rate"
+          },
+          "benchmark_source": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Benchmark Source"
+          },
+          "unit_label": {
+            "type": "string",
+            "title": "Unit Label",
+            "default": "USD/ton"
+          },
+          "divergence_threshold_pct": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Divergence Threshold Pct",
+            "default": 15.0
+          },
+          "alternative_modes_evaluated": {
+            "type": "boolean",
+            "title": "Alternative Modes Evaluated",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "commodity_or_line_item",
+          "agency_assumed_rate",
+          "independent_benchmark_rate",
+          "benchmark_source"
+        ],
+        "title": "RateBenchmarkRequest"
+      },
+      "FinancialEvidenceEnvelopeRequest": {
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Claim Id"
+          },
+          "claim_summary": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Claim Summary"
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Url"
+          },
+          "source_sha256": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Source Sha256"
+          },
+          "retrieved_at_utc": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Retrieved At Utc"
+          },
+          "access_status": {
+            "type": "string",
+            "title": "Access Status",
+            "default": "OBSERVED"
+          },
+          "conflicting_audit_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflicting Audit Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_id",
+          "claim_summary",
+          "source_url",
+          "source_sha256",
+          "retrieved_at_utc"
+        ],
+        "title": "FinancialEvidenceEnvelopeRequest"
+      },
+      "FundingDeadlineIntegrityRequest": {
+        "properties": {
+          "program_or_contract_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Program Or Contract Name"
+          },
+          "labeled_status": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Labeled Status"
+          },
+          "deadline_date_iso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline Date Iso"
+          },
+          "reference_date_iso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Date Iso"
+          },
+          "funding_classification": {
+            "type": "string",
+            "title": "Funding Classification",
+            "default": "ILLUSTRATIVE_DRAFT"
+          },
+          "contract_obligation_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Contract Obligation Usd",
+            "default": 0.0
+          },
+          "available_appropriation_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Available Appropriation Usd",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_or_contract_name",
+          "labeled_status"
+        ],
+        "title": "FundingDeadlineIntegrityRequest"
       }
     },
     "securitySchemes": {
@@ -4224,6 +4597,270 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Post Mitigation Grant Readiness Api V1 Resilience Mitigation Grant Readiness Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/bcr-sensitivity": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Audit Bcr Sensitivity",
+        "description": "Multi-rate BCR stress test flagging discount-rate sensitivity and 1:1 mitigation offsets.",
+        "operationId": "post_audit_bcr_sensitivity_api_v1_audit_bcr_sensitivity_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BcrSensitivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Audit Bcr Sensitivity Api V1 Audit Bcr Sensitivity Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/cost-escalation": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Audit Cost Escalation",
+        "description": "Track cost growth, schedule slip, foregone interest, and excluded liabilities.",
+        "operationId": "post_audit_cost_escalation_api_v1_audit_cost_escalation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CostEscalationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Audit Cost Escalation Api V1 Audit Cost Escalation Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/sffas42-deferred-maintenance": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Audit Sffas42",
+        "description": "Validate deferred maintenance reporting against SFFAS 42 and GAO-19-20.",
+        "operationId": "post_audit_sffas42_api_v1_audit_sffas42_deferred_maintenance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sffas42DeferredMaintenanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Audit Sffas42 Api V1 Audit Sffas42 Deferred Maintenance Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/rate-benchmark": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Audit Rate Benchmark",
+        "description": "Cross-check agency-assumed unit or transport rates against independent public benchmarks.",
+        "operationId": "post_audit_rate_benchmark_api_v1_audit_rate_benchmark_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateBenchmarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Audit Rate Benchmark Api V1 Audit Rate Benchmark Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/evidence-envelope": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Audit Evidence Envelope",
+        "description": "Wrap a financial claim in an immutable SHA-256 evidence envelope with conflict links.",
+        "operationId": "post_audit_evidence_envelope_api_v1_audit_evidence_envelope_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancialEvidenceEnvelopeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Audit Evidence Envelope Api V1 Audit Evidence Envelope Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/funding-deadline-integrity": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Audit Funding Deadline",
+        "description": "Check deadline drift, draft-vs-committed labels, and Antideficiency Act exposure.",
+        "operationId": "post_audit_funding_deadline_api_v1_audit_funding_deadline_integrity_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FundingDeadlineIntegrityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Audit Funding Deadline Api V1 Audit Funding Deadline Integrity Post"
                 }
               }
             }
