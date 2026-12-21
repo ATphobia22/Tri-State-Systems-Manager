@@ -1,5 +1,5 @@
 """Unreal Editor Python entry point for a verified TSM adapter receipt."""
-import json
+import hashlib, json
 from pathlib import Path
 import unreal
 
@@ -15,6 +15,8 @@ def import_tsm_receipt(receipt_path: str, destination: str = "/Game/TSM/Imported
     imported=[]
     for asset in receipt["assets"]:
         source=(receipt_file.parent/asset["packagePath"]).resolve()
+        if hashlib.sha256(source.read_bytes()).hexdigest()!=asset["sha256"]:
+            raise ValueError("asset SHA-256 mismatch: "+asset["id"])
         if source.suffix.lower() not in {".glb",".gltf",".fbx"}: continue
         task.filename=str(source)
         task.destination_name=source.stem

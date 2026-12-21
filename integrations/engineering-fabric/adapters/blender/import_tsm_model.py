@@ -1,5 +1,5 @@
 """Run with Blender background Python and a verified TSM adapter receipt."""
-import argparse, json, sys
+import argparse, hashlib, json, sys
 from pathlib import Path
 import bpy
 
@@ -15,6 +15,8 @@ def main():
     imported=[]
     for asset in receipt["assets"]:
         path=(receipt_path.parent/asset["packagePath"]).resolve()
+        if hashlib.sha256(path.read_bytes()).hexdigest()!=asset["sha256"]:
+            raise ValueError("asset SHA-256 mismatch: "+asset["id"])
         if path.suffix.lower() in {".glb",".gltf"}:
             bpy.ops.import_scene.gltf(filepath=str(path))
             imported.append(asset["id"])

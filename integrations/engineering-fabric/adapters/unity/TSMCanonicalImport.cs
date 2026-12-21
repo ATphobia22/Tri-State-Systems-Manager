@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEngine;
 
@@ -52,6 +53,13 @@ namespace TSM.EngineeringFabric
                 string source=Path.GetFullPath(Path.Combine(packageRoot,asset.packagePath.Replace('/',Path.DirectorySeparatorChar)));
                 if(!source.StartsWith(packageRoot+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||!File.Exists(source))
                     throw new InvalidDataException("Asset path escapes package or file is missing: "+asset.id);
+                using(SHA256 sha=SHA256.Create())
+                using(FileStream stream=File.OpenRead(source))
+                {
+                    string actual=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
+                    if(!string.Equals(actual,asset.sha256,StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Asset SHA-256 mismatch: "+asset.id);
+                }
                 string extension=Path.GetExtension(source).ToLowerInvariant();
                 if(!new[]{".glb",".gltf",".fbx",".geojson",".tif",".tiff"}.Contains(extension)) continue;
                 string target="Assets/TSM/"+receipt.modelId+"/"+Path.GetFileName(source);

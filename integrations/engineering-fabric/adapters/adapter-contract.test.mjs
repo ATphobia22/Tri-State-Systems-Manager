@@ -41,7 +41,7 @@ test("all six application adapter receipts preserve identity, CRS, units, proven
   for (const [target, extension] of targets) {
     const f = await fixture(extension);
     try {
-      const output = join(f.directory, "out-" + target);
+      const output = join(f.directory, "..", "out-" + target + "-" + f.directory.split("/").pop());
       const result = run(["export", f.modelPath, "--target", target, "--output", output]);
       assert.equal(result.status, 0, target + ": " + result.stderr);
       const receipt = JSON.parse(await readFile(join(output, "tsm-adapter-receipt.json"), "utf8"));
@@ -82,7 +82,7 @@ test("asset path traversal is rejected", async () => {
 test("Mapbox refuses projected CRS and does not silently reproject", async () => {
   const f = await fixture(".geojson", "EPSG:2966");
   try {
-    const result = run(["export", f.modelPath, "--target", "mapbox", "--output", join(f.directory, "mapbox")]);
+    const result = run(["export", f.modelPath, "--target", "mapbox", "--output", join(f.directory, "..", "mapbox-" + f.directory.split("/").pop())]);
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /requires explicitly declared WGS84/);
   } finally { await rm(f.directory, { recursive: true, force: true }); }
@@ -91,7 +91,7 @@ test("Mapbox refuses projected CRS and does not silently reproject", async () =>
 test("unsupported native asset formats fail closed", async () => {
   const f = await fixture(".geojson");
   try {
-    const result = run(["export", f.modelPath, "--target", "natron", "--output", join(f.directory, "natron")]);
+    const result = run(["export", f.modelPath, "--target", "natron", "--output", join(f.directory, "..", "natron-" + f.directory.split("/").pop())]);
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /does not accept/);
   } finally { await rm(f.directory, { recursive: true, force: true }); }
