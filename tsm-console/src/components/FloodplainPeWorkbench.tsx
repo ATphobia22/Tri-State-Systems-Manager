@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-type TabKey = 'loma' | 'ec' | 'mannings' | 'runoff' | 'rpa_grants' | 'standards';
+type TabKey = 'loma' | 'ec' | 'mannings' | 'runoff' | 'rpa_grants' | 'fin_audit' | 'standards';
 
 interface LomaResult {
   queriedAt: string;
@@ -75,6 +75,17 @@ export default function FloodplainPeWorkbench() {
   const [gCostShare, setGCostShare] = useState(false);
   const [gRepLoss, setGRepLoss] = useState(false);
   const [rpaExportStatus, setRpaExportStatus] = useState<string | null>(null);
+
+  // Tab 6: Financial Integrity Audit (Multi-Rate BCR, Cost Escalation, SFFAS 42)
+  const [faProject, setFaProject] = useState('Ohio-Wabash Project Audit');
+  const [faAnnBen, setFaAnnBen] = useState('120');
+  const [faAnnCost, setFaAnnCost] = useState('15');
+  const [faUpfront, setFaUpfront] = useState('1400');
+  const [faHorizon, setFaHorizon] = useState('50');
+  const [faAuthOrig, setFaAuthOrig] = useState('775');
+  const [faEstCurr, setFaEstCurr] = useState('2918');
+  const [faSffasDisagg, setFaSffasDisagg] = useState(false);
+  const [faExportStatus, setFaExportStatus] = useState<string | null>(null);
 
   // Tab 3: Manning's Channel
   const [mWidth, setMWidth] = useState('10');
@@ -304,6 +315,50 @@ export default function FloodplainPeWorkbench() {
     setRpaExportStatus(`Exported SHA-256: ${digest.slice(0, 16)}…`);
   }
 
+  // Financial Audit calculations (CBO Pub. 60803 / GAO-19-20 / SFFAS 42)
+  const faBenN = Math.max(0, Number(faAnnBen) || 0);
+  const faCostN = Math.max(0, Number(faAnnCost) || 0);
+  const faUpN = Math.max(0, Number(faUpfront) || 0);
+  const faHorN = Math.max(1, Math.round(Number(faHorizon) || 50));
+  const faRates = [0.0275, 0.03, 0.04, 0.07];
+  const faSchedule = faRates.map((r) => {
+    const pvf = (1 - Math.pow(1 + r, -faHorN)) / r;
+    const pvBen = faBenN * pvf;
+    const pvCost = faUpN + faCostN * pvf;
+    const bcr = pvCost > 0 ? pvBen / pvCost : 0;
+    return { ratePct: `${(r * 100).toFixed(2)}%`, bcr };
+  });
+  const faOrigN = Math.max(0.01, Number(faAuthOrig) || 0.01);
+  const faCurrN = Math.max(0, Number(faEstCurr) || 0);
+  const faMult = faCurrN / faOrigN;
+  const faGrowthPct = ((faCurrN - faOrigN) / faOrigN) * 100;
+
+  async function handleExportFinancialAudit() {
+    const payload = {
+      schema_version: '1.0.0',
+      evidence_class: 'DERIVED_FINANCIAL_AUDIT_SCREENING',
+      human_authority_final: true,
+      project_name: faProject,
+      bcr_sensitivity: faSchedule.map((row) => ({ discount_rate: row.ratePct, bcr: Number(row.bcr.toFixed(3)) })),
+      cost_escalation: {
+        original_authorized: faOrigN,
+        current_estimated: faCurrN,
+        multiplier: Number(faMult.toFixed(3)),
+        growth_pct: Number(faGrowthPct.toFixed(1)),
+      },
+      sffas42_asset_level_disaggregated: faSffasDisagg,
+    };
+    const digest = await sha256Hex(JSON.stringify(payload, null, 2));
+    const blob = new Blob([JSON.stringify({ ...payload, audit_sha256: digest }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tsm-financial-audit-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setFaExportStatus(`Exported SHA-256: ${digest.slice(0, 16)}…`);
+  }
+
   const tabStyle = (active: boolean) => ({
     padding: '0.45rem 0.75rem',
     borderRadius: '6px',
@@ -347,6 +402,7 @@ export default function FloodplainPeWorkbench() {
         <button type="button" style={tabStyle(tab === 'mannings')} onClick={() => setTab('mannings')}>Manning&apos;s Channel</button>
         <button type="button" style={tabStyle(tab === 'runoff')} onClick={() => setTab('runoff')}>Rational &amp; TR-55</button>
         <button type="button" style={tabStyle(tab === 'rpa_grants')} onClick={() => setTab('rpa_grants')}>RPA &amp; Grants</button>
+        <button type="button" style={tabStyle(tab === 'fin_audit')} onClick={() => setTab('fin_audit')}>Financial Audit</button>
         <button type="button" style={tabStyle(tab === 'standards')} onClick={() => setTab('standards')}>Standards &amp; Contacts</button>
       </div>
 
@@ -484,6 +540,35 @@ export default function FloodplainPeWorkbench() {
             </button>
           </div>
           {rpaExportStatus && <p style={{ marginTop: '0.4rem', fontSize: '0.85rem', color: '#93c5fd' }}>{rpaExportStatus}</p>}
+        </div>
+      )}
+
+      {tab === 'fin_audit' && (
+        <div style={{ marginTop: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.6rem' }}>
+            <label>Project Name<input style={inputStyle} value={faProject} onChange={(e) => setFaProject(e.target.value)} /></label>
+            <label>Annual Benefits ($M)<input style={inputStyle} value={faAnnBen} onChange={(e) => setFaAnnBen(e.target.value)} /></label>
+            <label>Annual O&amp;M Cost ($M)<input style={inputStyle} value={faAnnCost} onChange={(e) => setFaAnnCost(e.target.value)} /></label>
+            <label>Upfront Cost ($M)<input style={inputStyle} value={faUpfront} onChange={(e) => setFaUpfront(e.target.value)} /></label>
+            <label>Horizon (yrs)<input style={inputStyle} value={faHorizon} onChange={(e) => setFaHorizon(e.target.value)} /></label>
+            <label>Authorized Orig ($M)<input style={inputStyle} value={faAuthOrig} onChange={(e) => setFaAuthOrig(e.target.value)} /></label>
+            <label>Current Estimate ($M)<input style={inputStyle} value={faEstCurr} onChange={(e) => setFaEstCurr(e.target.value)} /></label>
+          </div>
+          <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginTop: '0.6rem' }}>
+            <input type="checkbox" checked={faSffasDisagg} onChange={(e) => setFaSffasDisagg(e.target.checked)} />
+            SFFAS 42 asset-level deferred maintenance disaggregated
+          </label>
+          <div style={{ marginTop: '0.75rem', padding: '0.75rem', borderRadius: '8px', border: '1px solid #334155', background: '#0b1220' }}>
+            <strong>Multi-Rate BCR:</strong>{' '}
+            {faSchedule.map((r) => `${r.ratePct}: ${r.bcr.toFixed(2)}`).join(' · ')}
+            <br />
+            <strong>Cost Escalation:</strong> {faMult.toFixed(2)}x ({faGrowthPct >= 0 ? '+' : ''}{faGrowthPct.toFixed(1)}%){faMult > 1.2 ? ' [CAP ALERT >1.20x]' : ''} ·{' '}
+            <strong>SFFAS 42:</strong> {faSffasDisagg ? 'DISAGGREGATED' : 'LUMP SUM FLAG'}
+          </div>
+          <div style={{ marginTop: '0.65rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button type="button" style={tabStyle(true)} onClick={handleExportFinancialAudit}>Export SHA-256 Audit JSON</button>
+            {faExportStatus && <span style={{ fontSize: '0.85rem', color: '#93c5fd' }}>{faExportStatus}</span>}
+          </div>
         </div>
       )}
 

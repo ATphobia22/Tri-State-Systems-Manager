@@ -34,6 +34,11 @@ from backend.engineering.financial_audit_guard import (
     evaluate_rate_benchmark_sanity,
     evaluate_sffas42_deferred_maintenance,
 )
+from backend.engineering.federal_hydrology_stats import (
+    compute_expected_annual_damage,
+    compute_lp3_flood_frequency,
+    get_ehydro_bathymetry_reference,
+)
 from backend.geodesy.county_provenance_catalog import get_county_provenance_catalog
 
 router = APIRouter(prefix="/api/v1", tags=["nld-and-lod"])
@@ -520,3 +525,41 @@ def post_audit_funding_deadline(payload: FundingDeadlineIntegrityRequest) -> dic
         return evaluate_funding_and_deadline_integrity(**payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class Lp3FrequencyRequest(BaseModel):
+    station_label: str = Field(..., min_length=1, max_length=200)
+    annual_peaks_cfs: list[float] = Field(..., min_length=10)
+    return_periods_yr: list[int] | None = None
+    override_skew: float | None = None
+    flow_unit: str = Field(default="cfs")
+
+
+@router.post("/hydrology/lp3-frequency")
+def post_hydrology_lp3(payload: Lp3FrequencyRequest) -> dict[str, Any]:
+    """USGS Bulletin 17C screening LP3 flood-frequency analysis (Wilson-Hilferty approx.)."""
+    try:
+        return compute_lp3_flood_frequency(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class ExpectedAnnualDamageRequest(BaseModel):
+    study_name: str = Field(..., min_length=1, max_length=200)
+    without_project_curve: list[dict[str, float]] = Field(..., min_length=2)
+    with_project_curve: list[dict[str, float]] | None = None
+
+
+@router.post("/hydrology/expected-annual-damage")
+def post_hydrology_ead(payload: ExpectedAnnualDamageRequest) -> dict[str, Any]:
+    """USACE EM 1110-2-1619 / HEC-FDA trapezoidal Expected Annual Damage (EAD) integration."""
+    try:
+        return compute_expected_annual_damage(**payload.model_dump())
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/hydrology/ehydro-reference")
+def get_hydrology_ehydro_reference() -> dict[str, Any]:
+    """Canonical USACE eHydro & National Channel Framework bathymetry separation metadata."""
+    return get_ehydro_bathymetry_reference()
