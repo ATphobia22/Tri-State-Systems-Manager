@@ -15,6 +15,6 @@ Security requirements:
 - Timeouts, response-size limits, JSON-RPC ID validation and typed failures are enforced.
 - Provider credentials are passed through operator-controlled headers and are never written to repository files or logs.
 
-Configure gateway endpoints with `UACF_MCP_ENDPOINTS` (comma-separated HTTPS URLs), optional `UACF_MCP_BEARER_TOKEN`, and explicitly grant `mcp:tools` through `UACF_API_PERMISSIONS`. The gateway does not trust permissions supplied in request bodies.
+Configure gateway endpoints with `UACF_MCP_ENDPOINTS` (comma-separated HTTPS URLs) and optionally set `UACF_MCP_BEARER_TOKEN` for the upstream MCP server. Separately, authenticate to the UACF gateway with `UACF_API_TOKEN` (at least 32 characters) and grant `mcp:tools` through `UACF_API_PERMISSIONS`. These are different credentials: the gateway token authorizes the TSM client; the MCP bearer token authenticates TSM to the remote tool server. Without a valid UACF bearer token, the gateway grants no capabilities, including on loopback. The gateway does not trust permissions supplied in request bodies.
 
 Run the dedicated protocol tests with `npm run test:mcp`.
