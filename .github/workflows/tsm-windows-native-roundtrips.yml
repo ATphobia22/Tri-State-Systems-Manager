@@ -4,7 +4,6 @@ on:
   workflow_call:
 permissions:
   contents: read
-  id-token: write
 jobs:
   native-roundtrip:
     runs-on: [self-hosted, Windows, X64, tsm-native-apps]
@@ -13,14 +12,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Verify Windows host and application evidence
+      - name: Verify six native round-trip receipts
         shell: pwsh
+        env:
+          TSM_NATIVE_EVIDENCE_DIR: ${{ vars.TSM_NATIVE_EVIDENCE_DIR }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw 'Windows host required' }
           if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'X64') { throw 'Windows x64 runner required' }
-          if (-not (Test-Path 'dist\native-roundtrip-evidence')) { throw 'Native adapter evidence directory is missing. Produce six native application round-trip receipts on this host.' }
-          ./scripts/native/Test-TSMWindowsNativeAcceptance.ps1 -EvidenceDirectory 'dist\native-roundtrip-evidence' -OutputReceipt 'dist\windows-native-acceptance.json' -RequireAllRoundTrips
+          if ([string]::IsNullOrWhiteSpace($env:TSM_NATIVE_EVIDENCE_DIR)) { throw 'Configure repository variable TSM_NATIVE_EVIDENCE_DIR to the secured evidence directory on the dedicated runner.' }
+          ./scripts/native/Test-TSMWindowsNativeAcceptance.ps1 -EvidenceDirectory $env:TSM_NATIVE_EVIDENCE_DIR -OutputReceipt 'dist/windows-native-acceptance.json' -RequireAllRoundTrips
       - name: Upload acceptance receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

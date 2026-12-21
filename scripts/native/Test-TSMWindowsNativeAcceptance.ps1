@@ -11,6 +11,7 @@ $evidenceRoot=[IO.Path]::GetFullPath($EvidenceDirectory)
 if(-not (Test-Path -LiteralPath $evidenceRoot -PathType Container)){throw "EvidenceDirectory does not exist: $evidenceRoot"}
 $required=@("blender","unity","unreal","twinmotion","mapbox","natron")
 $rows=@()
+$baseline=$null
 foreach($name in $required){
   $receiptPath=Join-Path $evidenceRoot "$name.roundtrip.json"
   if(-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)){
@@ -38,6 +39,22 @@ foreach($name in $required){
     $hashField=if($assetField -eq "sourceAssetPath"){"sourceAssetSha256"}elseif($assetField -eq "importedAssetPath"){"importedAssetSha256"}else{"exportedAssetSha256"}
     $actual=(Get-FileHash -LiteralPath $absolute -Algorithm SHA256).Hash.ToLowerInvariant()
     if($actual -cne ([string]$r.$hashField).ToLowerInvariant()){throw "$name artifact hash mismatch: $relative"}
+  }
+  $identity=[ordered]@{
+    modelId=[string]$r.modelId
+    modelVersion=[string]$r.modelVersion
+    horizontalCrs=[string]$r.horizontalCrs
+    verticalDatum=[string]$r.verticalDatum
+    axisOrder=[string]$r.axisOrder
+    units=($r.units | ConvertTo-Json -Depth 20 -Compress)
+    provenanceDigest=[string]$r.provenanceDigest
+    solverEvidenceDigest=[string]$r.solverEvidenceDigest
+  }
+  if($null -eq $baseline){$baseline=$identity}
+  else {
+    foreach($key in $identity.Keys){
+      if([string]$identity[$key] -cne [string]$baseline[$key]){throw "$name model identity drift: $key differs from the first adapter receipt"}
+    }
   }
   if($r.roundTripStatus -ne "PASS"){throw "$name native round-trip did not pass"}
   $rows+=@{adapter=$name;status="PASS";receipt=(Split-Path -Leaf $receiptPath);modelId=$r.modelId;modelVersion=$r.modelVersion;applicationVersion=$r.applicationVersion}
