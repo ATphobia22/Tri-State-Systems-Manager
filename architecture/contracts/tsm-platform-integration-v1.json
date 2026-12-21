@@ -107,7 +107,7 @@
         "SECURITY.md"
       ],
       "dependsOn": ["integrity-and-evidence", "policy-and-decision"],
-      "purpose": "Separate product assurance from federal-deployment readiness, with NIST OSCAL as the machine-readable interchange format.",
+      "purpose": "Separate product assurance from federal-deployment readiness, using the official NIST OSCAL model and content ecosystem as the normative machine-readable interchange format.",
       "status": "PRODUCT_COMPONENT_DEFINED_FEDERAL_INPUTS_PENDING"
     },
     {
