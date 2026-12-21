@@ -63,7 +63,7 @@ The acronym “NPR” is not expanded or assigned to a component in this archite
 | Data fabric contract worker | Validate source adapters, data contracts, lineage and CRS/datum handling | Existing ingestion framework and CI |
 | Semantic index worker | Validate exact/spatial/token/trigram retrieval behavior | Deterministic code/tests |
 | Evidence integrity worker | Validate hashes, Merkle links, evidence manifests and authority boundaries | Deterministic verification; no approval authority |
-| OSCAL assurance validator | Validate OSCAL syntax and assurance profile state | NIST-signed CLI in CI |
+| OSCAL assurance validator | Validate OSCAL syntax and assurance profile state | Pinned, checksum-verified Metaschema CLI in CI |
 | Release assembly worker | Verify channel inventory, commit/artifact identity and manifest references | Existing release workflows |
 | Agency authorization reviewer | Review categorization, controls, assessment results, POA&M and authorization | Human invocation only |
 
@@ -75,7 +75,7 @@ The application agent runtime's existing autonomy ladder remains the runtime aut
 
 ### TSM Product Assurance
 
-The product profile covers the public codebase, build pipeline, source archive, public web deployment, desktop installers, native/offline packages and container runtime. Its first OSCAL artifact is a Component Definition for the TSM product, validated against OSCAL 1.1.2 using the NIST OSCAL Java CLI 1.0.3.
+The product profile covers the public codebase, build pipeline, source archive, public web deployment, desktop installers, native/offline packages and container runtime. Its first OSCAL artifact is a Component Definition for the TSM product, validated against OSCAL 1.1.2 using Metaschema Framework CLI v3.2.0 (CC0-1.0). This is a community-maintained OSCAL implementation, not an official NIST binary; the exact Maven Central distribution is checksum-pinned.
 
 The Component Definition deliberately has no `control-implementations`. The controls have not yet been assessed and mapped to evidence. The profile therefore reports `NOT_ASSESSED`, not “compliant.”
 
@@ -88,12 +88,13 @@ NIST SP 800-37 Rev. 2 describes the RMF lifecycle; SP 800-53B supplies security/
 ## 5. OSCAL pipeline
 
 1. Author OSCAL source documents under `data/compliance/oscal/`.
-2. Validate the syntax and OSCAL model with the pinned NIST CLI.
-3. Validate TSM-specific deployment/profile intake separately; OSCAL schema validity is not a control-effectiveness judgement.
-4. Link each control implementation statement to exact source evidence, test/build result, artifact digest, scope, timestamp and reviewer. Do not infer controls from file names alone.
-5. Record assessment findings and remediation in OSCAL Assessment Results and POA&M documents after an assessment exists.
-6. Update the root document UUID and `metadata.last-modified` on each new OSCAL document revision.
-7. Require human approval for control status promotion and agency authorization.
+2. Validate syntax and OSCAL model conformance with the pinned Metaschema Framework CLI v3.2.0. CI verifies the exact Maven distribution against the committed SHA-256 before executing it.
+3. Keep NIST's official OSCAL models, schemas and content as normative sources. The community CLI is a validator implementation, not the source of regulatory requirements or an official NIST release.
+4. Validate TSM-specific deployment/profile intake separately; OSCAL schema validity is not a control-effectiveness judgement.
+5. Link each control implementation statement to exact source evidence, test/build result, artifact digest, scope, timestamp and reviewer. Do not infer controls from file names alone.
+6. Record assessment findings and remediation in OSCAL Assessment Results and POA&M documents after an assessment exists.
+7. Update the root document UUID and `metadata.last-modified` on each new OSCAL document revision.
+8. Require human approval for control status promotion and agency authorization.
 
 Compliance Trestle may be introduced as an optional authoring companion after a version/license/dependency review. It must write OSCAL source documents and cannot create an alternative TSM evidence ledger. OSCAL Hub and CISO Assistant remain optional external services. The archived AWS OSCAL MCP server is not a required dependency.
 
@@ -127,13 +128,13 @@ python -m py_compile scripts/architecture/validate_platform_integration.py seman
 cargo test --manifest-path crates/sovereign-dedup-engine/Cargo.toml
 ```
 
-The focused workflow repeats the integration-contract tests and verifies the NIST CLI release signature before validating the product Component Definition. The existing repository-wide CI and release workflows remain mandatory; this focused workflow does not replace them.
+The focused workflow repeats the integration-contract tests, downloads Metaschema CLI v3.2.0, verifies its fixed SHA-256 and validates the product Component Definition. The existing repository-wide CI and other applicable release workflows remain mandatory; this focused workflow does not replace them.
 
 ## 8. External references
 
-- [NIST OSCAL CLI](https://github.com/usnistgov/oscal-cli) — signed release, OSCAL validation, conversions and profile resolution.
-- [NIST OSCAL Content](https://github.com/usnistgov/oscal-content) — authoritative examples and controls content.
-- [NIST OSCAL models](https://csrc.nist.gov/Projects/open-security-controls-assessment-language/models).
+- [NIST OSCAL models](https://csrc.nist.gov/Projects/open-security-controls-assessment-language/models) and [NIST OSCAL Content](https://github.com/usnistgov/oscal-content) — normative sources.
+- [NIST OSCAL CLI source/history](https://github.com/usnistgov/oscal-cli) — original implementation; NIST maintainers announced that releases were sunset.
+- [Metaschema Framework OSCAL CLI](https://github.com/metaschema-framework/oscal-cli) — independently maintained, CC0-1.0 implementation; exact [v3.2.0 artifact](https://central.sonatype.com/artifact/dev.metaschema.oscal/oscal-cli-enhanced/3.2.0).
 - [NIST SP 800-37 Rev. 2](https://csrc.nist.gov/pubs/sp/800/37/r2/final), [SP 800-53 Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final), [SP 800-53B Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final), and [SP 800-53A Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/a/r5/final).
 - [SLSA Build Provenance](https://slsa.dev/spec/v1.0/provenance).
 - [From Legacy Documentation to OSCAL (2026)](https://www.alphaxiv.org/abs/2607.08288) — deterministic source-grounded stages can constrain fabricated threat intelligence, while extraction errors still require a review point.
