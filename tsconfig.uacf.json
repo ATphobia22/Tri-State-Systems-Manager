@@ -29,6 +29,7 @@
     "packages/hydraulics/src/**/*.ts",
     "packages/research/src/**/*.ts",
     "packages/provider-runtime/src/**/*.ts",
+    "packages/mcp/src/**/*.ts",
     "packages/model-runtime/src/**/*.ts",
     "packages/capability-runtime/src/**/*.ts",
     "packages/uacp/src/**/*.ts",

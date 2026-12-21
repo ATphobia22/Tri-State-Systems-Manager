@@ -1,0 +1,27 @@
+[server]
+listen = "127.0.0.1:3000"
+request_timeout_secs = 120
+body_limit_mb = 32
+reasoning_policy = "preserve"
+
+[logging]
+level = "info"
+format = "text"
+ansi = false
+
+[auth]
+enabled = true
+api_keys_env = "TSM_FERRYLLM_CLIENT_KEYS"
+
+[metrics]
+enabled = true
+
+[[providers]]
+name = "tsm-openai-compatible"
+type = "openai"
+base_url = "https://api.openai.com/v1"
+api_key_env = "TSM_LLM_API_KEY"
+
+[[routes]]
+match = "*"
+provider = "tsm-openai-compatible"
