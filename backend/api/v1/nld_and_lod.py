@@ -34,6 +34,12 @@ from backend.engineering.financial_audit_guard import (
     evaluate_rate_benchmark_sanity,
     evaluate_sffas42_deferred_maintenance,
 )
+from backend.engineering.godfirst_ecosystem_hub import (
+    build_in_toto_provenance_statement,
+    evaluate_community_first_priority,
+    get_community_lifelines_directory,
+    get_ecosystem_registry,
+)
 from backend.engineering.federal_hydrology_stats import (
     compute_expected_annual_damage,
     compute_lp3_flood_frequency,
@@ -563,3 +569,56 @@ def post_hydrology_ead(payload: ExpectedAnnualDamageRequest) -> dict[str, Any]:
 def get_hydrology_ehydro_reference() -> dict[str, Any]:
     """Canonical USACE eHydro & National Channel Framework bathymetry separation metadata."""
     return get_ehydro_bathymetry_reference()
+
+
+@router.get("/ecosystem/registry")
+def get_ecosystem_registry_endpoint() -> dict[str, Any]:
+    """Return the verified 7-repository Tri-State ecosystem registry and SPDX license boundaries."""
+    return get_ecosystem_registry()
+
+
+@router.get("/ecosystem/community-lifelines")
+def get_community_lifelines_endpoint() -> dict[str, Any]:
+    """Return verified emergency lifelines (911/988/211) and Tri-State community anchor metadata."""
+    return get_community_lifelines_directory()
+
+
+class CommunityFirstCheckRequest(BaseModel):
+    action_title: str = Field(..., min_length=1, max_length=240)
+    preserves_human_life_safety: bool
+    protects_children_and_vulnerable: bool
+    honest_no_deception: bool
+    zero_dark_patterns: bool
+    open_public_verification: bool
+    estimated_financial_benefit_usd: float = Field(0.0, ge=0.0)
+    election_cycle_pressure: bool = False
+    convenience_shortcut: bool = False
+    reviewer_role: str = Field("Human Community / Licensed Authority", max_length=160)
+
+
+@router.post("/governance/community-first-check")
+def post_community_first_check(payload: CommunityFirstCheckRequest) -> dict[str, Any]:
+    """Fail-closed God-First / Lives-Before-Money-and-Elections governance screening gate."""
+    try:
+        return evaluate_community_first_priority(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class ProvenanceStatementRequest(BaseModel):
+    subject_name: str = Field(..., min_length=1, max_length=240)
+    sha256_digest: str = Field(..., min_length=64, max_length=64)
+    source_repo: str = Field("https://github.com/ATphobia22/Tri-State-Systems-Manager", max_length=300)
+    source_commit: str = Field("HEAD", max_length=80)
+    builder_id: str = Field("https://github.com/ATphobia22/Tri-State-Systems-Manager/actions", max_length=300)
+    license_spdx: str = Field("MIT", max_length=80)
+    epistemic_status: str = Field("COMPUTED_UNCERTIFIED", max_length=80)
+
+
+@router.post("/governance/provenance-statement")
+def post_provenance_statement(payload: ProvenanceStatementRequest) -> dict[str, Any]:
+    """Generate a deterministic in-toto v1 / SLSA v1 provenance statement."""
+    try:
+        return build_in_toto_provenance_statement(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

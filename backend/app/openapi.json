@@ -2426,6 +2426,103 @@
           "without_project_curve"
         ],
         "title": "ExpectedAnnualDamageRequest"
+      },
+      "CommunityFirstCheckRequest": {
+        "type": "object",
+        "required": [
+          "action_title",
+          "preserves_human_life_safety",
+          "protects_children_and_vulnerable",
+          "honest_no_deception",
+          "zero_dark_patterns",
+          "open_public_verification"
+        ],
+        "properties": {
+          "action_title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "preserves_human_life_safety": {
+            "type": "boolean"
+          },
+          "protects_children_and_vulnerable": {
+            "type": "boolean"
+          },
+          "honest_no_deception": {
+            "type": "boolean"
+          },
+          "zero_dark_patterns": {
+            "type": "boolean"
+          },
+          "open_public_verification": {
+            "type": "boolean"
+          },
+          "estimated_financial_benefit_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "default": 0.0
+          },
+          "election_cycle_pressure": {
+            "type": "boolean",
+            "default": false
+          },
+          "convenience_shortcut": {
+            "type": "boolean",
+            "default": false
+          },
+          "reviewer_role": {
+            "type": "string",
+            "maxLength": 160,
+            "default": "Human Community / Licensed Authority"
+          }
+        },
+        "title": "CommunityFirstCheckRequest"
+      },
+      "ProvenanceStatementRequest": {
+        "type": "object",
+        "required": [
+          "subject_name",
+          "sha256_digest"
+        ],
+        "properties": {
+          "subject_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "sha256_digest": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "source_repo": {
+            "type": "string",
+            "maxLength": 300,
+            "default": "https://github.com/ATphobia22/Tri-State-Systems-Manager"
+          },
+          "source_commit": {
+            "type": "string",
+            "maxLength": 80,
+            "default": "HEAD"
+          },
+          "builder_id": {
+            "type": "string",
+            "maxLength": 300,
+            "default": "https://github.com/ATphobia22/Tri-State-Systems-Manager/actions"
+          },
+          "license_spdx": {
+            "type": "string",
+            "maxLength": 80,
+            "default": "MIT"
+          },
+          "epistemic_status": {
+            "type": "string",
+            "maxLength": 80,
+            "default": "COMPUTED_UNCERTIFIED"
+          }
+        },
+        "title": "ProvenanceStatementRequest"
       }
     },
     "securitySchemes": {
@@ -5081,6 +5178,104 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Get Hydrology Ehydro Reference Api V1 Hydrology Ehydro Reference Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ecosystem/registry": {
+      "get": {
+        "summary": "Get Ecosystem Registry Endpoint",
+        "description": "Return the verified 7-repository Tri-State ecosystem registry and SPDX license boundaries.",
+        "operationId": "get_ecosystem_registry_endpoint_api_v1_ecosystem_registry_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Get Ecosystem Registry Endpoint"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ecosystem/community-lifelines": {
+      "get": {
+        "summary": "Get Community Lifelines Endpoint",
+        "description": "Return verified emergency lifelines (911/988/211) and Tri-State community anchor metadata.",
+        "operationId": "get_community_lifelines_endpoint_api_v1_ecosystem_community_lifelines_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Get Community Lifelines Endpoint"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/governance/community-first-check": {
+      "post": {
+        "summary": "Post Community First Check",
+        "description": "Fail-closed God-First / Lives-Before-Money-and-Elections governance screening gate.",
+        "operationId": "post_community_first_check_api_v1_governance_community_first_check_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunityFirstCheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/governance/provenance-statement": {
+      "post": {
+        "summary": "Post Provenance Statement",
+        "description": "Generate a deterministic in-toto v1 / SLSA v1 provenance statement.",
+        "operationId": "post_provenance_statement_api_v1_governance_provenance_statement_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvenanceStatementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
                 }
               }
             }

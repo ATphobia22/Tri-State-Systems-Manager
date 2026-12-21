@@ -1,0 +1,181 @@
+{
+  "schema_version": "1.0.0",
+  "generated_for": "ATphobia22/Tri-State-Systems-Manager",
+  "mission": "Unified, open-source, community-first 4D digital twin, engineering, surveying, legal compliance, and agency accountability lighthouse for the Ohio-Wabash Tri-State River Valley (Indiana, Illinois, Kentucky). Lives before money, elections, or convenience; human authority remains final.",
+  "epistemic_status": "VERIFIED_REGISTRY_METADATA",
+  "human_authority_final": true,
+  "repositories": [
+    {
+      "id": "tsm-core",
+      "name": "Tri-State-Systems-Manager",
+      "owner": "ATphobia22",
+      "url": "https://github.com/ATphobia22/Tri-State-Systems-Manager",
+      "live_url": "https://atphobia22.github.io/Tri-State-Systems-Manager/",
+      "default_branch": "main",
+      "primary_language": "TypeScript / Python",
+      "spdx_license": "MIT",
+      "integration_mode": "HOST_PLATFORM",
+      "domain_role": "4D Digital Twin, Engineering, Surveying, Hydrology, Financial Audit & Legal Compliance Core",
+      "key_capabilities": [
+        "EPSG:2966 / EPSG:26916 / NAVD88 / GEOID18 fail-closed geodetic integrity",
+        "USGS Bulletin 17C LP3 Wilson-Hilferty flood-frequency screening",
+        "USACE EM 1110-2-1619 / HEC-FDA trapezoidal Expected Annual Damage (EAD)",
+        "USACE eHydro / NCF bathymetry vs. 3DEP topographic separation",
+        "SFFAS 42 deferred-maintenance & CBO Pub. 60803 multi-rate BCR audit guards",
+        "8-county provenance catalog (Posey, Vanderburgh, Warrick, Gibson IN; Henderson, Union KY; Gallatin, White IL)",
+        "Unsealed PLS/PE RPA certification packets (865 IAC 1-12-7 / 1-12-22)",
+        "7+ browser-native Floodplain PE Workbench tabs with client-side SHA-256 export"
+      ]
+    },
+    {
+      "id": "g1p",
+      "name": "godfirst-llm-ml-protocol",
+      "owner": "ATphobia22",
+      "url": "https://github.com/ATphobia22/godfirst-llm-ml-protocol",
+      "live_url": null,
+      "default_branch": "main",
+      "primary_language": "Python",
+      "spdx_license": "MIT",
+      "integration_mode": "LICENSE_COMPATIBLE_PROTOCOL_SPEC",
+      "domain_role": "Christ-anchored AI safety, least-agency governance, anti-deception & 2026 regulatory alignment",
+      "key_capabilities": [
+        "Mandatory child & vulnerable protection rules",
+        "Zero deception, zero dark patterns, radical transparency",
+        "Human authority final & least-agency governance",
+        "Aligned with FTC Amended COPPA (Apr 22, 2026), EU AI Act Art. 50 (Aug 2, 2026), CO SB26-189 (Jan 1, 2027)",
+        "NIST AI RMF 1.0 / AI 600-1 / AI 100-2 E2025, ISO/IEC 42001:2023, OWASP LLM & Agentic Top 10 (2026)"
+      ]
+    },
+    {
+      "id": "ptc",
+      "name": "Point-Township-Church",
+      "owner": "ATphobia22",
+      "url": "https://github.com/ATphobia22/Point-Township-Church",
+      "live_url": "https://atphobia22.github.io/Point-Township-Church/",
+      "default_branch": "main",
+      "primary_language": "HTML",
+      "spdx_license": "MIT",
+      "integration_mode": "LICENSE_COMPATIBLE_COMMUNITY_ANCHOR",
+      "domain_role": "Faith-based community anchor, prayer, family & neighborhood support in Mount Vernon, IN",
+      "key_capabilities": [
+        "Primary campus: 12611 Bonebank Road, Mount Vernon, IN 47620 \u2014 (812) 838-5182",
+        "Beyond the Walls ministry: 424 Vine Street, Mount Vernon, IN 47620",
+        "Accessible mobile-first PWA design for seniors, parents, teens, and children",
+        "Published Sunday schedule: Sunday School 9:00 a.m., Worship 9:45 a.m. (confirm by phone)"
+      ]
+    },
+    {
+      "id": "grant-matrix",
+      "name": "Tri-State-Grant-Matrix",
+      "owner": "ATphobia22",
+      "url": "https://github.com/ATphobia22/Tri-State-Grant-Matrix",
+      "live_url": "https://atphobia22.github.io/Tri-State-Grant-Matrix/",
+      "api_readiness_url": "https://tri-state-grants-api.atphobia22.workers.dev/readyz",
+      "default_branch": "main",
+      "primary_language": "JavaScript",
+      "spdx_license": "GPL-3.0",
+      "integration_mode": "EXTERNAL_API_AND_CATALOG_BOUNDARY",
+      "license_note": "GPL-3.0 copyleft repository; linked via public API/catalog boundaries rather than verbatim code vendoring.",
+      "domain_role": "9-county public-access grant research, cost-share arithmetic & daily SHA-256 source-monitoring portal",
+      "key_capabilities": [
+        "Curated federal/state/local funding catalog for IN/IL/KY public-service entities",
+        "County-aware discovery and cost-share arithmetic",
+        "Public-meeting source indexes and daily SHA-256 monitoring evidence",
+        "Public readiness endpoint (tri-state-grants-api.atphobia22.workers.dev/readyz)"
+      ]
+    },
+    {
+      "id": "icare",
+      "name": "I-CARE",
+      "owner": "ATphobia22",
+      "url": "https://github.com/ATphobia22/I-CARE",
+      "live_url": "https://atphobia22.github.io/I-CARE/",
+      "default_branch": "main",
+      "primary_language": "HTML",
+      "spdx_license": "GPL-3.0",
+      "integration_mode": "EXTERNAL_DIRECTORY_BOUNDARY",
+      "license_note": "GPL-3.0 copyleft repository; referenced cleanly via external directory links and factual emergency metadata.",
+      "domain_role": "Integrated Community Assistance, Resources & Empowerment (9-county Tri-State River Valley)",
+      "key_capabilities": [
+        "61 Beacons of Light interactive directory",
+        "22-town coverage & 12 business impact analyses",
+        "Crisis Watch method & Help & Services (911 / 988 / 211)",
+        "County briefs, Historical Evidence Library & Document Center"
+      ]
+    },
+    {
+      "id": "tpu",
+      "name": "Tucker-Power-and-Utilities-",
+      "owner": "ATphobia22",
+      "url": "https://github.com/ATphobia22/Tucker-Power-and-Utilities-",
+      "live_url": null,
+      "default_branch": "main",
+      "primary_language": "TypeScript",
+      "spdx_license": "UNSPECIFIED",
+      "integration_mode": "METADATA_REGISTRY_PENDING_LICENSE_HEADER",
+      "license_note": "No SPDX license file reported via GitHub API; add an explicit MIT/Apache-2.0 LICENSE before vendoring code.",
+      "domain_role": "Public-interest utility planning, hydropower feasibility & resilient distributed energy for IN/IL/KY",
+      "key_capabilities": [
+        "Hydropower feasibility research & distributed energy resources (DER)",
+        "Resilient electric/utility infrastructure planning grounded in transparent evidence",
+        "Core principle: Technology informs people; it does not silently govern them. Human authority remains final."
+      ]
+    },
+    {
+      "id": "tucker-pcm",
+      "name": "Tucker-PCM",
+      "owner": "ATphobia22",
+      "url": "https://github.com/ATphobia22/Tucker-PCM",
+      "live_url": null,
+      "default_branch": "v21-bleeding-edge-prototype",
+      "primary_language": "Python",
+      "spdx_license": "UNSPECIFIED",
+      "integration_mode": "METADATA_REGISTRY_PENDING_LICENSE_HEADER",
+      "license_note": "No SPDX license file reported via GitHub API; add an explicit MIT/Apache-2.0 LICENSE before vendoring code.",
+      "domain_role": "Point Township Digital Twin (PTDT) & Phase Change Material (PCM) research prototype",
+      "key_capabilities": [
+        "Bayesian uncertainty quantification (bayesian_uncertainty.py)",
+        "HEC-RAS coupling & FEMA HAZUS integration prototypes",
+        "LiDAR/GIS terrain aggregation & emergency dispatcher concepts",
+        "Ensemble model comparison & telemetry fusion engine"
+      ]
+    }
+  ],
+  "open_standards": [
+    {
+      "name": "in-toto Statement v1",
+      "url": "https://slsa.dev/provenance",
+      "role": "Cryptographically verifiable artifact provenance"
+    },
+    {
+      "name": "SLSA Provenance v1",
+      "url": "https://slsa.dev/provenance",
+      "role": "Build/source revision binding"
+    },
+    {
+      "name": "USGS Bulletin 17C",
+      "url": "https://www.usgs.gov/publications/guidelines-determining-flood-flow-frequency-bulletin-17c",
+      "role": "LP3 flood-frequency screening"
+    },
+    {
+      "name": "USACE EM 1110-2-1619 / HEC-FDA",
+      "url": "https://www.hec.usace.army.mil/confluence/fdadocs/techref/expected-annual-damage-167248971.html",
+      "role": "Trapezoidal Expected Annual Damage (EAD)"
+    },
+    {
+      "name": "USACE eHydro / NCF",
+      "url": "https://experience.arcgis.com/experience/5d0c66327d1049a3937b269002fb7c77",
+      "role": "Hydrographic bathymetry separated from 3DEP topo"
+    },
+    {
+      "name": "CBO Pub. 60803 & SFFAS 42",
+      "url": "https://www.cbo.gov/publication/60803",
+      "role": "Discount-rate BCR sensitivity & deferred maintenance accountability"
+    },
+    {
+      "name": "NIST AI RMF 1.0 & ISO/IEC 42001:2023",
+      "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "role": "Risk management & transparent human-in-the-loop AI governance"
+    }
+  ]
+}
