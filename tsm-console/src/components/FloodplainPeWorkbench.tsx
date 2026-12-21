@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-type TabKey = 'loma' | 'ec' | 'mannings' | 'runoff' | 'standards';
+type TabKey = 'loma' | 'ec' | 'mannings' | 'runoff' | 'rpa_grants' | 'standards';
 
 interface LomaResult {
   queriedAt: string;
@@ -61,6 +61,20 @@ export default function FloodplainPeWorkbench() {
   const [ecCount, setEcCount] = useState('4');
   const [ecNetSqIn, setEcNetSqIn] = useState('640');
   const [ecBotHt, setEcBotHt] = useState('0.75');
+
+  // Tab 5: Indiana 865 IAC 1-12-7 RPA & FEMA Mitigation Grant Readiness
+  const [rpaClass, setRpaClass] = useState<'URBAN' | 'SUBURBAN' | 'RURAL'>('SUBURBAN');
+  const [rpaDistFt, setRpaDistFt] = useState('500');
+  const [rpaMeasuredFt, setRpaMeasuredFt] = useState('0.14');
+  const [rpaIsRoute, setRpaIsRoute] = useState(false);
+  const [gNfip, setGNfip] = useState(true);
+  const [gHmp, setGHmp] = useState(true);
+  const [gEc, setGEc] = useState(false);
+  const [gBca, setGBca] = useState(false);
+  const [gEhp, setGEhp] = useState(false);
+  const [gCostShare, setGCostShare] = useState(false);
+  const [gRepLoss, setGRepLoss] = useState(false);
+  const [rpaExportStatus, setRpaExportStatus] = useState<string | null>(null);
 
   // Tab 3: Manning's Channel
   const [mWidth, setMWidth] = useState('10');
@@ -228,6 +242,68 @@ export default function FloodplainPeWorkbench() {
   const cnQIn = cnPrecip <= cnIa ? 0 : Math.pow(cnPrecip - cnIa, 2) / (cnPrecip - cnIa + cnS);
   const cnVolAcFt = (cnQIn / 12) * Math.max(0, Number(cnArea));
 
+  // Indiana 865 IAC 1-12-7 / 865 IAC 1-12-22 RPA calculations
+  const rpaSpec =
+    rpaClass === 'URBAN'
+      ? { constantFt: 0.07, ppm: 50 }
+      : rpaClass === 'SUBURBAN'
+        ? { constantFt: 0.13, ppm: 100 }
+        : { constantFt: 0.26, ppm: 200 };
+  const rpaDistN = Math.max(0, Number(rpaDistFt) || 0);
+  const rpaComputedFt = rpaSpec.constantFt + (rpaSpec.ppm * 1e-6) * rpaDistN;
+  const rpaRouteCapApplied = rpaIsRoute && rpaComputedFt > 0.5;
+  const rpaAllowFt = rpaRouteCapApplied ? 0.5 : rpaComputedFt;
+  const rpaMeasN = rpaMeasuredFt.trim() === '' ? null : Number(rpaMeasuredFt);
+  const rpaPass = rpaMeasN !== null && Number.isFinite(rpaMeasN) && rpaMeasN >= 0 ? rpaMeasN <= rpaAllowFt : null;
+
+  const grantChecks = [
+    { key: 'nfip_participating', label: 'NFIP participating community', ok: gNfip },
+    { key: 'active_hazard_mitigation_plan', label: 'Active FEMA-approved Hazard Mitigation Plan', ok: gHmp },
+    { key: 'benefit_cost_analysis_inputs', label: 'Elevation Certificate + Benefit-Cost Analysis inputs', ok: gEc && gBca },
+    { key: 'ehp_shpo_usace_screening', label: 'EHP / SHPO / USACE Sec. 404 screening', ok: gEhp },
+    { key: 'local_cost_share_plan', label: 'Local cost-share funding plan', ok: gCostShare },
+  ];
+  const grantReadyCount = grantChecks.filter((c) => c.ok).length;
+  const grantAllReady = grantReadyCount === grantChecks.length;
+
+  async function handleExportRpaGrantJson() {
+    const payload = {
+      schema_version: '1.0.0',
+      evidence_class: 'DERIVED_ENGINEERING_SCREENING',
+      human_authority_final: true,
+      sealed_status: 'UNSEALED_DRAFT_REQUIRES_LICENSED_PLS_PE',
+      geodetic_basis: { crs_epsg: 2966, vertical_datum: 'NAVD88', geoid_model: 'GEOID18' },
+      rpa_assessment: {
+        survey_class: rpaClass,
+        baseline_distance_ft: rpaDistN,
+        allowable_rpa_ft: Number(rpaAllowFt.toFixed(4)),
+        measured_rpa_ft: rpaMeasN,
+        route_survey_cap_applied: rpaRouteCapApplied,
+        rpa_pass: rpaPass,
+        authority_citation: rpaRouteCapApplied ? '865 IAC 1-12-7 / 865 IAC 1-12-22' : '865 IAC 1-12-7',
+      },
+      mitigation_grant_readiness: {
+        readiness_score_ratio: `${grantReadyCount}/${grantChecks.length}`,
+        repetitive_loss_priority: gRepLoss,
+        fma_ready_for_review: gNfip && grantAllReady,
+        hmgp_ready_for_review: gHmp && grantAllReady,
+        bric_ready_for_review: gHmp && grantAllReady,
+        missing_items: grantChecks.filter((c) => !c.ok).map((c) => c.key),
+      },
+    };
+    const bodyText = JSON.stringify(payload, null, 2);
+    const digest = await sha256Hex(bodyText);
+    const full = JSON.stringify({ ...payload, packet_sha256: digest }, null, 2);
+    const blob = new Blob([full], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tsm-rpa-grant-draft-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setRpaExportStatus(`Exported SHA-256: ${digest.slice(0, 16)}…`);
+  }
+
   const tabStyle = (active: boolean) => ({
     padding: '0.45rem 0.75rem',
     borderRadius: '6px',
@@ -270,6 +346,7 @@ export default function FloodplainPeWorkbench() {
         <button type="button" style={tabStyle(tab === 'ec')} onClick={() => setTab('ec')}>EC &amp; TB-1 Vents</button>
         <button type="button" style={tabStyle(tab === 'mannings')} onClick={() => setTab('mannings')}>Manning&apos;s Channel</button>
         <button type="button" style={tabStyle(tab === 'runoff')} onClick={() => setTab('runoff')}>Rational &amp; TR-55</button>
+        <button type="button" style={tabStyle(tab === 'rpa_grants')} onClick={() => setTab('rpa_grants')}>RPA &amp; Grants</button>
         <button type="button" style={tabStyle(tab === 'standards')} onClick={() => setTab('standards')}>Standards &amp; Contacts</button>
       </div>
 
@@ -352,6 +429,61 @@ export default function FloodplainPeWorkbench() {
           <div style={{ marginTop: '0.85rem', padding: '0.8rem', borderRadius: '8px', border: '1px solid #334155', background: '#0b1220' }}>
             <strong>Rational Peak Q = C·i·A:</strong> {Number.isFinite(qRat) ? qRat.toFixed(2) : '—'} cfs · <strong>NRCS TR-55 Runoff:</strong> {cnQIn.toFixed(3)} in ({cnVolAcFt.toFixed(3)} acre-ft; S={cnS.toFixed(2)} in, I<sub>a</sub>={cnIa.toFixed(2)} in)
           </div>
+        </div>
+      )}
+
+      {tab === 'rpa_grants' && (
+        <div style={{ marginTop: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.6rem' }}>
+            <label>
+              Indiana Survey Class
+              <select
+                style={inputStyle}
+                value={rpaClass}
+                onChange={(e) => setRpaClass(e.target.value as 'URBAN' | 'SUBURBAN' | 'RURAL')}
+              >
+                <option value="URBAN">URBAN (0.07 ft + 50 ppm)</option>
+                <option value="SUBURBAN">SUBURBAN (0.13 ft + 100 ppm)</option>
+                <option value="RURAL">RURAL (0.26 ft + 200 ppm)</option>
+              </select>
+            </label>
+            <label>
+              Baseline Distance (ft)
+              <input style={inputStyle} value={rpaDistFt} onChange={(e) => setRpaDistFt(e.target.value)} />
+            </label>
+            <label>
+              Measured 95% RPA (ft)
+              <input style={inputStyle} value={rpaMeasuredFt} onChange={(e) => setRpaMeasuredFt(e.target.value)} />
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', paddingTop: '1.2rem' }}>
+              <input type="checkbox" checked={rpaIsRoute} onChange={(e) => setRpaIsRoute(e.target.checked)} />
+              Route survey (0.50 ft cap)
+            </label>
+          </div>
+          <div style={{ marginTop: '0.75rem', padding: '0.75rem', borderRadius: '8px', border: '1px solid #334155', background: '#0b1220' }}>
+            <strong>Allowable RPA (865 IAC 1-12-7):</strong> {rpaAllowFt.toFixed(4)} ft{rpaRouteCapApplied ? ' (route cap applied)' : ''} ·{' '}
+            <strong>Status:</strong>{' '}
+            {rpaPass === null ? 'PENDING MEASURED RPA' : rpaPass ? 'PASS SCREENING' : 'EXCEEDS ALLOWABLE RPA'}
+          </div>
+          <div style={{ marginTop: '0.85rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.45rem' }}>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={gNfip} onChange={(e) => setGNfip(e.target.checked)} />NFIP participating community</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={gHmp} onChange={(e) => setGHmp(e.target.checked)} />Active Hazard Mitigation Plan</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={gEc} onChange={(e) => setGEc(e.target.checked)} />Elevation Certificate available</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={gBca} onChange={(e) => setGBca(e.target.checked)} />Benefit-Cost Analysis inputs</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={gEhp} onChange={(e) => setGEhp(e.target.checked)} />EHP / SHPO / USACE screening</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={gCostShare} onChange={(e) => setGCostShare(e.target.checked)} />Local cost-share plan</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={gRepLoss} onChange={(e) => setGRepLoss(e.target.checked)} />Repetitive loss / SRL property</label>
+          </div>
+          <div style={{ marginTop: '0.75rem', padding: '0.75rem', borderRadius: '8px', border: '1px solid #334155', background: '#0b1220', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>
+              <strong>FMA / HMGP / BRIC Readiness:</strong> {grantReadyCount}/{grantChecks.length} checks complete ·{' '}
+              <code>human_authority_final: true</code> (no award guarantee)
+            </span>
+            <button type="button" style={tabStyle(true)} onClick={handleExportRpaGrantJson}>
+              Export SHA-256 Draft JSON
+            </button>
+          </div>
+          {rpaExportStatus && <p style={{ marginTop: '0.4rem', fontSize: '0.85rem', color: '#93c5fd' }}>{rpaExportStatus}</p>}
         </div>
       )}
 
