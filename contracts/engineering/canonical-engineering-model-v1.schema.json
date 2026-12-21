@@ -1,0 +1,41 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://tsm.local/contracts/engineering/canonical-engineering-model-v1.schema.json",
+  "title":"TSM Canonical Engineering Model",
+  "description":"Single authoritative, versioned engineering model. Adapters may package and present assets but may not alter engineering authority.",
+  "type":"object","additionalProperties":false,
+  "required":["schemaVersion","model","spatialReference","units","assets","provenance","solverEvidence"],
+  "properties":{
+    "schemaVersion":{"const":"TSM-CanonicalEngineeringModel-1.0"},
+    "model":{"type":"object","additionalProperties":false,"required":["id","version","createdAt","status"],"properties":{
+      "id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$"},
+      "version":{"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?$"},
+      "createdAt":{"type":"string","format":"date-time"},
+      "status":{"enum":["screening","engineering-review","accepted","superseded"]},
+      "description":{"type":"string"}}},
+    "spatialReference":{"type":"object","additionalProperties":false,"required":["horizontalCrs","axisOrder","coordinateEpoch"],"properties":{
+      "horizontalCrs":{"type":"string","minLength":1},"verticalDatum":{"type":["string","null"]},
+      "coordinateEpoch":{"type":["number","null"]},"axisOrder":{"enum":["xy","longitude-latitude","latitude-longitude","east-north"]},
+      "linearUnit":{"type":["string","null"]},"angularUnit":{"type":["string","null"]},
+      "transformationPipeline":{"type":["string","null"]},
+      "gridFiles":{"type":"array","items":{"type":"object","required":["path","sha256"],"properties":{"path":{"type":"string"},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}}}},
+    "units":{"type":"object","additionalProperties":false,"required":["internalSystem","length","elevation","area","volume","time"],"properties":{
+      "internalSystem":{"enum":["SI","US-customary"]},"length":{"type":"string"},"elevation":{"type":"string"},
+      "area":{"type":"string"},"volume":{"type":"string"},"time":{"type":"string"}}},
+    "assets":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,
+      "required":["id","role","path","mediaType","sha256","authorityClass","coordinateSpace","unit"],
+      "properties":{"id":{"type":"string"},"role":{"enum":["terrain","surface-mesh","engineering-geometry","hydrography","imagery","render-source","solver-output","survey-control","bim","other"]},
+      "path":{"type":"string"},"mediaType":{"type":"string"},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+      "authorityClass":{"enum":["observed","authoritative-regulatory","authoritative-reference","modeled-engineering","historical-reconstruction","screening-estimate","synthetic-assumption","cinematic-presentation"]},
+      "coordinateSpace":{"type":"string"},"unit":{"type":"string"},"sourceId":{"type":["string","null"]}}}},
+    "provenance":{"type":"object","additionalProperties":false,"required":["sources","transformations"],"properties":{
+      "sources":{"type":"array","items":{"type":"object","required":["id","uri","sha256","authorityClass","retrievedAt"],"properties":{"id":{"type":"string"},"uri":{"type":"string"},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"authorityClass":{"type":"string"},"retrievedAt":{"type":"string","format":"date-time"}}}},
+      "transformations":{"type":"array","items":{"type":"object","required":["id","operation","software","inputHashes","outputHash"],"properties":{"id":{"type":"string"},"operation":{"type":"string"},"software":{"type":"string"},"inputHashes":{"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{64}$"}},"outputHash":{"type":"string","pattern":"^[a-f0-9]{64}$"},"accuracy":{"type":["string","number","null"]}}}}}},
+    "solverEvidence":{"type":"array","items":{"type":"object","required":["id","solver","version","status","inputHash","resultHash","unitSystem","authorityClass"],"properties":{
+      "id":{"type":"string"},"solver":{"type":"string"},"version":{"type":"string"},"status":{"enum":["success","failed","not-run","screening-only"]},
+      "inputHash":{"type":"string","pattern":"^[a-f0-9]{64}$"},"resultHash":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+      "unitSystem":{"enum":["SI","US-customary"]},"authorityClass":{"enum":["modeled-engineering","screening-estimate","synthetic-assumption"]},
+      "resultPath":{"type":["string","null"]},"notes":{"type":"string"}}}},
+    "extensions":{"type":"object"}
+  }
+}

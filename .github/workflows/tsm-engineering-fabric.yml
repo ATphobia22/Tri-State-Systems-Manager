@@ -38,6 +38,6 @@ jobs:
       - name: Validate engineering fabric
         run: node scripts/ci/validate-engineering-fabric.mjs
       - name: Run engineering fabric tests
-        run: node --test tsm-console/tests/engineering-fabric-contract.test.mjs
-      - name: Syntax-check deterministic kernel
-        run: python3 -m py_compile integrations/engineering-fabric/engineering_kernel.py
+        run: node --test tsm-console/tests/engineering-fabric-contract.test.mjs integrations/engineering-fabric/adapters/adapter-contract.test.mjs
+      - name: Syntax-check deterministic kernel and canonical adapter runtime
+        run: python3 -m py_compile integrations/engineering-fabric/engineering_kernel.py integrations/engineering-fabric/canonical_model.py integrations/engineering-fabric/adapters/blender/import_tsm_model.py

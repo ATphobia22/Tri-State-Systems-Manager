@@ -3,7 +3,7 @@
   "license": "Apache-2.0",
   "version": "0.3.0-preview.1",
   "private": true,
-  "description": "Tri-State Systems Manager \u2014 government engineering decision-support console",
+  "description": "Tri-State Systems Manager — government engineering decision-support console",
   "type": "module",
   "packageManager": "npm@10.9.2",
   "engines": {
@@ -82,7 +82,7 @@
     "check:native-product": "node ../scripts/ci/validate-native-product-contract.mjs",
     "third-party:bootstrap": "node ../scripts/third-party/bootstrap.mjs --all",
     "check:engineering-fabric": "node ../scripts/ci/validate-engineering-fabric.mjs",
-    "test:engineering-fabric": "node --test tests/engineering-fabric-contract.test.mjs",
+    "test:engineering-fabric": "node --test tests/engineering-fabric-contract.test.mjs ../integrations/engineering-fabric/adapters/adapter-contract.test.mjs",
     "check:spatial-runtime": "node ../scripts/geospatial/validate-spatial-runtime-manifests.mjs",
     "test:spatial-runtime": "node --test ../tests/spatial-runtime-contract.test.mjs",
     "check:openfema": "node ../scripts/ci/validate-openfema.mjs",

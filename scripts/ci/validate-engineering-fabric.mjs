@@ -7,6 +7,16 @@ const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const required = [
   "contracts/engineering/design-ir-v2.schema.json",
   "contracts/engineering/solver-result-v1.schema.json",
+  "contracts/engineering/canonical-engineering-model-v1.schema.json",
+  "integrations/engineering-fabric/canonical_model.py",
+  "integrations/engineering-fabric/README.md",
+  "integrations/engineering-fabric/adapters/adapter-contract.test.mjs",
+  "integrations/engineering-fabric/adapters/blender/import_tsm_model.py",
+  "integrations/engineering-fabric/adapters/unity/TSMCanonicalImport.cs",
+  "integrations/engineering-fabric/adapters/unreal/import_tsm_model.py",
+  "integrations/engineering-fabric/adapters/mapbox/tsm-source.ts",
+  "integrations/engineering-fabric/adapters/twinmotion/README.md",
+  "integrations/engineering-fabric/adapters/natron/README.md",
   "contracts/cinematic/render-recipe-v1.schema.json",
   "contracts/dependencies/tsm-open-source-lock-v1.json",
   "integrations/engineering-fabric/engineering_kernel.py",
@@ -23,6 +33,9 @@ const required = [
 for (const relative of required) {
   if (!existsSync(resolve(root, relative))) throw new Error(`missing engineering-fabric file: ${relative}`);
 }
+
+const canonicalSchema = JSON.parse(readFileSync(resolve(root, "contracts/engineering/canonical-engineering-model-v1.schema.json"), "utf8"));
+if (canonicalSchema.$id !== "https://tsm.local/contracts/engineering/canonical-engineering-model-v1.schema.json" || canonicalSchema.properties?.schemaVersion?.const !== "TSM-CanonicalEngineeringModel-1.0") throw new Error("canonical engineering schema contract is invalid");
 
 const lock = JSON.parse(readFileSync(resolve(root, "contracts/dependencies/tsm-open-source-lock-v1.json"), "utf8"));
 if (lock.schemaVersion !== "TSM-OpenSourceLock-1.0") throw new Error("unexpected dependency lock schema");
