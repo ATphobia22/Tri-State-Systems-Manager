@@ -106,16 +106,17 @@
     {
       "id": "oscal-assurance-validator",
       "moduleId": "oscal-assurance",
-      "specialty": "NIST OSCAL model validation, product component metadata, control-evidence mapping review and federal deployment input completeness.",
+      "specialty": "OSCAL model validation with a pinned, checksum-verified community CLI; product component metadata, control-evidence mapping review and federal deployment input completeness.",
       "workerKind": "DETERMINISTIC_COMPLIANCE_VALIDATOR",
       "executionMode": "GITHUB_ACTIONS",
-      "entrypoint": "NIST OSCAL Java CLI 1.0.3",
-      "command": "oscal-cli component-definition validate data/compliance/oscal/tsm-product-assurance.component-definition.json",
+      "entrypoint": "Metaschema Framework OSCAL CLI 3.2.0 (CC0-1.0; Maven artifact SHA-256 pinned in workflow)",
+      "command": "oscal-cli validate data/compliance/oscal/tsm-product-assurance.component-definition.json",
       "verificationPaths": [
         "data/compliance/oscal/tsm-product-assurance.component-definition.json",
         "data/compliance/assurance-profiles-v1.json",
         "COMPLIANCE.md",
-        "SECURITY.md"
+        "SECURITY.md",
+        ".github/workflows/platform-integration-validation.yml"
       ],
       "agentSkillRefs": [
         "skills://plugins/agent-skills/source-driven-development/skill.md",
