@@ -38,7 +38,7 @@ const mcpEndpoints = String(process.env.UACF_MCP_ENDPOINTS ?? '')
   .filter(Boolean);
 for (const endpoint of mcpEndpoints) {
   try {
-    const provider = new McpCapabilityProvider({ endpoint });
+    const mcpBearerToken = process.env.UACF_MCP_BEARER_TOKEN;\n    const provider = new McpCapabilityProvider({\n      endpoint,\n      requiredPermission: 'mcp:tools',\n      headers: mcpBearerToken ? { Authorization: `Bearer ${mcpBearerToken}` } : undefined,\n    });
     await provider.discover();
     registry.register(provider);
   } catch (error) {
@@ -64,7 +64,7 @@ const policyRules = [
   { capability: 'tsm.hydrologic.*', allow: true, permissions: ['tsm:hydrologic'] },
   { capability: 'tsm.geospatial.*', allow: true, permissions: ['tsm:geospatial'] },
   { capability: 'geo.nfhl.query', allow: true, permissions: ['tsm:geospatial'] },
-  { capability: 'source.*', allow: true, permissions: ['tsm:government-data'] },
+  { capability: 'source.*', allow: true, permissions: ['tsm:government-data'] },\n  { capability: 'mcp.*', allow: true, permissions: ['mcp:tools'] },
   { capability: '*', allow: false, permissions: [] },
 ] as const;
 const fabric = new UniversalCapabilityFabric(

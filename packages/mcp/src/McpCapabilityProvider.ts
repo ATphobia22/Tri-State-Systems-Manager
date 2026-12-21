@@ -63,8 +63,8 @@ function validateEndpoint(value: string): URL {
   if (endpoint.protocol !== 'https:' && endpoint.protocol !== 'http:') {
     throw new TypeError('MCP endpoint must use HTTPS, or HTTP on loopback only.');
   }
-  if (endpoint.username || endpoint.password || endpoint.hash) {
-    throw new TypeError('MCP endpoint must not contain credentials or a URL fragment.');
+  if (endpoint.username || endpoint.password || endpoint.hash || endpoint.search) {
+    throw new TypeError('MCP endpoint must not contain credentials, query parameters or a URL fragment.');
   }
   const hostname = endpoint.hostname.toLowerCase();
   const loopback =

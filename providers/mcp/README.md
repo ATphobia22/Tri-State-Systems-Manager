@@ -1,11 +1,20 @@
 # @tsm/provider-mcp
 
-UACF provider stub — mcp (v0.1.0).
+UACF-compatible external Model Context Protocol provider.
 
-**Status:** interface only. This is **not** a working mcp integration:
-no credentials are read, no network calls are made, and `execute()`
-always throws fail-closed ("not configured").
+The canonical implementation is `packages/mcp/src/McpCapabilityProvider.ts`. This package entrypoint re-exports that implementation so existing provider-package consumers use the same tested code.
 
-To activate, an operator must explicitly configure credentials and endpoint
-policy outside this stub; the stub itself never fabricates a connection.
-Missing configuration stays unavailable — never fake data.
+Supported protocol eras:
+- Modern stateless MCP `2026-07-28`, using `server/discover`, per-request metadata and Streamable HTTP.
+- Legacy MCP `2025-11-25`, using the initialize/initialized handshake and session header.
+
+Security requirements:
+- HTTPS for non-loopback endpoints; HTTP is accepted only for loopback.
+- URL credentials, query parameters, fragments and redirects are rejected.
+- Calls require explicit UACF permission `mcp:tools` by default; deployments may supply a narrower custom permission.
+- Timeouts, response-size limits, JSON-RPC ID validation and typed failures are enforced.
+- Provider credentials are passed through operator-controlled headers and are never written to repository files or logs.
+
+Configure gateway endpoints with `UACF_MCP_ENDPOINTS` (comma-separated HTTPS URLs), optional `UACF_MCP_BEARER_TOKEN`, and explicitly grant `mcp:tools` through `UACF_API_PERMISSIONS`. The gateway does not trust permissions supplied in request bodies.
+
+Run the dedicated protocol tests with `npm run test:mcp`.
