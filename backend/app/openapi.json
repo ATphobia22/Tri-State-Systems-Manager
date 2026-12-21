@@ -2328,6 +2328,104 @@
           "labeled_status"
         ],
         "title": "FundingDeadlineIntegrityRequest"
+      },
+      "Lp3FrequencyRequest": {
+        "properties": {
+          "station_label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Station Label"
+          },
+          "annual_peaks_cfs": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 10,
+            "title": "Annual Peaks Cfs"
+          },
+          "return_periods_yr": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Periods Yr"
+          },
+          "override_skew": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Skew"
+          },
+          "flow_unit": {
+            "type": "string",
+            "title": "Flow Unit",
+            "default": "cfs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_label",
+          "annual_peaks_cfs"
+        ],
+        "title": "Lp3FrequencyRequest"
+      },
+      "ExpectedAnnualDamageRequest": {
+        "properties": {
+          "study_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Study Name"
+          },
+          "without_project_curve": {
+            "items": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "minItems": 2,
+            "title": "Without Project Curve"
+          },
+          "with_project_curve": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "With Project Curve"
+          }
+        },
+        "type": "object",
+        "required": [
+          "study_name",
+          "without_project_curve"
+        ],
+        "title": "ExpectedAnnualDamageRequest"
       }
     },
     "securitySchemes": {
@@ -4871,6 +4969,118 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hydrology/lp3-frequency": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Hydrology Lp3",
+        "description": "USGS Bulletin 17C screening LP3 flood-frequency analysis (Wilson-Hilferty approx.).",
+        "operationId": "post_hydrology_lp3_api_v1_hydrology_lp3_frequency_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Lp3FrequencyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Hydrology Lp3 Api V1 Hydrology Lp3 Frequency Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hydrology/expected-annual-damage": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Hydrology Ead",
+        "description": "USACE EM 1110-2-1619 / HEC-FDA trapezoidal Expected Annual Damage (EAD) integration.",
+        "operationId": "post_hydrology_ead_api_v1_hydrology_expected_annual_damage_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedAnnualDamageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Hydrology Ead Api V1 Hydrology Expected Annual Damage Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hydrology/ehydro-reference": {
+      "get": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Get Hydrology Ehydro Reference",
+        "description": "Canonical USACE eHydro & National Channel Framework bathymetry separation metadata.",
+        "operationId": "get_hydrology_ehydro_reference_api_v1_hydrology_ehydro_reference_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Hydrology Ehydro Reference Api V1 Hydrology Ehydro Reference Get"
                 }
               }
             }
