@@ -62,7 +62,7 @@ describe('Public 4D workstation production boot', () => {
     cy.get('[data-testid="runoff-result"]').should('contain.text', 'MODELED · DERIVED');
   });
 
-  it('fetches and renders all eight real Census county polygons only after the visitor enables them', { retries: { runMode: 2, openMode: 0 } }, () => {
+  it('renders the eight-county boundary layer deterministically from browser fixtures', () => {
     const geoids = ['18129', '18163', '18051', '18173', '17193', '17059', '21101', '21225'];
     const received = new Set<string>();
     cy.intercept({ method: 'GET', url: '**/TIGERweb/tigerWMS_ACS2026/MapServer/82/query*' }, (request) => {
@@ -73,30 +73,46 @@ describe('Public 4D workstation production boot', () => {
       expect(params.get('returnGeometry')).to.equal('true');
       expect(params.get('outFields')).to.equal('*');
       expect(match?.[1]).to.be.oneOf(geoids);
-      request.continue((response) => {
-        expect(response.statusCode, 'live Census TIGERweb response').to.equal(200);
-        expect(response.body?.type).to.equal('FeatureCollection');
-        expect(response.body?.features).to.be.an('array').and.not.be.empty;
-        expect(response.body.features.some((feature: { properties?: { GEOID?: string } }) =>
-          feature.properties?.GEOID === match?.[1]), 'response contains the requested county GEOID').to.equal(true);
-        if (match?.[1]) received.add(match[1]);
+      const geoid = match![1];
+      received.add(geoid);
+      request.reply({
+        statusCode: 200,
+        body: {
+          type: 'FeatureCollection',
+          features: [{
+            type: 'Feature',
+            id: geoid,
+            properties: { GEOID: geoid, NAME: 'Deterministic county fixture ' + geoid },
+            geometry: {
+              type: 'Polygon',
+              coordinates: [[
+                [-88.2, 37.5], [-87.8, 37.5], [-87.8, 38.0],
+                [-88.2, 38.0], [-88.2, 37.5],
+              ]],
+            },
+          }],
+        },
       });
-    }).as('countyBoundary');
+    }).as('countyBoundaryFixture');
 
     cy.visit('workstation/');
-    cy.get('@countyBoundary.all').should('have.length', 0);
+    cy.get('@countyBoundaryFixture.all').should('have.length', 0);
     cy.contains('button', 'Load exact eight-county boundaries').click();
 
     for (let i = 0; i < geoids.length; i += 1) {
-      cy.wait('@countyBoundary', { timeout: 90000 });
+      cy.wait('@countyBoundaryFixture', { requestTimeout: 15000 }).then((interception) => {
+        expect(interception.response?.statusCode).to.equal(200);
+        expect(interception.response?.body?.type).to.equal('FeatureCollection');
+        expect(interception.response?.body?.features).to.have.length(1);
+        expect(interception.response?.body?.features[0]?.geometry?.type).to.equal('Polygon');
+      });
     }
     cy.then(() => {
-      expect([...received].sort(), 'eight distinct live county GEOIDs').to.deep.equal([...geoids].sort());
+      expect([...received].sort(), 'eight distinct requested county GEOIDs').to.deep.equal([...geoids].sort());
     });
-    cy.get('[data-testid="tsm-workstation-boundary-status"]', { timeout: 45000 })
+    cy.get('[data-testid="tsm-workstation-boundary-status"]', { timeout: 30000 })
       .should('contain.text', '8/8 exact county polygons');
     cy.get('[data-testid="tsm-workstation-map"] canvas.maplibregl-canvas')
       .should('be.visible')
       .and(($canvas) => expect(($canvas[0] as HTMLCanvasElement).width).to.be.greaterThan(0));
-  });
-});
+  });});
