@@ -62,7 +62,7 @@ describe('Public 4D workstation production boot', () => {
     cy.get('[data-testid="runoff-result"]').should('contain.text', 'MODELED · DERIVED');
   });
 
-  it('fetches and renders all eight real Census county polygons only after the visitor enables them', () => {
+  it('fetches and renders all eight real Census county polygons only after the visitor enables them', { retries: { runMode: 2, openMode: 0 } }, () => {
     const geoids = ['18129', '18163', '18051', '18173', '17193', '17059', '21101', '21225'];
     const received = new Set<string>();
     cy.intercept({ method: 'GET', url: '**/TIGERweb/tigerWMS_ACS2026/MapServer/82/query*' }, (request) => {
@@ -88,7 +88,7 @@ describe('Public 4D workstation production boot', () => {
     cy.contains('button', 'Load exact eight-county boundaries').click();
 
     for (let i = 0; i < geoids.length; i += 1) {
-      cy.wait('@countyBoundary', { timeout: 45000 });
+      cy.wait('@countyBoundary', { timeout: 90000 });
     }
     cy.then(() => {
       expect([...received].sort(), 'eight distinct live county GEOIDs').to.deep.equal([...geoids].sort());
