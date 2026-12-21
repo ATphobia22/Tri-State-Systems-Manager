@@ -98,7 +98,7 @@
     }
   ],
   "geodeticPolicy": {
-    "horizontalCrs": "Must be declared per dataset and transformation; preserve NAD83(2011) / EPSG:2966 or EPSG:26916 where those are the verified source/target choices. Never assign a regional CRS solely from a project default.",
+    "horizontalCrs": "Must be declared per dataset and transformation. EPSG:2966 (NAD83 / Indiana West, US survey feet) and EPSG:26916 (NAD83 / UTM zone 16N) are distinct projected CRSs; do not relabel either as NAD83(2011). Use a NAD83(2011) realization only when the source metadata and selected coordinate operation explicitly support it. Never assign a regional CRS solely from a project default.",
     "verticalDatum": "Must be explicit per elevation source (e.g. NAVD88, NGVD29, or local datum); preserve geoid model and geoid version when conversion is performed.",
     "epoch": "Record coordinate epoch when source frame or transformation requires it.",
     "units": "Store SI internally for calculations unless a documented contract requires another unit; record input/output units and conversion.",

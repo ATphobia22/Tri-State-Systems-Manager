@@ -21,13 +21,13 @@ The current UACP capability envelope remains the internal TSM contract. MCP is t
 
 ## FerryLLM middleware
 
-FerryLLM is an optional local protocol gateway, not a required runtime dependency. Its upstream repository is MIT licensed. Run it only on loopback unless an authenticated, TLS-terminated network deployment is deliberately configured. Keep provider API keys in process environment variables; never commit them to TOML, project files, installer payloads or logs.
+FerryLLM 0.3.2 is an optional local protocol gateway, not a required runtime dependency. Its upstream repository and crates.io package are MIT licensed. Run it only on loopback unless an authenticated, TLS-terminated network deployment is deliberately configured. Keep provider API keys and client API keys in process environment variables; never commit them to TOML, project files, installer payloads or logs. The checked-in configuration disables prompt-cache injection and binds to loopback.
 
 The repository config at `config/llm/ferryllm.toml` binds to `127.0.0.1` and reads credentials from environment variable names. The optional Windows bootstrap script can install the Rust toolchain and FerryLLM CLI; it does not create keys or launch a public listener.
 
 ## LLM CLI
 
-The `llm` project by Simon Willison is an Apache-2.0 Python CLI/library. It is optional and installed through `pipx` when requested. It is useful for repeatable prompt execution, local SQLite logging and embedding workflows. Model credentials remain environment- or user-configured and are not provisioned by TSM.
+The `llm` project by Simon Willison is Apache-2.0; the Windows toolchain pins release 0.38 and Python 3.12. It is optional and installed through `pipx` when requested. It is useful for repeatable prompt execution, local SQLite logging and embedding workflows. Model credentials remain environment- or user-configured and are not provisioned by TSM.
 
 ## Installation
 

@@ -145,9 +145,16 @@ export class McpCapabilityProvider implements CapabilityProvider {
     if (!Number.isInteger(this.maxResponseBytes) || this.maxResponseBytes < 1024) {
       throw new RangeError('MCP maxResponseBytes must be an integer of at least 1024.');
     }
+    const reservedHeaders = new Set([
+      'accept', 'content-type', 'content-length', 'host', 'connection',
+      'transfer-encoding', 'mcp-protocol-version', 'mcp-method', 'mcp-session-id',
+    ]);
     for (const [name, value] of Object.entries(options.headers ?? {})) {
-      if (/^(authorization|proxy-authorization)$/i.test(name) && /[\r\n]/.test(value)) {
-        throw new TypeError('MCP authorization headers must not contain line breaks.');
+      if (!/^[A-Za-z0-9!#$%&'*+.^_|~-]+$/.test(name) || /[\r\n]/.test(value)) {
+        throw new TypeError('MCP custom headers must use valid names and single-line values.');
+      }
+      if (reservedHeaders.has(name.toLowerCase())) {
+        throw new TypeError(`MCP custom header is reserved by the protocol: ${name}`);
       }
     }
   }
@@ -339,6 +346,44 @@ export class McpCapabilityProvider implements CapabilityProvider {
     return messages.join('\n').slice(0, 4_000) || 'MCP tool reported an execution error.';
   }
 
+  private async readBoundedText(response: Response, limit: number): Promise<string> {
+    const reader = response.body?.getReader();
+    if (!reader) {
+      const text = await response.text();
+      if (new TextEncoder().encode(text).byteLength > limit) {
+        throw new McpProtocolError(`MCP response exceeds ${limit} bytes.`);
+      }
+      return text;
+    }
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > limit) {
+          try { await reader.cancel(); } catch { /* the stream may already be aborted */ }
+          throw new McpProtocolError(`MCP response exceeds ${limit} bytes.`);
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      throw new McpProtocolError('MCP server returned a response that is not valid UTF-8.');
+    }
+  }
+
   private async negotiateProtocol(): Promise<void> {
     try {
       const discovered = await this.rpc('server/discover', {}, true, MODERN_VERSION);
@@ -395,11 +440,11 @@ export class McpCapabilityProvider implements CapabilityProvider {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     const headers: Record<string, string> = {
+      ...this.options.headers,
       accept: 'application/json, text/event-stream',
       'content-type': 'application/json',
       'mcp-protocol-version': this.protocolVersion ?? LEGACY_VERSION,
       'mcp-method': method,
-      ...this.options.headers,
     };
     if (this.sessionId) headers['mcp-session-id'] = this.sessionId;
     try {
@@ -445,11 +490,11 @@ export class McpCapabilityProvider implements CapabilityProvider {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     const headers: Record<string, string> = {
+      ...this.options.headers,
       accept: 'application/json, text/event-stream',
       'content-type': 'application/json',
       'mcp-protocol-version': version,
       'mcp-method': method,
-      ...this.options.headers,
     };
     if (this.sessionId) headers['mcp-session-id'] = this.sessionId;
     try {
@@ -461,7 +506,7 @@ export class McpCapabilityProvider implements CapabilityProvider {
         redirect: 'error',
       });
       if (!response.ok) {
-        const responseText = await response.text();
+        const responseText = await this.readBoundedText(response, Math.min(this.maxResponseBytes, 64 * 1024));
         let protocol: JsonRpcResponse | undefined;
         try {
           const parsed: unknown = JSON.parse(responseText);
@@ -480,10 +525,7 @@ export class McpCapabilityProvider implements CapabilityProvider {
       if (declaredLength > this.maxResponseBytes) {
         throw new McpProtocolError(`MCP response exceeds ${this.maxResponseBytes} bytes.`);
       }
-      const text = await response.text();
-      if (new TextEncoder().encode(text).byteLength > this.maxResponseBytes) {
-        throw new McpProtocolError(`MCP response exceeds ${this.maxResponseBytes} bytes.`);
-      }
+      const text = await this.readBoundedText(response, this.maxResponseBytes);
       const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
       const parsed = contentType.includes('text/event-stream')
         ? parseSsePayload(text)

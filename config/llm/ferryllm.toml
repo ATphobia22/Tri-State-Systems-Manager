@@ -2,7 +2,6 @@
 listen = "127.0.0.1:3000"
 request_timeout_secs = 120
 body_limit_mb = 32
-reasoning_policy = "preserve"
 
 [logging]
 level = "info"
@@ -16,10 +15,17 @@ api_keys_env = "TSM_FERRYLLM_CLIENT_KEYS"
 [metrics]
 enabled = true
 
+[prompt_cache]
+auto_inject_anthropic_cache_control = false
+cache_system = false
+cache_tools = false
+cache_last_user_message = false
+debug_log_request_shape = false
+
 [[providers]]
 name = "tsm-openai-compatible"
 type = "openai"
-base_url = "https://api.openai.com/v1"
+base_url = "https://api.openai.com"
 api_key_env = "TSM_LLM_API_KEY"
 
 [[routes]]

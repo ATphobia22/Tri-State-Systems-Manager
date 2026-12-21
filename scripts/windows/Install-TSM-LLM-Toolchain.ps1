@@ -38,6 +38,14 @@ if (-not ($InstallFerryLlm -or $InstallLlmCli -or $InstallRustToolchain -or $Ins
     throw 'Select at least one optional tool with -InstallFerryLlm, -InstallLlmCli, -InstallRustToolchain or -InstallPython.'
 }
 
+if ($WhatIfPreference) {
+    if ($InstallFerryLlm) { Write-Output 'Would install Rustup if needed, then FerryLLM CLI 0.3.2.' }
+    if ($InstallLlmCli) { Write-Output 'Would install Python 3.12 if needed, pipx, then llm CLI 0.38.' }
+    if ($InstallRustToolchain) { Write-Output 'Would install Rustup if cargo is unavailable.' }
+    if ($InstallPython) { Write-Output 'Would install Python 3.12 if py.exe is unavailable.' }
+    return
+}
+
 $actions = [System.Collections.Generic.List[string]]::new()
 
 if ($InstallFerryLlm -or $InstallRustToolchain) {
@@ -72,13 +80,20 @@ if ($InstallLlmCli) {
     if (-not $pipx) {
         & $python -3.12 -m pip install --user --upgrade pipx
         if ($LASTEXITCODE -ne 0) { throw 'pipx installation failed.' }
-        $pipxBin = Join-Path $env:USERPROFILE '.local\bin'
-        if (Test-Path -LiteralPath $pipxBin) { $env:Path = "$pipxBin;$env:Path" }
+        $userBase = (& $python -3.12 -m site --user-base | Select-Object -Last 1).Trim()
+        $userScripts = Join-Path $userBase 'Scripts'
+        if (Test-Path -LiteralPath $userScripts) {
+            $env:Path = "$userScripts;$env:Path"
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+            if (($userPath -split ';') -notcontains $userScripts) {
+                [Environment]::SetEnvironmentVariable('Path', "$userScripts;$userPath", 'User')
+            }
+        }
         $pipx = Get-CommandPath -Name 'pipx.exe'
     }
     if (-not $pipx) { throw 'pipx.exe is not available. Restart PowerShell and rerun this script.' }
     if ($PSCmdlet.ShouldProcess('LLM CLI (Apache-2.0)', 'Install with pipx')) {
-        & $pipx install llm
+        & $pipx install 'llm==0.38'
         if ($LASTEXITCODE -ne 0) { throw "pipx install llm failed with exit code $LASTEXITCODE." }
     }
     $pipxBin = (& $pipx environment --value PIPX_BIN_DIR 2>$null | Select-Object -Last 1)
@@ -89,13 +104,18 @@ if ($InstallLlmCli) {
 
 if ($InstallFerryLlm) {
     if ($PSCmdlet.ShouldProcess('FerryLLM (MIT)', 'Install Rust CLI with cargo')) {
-        & cargo install ferryllm --locked
+        & cargo install ferryllm --version 0.3.2 --locked
         if ($LASTEXITCODE -ne 0) { throw "cargo install ferryllm failed with exit code $LASTEXITCODE." }
     }
     $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
     if (Test-Path -LiteralPath $cargoBin) { $env:Path = "$cargoBin;$env:Path" }
-    if (-not (Get-CommandPath -Name 'ferryllm.exe')) { throw 'FerryLLM installation did not produce ferryllm.exe on PATH.' }
-    $actions.Add('ferryllm-installed')
+    $ferryllm = Get-CommandPath -Name 'ferryllm.exe'
+    if (-not $ferryllm) { throw 'FerryLLM installation did not produce ferryllm.exe on PATH.' }
+    $configPath = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\config\llm\ferryllm.toml'))
+    if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) { throw "FerryLLM configuration not found: $configPath" }
+    & $ferryllm check-config --config $configPath
+    if ($LASTEXITCODE -ne 0) { throw "FerryLLM rejected the TSM configuration with exit code $LASTEXITCODE." }
+    $actions.Add('ferryllm-installed-and-config-validated')
 }
 
 $receiptDirectory = Split-Path -Parent $ReceiptPath
