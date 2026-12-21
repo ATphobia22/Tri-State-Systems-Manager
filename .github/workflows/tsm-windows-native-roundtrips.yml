@@ -31,7 +31,7 @@ jobs:
           if ((git rev-parse HEAD).Trim() -ne $env:TSM_EXPECTED_COMMIT) { throw 'Runner checkout does not match triggering commit.' }
           ./scripts/native/Test-TSMWindowsNativeAcceptance.ps1 -EvidenceDirectory $env:TSM_NATIVE_EVIDENCE_DIR -OutputReceipt 'dist/windows-native-acceptance.json' -RequireAllRoundTrips
       - name: Upload acceptance receipt
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tsm-windows-native-acceptance
           path: dist/windows-native-acceptance.json
