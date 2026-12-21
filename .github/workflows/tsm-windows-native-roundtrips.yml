@@ -2,6 +2,12 @@ name: TSM Windows Native Application Round-Trips
 on:
   workflow_dispatch:
   workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/engineering-fabric/**"
+      - "scripts/native/Test-TSMWindowsNativeAcceptance.ps1"
+      - ".github/workflows/tsm-windows-native-roundtrips.yml"
 permissions:
   contents: read
 jobs:
@@ -16,11 +22,13 @@ jobs:
         shell: pwsh
         env:
           TSM_NATIVE_EVIDENCE_DIR: ${{ vars.TSM_NATIVE_EVIDENCE_DIR }}
+          TSM_EXPECTED_COMMIT: ${{ github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw 'Windows host required' }
           if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'X64') { throw 'Windows x64 runner required' }
           if ([string]::IsNullOrWhiteSpace($env:TSM_NATIVE_EVIDENCE_DIR)) { throw 'Configure repository variable TSM_NATIVE_EVIDENCE_DIR to the secured evidence directory on the dedicated runner.' }
+          if ((git rev-parse HEAD).Trim() -ne $env:TSM_EXPECTED_COMMIT) { throw 'Runner checkout does not match triggering commit.' }
           ./scripts/native/Test-TSMWindowsNativeAcceptance.ps1 -EvidenceDirectory $env:TSM_NATIVE_EVIDENCE_DIR -OutputReceipt 'dist/windows-native-acceptance.json' -RequireAllRoundTrips
       - name: Upload acceptance receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

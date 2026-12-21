@@ -19,12 +19,12 @@ foreach($name in $required){
     continue
   }
   $r=Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
-  foreach($field in @("schemaVersion","adapter","modelId","modelVersion","sourceAssetPath","sourceAssetSha256","importedAssetPath","importedAssetSha256","exportedAssetPath","exportedAssetSha256","horizontalCrs","verticalDatum","axisOrder","units","provenanceDigest","solverEvidenceDigest","applicationName","applicationVersion","geometryCheckStatus","metadataCheckStatus","coordinateCheckStatus","unitsCheckStatus","provenanceCheckStatus","solverEvidenceCheckStatus","roundTripStatus","operatorOrAutomationIdentity","testedAtUtc")){
+  foreach($field in @("schemaVersion","adapter","modelId","modelVersion","canonicalModelSha256","sourceAssetPath","sourceAssetSha256","importedAssetPath","importedAssetSha256","exportedAssetPath","exportedAssetSha256","horizontalCrs","verticalDatum","axisOrder","units","provenanceDigest","solverEvidenceDigest","applicationName","applicationVersion","geometryCheckStatus","metadataCheckStatus","coordinateCheckStatus","unitsCheckStatus","provenanceCheckStatus","solverEvidenceCheckStatus","roundTripStatus","operatorOrAutomationIdentity","testedAtUtc")){
     if($null -eq $r.$field -or [string]::IsNullOrWhiteSpace([string]$r.$field)){throw "$name receipt missing required field: $field"}
   }
   if($r.schemaVersion -ne "TSM-NativeRoundTrip-1.0"){throw "$name receipt schema mismatch"}
   if($r.adapter -ne $name){throw "$name receipt adapter mismatch"}
-  foreach($hashField in @("sourceAssetSha256","importedAssetSha256","exportedAssetSha256","provenanceDigest","solverEvidenceDigest")){
+  foreach($hashField in @("canonicalModelSha256","sourceAssetSha256","importedAssetSha256","exportedAssetSha256","provenanceDigest","solverEvidenceDigest")){
     if([string]$r.$hashField -notmatch '^[a-fA-F0-9]{64}$'){throw "$name receipt has invalid $hashField"}
   }
   foreach($check in @("geometryCheckStatus","metadataCheckStatus","coordinateCheckStatus","unitsCheckStatus","provenanceCheckStatus","solverEvidenceCheckStatus")){
@@ -43,6 +43,7 @@ foreach($name in $required){
   $identity=[ordered]@{
     modelId=[string]$r.modelId
     modelVersion=[string]$r.modelVersion
+    canonicalModelSha256=[string]$r.canonicalModelSha256
     horizontalCrs=[string]$r.horizontalCrs
     verticalDatum=[string]$r.verticalDatum
     axisOrder=[string]$r.axisOrder
@@ -66,6 +67,9 @@ $receipt=[ordered]@{
  repository="ATphobia22/Tri-State-Systems-Manager"
  gitCommit=(git -C $repoRoot rev-parse HEAD)
  generatedAtUtc=(Get-Date).ToUniversalTime().ToString("o")
+ canonicalModelSha256=$baseline.canonicalModelSha256
+ canonicalModelId=$baseline.modelId
+ canonicalModelVersion=$baseline.modelVersion
  operatingSystem=[Environment]::OSVersion.VersionString
  architecture=[Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
  adapterCount=6
