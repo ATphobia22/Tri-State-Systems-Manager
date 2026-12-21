@@ -1,0 +1,93 @@
+name: TSM Platform Integration and OSCAL Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "architecture/contracts/tsm-platform-integration-v1.json"
+      - "data/compliance/**"
+      - "scripts/architecture/validate_platform_integration.py"
+      - "tests/architecture/test_platform_integration.py"
+      - ".github/workflows/platform-integration-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "architecture/contracts/tsm-platform-integration-v1.json"
+      - "data/compliance/**"
+      - "scripts/architecture/validate_platform_integration.py"
+      - "tests/architecture/test_platform_integration.py"
+      - ".github/workflows/platform-integration-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tsm-platform-integration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  platform-contracts:
+    name: Architecture graph, worker catalog and release contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Validate cross-module contracts
+        run: python scripts/architecture/validate_platform_integration.py --root .
+      - name: Run architecture contract unit tests
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s tests/architecture -p "test_*.py" -v
+      - name: Compile Python worker modules
+        run: python -m py_compile scripts/architecture/validate_platform_integration.py semantic_index/four_tier_loop.py
+
+  nist-oscal:
+    name: NIST-signed OSCAL model validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Java runtime
+        run: java -version
+      - name: Install GnuPG and unzip
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends gnupg unzip
+      - name: Download and verify NIST OSCAL CLI 1.0.3
+        env:
+          OSCAL_CLI_VERSION: "1.0.3"
+          NIST_OSCAL_RELEASE_KEY: "6387E83B4828A504"
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://repo1.maven.org/maven2/gov/nist/secauto/oscal/tools/oscal-cli/cli-core/${OSCAL_CLI_VERSION}"
+          archive="cli-core-${OSCAL_CLI_VERSION}-oscal-cli.zip"
+          mkdir -p "$RUNNER_TEMP/nist-oscal-cli" "$RUNNER_TEMP/nist-oscal-gnupg"
+          chmod 700 "$RUNNER_TEMP/nist-oscal-gnupg"
+          curl --fail --location --silent --show-error "$base/$archive" --output "$RUNNER_TEMP/$archive"
+          curl --fail --location --silent --show-error "$base/$archive.asc" --output "$RUNNER_TEMP/$archive.asc"
+          gpg --homedir "$RUNNER_TEMP/nist-oscal-gnupg" --batch --keyserver hkps://pgp.mit.edu:443 --recv-keys "$NIST_OSCAL_RELEASE_KEY"
+          gpg --homedir "$RUNNER_TEMP/nist-oscal-gnupg" --batch --verify "$RUNNER_TEMP/$archive.asc" "$RUNNER_TEMP/$archive"
+          unzip -q "$RUNNER_TEMP/$archive" -d "$RUNNER_TEMP/nist-oscal-cli"
+          test -x "$RUNNER_TEMP/nist-oscal-cli/bin/oscal-cli"
+          "$RUNNER_TEMP/nist-oscal-cli/bin/oscal-cli" --version
+      - name: Validate the TSM product Component Definition
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/nist-oscal-cli/bin/oscal-cli" component-definition validate data/compliance/oscal/tsm-product-assurance.component-definition.json

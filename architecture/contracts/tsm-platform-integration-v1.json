@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "1.0.0",
+  "integrationId": "tsm-platform-integration",
+  "canonicalRepository": "ATphobia22/Tri-State-Systems-Manager",
+  "canonicalBranch": "main",
+  "authorityModel": "data/schemas/tsm-four-plane-architecture-v1.json",
+  "moduleCatalog": "architecture/module-catalog/tsm-module-catalog-v1.json",
+  "capabilityRegistry": "integrations/registry/capabilities.json",
+  "modules": [
+    {
+      "id": "governance-catalog",
+      "plane": "GOVERNANCE_DECISION",
+      "ownerPaths": [
+        "architecture/module-catalog/tsm-module-catalog-v1.json",
+        "integrations/registry/capabilities.json",
+        "contracts/dependencies/tsm-capability-fabric-v1.json"
+      ],
+      "dependsOn": [],
+      "purpose": "Canonical module identity, external capability classification, license/runtime boundaries, and worker capability references.",
+      "status": "EXISTING_CANONICAL_OWNER"
+    },
+    {
+      "id": "data-contracts",
+      "plane": "EVIDENCE_DATA_GOVERNANCE",
+      "ownerPaths": [
+        "architecture/contracts/enterprise-data-architecture.json",
+        "architecture/contracts/metadata-catalog.json",
+        "architecture/contracts/data-product-contract.json",
+        "architecture/contracts/lineage-registry.json",
+        "data/registries/tsm-data-fabric-pipeline-registry-v1.json"
+      ],
+      "dependsOn": ["governance-catalog"],
+      "purpose": "Authoritative data-product, metadata, lineage, provenance and ingestion contract definitions.",
+      "status": "EXISTING_CANONICAL_OWNER"
+    },
+    {
+      "id": "source-and-ingestion",
+      "plane": "EVIDENCE_DATA_GOVERNANCE",
+      "ownerPaths": [
+        "packages/jobs/src/ingestion/registry.ts",
+        "packages/jobs/src/ingestion/worker.ts",
+        "backend/open_data_registry.py"
+      ],
+      "dependsOn": ["data-contracts"],
+      "purpose": "Deterministic acquisition/ingestion workers and source adapter registry; source payloads remain immutable and authority-classified.",
+      "status": "EXISTING_CANONICAL_OWNER"
+    },
+    {
+      "id": "semantic-discovery",
+      "plane": "EVIDENCE_DATA_GOVERNANCE",
+      "ownerPaths": [
+        "semantic_index/four_tier_loop.py",
+        "tsm-console/src/lib/four-tier-semantic-index.ts",
+        "database/migrations/20261214_ce_c_lod4_semantic_h3.sql"
+      ],
+      "dependsOn": ["data-contracts", "source-and-ingestion"],
+      "purpose": "Four-tier exact-ID, H3, token and trigram retrieval; ranking is discovery assistance and cannot elevate source authority.",
+      "status": "EXISTING_CANONICAL_OWNER"
+    },
+    {
+      "id": "integrity-and-evidence",
+      "plane": "EVIDENCE_DATA_GOVERNANCE",
+      "ownerPaths": [
+        "crates/sovereign-dedup-engine/Cargo.toml",
+        "provenance_ledger/verify_chain.py",
+        "backend/regulatory_authority_boundary.py",
+        "COMPLIANCE.md",
+        "SECURITY.md"
+      ],
+      "dependsOn": ["data-contracts", "source-and-ingestion"],
+      "purpose": "Content integrity, provenance verification, evidence lifecycle and non-promotion of hashes into legal or engineering authority.",
+      "status": "EXISTING_CANONICAL_OWNER_WITH_INTEGRATION_LIMITS"
+    },
+    {
+      "id": "policy-and-decision",
+      "plane": "GOVERNANCE_DECISION",
+      "ownerPaths": [
+        "docs/ADR-006-Agentic-Autonomy-Ladder-and-Tool-Scope-Policy.md",
+        "packages/agent-runtime/src/index.ts",
+        "backend/regulatory_authority_boundary.py"
+      ],
+      "dependsOn": ["governance-catalog", "integrity-and-evidence"],
+      "purpose": "Human authority, autonomy levels, policy evaluation and explicit agency decision boundary.",
+      "status": "EXISTING_CANONICAL_OWNER"
+    },
+    {
+      "id": "worker-orchestration",
+      "plane": "GOVERNANCE_DECISION",
+      "ownerPaths": [
+        "packages/agent-runtime/src/index.ts",
+        "packages/jobs/src/ingestion/worker.ts",
+        "contracts/dependencies/tsm-capability-fabric-v1.json",
+        "data/compliance/tsm-worker-catalog-v1.json"
+      ],
+      "dependsOn": ["source-and-ingestion", "semantic-discovery", "integrity-and-evidence", "policy-and-decision"],
+      "purpose": "Specialized deterministic workers share typed contracts and bounded scopes; agent assistance remains advisory or human-gated.",
+      "status": "INTEGRATION_CONTRACT_ADDED"
+    },
+    {
+      "id": "oscal-assurance",
+      "plane": "GOVERNANCE_DECISION",
+      "ownerPaths": [
+        "data/compliance/assurance-profiles-v1.json",
+        "data/compliance/oscal/tsm-product-assurance.component-definition.json",
+        "data/compliance/oscal/README.md",
+        "COMPLIANCE.md",
+        "SECURITY.md"
+      ],
+      "dependsOn": ["integrity-and-evidence", "policy-and-decision"],
+      "purpose": "Separate product assurance from federal-deployment readiness, with NIST OSCAL as the machine-readable interchange format.",
+      "status": "PRODUCT_COMPONENT_DEFINED_FEDERAL_INPUTS_PENDING"
+    },
+    {
+      "id": "distribution-and-release",
+      "plane": "PUBLIC_EXPERIENCE_VISUALIZATION",
+      "ownerPaths": [
+        "data/compliance/tsm-distribution-channels-v1.json",
+        ".github/workflows/source-archive-release.yml",
+        ".github/workflows/tsm-desktop-release.yml",
+        ".github/workflows/tsm-native.yml",
+        ".github/workflows/deploy-pages.yml",
+        ".github/workflows/container-ci.yml",
+        "docs/release/ORIGINAL-SOURCE-ARCHIVE.md"
+      ],
+      "dependsOn": ["worker-orchestration", "oscal-assurance", "integrity-and-evidence"],
+      "purpose": "One indexed release inventory over existing independent distribution channels; no duplicate packaging pipeline or silent payload substitution.",
+      "status": "INTEGRATION_CONTRACT_ADDED"
+    }
+  ],
+  "invariants": [
+    "The four-plane architecture JSON and module catalog remain canonical; downstream catalogs reference them rather than redefining them.",
+    "Source authority, evidence integrity, data lineage, semantic relevance, engineering calculation and human/agency decision are distinct typed concepts.",
+    "Semantic search can retrieve candidates but cannot upgrade an evidence item or source authority class.",
+    "SDE is content-defined deduplication with SHA-256 identities; it is not a general-purpose compression engine and is not a multi-gigabyte geospatial streaming store.",
+    "Presentation compression and tile simplification may not mutate authoritative source payloads or engineering evidence.",
+    "AI/agent output is advisory by default; S2 actions require explicit human approval and S3 remains disabled unless a separate approved policy enables a bounded action.",
+    "No control is marked effective solely because a source scan or CI test passes.",
+    "Federal deployment readiness requires a defined system boundary, information types, impact categorization, selected/tailored controls, assessment evidence, and an agency authorization decision.",
+    "Release channels retain their purpose-specific pipelines and are joined only by the distribution manifest and artifact provenance."
+  ]
+}
