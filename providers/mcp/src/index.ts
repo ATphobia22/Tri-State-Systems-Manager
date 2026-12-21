@@ -5,4 +5,4 @@ export {
   McpCapabilityProvider,
   McpProtocolError,
   type McpClientOptions,
-} from '../../packages/mcp/src/McpCapabilityProvider.ts';
+} from '../../../packages/mcp/src/McpCapabilityProvider.ts';

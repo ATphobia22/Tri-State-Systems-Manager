@@ -37,6 +37,7 @@
     "packages/data-fabric/src/**/*.ts",
     "packages/twin/src/**/*.ts",
     "providers/local/src/**/*.ts",
+    "providers/mcp/src/**/*.ts",
     "providers/search/src/**/*.ts",
     "providers/browser/src/**/*.ts",
     "plugins/hydrology/src/**/*.ts",

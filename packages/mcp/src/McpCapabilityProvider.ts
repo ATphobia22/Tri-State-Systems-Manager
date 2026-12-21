@@ -1,6 +1,5 @@
 import type {
   CapabilityDefinition,
-  CapabilityError,
   CapabilityId,
   CapabilityProvider,
   CapabilityRequest,
@@ -108,7 +107,7 @@ function normalizeTool(tool: JsonObject, serverId: string): CapabilityDefinition
     version: 'mcp',
     inputSchema,
     outputSchema,
-    permissions: [`mcp:${serverId}:${name}`],
+    permissions: ['mcp:tools'],
     tags: ['mcp', 'remote'],
   };
 }
@@ -138,7 +137,7 @@ export class McpCapabilityProvider implements CapabilityProvider {
     this.maxResponseBytes = options.maxResponseBytes ?? 8 * 1024 * 1024;
     this.clientName = options.clientName ?? 'tri-state-systems-manager';
     this.clientVersion = options.clientVersion ?? '1.0.0';
-    this.requiredPermission = options.requiredPermission ?? `mcp:${this.id}`;
+    this.requiredPermission = options.requiredPermission ?? 'mcp:tools';
     if (!Number.isInteger(this.timeoutMs) || this.timeoutMs < 100 || this.timeoutMs > 300_000) {
       throw new RangeError('MCP timeoutMs must be an integer between 100 and 300000.');
     }
