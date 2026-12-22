@@ -3,7 +3,7 @@
   "license": "Apache-2.0",
   "version": "0.3.0-preview.1",
   "private": true,
-  "description": "Tri-State Systems Manager — government engineering decision-support console",
+  "description": "Tri-State Systems Manager \u2014 government engineering decision-support console",
   "type": "module",
   "packageManager": "npm@10.9.2",
   "engines": {
@@ -171,6 +171,7 @@
     "ws": "7.5.15",
     "mqtt": {
       "ws": "8.23.2"
-    }
+    },
+    "plist": "5.0.1"
   }
 }

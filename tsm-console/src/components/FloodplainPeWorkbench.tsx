@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-type TabKey = 'loma' | 'ec' | 'mannings' | 'runoff' | 'rpa_grants' | 'fin_audit' | 'standards';
+type TabKey = 'loma' | 'ec' | 'mannings' | 'runoff' | 'rpa_grants' | 'fin_audit' | 'lighthouse' | 'standards';
 
 interface LomaResult {
   queriedAt: string;
@@ -86,6 +86,16 @@ export default function FloodplainPeWorkbench() {
   const [faEstCurr, setFaEstCurr] = useState('2918');
   const [faSffasDisagg, setFaSffasDisagg] = useState(false);
   const [faExportStatus, setFaExportStatus] = useState<string | null>(null);
+
+  // Tab 8: Lighthouse & God-First Governance Gate (7-repo ecosystem registry)
+  const [lgAction, setLgAction] = useState('Tri-State Floodwatch Public Verification');
+  const [lgLifeSafety, setLgLifeSafety] = useState(true);
+  const [lgChildSafe, setLgChildSafe] = useState(true);
+  const [lgHonest, setLgHonest] = useState(true);
+  const [lgNoDark, setLgNoDark] = useState(true);
+  const [lgOpenVerify, setLgOpenVerify] = useState(true);
+  const [lgElectionPress, setLgElectionPress] = useState(false);
+  const [lgExportStatus, setLgExportStatus] = useState<string | null>(null);
 
   // Tab 3: Manning's Channel
   const [mWidth, setMWidth] = useState('10');
@@ -359,6 +369,51 @@ export default function FloodplainPeWorkbench() {
     setFaExportStatus(`Exported SHA-256: ${digest.slice(0, 16)}…`);
   }
 
+  const lgFailedGates: string[] = [];
+  if (!lgLifeSafety) lgFailedGates.push('Human Life Safety');
+  if (!lgChildSafe) lgFailedGates.push('Child & Vulnerable Protection');
+  if (!lgHonest) lgFailedGates.push('Radical Honesty / No Deception');
+  if (!lgNoDark) lgFailedGates.push('Zero Dark Patterns');
+  if (!lgOpenVerify) lgFailedGates.push('Open Public Verification');
+  const lgDecision = lgFailedGates.length > 0
+    ? 'BLOCKED'
+    : (lgElectionPress ? 'PASS_WITH_HEIGHTENED_HUMAN_REVIEW' : 'ELIGIBLE_FOR_HUMAN_APPROVAL');
+
+  const ecosystemRepos = [
+    { name: 'Tri-State-Systems-Manager', lic: 'Apache-2.0', role: '4D Engineering, Surveying, Hydrology & Audit Core', url: 'https://github.com/ATphobia22/Tri-State-Systems-Manager' },
+    { name: 'godfirst-llm-ml-protocol', lic: 'MIT', role: 'Christ-Anchored AI Safety & Least-Agency Governance (G1P v1.0.0)', url: 'https://github.com/ATphobia22/godfirst-llm-ml-protocol' },
+    { name: 'Point-Township-Church', lic: 'MIT', role: 'Mount Vernon Community Anchor (12611 Bonebank Rd)', url: 'https://github.com/ATphobia22/Point-Township-Church' },
+    { name: 'Tri-State-Grant-Matrix', lic: 'GPL-3.0 (API boundary)', role: '9-County Grant Catalog & SHA-256 Monitoring', url: 'https://github.com/ATphobia22/Tri-State-Grant-Matrix' },
+    { name: 'I-CARE', lic: 'GPL-3.0 (link boundary)', role: '61 Beacons of Light, 22 Towns, 911/988/211 Resources', url: 'https://github.com/ATphobia22/I-CARE' },
+    { name: 'Tucker-Power-and-Utilities-', lic: 'Apache-2.0', role: 'Public-Interest Utility, Hydropower & DER Planning', url: 'https://github.com/ATphobia22/Tucker-Power-and-Utilities-' },
+    { name: 'Tucker-PCM', lic: 'Apache-2.0', role: 'PTDT / Phase Change Material R&D Prototype', url: 'https://github.com/ATphobia22/Tucker-PCM' },
+  ];
+
+  async function handleExportGovernance() {
+    const payload = {
+      schema: 'tsm.godfirst.governance_gate.v1',
+      epistemic_status: 'DERIVED_GOVERNANCE_SCREENING',
+      protocol_reference: 'godfirst-llm-ml-protocol (G1P v1.0.0, MIT)',
+      action_title: lgAction,
+      decision: lgDecision,
+      failed_gates: lgFailedGates,
+      election_cycle_pressure: lgElectionPress,
+      override_by_money_or_election_permitted: false,
+      human_authority_final: true,
+      ecosystem_repositories: ecosystemRepos.map((r) => ({ name: r.name, spdx_license: r.lic, url: r.url })),
+      timestamp_utc: new Date().toISOString(),
+    };
+    const digest = await sha256Hex(JSON.stringify(payload, null, 2));
+    const blob = new Blob([JSON.stringify({ ...payload, evidence_sha256: digest }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tsm-godfirst-governance-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setLgExportStatus(`Exported SHA-256: ${digest.slice(0, 16)}…`);
+  }
+
   const tabStyle = (active: boolean) => ({
     padding: '0.45rem 0.75rem',
     borderRadius: '6px',
@@ -403,6 +458,7 @@ export default function FloodplainPeWorkbench() {
         <button type="button" style={tabStyle(tab === 'runoff')} onClick={() => setTab('runoff')}>Rational &amp; TR-55</button>
         <button type="button" style={tabStyle(tab === 'rpa_grants')} onClick={() => setTab('rpa_grants')}>RPA &amp; Grants</button>
         <button type="button" style={tabStyle(tab === 'fin_audit')} onClick={() => setTab('fin_audit')}>Financial Audit</button>
+        <button type="button" style={tabStyle(tab === 'lighthouse')} onClick={() => setTab('lighthouse')}>Lighthouse &amp; Governance</button>
         <button type="button" style={tabStyle(tab === 'standards')} onClick={() => setTab('standards')}>Standards &amp; Contacts</button>
       </div>
 
@@ -569,6 +625,43 @@ export default function FloodplainPeWorkbench() {
             <button type="button" style={tabStyle(true)} onClick={handleExportFinancialAudit}>Export SHA-256 Audit JSON</button>
             {faExportStatus && <span style={{ fontSize: '0.85rem', color: '#93c5fd' }}>{faExportStatus}</span>}
           </div>
+        </div>
+      )}
+
+      {tab === 'lighthouse' && (
+        <div style={{ marginTop: '1rem' }}>
+          <div style={{ padding: '0.75rem', borderRadius: '8px', border: '1px solid #334155', background: '#0b1220', marginBottom: '0.85rem' }}>
+            <strong>Emergency Lifelines:</strong> <code>911</code> Emergency Police/Fire/EMS · <code>988</code> Suicide &amp; Crisis Lifeline · <code>211</code> Community Services<br />
+            <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+              Point Township Church: 12611 Bonebank Rd, Mount Vernon, IN 47620 · (812) 838-5182 · Beyond the Walls: 424 Vine St ·{' '}
+              <a href="https://tri-state-grants-api.atphobia22.workers.dev/readyz" target="_blank" rel="noreferrer">Grant Matrix API</a>
+            </span>
+          </div>
+          <label>Action Under Review<input style={inputStyle} value={lgAction} onChange={(e) => setLgAction(e.target.value)} /></label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.45rem', marginTop: '0.6rem' }}>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={lgLifeSafety} onChange={(e) => setLgLifeSafety(e.target.checked)} /> Preserves human life safety</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={lgChildSafe} onChange={(e) => setLgChildSafe(e.target.checked)} /> Protects children &amp; vulnerable</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={lgHonest} onChange={(e) => setLgHonest(e.target.checked)} /> Honest / no deception</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={lgNoDark} onChange={(e) => setLgNoDark(e.target.checked)} /> Zero dark patterns</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={lgOpenVerify} onChange={(e) => setLgOpenVerify(e.target.checked)} /> Open public verification</label>
+            <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}><input type="checkbox" checked={lgElectionPress} onChange={(e) => setLgElectionPress(e.target.checked)} /> Election-cycle pressure declared</label>
+          </div>
+          <div style={{ marginTop: '0.7rem', padding: '0.7rem', borderRadius: '8px', border: lgFailedGates.length > 0 ? '1px solid #ef4444' : '1px solid #22c55e', background: '#0b1220' }}>
+            <strong>Gate Decision:</strong> <code>{lgDecision}</code>{' '}
+            {lgFailedGates.length > 0 ? `— Blocked by: ${lgFailedGates.join(', ')}` : '— Human authority remains final'}
+          </div>
+          <div style={{ marginTop: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button type="button" style={tabStyle(true)} onClick={handleExportGovernance}>Export SHA-256 Governance JSON</button>
+            {lgExportStatus && <span style={{ fontSize: '0.85rem', color: '#93c5fd' }}>{lgExportStatus}</span>}
+          </div>
+          <ul style={{ marginTop: '0.85rem', lineHeight: 1.6, fontSize: '0.88rem' }}>
+            {ecosystemRepos.map((repo) => (
+              <li key={repo.name}>
+                <a href={repo.url} target="_blank" rel="noreferrer">{repo.name}</a>{' '}
+                (<code>{repo.lic}</code>) — {repo.role}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
