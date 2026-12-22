@@ -18,9 +18,10 @@ def test_ecosystem_registry_contains_all_seven_repos_and_license_boundaries():
     reg = get_ecosystem_registry()
     summary = reg["summary"]
     assert summary["total_repositories"] == 7
-    assert summary["mit_compatible_count"] == 3
+    assert summary["apache_2_0_count"] == 3
+    assert summary["mit_compatible_count"] == 5
     assert summary["copyleft_boundary_count"] == 2
-    assert summary["needs_spdx_header_count"] == 2
+    assert summary["needs_spdx_header_count"] == 0
     assert reg["human_authority_final"] is True
 
     names = {r["name"] for r in reg["repositories"]}

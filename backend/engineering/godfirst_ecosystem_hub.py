@@ -43,7 +43,8 @@ def get_ecosystem_registry(registry_path: Path | None = None) -> dict[str, Any]:
         "summary": {
             "total_repositories": len(repos),
             "license_breakdown": license_counts,
-            "mit_compatible_count": license_counts.get("MIT", 0),
+            "apache_2_0_count": license_counts.get("Apache-2.0", 0),
+            "mit_compatible_count": license_counts.get("MIT", 0) + license_counts.get("Apache-2.0", 0),
             "copyleft_boundary_count": license_counts.get("GPL-3.0", 0),
             "needs_spdx_header_count": license_counts.get("UNSPECIFIED", 0),
             "total_open_standards": len(registry.get("open_standards", [])),
