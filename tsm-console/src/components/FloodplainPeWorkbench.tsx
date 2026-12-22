@@ -380,13 +380,13 @@ export default function FloodplainPeWorkbench() {
     : (lgElectionPress ? 'PASS_WITH_HEIGHTENED_HUMAN_REVIEW' : 'ELIGIBLE_FOR_HUMAN_APPROVAL');
 
   const ecosystemRepos = [
-    { name: 'Tri-State-Systems-Manager', lic: 'MIT', role: '4D Engineering, Surveying, Hydrology & Audit Core', url: 'https://github.com/ATphobia22/Tri-State-Systems-Manager' },
+    { name: 'Tri-State-Systems-Manager', lic: 'Apache-2.0', role: '4D Engineering, Surveying, Hydrology & Audit Core', url: 'https://github.com/ATphobia22/Tri-State-Systems-Manager' },
     { name: 'godfirst-llm-ml-protocol', lic: 'MIT', role: 'Christ-Anchored AI Safety & Least-Agency Governance (G1P v1.0.0)', url: 'https://github.com/ATphobia22/godfirst-llm-ml-protocol' },
     { name: 'Point-Township-Church', lic: 'MIT', role: 'Mount Vernon Community Anchor (12611 Bonebank Rd)', url: 'https://github.com/ATphobia22/Point-Township-Church' },
     { name: 'Tri-State-Grant-Matrix', lic: 'GPL-3.0 (API boundary)', role: '9-County Grant Catalog & SHA-256 Monitoring', url: 'https://github.com/ATphobia22/Tri-State-Grant-Matrix' },
     { name: 'I-CARE', lic: 'GPL-3.0 (link boundary)', role: '61 Beacons of Light, 22 Towns, 911/988/211 Resources', url: 'https://github.com/ATphobia22/I-CARE' },
-    { name: 'Tucker-Power-and-Utilities-', lic: 'SPDX TBD', role: 'Public-Interest Utility, Hydropower & DER Planning', url: 'https://github.com/ATphobia22/Tucker-Power-and-Utilities-' },
-    { name: 'Tucker-PCM', lic: 'SPDX TBD', role: 'PTDT / Phase Change Material R&D Prototype', url: 'https://github.com/ATphobia22/Tucker-PCM' },
+    { name: 'Tucker-Power-and-Utilities-', lic: 'Apache-2.0', role: 'Public-Interest Utility, Hydropower & DER Planning', url: 'https://github.com/ATphobia22/Tucker-Power-and-Utilities-' },
+    { name: 'Tucker-PCM', lic: 'Apache-2.0', role: 'PTDT / Phase Change Material R&D Prototype', url: 'https://github.com/ATphobia22/Tucker-PCM' },
   ];
 
   async function handleExportGovernance() {

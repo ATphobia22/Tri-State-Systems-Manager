@@ -13,7 +13,7 @@
       "live_url": "https://atphobia22.github.io/Tri-State-Systems-Manager/",
       "default_branch": "main",
       "primary_language": "TypeScript / Python",
-      "spdx_license": "MIT",
+      "spdx_license": "Apache-2.0",
       "integration_mode": "HOST_PLATFORM",
       "domain_role": "4D Digital Twin, Engineering, Surveying, Hydrology, Financial Audit & Legal Compliance Core",
       "key_capabilities": [
@@ -111,9 +111,8 @@
       "live_url": null,
       "default_branch": "main",
       "primary_language": "TypeScript",
-      "spdx_license": "UNSPECIFIED",
-      "integration_mode": "METADATA_REGISTRY_PENDING_LICENSE_HEADER",
-      "license_note": "No SPDX license file reported via GitHub API; add an explicit MIT/Apache-2.0 LICENSE before vendoring code.",
+      "spdx_license": "Apache-2.0",
+      "integration_mode": "LICENSE_COMPATIBLE_UTILITY_PLANNING",
       "domain_role": "Public-interest utility planning, hydropower feasibility & resilient distributed energy for IN/IL/KY",
       "key_capabilities": [
         "Hydropower feasibility research & distributed energy resources (DER)",
@@ -129,9 +128,8 @@
       "live_url": null,
       "default_branch": "v21-bleeding-edge-prototype",
       "primary_language": "Python",
-      "spdx_license": "UNSPECIFIED",
-      "integration_mode": "METADATA_REGISTRY_PENDING_LICENSE_HEADER",
-      "license_note": "No SPDX license file reported via GitHub API; add an explicit MIT/Apache-2.0 LICENSE before vendoring code.",
+      "spdx_license": "Apache-2.0",
+      "integration_mode": "LICENSE_COMPATIBLE_R_AND_D_PROTOTYPE",
       "domain_role": "Point Township Digital Twin (PTDT) & Phase Change Material (PCM) research prototype",
       "key_capabilities": [
         "Bayesian uncertainty quantification (bayesian_uncertainty.py)",
