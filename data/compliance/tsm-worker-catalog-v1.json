@@ -1,0 +1,185 @@
+{
+  "schemaVersion": "1.0.0",
+  "catalogId": "tsm-specialized-worker-catalog",
+  "executionModel": "DETERMINISTIC_CI_WORKERS_WITH_HUMAN_GOVERNANCE",
+  "agentRuntime": {
+    "package": "packages/agent-runtime/src/index.ts",
+    "defaultAutonomy": "S1_ADVISE",
+    "levels": {
+      "S1_ADVISE": "Advisory and read-only by default.",
+      "S2_HUMAN_GATED": "A proposed mutation requires a recorded human approval before execution.",
+      "S3_BOUNDED_ACT": "Disabled in this catalog; may only be enabled by a separate reviewed policy and narrow capability."
+    },
+    "skillRuntimePolicy": "Agent Skills references are development/review procedures, not application runtime dependencies and are not downloaded or executed by CI."
+  },
+  "workers": [
+    {
+      "id": "architecture-contract-validator",
+      "moduleId": "worker-orchestration",
+      "specialty": "Architecture graph, path ownership, module dependencies, contract references and repository layout.",
+      "workerKind": "DETERMINISTIC_VALIDATOR",
+      "executionMode": "GITHUB_ACTIONS",
+      "entrypoint": "scripts/architecture/validate_platform_integration.py",
+      "command": "python scripts/architecture/validate_platform_integration.py --root .",
+      "verificationPaths": [
+        "architecture/contracts/tsm-platform-integration-v1.json",
+        "architecture/module-catalog/tsm-module-catalog-v1.json",
+        "integrations/registry/capabilities.json"
+      ],
+      "agentSkillRefs": [
+        "skills://plugins/agent-skills/context-engineering/skill.md",
+        "skills://plugins/agent-skills/spec-driven-development/skill.md",
+        "skills://plugins/agent-skills/code-review-and-quality/skill.md"
+      ],
+      "autonomyLevel": "S1_ADVISE",
+      "llmRequired": false,
+      "humanApprovalBeforeMutation": true
+    },
+    {
+      "id": "data-fabric-contract-worker",
+      "moduleId": "source-and-ingestion",
+      "specialty": "Source registry, dataset contracts, freshness, lineage, geospatial CRS/datum, ingestion validation and worker adapter registration.",
+      "workerKind": "EXISTING_SPECIALIZED_WORKER",
+      "executionMode": "EXISTING_CI_WORKFLOWS",
+      "entrypoint": "packages/jobs/src/ingestion/worker.ts",
+      "command": "python -m pytest backend/tests/test_data_fabric_pipeline_registry.py -q",
+      "verificationPaths": [
+        "packages/jobs/src/ingestion/registry.ts",
+        "packages/jobs/src/ingestion/worker.ts",
+        "data/registries/tsm-data-fabric-pipeline-registry-v1.json",
+        ".github/workflows/data-fabric-registry.yml"
+      ],
+      "agentSkillRefs": [
+        "skills://plugins/agent-skills/test-driven-development/skill.md",
+        "skills://plugins/agent-skills/source-driven-development/skill.md",
+        "skills://plugins/agent-skills/security-and-hardening/skill.md"
+      ],
+      "autonomyLevel": "S1_ADVISE",
+      "llmRequired": false,
+      "humanApprovalBeforeMutation": true
+    },
+    {
+      "id": "semantic-index-worker",
+      "moduleId": "semantic-discovery",
+      "specialty": "Exact identifiers, spatial H3 buckets, token/trigram retrieval, deterministic ranking and verified-datum filtering.",
+      "workerKind": "EXISTING_SPECIALIZED_WORKER",
+      "executionMode": "EXISTING_CODE_AND_TESTS",
+      "entrypoint": "semantic_index/four_tier_loop.py",
+      "command": "python -m py_compile semantic_index/four_tier_loop.py",
+      "verificationPaths": [
+        "semantic_index/four_tier_loop.py",
+        "tsm-console/src/lib/four-tier-semantic-index.ts",
+        "database/migrations/20261214_ce_c_lod4_semantic_h3.sql"
+      ],
+      "agentSkillRefs": [
+        "skills://plugins/agent-skills/performance-optimization/skill.md",
+        "skills://plugins/agent-skills/test-driven-development/skill.md",
+        "skills://plugins/agent-skills/source-driven-development/skill.md"
+      ],
+      "autonomyLevel": "S1_ADVISE",
+      "llmRequired": false,
+      "humanApprovalBeforeMutation": true
+    },
+    {
+      "id": "evidence-integrity-worker",
+      "moduleId": "integrity-and-evidence",
+      "specialty": "SHA-256 integrity, Merkle provenance, source lineage, authority-boundary validation, evidence manifest verification and tamper detection.",
+      "workerKind": "EXISTING_SPECIALIZED_WORKER",
+      "executionMode": "EXISTING_CI_WORKFLOWS",
+      "entrypoint": "backend/regulatory_authority_boundary.py",
+      "command": "python -m py_compile backend/regulatory_authority_boundary.py",
+      "verificationPaths": [
+        "backend/regulatory_authority_boundary.py",
+        "provenance_ledger/verify_chain.py",
+        ".github/workflows/merkle-evidence.yml",
+        ".github/workflows/evidence-catalog.yml"
+      ],
+      "agentSkillRefs": [
+        "skills://plugins/agent-skills/security-and-hardening/skill.md",
+        "skills://plugins/agent-skills/doubt-driven-development/skill.md",
+        "skills://plugins/agent-skills/verification-before-completion/skill.md"
+      ],
+      "autonomyLevel": "S1_ADVISE",
+      "llmRequired": false,
+      "humanApprovalBeforeMutation": true
+    },
+    {
+      "id": "oscal-assurance-validator",
+      "moduleId": "oscal-assurance",
+      "specialty": "OSCAL model validation with a pinned, checksum-verified community CLI; product component metadata, control-evidence mapping review and federal deployment input completeness.",
+      "workerKind": "DETERMINISTIC_COMPLIANCE_VALIDATOR",
+      "executionMode": "GITHUB_ACTIONS",
+      "entrypoint": "Metaschema Framework OSCAL CLI 3.2.0 (CC0-1.0; Maven artifact SHA-256 pinned in workflow)",
+      "command": "oscal-cli validate data/compliance/oscal/tsm-product-assurance.component-definition.json",
+      "verificationPaths": [
+        "data/compliance/oscal/tsm-product-assurance.component-definition.json",
+        "data/compliance/assurance-profiles-v1.json",
+        "COMPLIANCE.md",
+        "SECURITY.md",
+        ".github/workflows/platform-integration-validation.yml"
+      ],
+      "agentSkillRefs": [
+        "skills://plugins/agent-skills/source-driven-development/skill.md",
+        "skills://plugins/agent-skills/security-and-hardening/skill.md",
+        "skills://plugins/agent-skills/verification-before-completion/skill.md"
+      ],
+      "autonomyLevel": "S1_ADVISE",
+      "llmRequired": false,
+      "humanApprovalBeforeMutation": true
+    },
+    {
+      "id": "release-assembly-worker",
+      "moduleId": "distribution-and-release",
+      "specialty": "Source archive, public web, desktop, native/offline and container release inventory, checksum and provenance consistency.",
+      "workerKind": "DETERMINISTIC_RELEASE_VALIDATOR",
+      "executionMode": "GITHUB_ACTIONS",
+      "entrypoint": "scripts/architecture/validate_platform_integration.py",
+      "command": "python scripts/architecture/validate_platform_integration.py --root .",
+      "verificationPaths": [
+        ".github/workflows/source-archive-release.yml",
+        ".github/workflows/tsm-desktop-release.yml",
+        ".github/workflows/tsm-native.yml",
+        ".github/workflows/deploy-pages.yml",
+        ".github/workflows/container-ci.yml",
+        "docs/release/ORIGINAL-SOURCE-ARCHIVE.md"
+      ],
+      "agentSkillRefs": [
+        "skills://plugins/agent-skills/ci-cd-and-automation/skill.md",
+        "skills://plugins/agent-skills/shipping-and-launch/skill.md",
+        "skills://plugins/agent-skills/git-workflow-and-versioning/skill.md"
+      ],
+      "autonomyLevel": "S1_ADVISE",
+      "llmRequired": false,
+      "humanApprovalBeforeMutation": true
+    },
+    {
+      "id": "agency-authorization-reviewer",
+      "moduleId": "policy-and-decision",
+      "specialty": "Review boundary, categorization, inherited controls, assessment findings, POA&M and agency authorization record.",
+      "workerKind": "HUMAN_REVIEW_GATE",
+      "executionMode": "HUMAN_INVOCATION_ONLY",
+      "entrypoint": "Agency-designated security and authorization officials",
+      "command": null,
+      "verificationPaths": [
+        "data/compliance/assurance-profiles-v1.json",
+        "COMPLIANCE.md"
+      ],
+      "agentSkillRefs": [
+        "skills://plugins/agent-skills/doubt-driven-development/skill.md",
+        "skills://plugins/agent-skills/security-and-hardening/skill.md",
+        "skills://plugins/agent-skills/code-review-and-quality/skill.md"
+      ],
+      "autonomyLevel": "S2_HUMAN_GATED",
+      "llmRequired": false,
+      "humanApprovalBeforeMutation": true
+    }
+  ],
+  "policy": {
+    "workerInputMustBeSchemaValidated": true,
+    "workerOutputMustCarryProvenance": true,
+    "workerMustDeclareResourceAndTimeoutBounds": true,
+    "workersCannotChangeAuthorityClassification": true,
+    "workersCannotIssueAgencyAuthorization": true,
+    "noPaidModelOrExternalAgentServiceRequired": true
+  }
+}

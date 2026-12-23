@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.0.0",
+  "catalogId": "tsm-deployment-assurance-profiles",
+  "canonicalAuthority": "architecture/contracts/tsm-platform-integration-v1.json",
+  "profiles": [
+    {
+      "id": "tsm-product-assurance",
+      "name": "TSM Product Assurance",
+      "scope": "Public TSM software, source repository, build pipeline, source archive, desktop/offline packages and public service delivery.",
+      "status": "IN_SCOPE",
+      "oscalArtifact": "data/compliance/oscal/tsm-product-assurance.component-definition.json",
+      "oscalModel": "component-definition",
+      "controlMappingState": "NOT_ASSESSED",
+      "controlBaseline": null,
+      "evidenceSources": [
+        "COMPLIANCE.md",
+        "SECURITY.md",
+        ".github/workflows/ci.yml",
+        "integrations/registry/capabilities.json",
+        "architecture/contracts/tsm-platform-integration-v1.json",
+        "data/compliance/tsm-worker-catalog-v1.json",
+        "data/compliance/tsm-distribution-channels-v1.json"
+      ],
+      "acceptanceRequirements": [
+        "Reproducible dependency installation and lockfile verification.",
+        "Tests, type checks, static validation and artifact integrity gates pass for the exact release commit.",
+        "SBOM and build/source provenance are attached to the release or retained as retrievable CI evidence.",
+        "Dependency licenses and runtime isolation are reviewed before distribution.",
+        "Security findings, exceptions, risk owners and expiry dates are recorded.",
+        "No product assurance status is represented as agency authorization or certification."
+      ],
+      "claims": {
+        "fismaCompliant": false,
+        "fedrampAuthorized": false,
+        "authorityToOperateGranted": false,
+        "section508ConformanceAsserted": false
+      }
+    },
+    {
+      "id": "tsm-federal-deployment",
+      "name": "Federal Agency Deployment Assurance",
+      "scope": "A separately bounded deployment operated by or for a federal agency, only when the agency confirms the information system and data-processing scope.",
+      "status": "BLOCKED_PENDING_AGENCY_SYSTEM_INPUTS",
+      "oscalArtifact": null,
+      "oscalTargetModels": [
+        "system-security-plan",
+        "assessment-plan",
+        "assessment-results",
+        "plan-of-action-and-milestones"
+      ],
+      "controlBaseline": null,
+      "systemCategorization": null,
+      "informationTypes": [],
+      "deploymentEnvironment": null,
+      "agency": null,
+      "systemOwner": null,
+      "authorizingOfficial": null,
+      "authorizationDecision": "NOT_PROVIDED",
+      "requiredInputs": [
+        "Agency and system owner identities and responsibilities.",
+        "Mission purpose, system boundary, connected systems, trust zones, external services and data flows.",
+        "Information types, confidentiality/integrity/availability impact values and agency-approved categorization.",
+        "Deployment environment, hosting model, regions, physical locations and operational responsibility.",
+        "Applicable agency policies, overlays, inherited controls and shared-service responsibilities.",
+        "Selected and tailored NIST SP 800-53B baseline, with agency-approved rationale and parameter values.",
+        "Privacy, records retention, incident response, identity, access, cryptography and supply-chain requirements.",
+        "Assessment scope, assessors, procedures, evidence, findings and remediation ownership.",
+        "Authorizing Official's risk decision and authorization documentation."
+      ],
+      "gates": [
+        {
+          "id": "boundary-defined",
+          "state": "BLOCKED",
+          "requires": ["systemBoundary", "connectedSystems", "dataFlows", "deploymentEnvironment"]
+        },
+        {
+          "id": "impact-categorized",
+          "state": "BLOCKED",
+          "requires": ["informationTypes", "confidentialityImpact", "integrityImpact", "availabilityImpact", "agencyApproval"]
+        },
+        {
+          "id": "baseline-tailored",
+          "state": "BLOCKED",
+          "requires": ["selected80053BBaseline", "tailoringRationale", "controlParameters", "inheritedControls"]
+        },
+        {
+          "id": "assessment-complete",
+          "state": "BLOCKED",
+          "requires": ["assessmentPlan", "assessmentResults", "findings", "poam"]
+        },
+        {
+          "id": "agency-authorization",
+          "state": "BLOCKED",
+          "requires": ["authorizingOfficialDecision", "authorizationPackage"]
+        }
+      ],
+      "claims": {
+        "fismaCompliant": false,
+        "fedrampAuthorized": false,
+        "authorityToOperateGranted": false,
+        "authorizationCanBeGrantedByCi": false
+      }
+    }
+  ],
+  "policy": {
+    "baselineSelection": "REQUIRES_SYSTEM_CATEGORIZATION_AND_AGENCY_APPROVAL",
+    "statusPromotion": "HUMAN_OR_AGENCY_REVIEW_ONLY",
+    "evidenceStateVocabulary": [
+      "NOT_ASSESSED",
+      "IMPLEMENTED_UNVERIFIED",
+      "VERIFIED",
+      "NOT_APPLICABLE_WITH_RATIONALE",
+      "OPEN_FINDING",
+      "RISK_ACCEPTED_BY_AUTHORITY",
+      "REMEDIATED_PENDING_RETEST"
+    ],
+    "prohibitedInferences": [
+      "A green CI job means a NIST control is effective.",
+      "A valid OSCAL document means the system is authorized.",
+      "A product Component Definition is a System Security Plan.",
+      "A public TSM release is automatically suitable for processing federal information."
+    ]
+  }
+}
