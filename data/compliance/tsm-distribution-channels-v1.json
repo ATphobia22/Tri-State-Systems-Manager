@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "1.0.0",
+  "catalogId": "tsm-distribution-channels",
+  "repository": "ATphobia22/Tri-State-Systems-Manager",
+  "coreLicense": "Apache-2.0",
+  "packagePolicy": "Keep installable products purpose-specific; source archive, desktop installers, offline runtime, web service, OCI image and data bundles are independently versioned artifacts joined by commit and provenance metadata.",
+  "channels": [
+    {
+      "id": "public-web",
+      "product": "Public TSM console and browser applications",
+      "workflowPath": ".github/workflows/deploy-pages.yml",
+      "contractPath": "README.md",
+      "state": "AUTOMATED_WEB_DEPLOYMENT",
+      "releaseArtifact": "GitHub Pages site",
+      "integrity": ["source_commit", "build_job", "deployment_job"],
+      "limitations": ["A static public client is not the authoritative evidence ledger or an agency system boundary."]
+    },
+    {
+      "id": "source-archive",
+      "product": "Deterministic original source archive",
+      "workflowPath": ".github/workflows/source-archive-release.yml",
+      "contractPath": "docs/release/ORIGINAL-SOURCE-ARCHIVE.md",
+      "state": "AUTOMATED_COMMIT_BOUND_RELEASE",
+      "releaseArtifact": "Commit-specific tar.gz, source file list, manifest and SHA-256 sidecars",
+      "integrity": ["exact_commit", "source_file_inventory", "sha256", "downloaded_archive_roundtrip"],
+      "limitations": ["Git LFS payloads and external data bundles are separate assets; archive contains the tracked LFS pointer blobs."]
+    },
+    {
+      "id": "desktop-installers",
+      "product": "Windows, macOS and Linux desktop installers",
+      "workflowPath": ".github/workflows/tsm-desktop-release.yml",
+      "contractPath": "README.md",
+      "state": "ON_DEMAND_RELEASE",
+      "releaseArtifact": "Platform-specific desktop installer and update metadata",
+      "integrity": ["release_tag", "source_commit", "installer_build"],
+      "limitations": ["Publicly trusted publisher signing depends on configured signing secrets; an ephemeral self-signed CI certificate is not a trusted publisher identity."]
+    },
+    {
+      "id": "native-offline-runtime",
+      "product": "Windows x64 and native/offline packages",
+      "workflowPath": ".github/workflows/tsm-native.yml",
+      "contractPath": ".github/workflows/cross-state-native-release.yml",
+      "state": "SPECIALIZED_NATIVE_RELEASE",
+      "releaseArtifact": "Native runtime and independently versioned offline data packages",
+      "integrity": ["source_commit", "native_build", "offline_data_manifest", "sha256"],
+      "limitations": ["Native engine/plugin presence is not proof of compiled or platform-tested capability; platform-specific release gates remain authoritative."]
+    },
+    {
+      "id": "container-validation",
+      "product": "TSM API/container image validation",
+      "workflowPath": ".github/workflows/container-ci.yml",
+      "contractPath": "Dockerfile",
+      "state": "BUILD_AND_RUNTIME_VALIDATION_ONLY",
+      "releaseArtifact": null,
+      "integrity": ["non_root_runtime", "healthcheck", "compose_validation", "container_readiness"],
+      "limitations": ["This workflow validates a build and local runtime; it does not publish an OCI image to a registry."]
+    },
+    {
+      "id": "npm-workspaces",
+      "product": "Internal TypeScript workspace packages",
+      "workflowPath": ".github/workflows/ci.yml",
+      "contractPath": "package.json",
+      "state": "PRIVATE_MONOREPO_WORKSPACES",
+      "releaseArtifact": null,
+      "integrity": ["package_lock", "workspace_contract_tests", "build_and_typecheck"],
+      "limitations": ["Root package and workspaces are private; no npm registry publication is asserted."]
+    }
+  ],
+  "commonReleaseEnvelope": {
+    "required": [
+      "repository",
+      "commit",
+      "build_workflow_run",
+      "artifact_name",
+      "artifact_sha256",
+      "sbom_reference",
+      "provenance_reference",
+      "license_report"
+    ],
+    "sourceOfTruth": "the channel-specific release workflow and exact source commit; this registry is a discovery and consistency index, not a second package builder.",
+    "slsaAlignment": "Generate and verify provenance per artifact before asserting a SLSA level; no SLSA level is claimed by this manifest."
+  }
+}

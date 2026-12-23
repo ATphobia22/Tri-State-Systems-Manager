@@ -1,0 +1,89 @@
+name: TSM Platform Integration and OSCAL Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "architecture/contracts/tsm-platform-integration-v1.json"
+      - "data/compliance/**"
+      - "scripts/architecture/validate_platform_integration.py"
+      - "tests/architecture/test_platform_integration.py"
+      - ".github/workflows/platform-integration-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "architecture/contracts/tsm-platform-integration-v1.json"
+      - "data/compliance/**"
+      - "scripts/architecture/validate_platform_integration.py"
+      - "tests/architecture/test_platform_integration.py"
+      - ".github/workflows/platform-integration-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tsm-platform-integration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  platform-contracts:
+    name: Architecture graph, worker catalog and release contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Validate cross-module contracts
+        run: python scripts/architecture/validate_platform_integration.py --root .
+      - name: Run architecture contract unit tests
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s tests/architecture -p "test_*.py" -v
+      - name: Compile Python worker modules
+        run: python -m py_compile scripts/architecture/validate_platform_integration.py semantic_index/four_tier_loop.py
+
+  oscal-model-validation:
+    name: Pinned community OSCAL CLI validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Java runtime
+        run: java -version
+      - name: Download and verify OSCAL CLI 3.2.0
+        shell: bash
+        env:
+          OSCAL_CLI_VERSION: "3.2.0"
+          OSCAL_CLI_SHA256: "e001b353ee245da6f4ff0ad930c4dfaa88083c63243ca004bd5f5bcef44e8ec8"
+        run: |
+          set -euo pipefail
+          artifact="oscal-cli-enhanced-${OSCAL_CLI_VERSION}-oscal-cli.zip"
+          base="https://repo.maven.apache.org/maven2/dev/metaschema/oscal/oscal-cli-enhanced/${OSCAL_CLI_VERSION}"
+          archive="${RUNNER_TEMP}/${artifact}"
+          install_dir="${RUNNER_TEMP}/oscal-cli"
+          curl --fail --location --silent --show-error "${base}/${artifact}" --output "${archive}"
+          printf '%s  %s\n' "${OSCAL_CLI_SHA256}" "${archive}" | sha256sum --check --strict
+          mkdir -p "${install_dir}"
+          unzip -q "${archive}" -d "${install_dir}"
+          test -x "${install_dir}/bin/oscal-cli"
+          "${install_dir}/bin/oscal-cli" --version
+          echo "OSCAL_CLI_PATH=${install_dir}/bin/oscal-cli" >> "${GITHUB_ENV}"
+      - name: Validate the TSM product Component Definition
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${OSCAL_CLI_PATH}" validate data/compliance/oscal/tsm-product-assurance.component-definition.json
