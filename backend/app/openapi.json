@@ -2231,6 +2231,118 @@
         }
       }
     },
+    "/api/v1/readiness/ledger": {
+      "get": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Get Readiness Ledger Endpoint",
+        "description": "Return the canonical 6-subsystem maturity ledger and independent finding statuses.",
+        "operationId": "get_readiness_ledger_endpoint_api_v1_readiness_ledger_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Readiness Ledger Endpoint Api V1 Readiness Ledger Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/readiness/promotion-gate": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Promotion Gate",
+        "description": "Fail-closed gate blocking promotion to Operational without evidence & human review.",
+        "operationId": "post_promotion_gate_api_v1_readiness_promotion_gate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionGateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Promotion Gate Api V1 Readiness Promotion Gate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/readiness/canvas-receipt": {
+      "post": {
+        "tags": [
+          "nld-and-lod"
+        ],
+        "summary": "Post Canvas Render Receipt",
+        "description": "Fail-closed pixel acceptance check preventing blank-canvas false passes (#705).",
+        "operationId": "post_canvas_render_receipt_api_v1_readiness_canvas_receipt_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CanvasRenderReceiptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Canvas Render Receipt Api V1 Readiness Canvas Receipt Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/geospatial/posey/manifest": {
       "get": {
         "summary": "Posey Manifest",
@@ -2991,6 +3103,52 @@
           "pore_pressure_kpa"
         ],
         "title": "BishopGeotechRequest"
+      },
+      "CanvasRenderReceiptRequest": {
+        "properties": {
+          "route": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Route"
+          },
+          "canvas_width": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Canvas Width"
+          },
+          "canvas_height": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Canvas Height"
+          },
+          "non_background_pixel_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Non Background Pixel Ratio"
+          },
+          "dom_controls_present": {
+            "type": "boolean",
+            "title": "Dom Controls Present"
+          },
+          "min_non_background_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Min Non Background Ratio",
+            "default": 0.05
+          }
+        },
+        "type": "object",
+        "required": [
+          "route",
+          "canvas_width",
+          "canvas_height",
+          "non_background_pixel_ratio",
+          "dom_controls_present"
+        ],
+        "title": "CanvasRenderReceiptRequest"
       },
       "CertificationPacketRequest": {
         "properties": {
@@ -4516,6 +4674,45 @@
           "has_local_cost_share_plan"
         ],
         "title": "MitigationGrantReadinessRequest"
+      },
+      "PromotionGateRequest": {
+        "properties": {
+          "subsystem_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Subsystem Id"
+          },
+          "target_state": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Target State"
+          },
+          "evidence_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Refs"
+          },
+          "human_reviewed": {
+            "type": "boolean",
+            "title": "Human Reviewed",
+            "default": false
+          },
+          "is_config_only_check": {
+            "type": "boolean",
+            "title": "Is Config Only Check",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "subsystem_id",
+          "target_state"
+        ],
+        "title": "PromotionGateRequest"
       },
       "ProvenanceStatementRequest": {
         "properties": {
