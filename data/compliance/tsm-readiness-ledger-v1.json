@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0.0",
+  "repository": "ATphobia22/Tri-State-Systems-Manager",
+  "assessment_date": "2026-12-23",
+  "platform_classification": "ADVANCED_ENGINEERING_DEVELOPMENT_PLATFORM",
+  "certified_production_flood_management": false,
+  "human_authority_final": true,
+  "allowed_maturity_states": [
+    "Operational",
+    "Partial",
+    "Experimental",
+    "Planned",
+    "Blocked"
+  ],
+  "findings": [
+    {
+      "id": "FINDING-1",
+      "title": "Public map rendering has previously failed independent verification",
+      "reference_issue": "#705",
+      "status": "PARTIALLY_MITIGATED_NEEDS_LIVE_PIXEL_GATE",
+      "evidence": "Issue #705 documented a blank or light-gray Atlas canvas despite MapLibre DOM elements existing. Cypress E2E runs on Pages deploy, but mandatory non-blank pixel-ratio rendering acceptance across Atlas, Cesium, and Babylon requires an independent deployed gate.",
+      "remediation": "Use evaluate_canvas_render_receipt() and deployed canvas pixel checks across /, /atlas/, /cesium/, and /workstation/."
+    },
+    {
+      "id": "FINDING-2",
+      "title": "Native Unreal Engine 5.8 production readiness remains unproven",
+      "reference_issue": "#658",
+      "status": "BLOCKED_EXTERNAL_HARDWARE",
+      "evidence": "Standard CI checks Unreal project configuration/contracts only. No full Windows UE 5.8 Shipping build, offline startup verification, GPU profiling, or signed executable artifact receipt has been generated on dedicated hardware.",
+      "remediation": "Keep config validation strictly separate from native Shipping certification until self-hosted Windows x64 / tsm-native-apps runner receipts pass (queued run #50858112858)."
+    },
+    {
+      "id": "FINDING-3",
+      "title": "Historical geospatial completeness gaps require reconciliation",
+      "reference_issue": "#624",
+      "status": "OPEN_DATA_RECONCILIATION",
+      "evidence": "Issue #624 records 147 incomplete parcel flood-zone coverage cases and 9 unavailable parcel geometries; 267/23,082 Posey building height links and bulk data for the other 7 counties remain incomplete.",
+      "remediation": "Require authoritative, source-linked evidence before promoting derived results to validated engineering outputs."
+    },
+    {
+      "id": "FINDING-4",
+      "title": "Application architecture complexity across overlapping renderers",
+      "reference_issue": null,
+      "status": "IN_PROGRESS",
+      "evidence": "Repository spans web console (MapLibre, Cesium, Three.js, Babylon, Deck.gl), FastAPI backend, native adapters, database, and geospatial pipelines.",
+      "remediation": "Standardize around one canonical digital-twin data model, unified scene contract, and thin renderer adapters before adding new engines."
+    },
+    {
+      "id": "FINDING-5",
+      "title": "Security, privacy & dependency verification require current-release checks",
+      "reference_issue": null,
+      "status": "PARTIALLY_MITIGATED",
+      "evidence": "GHSA-rwwr-mcmf-whxp / CVE-2026-124078 (plist <5.0.1) resolved on main via PR #917 (overrides.plist=5.0.1 -> 0 high / 0 critical). CodeQL and secret scanning green on main; 4 moderate npm advisories and ongoing residential-data publication review remain active.",
+      "remediation": "Run current-release security/privacy verification before every major release; never expose unconsented personal residential data."
+    }
+  ],
+  "subsystems": [
+    {
+      "id": "web-engineering-core",
+      "name": "Core Web Console & Floodplain Engineering Workbench",
+      "state": "Operational",
+      "scope": "React/Vite production build, 8 browser-native workbench tabs (incl. Financial Audit & Lighthouse/Governance), SHA-256 JSON export, live Pages HTTP 200."
+    },
+    {
+      "id": "geodesy-hydrology-api",
+      "name": "Geodesy, Hydrology, Survey & Financial Audit APIs",
+      "state": "Partial",
+      "scope": "FastAPI endpoints synced in OpenAPI (68 paths): EPSG:2966/26916/NAVD88/GEOID18, Bulletin 17C LP3 screening, EM 1110-2-1619 EAD, SFFAS 42 audit guard, God-First governance gate. Not hydraulically certified for regulatory filings."
+    },
+    {
+      "id": "public-3d-map-rendering",
+      "name": "Public 3D Map Rendering (Atlas / Cesium / Babylon)",
+      "state": "Partial",
+      "scope": "Builds and passes DOM/Cypress boot checks; requires deployed non-blank pixel-ratio acceptance gate to close Finding 1 (#705)."
+    },
+    {
+      "id": "geospatial-data-completeness",
+      "name": "8-County Authoritative Terrain, Building & Flood Data",
+      "state": "Partial",
+      "scope": "Posey County primary coverage active; 147 parcel flood-zone cases & 9 geometries (#624), 267/23,082 Posey building heights, and bulk data for 7 sibling counties remain open."
+    },
+    {
+      "id": "native-unreal-and-six-app-suite",
+      "name": "Native Windows UE 5.8 Shipping & Six-App Round-Trips",
+      "state": "Blocked",
+      "scope": "Config/contract checks pass in CI, but actual Shipping executable & 6-app SHA-256 round-trip receipts (Blender, Unity, Unreal, Twinmotion, Mapbox, Natron) are blocked on dedicated Windows x64 / tsm-native-apps hardware (#658)."
+    },
+    {
+      "id": "experimental-advanced-rendering",
+      "name": "Photogrammetry, Gaussian Splatting & Experimental Physics",
+      "state": "Experimental",
+      "scope": "Research prototypes only; frozen behind core 4D platform stability per remediation priority #8."
+    }
+  ],
+  "remediation_order": [
+    "Restore and verify the public 3D map experience with pixel-level deployed checks",
+    "Maintain reproducible full application builds and zero high/critical advisories",
+    "Consolidate frontend rendering behind one canonical scene contract",
+    "Validate authoritative terrain, building, and flood datasets across all 8 counties",
+    "Verify flood-model results against trusted USGS/USACE reference cases",
+    "Close security, privacy, and residential-data verification gaps",
+    "Validate native Windows packaging and offline startup on dedicated hardware",
+    "Expand photogrammetry, Gaussian splatting, and advanced rendering only after core stability"
+  ]
+}

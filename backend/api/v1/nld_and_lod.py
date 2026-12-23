@@ -34,6 +34,11 @@ from backend.engineering.financial_audit_guard import (
     evaluate_rate_benchmark_sanity,
     evaluate_sffas42_deferred_maintenance,
 )
+from backend.engineering.platform_readiness_ledger import (
+    evaluate_canvas_render_receipt,
+    evaluate_promotion_gate,
+    get_platform_readiness_ledger,
+)
 from backend.engineering.godfirst_ecosystem_hub import (
     build_in_toto_provenance_statement,
     evaluate_community_first_priority,
@@ -620,5 +625,46 @@ def post_provenance_statement(payload: ProvenanceStatementRequest) -> dict[str, 
     """Generate a deterministic in-toto v1 / SLSA v1 provenance statement."""
     try:
         return build_in_toto_provenance_statement(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/readiness/ledger")
+def get_readiness_ledger_endpoint() -> dict[str, Any]:
+    """Return the canonical 6-subsystem maturity ledger and independent finding statuses."""
+    return get_platform_readiness_ledger()
+
+
+class PromotionGateRequest(BaseModel):
+    subsystem_id: str = Field(..., min_length=1, max_length=120)
+    target_state: str = Field(..., min_length=1, max_length=40)
+    evidence_refs: list[str] = Field(default_factory=list)
+    human_reviewed: bool = False
+    is_config_only_check: bool = False
+
+
+@router.post("/readiness/promotion-gate")
+def post_promotion_gate(payload: PromotionGateRequest) -> dict[str, Any]:
+    """Fail-closed gate blocking promotion to Operational without evidence & human review."""
+    try:
+        return evaluate_promotion_gate(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class CanvasRenderReceiptRequest(BaseModel):
+    route: str = Field(..., min_length=1, max_length=120)
+    canvas_width: int = Field(..., ge=0)
+    canvas_height: int = Field(..., ge=0)
+    non_background_pixel_ratio: float = Field(..., ge=0.0, le=1.0)
+    dom_controls_present: bool
+    min_non_background_ratio: float = Field(0.05, gt=0.0, le=1.0)
+
+
+@router.post("/readiness/canvas-receipt")
+def post_canvas_render_receipt(payload: CanvasRenderReceiptRequest) -> dict[str, Any]:
+    """Fail-closed pixel acceptance check preventing blank-canvas false passes (#705)."""
+    try:
+        return evaluate_canvas_render_receipt(**payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
