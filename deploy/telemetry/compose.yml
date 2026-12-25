@@ -17,6 +17,7 @@ services:
       TSM_DATABASE_URL: ${TSM_DATABASE_URL:?Set TSM_DATABASE_URL to the private async PostgreSQL connection string}
       TSM_EMBEDDING_URL: ${TSM_EMBEDDING_URL:?Set the private OpenAI-compatible embeddings endpoint}
       TSM_EMBEDDING_MODEL: ${TSM_EMBEDDING_MODEL:?Set the 1536-dimension embedding model name}
+      TSM_EMBEDDING_API_KEY: ${TSM_EMBEDDING_API_KEY:-}
       TSM_TELEMETRY_INGEST_TOKEN: ${TSM_TELEMETRY_INGEST_TOKEN:?Set a high-entropy ingestion token}
       TSM_TELEMETRY_ADMIN_TOKEN: ${TSM_TELEMETRY_ADMIN_TOKEN:?Set a separate high-entropy admin token}
       TSM_DATUM_SNAPSHOT: /app/data/geodesy/tristate-station-datums-verified.json
