@@ -617,6 +617,7 @@ async def lifespan(app: FastAPI):
                 )
                 async with index_lock:
                     vector_index = IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
+                    vector_index.prepare()
                     if INDEX_PATH.is_file() and not INDEX_PATH.is_symlink():
                         INDEX_PATH.unlink()
                 async with engine.begin() as connection:
