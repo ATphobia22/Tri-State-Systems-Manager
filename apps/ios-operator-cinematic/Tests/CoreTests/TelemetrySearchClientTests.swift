@@ -82,7 +82,11 @@ final class TelemetrySearchClientTests: XCTestCase {
         XCTAssertEqual(response.results[0].verticalDatum, "GAGE_DATUM")
         XCTAssertEqual(response.results[0].nwpsObservedCategory, "minor")
         XCTAssertEqual(response.results[0].nwpsFloodCategories?["action"]?.stage, 12.0)
-        XCTAssertNotNil(response.results[0].time)
+        XCTAssertEqual(
+            response.results[0].time.timeIntervalSince1970.truncatingRemainder(dividingBy: 1),
+            0.123456,
+            accuracy: 0.001
+        )
     }
 
 }
