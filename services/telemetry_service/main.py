@@ -1074,14 +1074,11 @@ async def hybrid_text_search(
 
 @app.post("/api/v1/telemetry/reconcile")
 async def reconcile_index(
-    db: AsyncSession = Depends(get_db),
-    limit: int = Query(default=1000, ge=1, le=10000),
     rebuild: bool = Query(default=False),
+    db: AsyncSession = Depends(get_db),
     _: None = Depends(require_admin_authorization),
-) -> dict[str, int]:
+) -> dict[str, Any]:
     global vector_index
-    if vector_index is None or IdMapIndex is None:
-        raise HTTPException(status_code=503, detail="TurboVec index is unavailable")
     if rebuild:
         assert_safe_index_path()
         async with index_lock:
@@ -1089,41 +1086,32 @@ async def reconcile_index(
             vector_index.prepare()
             if INDEX_PATH.exists() and not INDEX_PATH.is_symlink():
                 INDEX_PATH.unlink()
-            elif INDEX_PATH.is_symlink():
-                raise HTTPException(status_code=409, detail="refusing to rebuild through a symlinked index path")
-        await db.execute(text("""
-            UPDATE public.tsm_telemetry_vector_outbox
-            SET state = 'PENDING', attempts = 0, last_error = NULL,
-                next_attempt_at = now(), updated_at = now()
-        """))
-        await db.execute(text("""
-            UPDATE public.tsm_telemetry_index_metadata
-            SET indexed_vector_count = 0,
-                calibration_state = 'uncalibrated',
-                calibration_sample_size = NULL,
-                calibration_sample_sha256 = NULL,
-                calibrated_at = NULL,
-                updated_at = now()
-            WHERE index_name = 'gage-observations'
-        """))
-    else:
-        await db.execute(text("""
-            UPDATE public.tsm_telemetry_vector_outbox
-            SET state = 'PENDING', next_attempt_at = now(), updated_at = now()
-            WHERE state = 'FAILED'
-        """))
-    await db.commit()
-    pending = (await db.execute(text("""
+        async with engine.begin() as connection:
+            await connection.execute(text("""
+                UPDATE public.tsm_telemetry_vector_outbox
+                SET state = 'PENDING', attempts = 0, last_error = NULL,
+                    next_attempt_at = now(), updated_at = now()
+            """))
+            await connection.execute(text("""
+                UPDATE public.tsm_telemetry_index_metadata
+                SET indexed_vector_count = 0,
+                    calibration_state = 'uncalibrated',
+                    calibration_sample_size = NULL,
+                    calibration_sample_sha256 = NULL,
+                    calibrated_at = NULL,
+                    updated_at = now()
+                WHERE index_name = 'gage-observations'
+            """))
+    pending_count = int((await db.execute(text("""
         SELECT count(*) FROM public.tsm_telemetry_vector_outbox
         WHERE state IN ('PENDING','PROCESSING')
-    """))).scalar_one()
-    processed = 0
-    while processed < limit:
-        batch_processed = await process_outbox_once(batch_size=min(limit - processed, 32))
-        if batch_processed == 0:
-            break
-        processed += batch_processed
-    return {"pending_before": int(pending), "processed": processed}
+    """))).scalar_one())
+    return {
+        "status": "REBUILD_QUEUED" if rebuild else "RECONCILIATION_QUEUED",
+        "pending_count": pending_count,
+        "indexed_vector_count": len(vector_index) if vector_index is not None else 0,
+        "worker": "continuous-outbox-worker",
+    }
 
 
 @app.post("/api/v1/telemetry/calibrate")
