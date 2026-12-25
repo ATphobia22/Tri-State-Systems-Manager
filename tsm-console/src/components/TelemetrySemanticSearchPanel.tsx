@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { searchTelemetry, type TelemetrySearchResponse } from '../lib/telemetry-api';
+import { searchTelemetry, type TelemetrySearchRequest, type TelemetrySearchResponse } from '../lib/telemetry-api';
 import { resolveApiBaseUrl } from '../lib/api-base';
 import { isTelemetryNativeAvailable, searchTelemetryNative } from '../lib/telemetry-native-bridge';
 
@@ -41,7 +41,7 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
     setLoading(true);
     try {
       const baseUrl = resolveApiBaseUrl() || window.location.origin;
-      const request = {
+      const request: TelemetrySearchRequest = {
         query,
         gauge_id: gaugeId.trim() || undefined,
         bbox: parseBoundingBox(bboxText),
