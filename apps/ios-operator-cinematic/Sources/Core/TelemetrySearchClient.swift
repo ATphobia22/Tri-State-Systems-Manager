@@ -82,9 +82,10 @@ public struct TSMTelemetrySearchRequest: Encodable, Sendable {
         }
         let sinceDate = since.flatMap(Self.parseTimezoneAwareTimestamp)
         let untilDate = until.flatMap(Self.parseTimezoneAwareTimestamp)
-        if (since != nil && sinceDate == nil) ||
-            (until != nil && untilDate == nil) ||
-            (sinceDate != nil && untilDate != nil && sinceDate! > untilDate!) {
+        if (since != nil && sinceDate == nil) || (until != nil && untilDate == nil) {
+            throw TSMTelemetrySearchError.invalidTimeRange
+        }
+        if let sinceDate, let untilDate, sinceDate > untilDate {
             throw TSMTelemetrySearchError.invalidTimeRange
         }
         if let bbox {
@@ -165,6 +166,7 @@ public struct TSMTelemetrySearchClient {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = 30
+        request.httpShouldHandleCookies = false
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(search)
@@ -177,6 +179,7 @@ public struct TSMTelemetrySearchClient {
         guard data.count <= 4 * 1024 * 1024,
               let http = response as? HTTPURLResponse,
               http.url?.host?.lowercased() == baseURL.host?.lowercased(),
+              http.url?.port == baseURL.port,
               http.url?.scheme?.lowercased() == baseURL.scheme?.lowercased() else {
             throw TSMTelemetrySearchError.invalidResponse
         }
