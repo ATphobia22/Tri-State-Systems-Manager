@@ -567,7 +567,8 @@ async def lifespan(app: FastAPI):
             async with engine.connect() as connection:
                 await connection.execute(text("SELECT 1"))
                 metadata = (await connection.execute(text("""
-                    SELECT dimension, bit_width, indexed_vector_count
+                    SELECT dimension, bit_width, indexed_vector_count,
+                           calibration_state, embedding_config_sha256
                     FROM public.tsm_telemetry_index_metadata
                     WHERE index_name = 'gage-observations'
                 """))).first()
@@ -589,11 +590,31 @@ async def lifespan(app: FastAPI):
             if vector_index.dim != EXPECTED_DIM or vector_index.bit_width != BIT_WIDTH:
                 raise RuntimeError("persisted TurboVec index dimensions or bit width do not match configuration")
             vector_index.prepare()
+            index_calibration_state = str(vector_index.calibration_state)
+            if index_calibration_state not in {"uncalibrated", "calibrated"}:
+                raise RuntimeError("persisted TurboVec calibration state is invalid")
             async with engine.connect() as connection:
                 indexed_rows = int((await connection.execute(text("""
                     SELECT count(*) FROM public.tsm_telemetry_vector_outbox WHERE state = 'INDEXED'
                 """))).scalar_one())
-            if len(vector_index) != indexed_rows or len(vector_index) != int(metadata[2]):
+            stored_embedding_hash = str(metadata[4]) if metadata[4] else None
+            embedding_config_mismatch = bool(
+                EMBEDDING_CONFIG_SHA256 and (
+                    (stored_embedding_hash and stored_embedding_hash != EMBEDDING_CONFIG_SHA256)
+                    or (indexed_rows > 0 and not stored_embedding_hash)
+                )
+            )
+            needs_rebuild = (
+                len(vector_index) != indexed_rows
+                or len(vector_index) != int(metadata[2])
+                or embedding_config_mismatch
+            )
+            if needs_rebuild:
+                LOG.warning(
+                    "rebuilding TurboVec index for count/config drift",
+                    extra={"indexed_rows": indexed_rows, "index_rows": len(vector_index),
+                           "embedding_config_mismatch": embedding_config_mismatch},
+                )
                 async with index_lock:
                     vector_index = IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
                     if INDEX_PATH.is_file() and not INDEX_PATH.is_symlink():
@@ -606,9 +627,61 @@ async def lifespan(app: FastAPI):
                     """))
                     await connection.execute(text("""
                         UPDATE public.tsm_telemetry_index_metadata
-                        SET indexed_vector_count = 0, updated_at = now()
+                        SET indexed_vector_count = 0,
+                            embedding_model = :embedding_model,
+                            embedding_config_sha256 = :embedding_hash,
+                            calibration_state = 'uncalibrated',
+                            calibration_sample_size = NULL,
+                            calibration_sample_sha256 = NULL,
+                            calibrated_at = NULL,
+                            updated_at = now()
                         WHERE index_name = 'gage-observations'
-                    """))
+                    """), {
+                        "embedding_model": EMBEDDING_MODEL or None,
+                        "embedding_hash": EMBEDDING_CONFIG_SHA256,
+                    })
+            else:
+                stored_calibration_state = str(metadata[3])
+                async with engine.begin() as connection:
+                    if stored_calibration_state == "calibrating":
+                        if index_calibration_state == "calibrated":
+                            await connection.execute(text("""
+                                UPDATE public.tsm_telemetry_index_metadata
+                                SET calibration_state = 'calibrated',
+                                    calibrated_at = COALESCE(calibrated_at, now()),
+                                    updated_at = now()
+                                WHERE index_name = 'gage-observations'
+                            """))
+                        else:
+                            await connection.execute(text("""
+                                UPDATE public.tsm_telemetry_index_metadata
+                                SET calibration_state = 'uncalibrated',
+                                    calibration_sample_size = NULL,
+                                    calibration_sample_sha256 = NULL,
+                                    calibrated_at = NULL,
+                                    updated_at = now()
+                                WHERE index_name = 'gage-observations'
+                            """))
+                    elif stored_calibration_state != index_calibration_state:
+                        await connection.execute(text("""
+                            UPDATE public.tsm_telemetry_index_metadata
+                            SET calibration_state = :calibration_state,
+                                calibration_sample_size = CASE WHEN :calibration_state = 'uncalibrated' THEN NULL ELSE calibration_sample_size END,
+                                calibration_sample_sha256 = CASE WHEN :calibration_state = 'uncalibrated' THEN NULL ELSE calibration_sample_sha256 END,
+                                calibrated_at = CASE WHEN :calibration_state = 'uncalibrated' THEN NULL ELSE COALESCE(calibrated_at, now()) END,
+                                updated_at = now()
+                            WHERE index_name = 'gage-observations'
+                        """), {"calibration_state": index_calibration_state})
+                    await connection.execute(text("""
+                        UPDATE public.tsm_telemetry_index_metadata
+                        SET embedding_model = :embedding_model,
+                            embedding_config_sha256 = :embedding_hash,
+                            updated_at = now()
+                        WHERE index_name = 'gage-observations'
+                    """), {
+                        "embedding_model": EMBEDDING_MODEL or None,
+                        "embedding_hash": EMBEDDING_CONFIG_SHA256,
+                    })
             worker_stop.clear()
             worker_task = asyncio.create_task(outbox_worker(), name="tsm-telemetry-outbox")
             if datum_snapshot is not None and POLL_INTERVAL_SECONDS >= 60:
