@@ -71,3 +71,23 @@ test('telemetry readiness probe requires an HTTP 200 payload with ready=true', a
   });
   assert.equal(notReady.ready, false);
 });
+
+
+test('telemetry calibration is an allowlisted POST and carries only the server admin token', async () => {
+  let observed;
+  const result = await fetchTelemetryUpstream({
+    serviceOrigin: 'http://127.0.0.1:8086',
+    pathname: '/api/v1/telemetry/calibrate',
+    method: 'POST',
+    body: { sample_size: 1024 },
+    authorizationToken: 'server-admin-secret',
+    fetchImpl: async (url, init) => {
+      observed = { url: String(url), init };
+      return new Response(JSON.stringify({ status: 'CALIBRATED' }), { status: 200 });
+    },
+  });
+  assert.equal(observed.url, 'http://127.0.0.1:8086/api/v1/telemetry/calibrate');
+  assert.equal(observed.init.headers.Authorization, 'Bearer server-admin-secret');
+  assert.deepEqual(JSON.parse(observed.init.body), { sample_size: 1024 });
+  assert.equal(result.status, 200);
+});
