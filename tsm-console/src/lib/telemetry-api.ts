@@ -58,14 +58,13 @@ function resolveEndpoint(baseUrl: string, path: string): URL {
 }
 
 async function requestJson<T>(url: URL, init: RequestInit): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set('Accept', 'application/json');
+  headers.set('Content-Type', 'application/json');
   const response = await fetch(url, {
     ...init,
     cache: 'no-store',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...init.headers,
-    },
+    headers,
   });
   const body = await response.json().catch(() => null) as unknown;
   if (!response.ok) {
