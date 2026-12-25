@@ -1066,6 +1066,7 @@ async def reconcile_index(
         assert_safe_index_path()
         async with index_lock:
             vector_index = IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
+            vector_index.prepare()
             if INDEX_PATH.exists() and not INDEX_PATH.is_symlink():
                 INDEX_PATH.unlink()
             elif INDEX_PATH.is_symlink():
@@ -1077,7 +1078,12 @@ async def reconcile_index(
         """))
         await db.execute(text("""
             UPDATE public.tsm_telemetry_index_metadata
-            SET indexed_vector_count = 0, updated_at = now()
+            SET indexed_vector_count = 0,
+                calibration_state = 'uncalibrated',
+                calibration_sample_size = NULL,
+                calibration_sample_sha256 = NULL,
+                calibrated_at = NULL,
+                updated_at = now()
             WHERE index_name = 'gage-observations'
         """))
     else:
@@ -1122,7 +1128,7 @@ async def calibrate_index(
     if len(rows) < request.sample_size:
         raise HTTPException(
             status_code=409,
-            detail=f"calibration requires {request.sample_size} indexed observations; only {len(rows)} are available",
+            detail=f"calibration requires {request.sample_size} eligible outbox observations; only {len(rows)} are available",
         )
 
     sample_chunks: list[np.ndarray] = []
