@@ -44,7 +44,12 @@ SET quality_code = CASE quality_status
     WHEN 'ESTIMATED' THEN 3
     ELSE 0
 END
-WHERE quality_code IS NULL;
+WHERE quality_code IS NULL OR quality_code <> CASE quality_status
+    WHEN 'APPROVED' THEN 1
+    WHEN 'PROVISIONAL' THEN 2
+    WHEN 'ESTIMATED' THEN 3
+    ELSE 0
+END;
 
 ALTER TABLE public.tsm_gage_observation
     ALTER COLUMN quality_code SET DEFAULT 2,
@@ -90,6 +95,21 @@ BEGIN
         ALTER TABLE public.tsm_gage_observation
             ADD CONSTRAINT tsm_gage_observation_quality_code_check
             CHECK (quality_code IN (0,1,2,3));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.tsm_gage_observation'::regclass
+          AND conname = 'tsm_gage_observation_quality_status_code_check'
+    ) THEN
+        ALTER TABLE public.tsm_gage_observation
+            ADD CONSTRAINT tsm_gage_observation_quality_status_code_check
+            CHECK (
+                (quality_status = 'APPROVED' AND quality_code = 1) OR
+                (quality_status = 'PROVISIONAL' AND quality_code = 2) OR
+                (quality_status = 'ESTIMATED' AND quality_code = 3) OR
+                (quality_status = 'UNAVAILABLE' AND quality_code = 0)
+            );
     END IF;
 
     IF NOT EXISTS (
