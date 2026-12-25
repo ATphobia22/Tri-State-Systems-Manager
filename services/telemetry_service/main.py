@@ -92,6 +92,7 @@ worker_task: asyncio.Task[None] | None = None
 poll_task: asyncio.Task[None] | None = None
 worker_stop = asyncio.Event()
 http_client: httpx.AsyncClient | None = None
+embedding_probe_state: dict[str, Any] = {"ready": False, "checked_at": 0.0, "error": None}
 datum_snapshot: dict[str, Any] | None = None
 datum_snapshot_sha256: str | None = None
 
@@ -423,6 +424,28 @@ async def embed_text_batch(values: list[str]) -> np.ndarray:
 
 async def embed_text(value: str) -> np.ndarray:
     return await embed_text_batch([value])
+
+
+async def check_embedding_provider() -> bool:
+    now = time.monotonic()
+    if now - float(embedding_probe_state["checked_at"]) < 60.0:
+        return bool(embedding_probe_state["ready"])
+    if not EMBEDDING_URL or not EMBEDDING_MODEL or http_client is None:
+        embedding_probe_state.update({
+            "ready": False,
+            "checked_at": now,
+            "error": "embedding provider is not configured",
+        })
+        return False
+    try:
+        await embed_text_batch(["TSM telemetry embedding-provider readiness probe"])
+    except Exception as exc:
+        message = str(exc)[:300]
+        embedding_probe_state.update({"ready": False, "checked_at": now, "error": message})
+        LOG.warning("embedding provider readiness probe failed: %s", message)
+        return False
+    embedding_probe_state.update({"ready": True, "checked_at": now, "error": None})
+    return True
 
 
 async def process_outbox_once(batch_size: int = 32) -> int:
