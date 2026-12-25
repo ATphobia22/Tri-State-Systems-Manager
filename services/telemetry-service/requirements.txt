@@ -1,2 +1,1 @@
-fastapi
-uvicorn
+-r ../telemetry_service/requirements.txt
