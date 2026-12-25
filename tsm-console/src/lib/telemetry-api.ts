@@ -67,7 +67,7 @@ function resolveEndpoint(baseUrl: string, path: string): URL {
   if (base.protocol !== 'https:' && !localDevelopment) {
     throw new TypeError('Telemetry API must use HTTPS outside localhost development');
   }
-  if (base.username || base.password || base.search || base.hash) {
+  if (base.username || base.password || base.search || base.hash || (base.pathname !== '' && base.pathname !== '/')) {
     throw new TypeError('Telemetry API base URL may not contain credentials, query, or fragment');
   }
   return new URL(path, base.href.endsWith('/') ? base : new URL(base.href + '/'));
