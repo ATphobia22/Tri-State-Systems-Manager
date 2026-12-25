@@ -31,14 +31,21 @@ bool FTSMTelemetryClient::Configure(const FString& InBaseUrl, const FString& InB
         }
     }
 
+    const int32 SchemeSeparator = Candidate.Find(TEXT("://"));
+    const FString AuthorityAndRemainder = SchemeSeparator == INDEX_NONE
+        ? FString()
+        : Candidate.Mid(SchemeSeparator + 3);
+    const bool bHasPath = AuthorityAndRemainder.Contains(TEXT("/"));
+
     if ((!bHttps && !bLocalHttp) ||
         (bHttps && HttpsAuthority.IsEmpty()) ||
+        bHasPath ||
         Candidate.Contains(TEXT("@")) ||
         Candidate.Contains(TEXT("?")) ||
         Candidate.Contains(TEXT("#")) ||
-        Candidate.Contains(TEXT("\\n")) ||
-        Candidate.Contains(TEXT("\\r")) ||
-        Candidate.Contains(TEXT("\\t")) ||
+        Candidate.Contains(TEXT("\n")) ||
+        Candidate.Contains(TEXT("\r")) ||
+        Candidate.Contains(TEXT("\t")) ||
         Candidate.Contains(TEXT(" ")))
     {
         BaseUrl.Reset();
@@ -47,9 +54,9 @@ bool FTSMTelemetryClient::Configure(const FString& InBaseUrl, const FString& InB
     }
 
     if (InBearerToken.Len() > 4096 ||
-        InBearerToken.Contains(TEXT("\\n")) ||
-        InBearerToken.Contains(TEXT("\\r")) ||
-        InBearerToken.Contains(TEXT("\\t")) ||
+        InBearerToken.Contains(TEXT("\n")) ||
+        InBearerToken.Contains(TEXT("\r")) ||
+        InBearerToken.Contains(TEXT("\t")) ||
         InBearerToken.Contains(TEXT(" ")))
     {
         BaseUrl.Reset();
