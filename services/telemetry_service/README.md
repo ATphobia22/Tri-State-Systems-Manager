@@ -97,3 +97,10 @@ cd ../apps/ios-operator-cinematic && swift test
 ```
 
 Live USGS/NWPS requests, production database migrations, actual embedding-model quality, and native device execution remain deployment/runtime acceptance checks rather than unit-test fixtures.
+
+
+### Canonical telemetry response fields
+
+- `quality_code`: `1=APPROVED`, `2=PROVISIONAL`, `3=ESTIMATED`, `0=UNAVAILABLE/OTHER`. New ingestion accepts only approved or provisional USGS observations; semantic search filters to codes 1 and 2.
+- `vector_id`: positive PostgreSQL signed `BIGINT`, serialized in API JSON as a decimal string so JavaScript clients cannot lose precision.
+- `00065` is gage height relative to the station gage datum. The compatibility view keeps NAVD88 water-surface elevation null until a separately verified gage-zero conversion exists.
