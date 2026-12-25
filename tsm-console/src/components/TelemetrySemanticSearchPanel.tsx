@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { searchTelemetry, type TelemetrySearchResponse } from '../lib/telemetry-api';
 import { resolveApiBaseUrl } from '../lib/api-base';
+import { isTelemetryNativeAvailable, searchTelemetryNative } from '../lib/telemetry-native-bridge';
 
 type SpatialLayer = '' | 'idnr_floodways' | 'parcels';
 
@@ -40,7 +41,7 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
     setLoading(true);
     try {
       const baseUrl = resolveApiBaseUrl() || window.location.origin;
-      const result = await searchTelemetry(baseUrl, {
+      const request = {
         query,
         gauge_id: gaugeId.trim() || undefined,
         bbox: parseBoundingBox(bboxText),
@@ -49,7 +50,10 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
         spatial_layer: spatialLayer || undefined,
         k: 32,
         max_candidates: 50000,
-      });
+      };
+      const result = isTelemetryNativeAvailable()
+        ? await searchTelemetryNative(request)
+        : await searchTelemetry(baseUrl, request);
       setResponse(result);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Telemetry search failed.');
