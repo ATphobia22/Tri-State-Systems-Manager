@@ -236,6 +236,11 @@ jobs:
       - name: Root backend unittest discovery gate
         working-directory: .
         run: bash ./run-backend-tests.sh
+      - name: Telemetry gateway contract and syntax tests
+        working-directory: .
+        run: |
+          python3 -m py_compile services/telemetry_service/main.py
+          PYTHONPATH=. python3 -m pytest tests/test_telemetry_service.py -v
 
       - name: CE-C 4D fail-closed geodetic, LOD2, temporal & Merkle ledger tests
         working-directory: .
