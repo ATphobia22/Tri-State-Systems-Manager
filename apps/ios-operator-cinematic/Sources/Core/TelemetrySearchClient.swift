@@ -18,6 +18,7 @@ public struct TSMTelemetrySearchResult: Decodable, Sendable {
     public let valueRaw: Double
     public let verticalDatum: String?
     public let qualityStatus: String
+    public let qualityCode: Int
     public let datumGateStatus: String
     public let datumSnapshotSha256: String
     public let sourceContentSha256: String
