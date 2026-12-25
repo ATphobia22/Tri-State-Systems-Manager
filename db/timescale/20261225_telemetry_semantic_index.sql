@@ -205,6 +205,7 @@ BEGIN
                 parameter_code,
                 value_raw,
                 quality_status,
+                quality_code,
                 datum_gate_status,
                 datum_snapshot_sha256,
                 source_content_sha256,
