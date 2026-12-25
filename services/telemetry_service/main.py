@@ -1,0 +1,638 @@
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import math
+import os
+import re
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, AsyncIterator
+
+import httpx
+import numpy as np
+from fastapi import Depends, FastAPI, HTTPException, Path as ApiPath, Query, status
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+try:
+    from turbovec import IdMapIndex
+except ImportError:
+    IdMapIndex = None  # type: ignore[assignment,misc]
+
+LOG = logging.getLogger("tsm.telemetry")
+ROOT = Path(os.environ.get("TSM_REPO_ROOT", Path(__file__).resolve().parents[2]))
+DATUM_SNAPSHOT = Path(os.environ.get(
+    "TSM_DATUM_SNAPSHOT", ROOT / "data/geodesy/tristate-station-datums-verified.json"
+))
+DATUM_SHA_FILE = Path(os.environ.get(
+    "TSM_DATUM_SHA_FILE", ROOT / "data/geodesy/tristate-station-datums-verified.json.sha256"
+))
+USGS_LATEST_URL = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items"
+NOAA_GAUGE_URL = "https://api.water.noaa.gov/nwps/v1/gauges"
+EXPECTED_GEOID = "GEOID18"
+EXPECTED_VERTICAL_DATUM = "NAVD88"
+EXPECTED_DIM = int(os.environ.get("TSM_TELEMETRY_VECTOR_DIM", "1536"))
+BIT_WIDTH = int(os.environ.get("TSM_TELEMETRY_BIT_WIDTH", "4"))
+INDEX_PATH = Path(os.environ.get("TSM_TELEMETRY_INDEX_PATH", "var/telemetry/telemetry.tvim"))
+EMBEDDING_URL = os.environ.get("TSM_EMBEDDING_URL", "").strip()
+EMBEDDING_MODEL = os.environ.get("TSM_EMBEDDING_MODEL", "").strip()
+DATABASE_URL = os.environ.get("TSM_DATABASE_URL", "").strip()
+MAX_QUERY_K = 100
+MAX_ALLOWLIST = 50000
+MAX_UPSTREAM_BYTES = 4 * 1024 * 1024
+SAFE_SQL_IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+engine = None
+SessionFactory: async_sessionmaker[AsyncSession] | None = None
+vector_index: Any = None
+index_lock = asyncio.Lock()
+worker_task: asyncio.Task[None] | None = None
+worker_stop = asyncio.Event()
+http_client: httpx.AsyncClient | None = None
+datum_snapshot: dict[str, Any] | None = None
+datum_snapshot_sha256: str | None = None
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query_embedding: list[float] = Field(min_length=EXPECTED_DIM, max_length=EXPECTED_DIM)
+    gauge_id: str | None = Field(default=None, pattern=r"^[0-9]{8}$")
+    since: datetime | None = None
+    until: datetime | None = None
+    bbox: list[float] | None = Field(default=None, min_length=4, max_length=4)
+    spatial_layer: str | None = Field(default=None, pattern=r"^(idnr_floodways|parcels)$")
+    k: int = Field(default=32, ge=1, le=MAX_QUERY_K)
+    max_candidates: int = Field(default=MAX_ALLOWLIST, ge=1, le=MAX_ALLOWLIST)
+
+
+class IngestResponse(BaseModel):
+    status: str
+    gauge_id: str
+    inserted: int
+    rejected: int
+    reason: str | None = None
+
+
+def validate_vector_id(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0 or value > 2**63 - 1:
+        raise ValueError("vector_id must be a positive PostgreSQL BIGINT")
+    return value
+
+
+def validate_station_gate(
+    station: dict[str, Any] | None, snapshot_sha: str, geoid_model: str
+) -> dict[str, Any]:
+    valid = bool(
+        station
+        and re.fullmatch(r"[0-9a-f]{64}", snapshot_sha or "")
+        and geoid_model == EXPECTED_GEOID
+        and station.get("datum_status") == "VERIFIED_NAVD88"
+        and station.get("usgs_vertical_datum") == EXPECTED_VERTICAL_DATUM
+        and isinstance(station.get("verified_navd88_ft"), (int, float))
+        and math.isfinite(float(station.get("verified_navd88_ft")))
+    )
+    return {
+        "verified": valid,
+        "status": "VERIFIED_NAVD88_STATION_REFERENCE" if valid else "BLOCKED_UNVERIFIED_DATUM",
+        "vertical_datum": EXPECTED_VERTICAL_DATUM if valid else None,
+        "geoid_model": EXPECTED_GEOID if valid else None,
+        "snapshot_sha256": snapshot_sha if valid else None,
+    }
+
+
+def load_datum_snapshot() -> tuple[dict[str, Any], str]:
+    if not DATUM_SNAPSHOT.is_file() or DATUM_SNAPSHOT.is_symlink():
+        raise RuntimeError("verified station datum snapshot is missing or unsafe")
+    if not DATUM_SHA_FILE.is_file() or DATUM_SHA_FILE.is_symlink():
+        raise RuntimeError("station datum SHA-256 sidecar is required")
+    raw = DATUM_SNAPSHOT.read_bytes()
+    actual = hashlib.sha256(raw).hexdigest()
+    expected = DATUM_SHA_FILE.read_text(encoding="utf-8").strip().split()[0].lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected) or actual != expected:
+        raise RuntimeError("station datum snapshot SHA-256 mismatch")
+    snapshot = json.loads(raw)
+    if snapshot.get("station_count") != 13 or snapshot.get("geoid_model") != EXPECTED_GEOID:
+        raise RuntimeError("station datum snapshot contract mismatch")
+    if snapshot.get("vertical_datum_target") != EXPECTED_VERTICAL_DATUM:
+        raise RuntimeError("station datum target mismatch")
+    return snapshot, actual
+
+
+def station_record(snapshot: dict[str, Any], gauge_id: str) -> dict[str, Any] | None:
+    return next((s for s in snapshot.get("stations", []) if s.get("site_no") == gauge_id), None)
+
+
+def parse_usgs_payload(payload: dict[str, Any], gauge_id: str) -> list[dict[str, Any]]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
+        raise ValueError("USGS payload is not a FeatureCollection")
+    if len(payload["features"]) > 200:
+        raise ValueError("USGS response exceeds feature limit")
+    found: dict[str, dict[str, Any]] = {}
+    for feature in payload["features"]:
+        props = (feature or {}).get("properties") or {}
+        if props.get("monitoring_location_id") != f"USGS-{gauge_id}":
+            continue
+        code = str(props.get("parameter_code") or "")
+        if code not in {"00060", "00065"}:
+            continue
+        try:
+            value = float(props.get("value"))
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(value) or value == -999:
+            continue
+        raw_time = props.get("time")
+        try:
+            observed_at = datetime.fromisoformat(str(raw_time).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if observed_at.tzinfo is None:
+            continue
+        unit = str(props.get("unit_of_measure") or "")
+        expected_unit = "ft" if code == "00065" else "ft3/s"
+        if unit != expected_unit:
+            continue
+        approval = str(props.get("approval_status") or "").lower()
+        quality = "APPROVED" if approval == "approved" else "PROVISIONAL"
+        qualifiers = props.get("qualifier") or []
+        if isinstance(qualifiers, str):
+            qualifiers = [qualifiers]
+        if not isinstance(qualifiers, list) or any(not isinstance(q, str) for q in qualifiers):
+            qualifiers = []
+        row = {
+            "site_no": gauge_id,
+            "parameter_code": code,
+            "value": value,
+            "unit": unit,
+            "observed_at": observed_at.astimezone(timezone.utc),
+            "quality_status": quality,
+            "qualifiers": qualifiers,
+            "approval_status": props.get("approval_status"),
+            "upstream_last_modified": props.get("last_modified"),
+        }
+        prior = found.get(code)
+        if prior is None or row["observed_at"] > prior["observed_at"]:
+            found[code] = row
+    return [found[key] for key in sorted(found)]
+
+
+def build_observation_text(row: dict[str, Any]) -> str:
+    label = "gage height" if row["parameter_code"] == "00065" else "discharge"
+    datum = row.get("vertical_datum") or "GAGE_DATUM"
+    warning = (
+        "not a NAVD88 water-surface elevation"
+        if row["parameter_code"] == "00065"
+        else "discharge measurement; no vertical datum applies"
+    )
+    return (
+        f"USGS gauge {row['site_no']} {label} {row['value']} {row['unit']} "
+        f"observed {row['observed_at'].isoformat()} quality {row['quality_status']} "
+        f"vertical reference {datum}; {warning}; datum gate "
+        f"{row.get('datum_gate_status', 'UNVERIFIED')}."
+    )
+
+
+async def get_db() -> AsyncIterator[AsyncSession]:
+    if SessionFactory is None:
+        raise HTTPException(status_code=503, detail="database is not configured")
+    async with SessionFactory() as session:
+        yield session
+
+
+async def fetch_usgs_observations(gauge_id: str) -> dict[str, Any]:
+    if http_client is None:
+        raise RuntimeError("HTTP client is not initialized")
+    response = await http_client.get(
+        USGS_LATEST_URL,
+        params={
+            "f": "json",
+            "monitoring_location_id": f"USGS-{gauge_id}",
+            "parameter_code": "00060,00065",
+            "limit": "20",
+        },
+    )
+    response.raise_for_status()
+    if len(response.content) > MAX_UPSTREAM_BYTES:
+        raise ValueError("USGS response exceeds configured size limit")
+    if response.url.host != "api.waterdata.usgs.gov":
+        raise ValueError("unexpected USGS response host")
+    return response.json()
+
+
+async def fetch_noaa_gauge_metadata(gauge_id: str) -> dict[str, Any] | None:
+    if http_client is None:
+        return None
+    snapshot_station = station_record(datum_snapshot or {}, gauge_id)
+    lid = (snapshot_station or {}).get("nwps_lid")
+    if not isinstance(lid, str) or not lid:
+        return None
+    response = await http_client.get(f"{NOAA_GAUGE_URL}/{lid}")
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    if len(response.content) > MAX_UPSTREAM_BYTES or response.url.host != "api.water.noaa.gov":
+        raise ValueError("invalid NWPS response")
+    data = response.json()
+    if not isinstance(data, dict):
+        raise ValueError("NWPS gauge metadata is not an object")
+    return data
+
+
+async def embed_text(value: str) -> np.ndarray:
+    if not EMBEDDING_URL:
+        raise RuntimeError("TSM_EMBEDDING_URL is not configured")
+    if http_client is None:
+        raise RuntimeError("HTTP client is not initialized")
+    response = await http_client.post(
+        EMBEDDING_URL,
+        json={"model": EMBEDDING_MODEL, "input": [value]},
+    )
+    response.raise_for_status()
+    body = response.json()
+    try:
+        embedding = body["data"][0]["embedding"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ValueError("embedding response must follow the OpenAI embeddings response shape") from exc
+    vector = np.asarray(embedding, dtype=np.float32)
+    if vector.shape != (EXPECTED_DIM,) or not np.isfinite(vector).all():
+        raise ValueError(f"embedding must contain exactly {EXPECTED_DIM} finite float32 values")
+    norm = float(np.linalg.norm(vector))
+    if norm <= 1e-10:
+        raise ValueError("zero-norm embedding is not searchable")
+    return np.ascontiguousarray((vector / norm).reshape(1, EXPECTED_DIM), dtype=np.float32)
+
+
+async def process_outbox_once(batch_size: int = 32) -> int:
+    if SessionFactory is None or vector_index is None or IdMapIndex is None:
+        return 0
+    processed = 0
+    async with SessionFactory() as session:
+        async with session.begin():
+            rows = (await session.execute(text("""
+                SELECT vector_id, embedding_text
+                FROM public.tsm_telemetry_vector_outbox
+                WHERE state = 'PENDING' AND next_attempt_at <= now()
+                ORDER BY created_at
+                LIMIT :batch_size
+                FOR UPDATE SKIP LOCKED
+            """), {"batch_size": batch_size})).mappings().all()
+            selected = [dict(row) for row in rows]
+            for row in selected:
+                await session.execute(text("""
+                    UPDATE public.tsm_telemetry_vector_outbox
+                    SET state = 'PROCESSING', updated_at = now()
+                    WHERE vector_id = :vector_id
+                """), {"vector_id": row["vector_id"]})
+    for row in selected:
+        vector_id = validate_vector_id(int(row["vector_id"]))
+        try:
+            vector = await embed_text(str(row["embedding_text"]))
+            async with index_lock:
+                if vector_id not in vector_index:
+                    vector_index.add_with_ids(vector, np.asarray([vector_id], dtype=np.uint64))
+                INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
+                vector_index.sync(str(INDEX_PATH))
+            async with SessionFactory() as session:
+                await session.execute(text("""
+                    UPDATE public.tsm_telemetry_vector_outbox
+                    SET state = 'INDEXED', attempts = attempts + 1, last_error = NULL,
+                        updated_at = now()
+                    WHERE vector_id = :vector_id
+                """), {"vector_id": vector_id})
+                await session.commit()
+            processed += 1
+        except Exception as exc:
+            LOG.exception("telemetry vector indexing failed for vector_id=%s", vector_id)
+            async with SessionFactory() as session:
+                await session.execute(text("""
+                    UPDATE public.tsm_telemetry_vector_outbox
+                    SET state = CASE WHEN attempts >= 9 THEN 'FAILED' ELSE 'PENDING' END,
+                        attempts = attempts + 1, last_error = :error,
+                        next_attempt_at = now() + interval '30 seconds',
+                        updated_at = now()
+                    WHERE vector_id = :vector_id
+                """), {"vector_id": vector_id, "error": str(exc)[:1000]})
+                await session.commit()
+    return processed
+
+
+async def outbox_worker() -> None:
+    while not worker_stop.is_set():
+        try:
+            processed = await process_outbox_once()
+            if processed:
+                continue
+        except Exception:
+            LOG.exception("telemetry outbox worker cycle failed")
+        try:
+            await asyncio.wait_for(worker_stop.wait(), timeout=5.0)
+        except asyncio.TimeoutError:
+            pass
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global engine, SessionFactory, vector_index, http_client
+    global datum_snapshot, datum_snapshot_sha256, worker_task
+    http_client = httpx.AsyncClient(timeout=httpx.Timeout(20.0), follow_redirects=False)
+    try:
+        datum_snapshot, datum_snapshot_sha256 = load_datum_snapshot()
+    except Exception:
+        LOG.exception("datum gate snapshot unavailable; all gauge ingestion is blocked")
+        datum_snapshot, datum_snapshot_sha256 = None, None
+    if DATABASE_URL:
+        engine = create_async_engine(DATABASE_URL, pool_pre_ping=True, pool_size=5, max_overflow=10)
+        SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
+        try:
+            async with engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+            if IdMapIndex is not None:
+                INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
+                vector_index = (
+                    IdMapIndex.load(str(INDEX_PATH))
+                    if INDEX_PATH.is_file()
+                    else IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
+                )
+                vector_index.prepare()
+            worker_stop.clear()
+            worker_task = asyncio.create_task(outbox_worker(), name="tsm-telemetry-outbox")
+        except Exception:
+            LOG.exception("telemetry service startup dependency check failed")
+    yield
+    worker_stop.set()
+    if worker_task is not None:
+        await worker_task
+        worker_task = None
+    if vector_index is not None and INDEX_PATH.parent.exists():
+        async with index_lock:
+            vector_index.write(str(INDEX_PATH))
+    if engine is not None:
+        await engine.dispose()
+    if http_client is not None:
+        await http_client.aclose()
+    engine = None
+    SessionFactory = None
+    vector_index = None
+    http_client = None
+
+
+app = FastAPI(
+    title="Tri-State Systems Manager Telemetry Gateway",
+    version="1.0.0",
+    description=(
+        "USGS/NWPS telemetry ingestion and SQL-authorized semantic retrieval. "
+        "Stage remains in station gage datum unless a separate gage-zero conversion is verified."
+    ),
+    lifespan=lifespan,
+)
+
+
+@app.get("/health")
+async def health() -> dict[str, Any]:
+    return {"service": "tsm-telemetry-service", "status": "ok", "blocks_system": False}
+
+
+@app.get("/ready")
+async def ready() -> dict[str, Any]:
+    database_ready = False
+    if engine is not None:
+        try:
+            async with engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+            database_ready = True
+        except Exception:
+            database_ready = False
+    ready_state = database_ready and vector_index is not None and datum_snapshot is not None
+    return {
+        "status": "ready" if ready_state else "not_ready",
+        "database": database_ready,
+        "vector_index": vector_index is not None,
+        "datum_gate": datum_snapshot is not None and datum_snapshot_sha256 is not None,
+        "embedding_provider": bool(EMBEDDING_URL),
+    }
+
+
+@app.post(
+    "/api/v1/ingest/usgs/{gauge_id}",
+    response_model=IngestResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def ingest_usgs(
+    gauge_id: str = ApiPath(pattern=r"^[0-9]{8}$"),
+    db: AsyncSession = Depends(get_db),
+) -> IngestResponse:
+    if datum_snapshot is None or datum_snapshot_sha256 is None:
+        raise HTTPException(status_code=503, detail="verified station datum snapshot unavailable")
+    station = station_record(datum_snapshot, gauge_id)
+    gate = validate_station_gate(station, datum_snapshot_sha256, datum_snapshot.get("geoid_model", ""))
+    if not gate["verified"]:
+        raise HTTPException(status_code=422, detail="gauge is not verified for NAVD88/GEOID18 station reference")
+    try:
+        payload = await fetch_usgs_observations(gauge_id)
+        rows = parse_usgs_payload(payload, gauge_id)
+        noaa_metadata = await fetch_noaa_gauge_metadata(gauge_id)
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=f"upstream telemetry retrieval failed: {exc}") from exc
+    if not rows:
+        return IngestResponse(status="NO_VALID_OBSERVATIONS", gauge_id=gauge_id, inserted=0, rejected=0)
+    coords = station.get("coordinates_wgs84")
+    if not isinstance(coords, list) or len(coords) != 2:
+        raise HTTPException(status_code=422, detail="station snapshot lacks validated WGS84 coordinates")
+    lon, lat = float(coords[0]), float(coords[1])
+    if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+        raise HTTPException(status_code=422, detail="station coordinates are outside WGS84 bounds")
+    inserted = 0
+    for row in rows:
+        row.update({
+            "vertical_datum": "GAGE_DATUM" if row["parameter_code"] == "00065" else None,
+            "datum_gate_status": gate["status"],
+            "datum_snapshot_sha256": datum_snapshot_sha256,
+            "source_content_sha256": hashlib.sha256(
+                json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest(),
+            "source_uri": USGS_LATEST_URL,
+            "station_lon": lon,
+            "station_lat": lat,
+            "noaa_metadata": noaa_metadata,
+        })
+        embedding_text = build_observation_text(row)
+        result = await db.execute(text("""
+            INSERT INTO public.tsm_gage_observation
+                (time, site_no, parameter_code, value_ft, value_raw, qualifiers, source,
+                 vertical_datum, ingested_at, quality_status, datum_gate_status,
+                 datum_snapshot_sha256, source_content_sha256, source_uri, station_geom,
+                 retrieval_id)
+            VALUES
+                (:observed_at, :site_no, :parameter_code,
+                 CASE WHEN :parameter_code = '00065' THEN :value ELSE NULL END,
+                 :value, :qualifiers, 'usgs', :vertical_datum, now(), :quality_status,
+                 :datum_gate_status, :datum_snapshot_sha256, :source_content_sha256,
+                 :source_uri, ST_SetSRID(ST_MakePoint(:station_lon, :station_lat), 4326),
+                 gen_random_uuid())
+            ON CONFLICT (site_no, parameter_code, time) DO NOTHING
+            RETURNING vector_id
+        """), {**row, "qualifiers": ",".join(row["qualifiers"])})
+        vector_id = result.scalar_one_or_none()
+        if vector_id is None:
+            continue
+        vector_id = validate_vector_id(int(vector_id))
+        await db.execute(text("""
+            INSERT INTO public.tsm_telemetry_vector_outbox
+                (vector_id, observed_at, embedding_text, payload)
+            VALUES (:vector_id, :observed_at, :embedding_text, CAST(:payload AS JSONB))
+            ON CONFLICT (vector_id) DO NOTHING
+        """), {
+            "vector_id": vector_id,
+            "observed_at": row["observed_at"],
+            "embedding_text": embedding_text,
+            "payload": json.dumps({
+                "site_no": gauge_id, "parameter_code": row["parameter_code"],
+                "value": row["value"], "unit": row["unit"],
+                "observed_at": row["observed_at"].isoformat(),
+                "quality_status": row["quality_status"],
+                "datum_gate_status": gate["status"],
+                "vertical_datum": row["vertical_datum"],
+                "datum_snapshot_sha256": datum_snapshot_sha256,
+                "source_content_sha256": row["source_content_sha256"],
+            }, sort_keys=True),
+        })
+        inserted += 1
+    await db.commit()
+    return IngestResponse(
+        status="ACCEPTED_INDEX_PENDING" if inserted else "DUPLICATE_OBSERVATIONS",
+        gauge_id=gauge_id,
+        inserted=inserted,
+        rejected=0,
+        reason="stage remains GAGE_DATUM; no NAVD88 WSE is inferred",
+    )
+
+
+@app.post("/api/v1/telemetry/search")
+async def hybrid_search(
+    request: SearchRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    if vector_index is None:
+        raise HTTPException(status_code=503, detail="TurboVec index is unavailable")
+    query = np.asarray(request.query_embedding, dtype=np.float32)
+    if query.shape != (EXPECTED_DIM,) or not np.isfinite(query).all():
+        raise HTTPException(status_code=422, detail="query embedding has invalid shape or values")
+    norm = float(np.linalg.norm(query))
+    if norm <= 1e-10:
+        raise HTTPException(status_code=422, detail="query embedding must have non-zero norm")
+    query = np.ascontiguousarray((query / norm).reshape(1, EXPECTED_DIM), dtype=np.float32)
+    if request.since and request.until and request.since > request.until:
+        raise HTTPException(status_code=422, detail="since must not be later than until")
+    bbox = request.bbox
+    if bbox is not None:
+        west, south, east, north = bbox
+        if not all(math.isfinite(v) for v in bbox) or not (-180 <= west < east <= 180) or not (-90 <= south < north <= 90):
+            raise HTTPException(status_code=422, detail="bbox must be [west,south,east,north] in EPSG:4326")
+    where = [
+        "datum_gate_status = 'VERIFIED_NAVD88_STATION_REFERENCE'",
+        "quality_status IN ('APPROVED','PROVISIONAL')",
+    ]
+    params: dict[str, Any] = {"limit": request.max_candidates}
+    if request.gauge_id:
+        where.append("site_no = :gauge_id")
+        params["gauge_id"] = request.gauge_id
+    if request.since:
+        where.append("time >= :since")
+        params["since"] = request.since
+    if request.until:
+        where.append("time <= :until")
+        params["until"] = request.until
+    if bbox is not None:
+        where.append("station_geom && ST_MakeEnvelope(:west,:south,:east,:north,4326)")
+        params.update(dict(zip(("west", "south", "east", "north"), bbox)))
+    if request.spatial_layer:
+        layer = request.spatial_layer
+        column_result = await db.execute(text("""
+            SELECT f_geometry_column
+            FROM public.geometry_columns
+            WHERE f_table_schema = 'public' AND f_table_name = :table_name
+            ORDER BY f_geometry_column
+            LIMIT 1
+        """), {"table_name": layer})
+        geometry_column = column_result.scalar_one_or_none()
+        if not geometry_column or not SAFE_SQL_IDENTIFIER.fullmatch(str(geometry_column)):
+            raise HTTPException(status_code=422, detail=f"spatial layer {layer} is unavailable or has no safe geometry column")
+        where.append(
+            f"EXISTS (SELECT 1 FROM public.{layer} AS spatial "
+            f"WHERE ST_Intersects(spatial.{geometry_column}, telemetry.station_geom))"
+        )
+    candidates = (await db.execute(text(f"""
+        SELECT vector_id
+        FROM public.tsm_gage_observation AS telemetry
+        WHERE {' AND '.join(where)}
+        ORDER BY time DESC
+        LIMIT :limit
+    """), params)).scalars().all()
+    allowed_ids = np.asarray(
+        [validate_vector_id(int(value)) for value in candidates], dtype=np.uint64
+    )
+    if allowed_ids.size == 0:
+        return {"results": [], "candidate_count": 0, "index": "turbovec-idmap"}
+    async with index_lock:
+        try:
+            scores, ids = vector_index.search(query, k=request.k, allowlist=allowed_ids)
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(status_code=409, detail=f"semantic index reconciliation required: {exc}") from exc
+    matched_ids = [validate_vector_id(int(value)) for value in np.asarray(ids).reshape(-1)]
+    score_values = [float(value) for value in np.asarray(scores).reshape(-1)]
+    hydrated = (await db.execute(text("""
+        SELECT vector_id, site_no, parameter_code, time, value_ft, value_raw,
+               qualifiers, vertical_datum, quality_status, datum_gate_status,
+               datum_snapshot_sha256, source_content_sha256, source_uri
+        FROM public.tsm_gage_observation
+        WHERE vector_id = ANY(CAST(:ids AS BIGINT[]))
+    """), {"ids": matched_ids})).mappings().all()
+    by_id = {int(row["vector_id"]): dict(row) for row in hydrated}
+    results = [
+        {"score": score, **by_id[vector_id]}
+        for score, vector_id in zip(score_values, matched_ids)
+        if vector_id in by_id
+    ]
+    return {
+        "results": results,
+        "candidate_count": int(allowed_ids.size),
+        "returned_count": len(results),
+        "index": "turbovec-idmap",
+        "filtering": "postgresql-postgis-allowlist-before-vector-search",
+    }
+
+
+@app.post("/api/v1/telemetry/reconcile")
+async def reconcile_index(
+    db: AsyncSession = Depends(get_db),
+    limit: int = Query(default=1000, ge=1, le=10000),
+) -> dict[str, int]:
+    if vector_index is None:
+        raise HTTPException(status_code=503, detail="TurboVec index is unavailable")
+    pending = (await db.execute(text("""
+        SELECT count(*) FROM public.tsm_telemetry_vector_outbox
+        WHERE state IN ('PENDING','PROCESSING','FAILED')
+    """))).scalar_one()
+    processed = await process_outbox_once(batch_size=min(limit, 32))
+    return {"pending_before": int(pending), "processed": processed}
+
+
+@app.get("/api/v1/telemetry/sources")
+async def telemetry_sources() -> dict[str, Any]:
+    return {
+        "usgs": {"url": USGS_LATEST_URL, "parameters": ["00060", "00065"]},
+        "noaa_nwps": {"url": NOAA_GAUGE_URL, "metadata_enabled": True},
+        "datum_gate": {
+            "vertical_datum": EXPECTED_VERTICAL_DATUM,
+            "geoid_model": EXPECTED_GEOID,
+            "station_count": 13,
+            "snapshot_sha256": datum_snapshot_sha256,
+            "available": datum_snapshot is not None,
+        },
+        "interpretation": "gage height remains station-relative; station reference verification is not a gage-zero conversion",
+    }
