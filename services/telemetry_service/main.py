@@ -1034,7 +1034,7 @@ async def hybrid_search(
     ).mappings().all()
     by_id = {int(row["vector_id"]): dict(row) for row in hydrated}
     results: list[dict[str, Any]] = []
-    for score, vector_id in zip(scores, matched_ids):
+    for score, vector_id in zip(score_values, matched_ids):
         record = by_id.get(int(vector_id))
         if record is None:
             continue
@@ -1042,7 +1042,7 @@ async def hybrid_search(
         results.append({"score": float(score), **record})
     return {
         "results": results,
-        "candidate_count": len(allowed),
+        "candidate_count": len(allowed_ids),
         "returned_count": len(results),
         "index": "turbovec-idmap",
         "calibration_state": str(vector_index.calibration_state),
