@@ -1,3 +1,4 @@
+import TelemetrySemanticSearchPanel from '../components/TelemetrySemanticSearchPanel';
 /**
  * Operations dashboard — user-triggered hydrology snapshots and facility screening.
  * This is not a SCADA control plane and never auto-polls gauge providers.
@@ -26,6 +27,7 @@ export default function OpsDashboardView(): JSX.Element {
       </p>
       <div style={{ maxWidth: 1200, margin: '20px 0' }}>
         <RiverGaugeBoard />
+        <TelemetrySemanticSearchPanel />
       </div>
       <p style={{ fontSize: 14, color: '#9ca3af' }}>
         <Link to="/storage" style={{ color: '#7dd3fc' }}>Open storage management</Link> to inspect local, Google Drive, and S3-compatible providers and copy source files with SHA-256 verification.
