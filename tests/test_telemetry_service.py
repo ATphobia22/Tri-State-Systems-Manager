@@ -90,3 +90,37 @@ def test_observation_embedding_text_preserves_measurement_semantics():
     assert "03378500" in text
     assert "GAGE_DATUM" in text
     assert "not a NAVD88 water-surface elevation" in text
+
+
+
+def test_nwps_categories_are_normalized_without_inventing_missing_levels():
+    from services.telemetry_service.main import extract_nwps_flood_categories
+
+    result = extract_nwps_flood_categories({
+        "ObservedFloodCategory": "minor",
+        "ForecastFloodCategory": "moderate",
+        "flood": {
+            "stageUnits": "ft",
+            "flowUnits": "kcfs",
+            "categories": {
+                "action": {"stage": 12.0, "flow": 4.0},
+                "minor": {"stage": 14.0, "flow": 5.0},
+                "moderate": {"stage": 16.0, "flow": 6.0},
+                "major": {"stage": 18.0, "flow": 7.0},
+            },
+        },
+    })
+    assert result["observed"] == "minor"
+    assert result["forecast"] == "moderate"
+    assert result["categories"]["major"] == {"stage": 18.0, "flow": 7.0}
+    assert result["stage_units"] == "ft"
+
+
+def test_nwps_missing_or_invalid_categories_remain_unavailable():
+    from services.telemetry_service.main import extract_nwps_flood_categories
+
+    assert extract_nwps_flood_categories(None)["categories"] is None
+    result = extract_nwps_flood_categories({
+        "flood": {"categories": {"major": {"stage": "NaN", "flow": 1}}}
+    })
+    assert result["categories"] == {"major": {"flow": 1.0}}
