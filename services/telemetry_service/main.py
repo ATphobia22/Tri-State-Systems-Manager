@@ -78,6 +78,50 @@ class IngestResponse(BaseModel):
     reason: str | None = None
 
 
+class TextSearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=2048)
+    gauge_id: str | None = Field(default=None, pattern=r"^[0-9]{8}$")
+    since: datetime | None = None
+    until: datetime | None = None
+    bbox: list[float] | None = Field(default=None, min_length=4, max_length=4)
+    spatial_layer: str | None = Field(default=None, pattern=r"^(idnr_floodways|parcels)$")
+    k: int = Field(default=32, ge=1, le=MAX_QUERY_K)
+    max_candidates: int = Field(default=MAX_ALLOWLIST, ge=1, le=MAX_ALLOWLIST)
+
+
+def extract_nwps_flood_categories(metadata: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(metadata, dict):
+        return {"observed": None, "forecast": None, "categories": None, "stage_units": None, "flow_units": None}
+    flood = metadata.get("flood") if isinstance(metadata.get("flood"), dict) else {}
+    raw_categories = flood.get("categories") if isinstance(flood.get("categories"), dict) else {}
+    categories: dict[str, dict[str, float | None]] = {}
+    for name in ("action", "minor", "moderate", "major"):
+        raw = raw_categories.get(name)
+        if not isinstance(raw, dict):
+            continue
+        values: dict[str, float | None] = {}
+        for key in ("stage", "flow"):
+            candidate = raw.get(key)
+            if candidate is None:
+                values[key] = None
+                continue
+            try:
+                numeric = float(candidate)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(numeric):
+                values[key] = numeric
+        categories[name] = values
+    return {
+        "observed": metadata.get("ObservedFloodCategory"),
+        "forecast": metadata.get("ForecastFloodCategory"),
+        "categories": categories or None,
+        "stage_units": flood.get("stageUnits"),
+        "flow_units": flood.get("flowUnits"),
+    }
+
+
 def validate_vector_id(value: Any) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0 or value > 2**63 - 1:
         raise ValueError("vector_id must be a positive PostgreSQL BIGINT")
@@ -273,6 +317,11 @@ async def process_outbox_once(batch_size: int = 32) -> int:
     processed = 0
     async with SessionFactory() as session:
         async with session.begin():
+            await session.execute(text("""
+                UPDATE public.tsm_telemetry_vector_outbox
+                SET state = 'PENDING', updated_at = now()
+                WHERE state = 'PROCESSING' AND updated_at < now() - interval '5 minutes'
+            """))
             rows = (await session.execute(text("""
                 SELECT vector_id, embedding_text
                 FROM public.tsm_telemetry_vector_outbox
@@ -446,6 +495,7 @@ async def ingest_usgs(
     lon, lat = float(coords[0]), float(coords[1])
     if not (-180 <= lon <= 180 and -90 <= lat <= 90):
         raise HTTPException(status_code=422, detail="station coordinates are outside WGS84 bounds")
+    flood = extract_nwps_flood_categories(noaa_metadata)
     inserted = 0
     for row in rows:
         row.update({
@@ -456,9 +506,19 @@ async def ingest_usgs(
                 json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest(),
             "source_uri": USGS_LATEST_URL,
+            "nwps_observed_category": row["nwps_observed_category"],
+            "nwps_forecast_category": row["nwps_forecast_category"],
+            "nwps_flood_categories": json.dumps(row["nwps_flood_categories"]) if row["nwps_flood_categories"] is not None else None,
+            "nwps_stage_units": row["nwps_stage_units"],
+            "nwps_flow_units": row["nwps_flow_units"],
             "station_lon": lon,
             "station_lat": lat,
             "noaa_metadata": noaa_metadata,
+            "nwps_observed_category": flood["observed"],
+            "nwps_forecast_category": flood["forecast"],
+            "nwps_flood_categories": flood["categories"],
+            "nwps_stage_units": flood["stage_units"],
+            "nwps_flow_units": flood["flow_units"],
         })
         embedding_text = build_observation_text(row)
         result = await db.execute(text("""
@@ -466,14 +526,16 @@ async def ingest_usgs(
                 (time, site_no, parameter_code, value_ft, value_raw, qualifiers, source,
                  vertical_datum, ingested_at, quality_status, datum_gate_status,
                  datum_snapshot_sha256, source_content_sha256, source_uri, station_geom,
-                 retrieval_id)
+                 retrieval_id, nwps_observed_category, nwps_forecast_category,
+                 nwps_flood_categories, nwps_stage_units, nwps_flow_units)
             VALUES
                 (:observed_at, :site_no, :parameter_code,
                  CASE WHEN :parameter_code = '00065' THEN :value ELSE NULL END,
                  :value, :qualifiers, 'usgs', :vertical_datum, now(), :quality_status,
                  :datum_gate_status, :datum_snapshot_sha256, :source_content_sha256,
                  :source_uri, ST_SetSRID(ST_MakePoint(:station_lon, :station_lat), 4326),
-                 gen_random_uuid())
+                 gen_random_uuid(), :nwps_observed_category, :nwps_forecast_category,
+                 CAST(:nwps_flood_categories AS JSONB), :nwps_stage_units, :nwps_flow_units)
             ON CONFLICT (site_no, parameter_code, time) DO NOTHING
             RETURNING vector_id
         """), {**row, "qualifiers": ",".join(row["qualifiers"])})
@@ -588,7 +650,9 @@ async def hybrid_search(
     hydrated = (await db.execute(text("""
         SELECT vector_id, site_no, parameter_code, time, value_ft, value_raw,
                qualifiers, vertical_datum, quality_status, datum_gate_status,
-               datum_snapshot_sha256, source_content_sha256, source_uri
+               datum_snapshot_sha256, source_content_sha256, source_uri,
+               nwps_observed_category, nwps_forecast_category, nwps_flood_categories,
+               nwps_stage_units, nwps_flow_units
         FROM public.tsm_gage_observation
         WHERE vector_id = ANY(CAST(:ids AS BIGINT[]))
     """), {"ids": matched_ids})).mappings().all()
@@ -605,6 +669,28 @@ async def hybrid_search(
         "index": "turbovec-idmap",
         "filtering": "postgresql-postgis-allowlist-before-vector-search",
     }
+
+
+@app.post("/api/v1/telemetry/search/text")
+async def hybrid_text_search(
+    request: TextSearchRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        embedding = await embed_text(request.query)
+    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail=f"text embedding unavailable: {exc}") from exc
+    search_request = SearchRequest(
+        query_embedding=embedding.reshape(-1).tolist(),
+        gauge_id=request.gauge_id,
+        since=request.since,
+        until=request.until,
+        bbox=request.bbox,
+        spatial_layer=request.spatial_layer,
+        k=request.k,
+        max_candidates=request.max_candidates,
+    )
+    return await hybrid_search(search_request, db)
 
 
 @app.post("/api/v1/telemetry/reconcile")
@@ -626,7 +712,7 @@ async def reconcile_index(
 async def telemetry_sources() -> dict[str, Any]:
     return {
         "usgs": {"url": USGS_LATEST_URL, "parameters": ["00060", "00065"]},
-        "noaa_nwps": {"url": NOAA_GAUGE_URL, "metadata_enabled": True},
+        "noaa_nwps": {"url": NOAA_GAUGE_URL, "flood_categories": ["action", "minor", "moderate", "major"]},
         "datum_gate": {
             "vertical_datum": EXPECTED_VERTICAL_DATUM,
             "geoid_model": EXPECTED_GEOID,
