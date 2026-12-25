@@ -14,6 +14,7 @@ CREATE SEQUENCE IF NOT EXISTS public.tsm_gage_observation_vector_id_seq
 ALTER TABLE public.tsm_gage_observation
     ADD COLUMN IF NOT EXISTS vector_id BIGINT,
     ADD COLUMN IF NOT EXISTS quality_status TEXT NOT NULL DEFAULT 'PROVISIONAL',
+    ADD COLUMN IF NOT EXISTS quality_code INTEGER,
     ADD COLUMN IF NOT EXISTS datum_gate_status TEXT NOT NULL DEFAULT 'BLOCKED_UNVERIFIED_DATUM',
     ADD COLUMN IF NOT EXISTS datum_snapshot_sha256 CHAR(64),
     ADD COLUMN IF NOT EXISTS source_content_sha256 CHAR(64),
@@ -35,6 +36,19 @@ ALTER TABLE public.tsm_gage_observation
 UPDATE public.tsm_gage_observation
 SET vector_id = nextval('public.tsm_gage_observation_vector_id_seq')
 WHERE vector_id IS NULL;
+
+UPDATE public.tsm_gage_observation
+SET quality_code = CASE quality_status
+    WHEN 'APPROVED' THEN 1
+    WHEN 'PROVISIONAL' THEN 2
+    WHEN 'ESTIMATED' THEN 3
+    ELSE 0
+END
+WHERE quality_code IS NULL;
+
+ALTER TABLE public.tsm_gage_observation
+    ALTER COLUMN quality_code SET DEFAULT 2,
+    ALTER COLUMN quality_code SET NOT NULL;
 
 SELECT setval(
     'public.tsm_gage_observation_vector_id_seq',
@@ -65,6 +79,16 @@ BEGIN
         ALTER TABLE public.tsm_gage_observation
             ADD CONSTRAINT tsm_gage_observation_quality_status_check
             CHECK (quality_status IN ('APPROVED','PROVISIONAL','ESTIMATED','UNAVAILABLE'));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.tsm_gage_observation'::regclass
+          AND conname = 'tsm_gage_observation_quality_code_check'
+    ) THEN
+        ALTER TABLE public.tsm_gage_observation
+            ADD CONSTRAINT tsm_gage_observation_quality_code_check
+            CHECK (quality_code IN (0,1,2,3));
     END IF;
 
     IF NOT EXISTS (
