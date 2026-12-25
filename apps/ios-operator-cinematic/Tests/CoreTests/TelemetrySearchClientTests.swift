@@ -73,6 +73,7 @@ final class TelemetrySearchClientTests: XCTestCase {
           "candidate_count": 1,
           "returned_count": 1,
           "index": "turbovec-idmap",
+          "calibration_state": "uncalibrated",
           "filtering": "postgresql-postgis-allowlist-before-vector-search"
         }
         """
