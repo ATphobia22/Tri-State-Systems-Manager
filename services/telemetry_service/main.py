@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 import httpx
 import numpy as np
 from fastapi import Depends, FastAPI, Header, HTTPException, Path as ApiPath, Query, Request, Response, status
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -772,7 +772,7 @@ async def health() -> dict[str, Any]:
 
 
 @app.get("/ready")
-async def ready() -> dict[str, Any]:
+async def ready() -> JSONResponse:
     database_ready = False
     if engine is not None:
         try:
@@ -790,19 +790,23 @@ async def ready() -> dict[str, Any]:
         and datum_snapshot_sha256 is not None and embedding_provider_ready
         and bool(INGEST_TOKEN and ADMIN_TOKEN)
     )
-    return {
-        "status": "ready" if ready_state else "not_ready",
-        "database": database_ready,
-        "vector_index": vector_index is not None,
-        "datum_gate": datum_snapshot is not None and datum_snapshot_sha256 is not None,
-        "embedding_provider_configured": bool(EMBEDDING_URL and EMBEDDING_MODEL),
-        "embedding_provider_ready": embedding_provider_ready,
-        "embedding_provider_error": embedding_probe_state["error"],
-        "embedding_config_sha256": EMBEDDING_CONFIG_SHA256,
-        "calibration_state": str(vector_index.calibration_state) if vector_index is not None else "unavailable",
-        "ingest_authorization": bool(INGEST_TOKEN),
-        "admin_authorization": bool(ADMIN_TOKEN),
-    }
+    return JSONResponse(
+        status_code=200 if ready_state else 503,
+        content={
+            "ready": ready_state,
+            "status": "ready" if ready_state else "not_ready",
+            "database": database_ready,
+            "vector_index": vector_index is not None,
+            "datum_gate": datum_snapshot is not None and datum_snapshot_sha256 is not None,
+            "embedding_provider_configured": bool(EMBEDDING_URL and EMBEDDING_MODEL),
+            "embedding_provider_ready": embedding_provider_ready,
+            "embedding_provider_error": embedding_probe_state["error"],
+            "embedding_config_sha256": EMBEDDING_CONFIG_SHA256,
+            "calibration_state": str(vector_index.calibration_state) if vector_index is not None else "unavailable",
+            "ingest_authorization": bool(INGEST_TOKEN),
+            "admin_authorization": bool(ADMIN_TOKEN),
+        },
+    )
 
 
 @app.post(
@@ -1013,25 +1017,32 @@ async def hybrid_search(
             raise HTTPException(status_code=409, detail=f"semantic index reconciliation required: {exc}") from exc
     matched_ids = [validate_vector_id(int(value)) for value in np.asarray(ids).reshape(-1)]
     score_values = [float(value) for value in np.asarray(scores).reshape(-1)]
-    hydrated = (await db.execute(text("""
-        SELECT vector_id, site_no, parameter_code, time, value_ft, value_raw,
-               qualifiers, vertical_datum, quality_status, datum_gate_status,
-               datum_snapshot_sha256, source_content_sha256, source_uri,
-               nwps_observed_category, nwps_forecast_category, nwps_flood_categories,
-               nwps_stage_units, nwps_flow_units, nwps_content_sha256,
-               nwps_source_uri, nwps_retrieved_at
-        FROM public.tsm_gage_observation
-        WHERE vector_id = ANY(CAST(:ids AS BIGINT[]))
-    """), {"ids": matched_ids})).mappings().all()
+    hydrated = (
+        await db.execute(
+            text("""
+                SELECT vector_id, site_no, parameter_code, time, value_ft, value_raw,
+                       vertical_datum, quality_status, datum_gate_status,
+                       datum_snapshot_sha256, source_content_sha256, source_uri,
+                       nwps_observed_category, nwps_forecast_category, nwps_flood_categories,
+                       nwps_stage_units, nwps_flow_units, nwps_content_sha256, nwps_source_uri,
+                       nwps_retrieved_at
+                FROM public.tsm_gage_observation
+                WHERE vector_id = ANY(:ids)
+            """),
+            {"ids": [int(i) for i in matched_ids]},
+        )
+    ).mappings().all()
     by_id = {int(row["vector_id"]): dict(row) for row in hydrated}
-    results = [
-        {"score": score, **by_id[vector_id]}
-        for score, vector_id in zip(score_values, matched_ids)
-        if vector_id in by_id
-    ]
+    results: list[dict[str, Any]] = []
+    for score, vector_id in zip(scores, matched_ids):
+        record = by_id.get(int(vector_id))
+        if record is None:
+            continue
+        record["vector_id"] = str(record["vector_id"])
+        results.append({"score": float(score), **record})
     return {
         "results": results,
-        "candidate_count": int(allowed_ids.size),
+        "candidate_count": len(allowed),
         "returned_count": len(results),
         "index": "turbovec-idmap",
         "calibration_state": str(vector_index.calibration_state),
