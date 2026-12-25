@@ -1115,7 +1115,7 @@ async def calibrate_index(
     rows = (await db.execute(text("""
         SELECT vector_id, embedding_text
         FROM public.tsm_telemetry_vector_outbox
-        WHERE state = 'INDEXED'
+        WHERE state IN ('PENDING','PROCESSING','INDEXED')
         ORDER BY random()
         LIMIT :sample_size
     """), {"sample_size": request.sample_size})).mappings().all()
