@@ -56,7 +56,7 @@ export TSM_TELEMETRY_API_BASE_URL='https://telemetry-api.example.org'
 uvicorn services.telemetry_service.main:app --host 127.0.0.1 --port 8000
 ```
 
-Production Compose is in `deploy/telemetry/compose.yml`; it binds the service only to loopback so Caddy or another authenticated reverse proxy can be the public ingress. Do not expose port 8000 directly to the internet. The ingestion and index-rebuild operations require distinct bearer tokens. Search access must be controlled by the reverse proxy / TSM identity layer.
+Production Compose is in `deploy/telemetry/compose.yml`; it binds the service only to loopback. The TSM Node BFF proxies the allowlisted telemetry routes from the public API origin to this private service using `TSM_TELEMETRY_SERVICE_URL`. Search is read-only and rate-limited; ingestion requires the TSM operator role and a server-side ingest token; index rebuild requires the reviewer role and a separate admin token. Set `TSM_TELEMETRY_REQUIRED=true` in the BFF deployment so `/ready` fails until the private gateway is configured. Do not expose port 8000 directly to the internet.
 
 ## API
 
@@ -72,7 +72,7 @@ Bounding boxes use `[west,south,east,north]` in EPSG:4326. Spatial layer names a
 
 ## Client platforms
 
-The web console uses `tsm-console/src/lib/telemetry-api.ts`. The Capacitor iOS bridge exposes `TSMDataFabric.searchTelemetry()` and reads `TSM_TELEMETRY_API_BASE_URL` from Info.plist. Debug simulator builds default to `http://127.0.0.1:8086`; release builds must set the base URL through the Xcode build setting (do not hardcode a production hostname). The standalone Swift operator core also has a typed `TSMTelemetrySearchClient`. The API is platform-neutral REST and can be consumed by the Swift operator app and future Android/native clients. This repository currently contains a Capacitor iOS target and a Swift Package operator app; it does not contain a React Native JSI or Android application target, so no nonexistent bridge is represented as implemented.
+The web console uses `tsm-console/src/lib/telemetry-api.ts` and the same-origin Node BFF route. The BFF forwards only allowlisted paths to the private FastAPI service, enforces operator/reviewer roles for writes, injects server-only bearer tokens, and rate-limits search. The Capacitor iOS bridge exposes `TSMDataFabric.searchTelemetry()` and reads `TSM_TELEMETRY_API_BASE_URL` from Info.plist. Debug simulator builds default to `http://127.0.0.1:8086`; release builds must set the base URL to the TSM BFF API origin through the Xcode build setting (do not hardcode a production hostname). The standalone Swift operator core has a typed `TSMTelemetrySearchClient`, and the Unreal plugin has an asynchronous HTTP client for the same REST contract. The API is platform-neutral REST and can be consumed by the Swift operator app and future Android/native clients. This repository currently contains a Capacitor iOS target and a Swift Package operator app; it does not contain a React Native JSI or Android application target, so no nonexistent bridge is represented as implemented.
 
 ## Tests
 
