@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import hashlib
 import hmac
 import json
@@ -70,6 +71,10 @@ INDEX_PATH = Path(os.environ.get("TSM_TELEMETRY_INDEX_PATH", "var/telemetry/tele
 EMBEDDING_URL = os.environ.get("TSM_EMBEDDING_URL", "").strip()
 EMBEDDING_MODEL = os.environ.get("TSM_EMBEDDING_MODEL", "").strip()
 EMBEDDING_API_KEY = os.environ.get("TSM_EMBEDDING_API_KEY", "").strip()
+EMBEDDING_CONFIG_SHA256 = (
+    hashlib.sha256(f"{EMBEDDING_URL}|{EMBEDDING_MODEL}|l2-normalized".encode()).hexdigest()
+    if EMBEDDING_URL and EMBEDDING_MODEL else None
+)
 DATABASE_URL = os.environ.get("TSM_DATABASE_URL", "").strip()
 INGEST_TOKEN = os.environ.get("TSM_TELEMETRY_INGEST_TOKEN", "")
 ADMIN_TOKEN = os.environ.get("TSM_TELEMETRY_ADMIN_TOKEN", "")
@@ -116,6 +121,11 @@ class IngestResponse(BaseModel):
     inserted: int
     rejected: int
     reason: str | None = None
+
+
+class CalibrationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sample_size: int = Field(default=1024, ge=1024, le=2048)
 
 
 class TextSearchRequest(BaseModel):
@@ -380,30 +390,39 @@ async def fetch_noaa_gauge_metadata(gauge_id: str) -> dict[str, Any] | None:
     return data
 
 
-async def embed_text(value: str) -> np.ndarray:
+async def embed_text_batch(values: list[str]) -> np.ndarray:
     if not EMBEDDING_URL or not EMBEDDING_MODEL:
         raise RuntimeError("TSM_EMBEDDING_URL and TSM_EMBEDDING_MODEL are required")
     if http_client is None:
         raise RuntimeError("HTTP client is not initialized")
+    if not values or len(values) > 64:
+        raise ValueError("embedding batches must contain between 1 and 64 texts")
     headers = {"Authorization": f"Bearer {EMBEDDING_API_KEY}"} if EMBEDDING_API_KEY else {}
     response = await http_client.post(
         EMBEDDING_URL,
-        json={"model": EMBEDDING_MODEL, "input": [value]},
+        json={"model": EMBEDDING_MODEL, "input": values},
         headers=headers,
     )
     response.raise_for_status()
     body = response.json()
     try:
-        embedding = body["data"][0]["embedding"]
-    except (KeyError, IndexError, TypeError) as exc:
+        items = body["data"]
+        if not isinstance(items, list) or len(items) != len(values):
+            raise ValueError("embedding provider returned an unexpected item count")
+        ordered = sorted(items, key=lambda item: int(item["index"]))
+        vectors = np.asarray([item["embedding"] for item in ordered], dtype=np.float32)
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise ValueError("embedding response must follow the OpenAI embeddings response shape") from exc
-    vector = np.asarray(embedding, dtype=np.float32)
-    if vector.shape != (EXPECTED_DIM,) or not np.isfinite(vector).all():
-        raise ValueError(f"embedding must contain exactly {EXPECTED_DIM} finite float32 values")
-    norm = float(np.linalg.norm(vector))
-    if norm <= 1e-10:
-        raise ValueError("zero-norm embedding is not searchable")
-    return np.ascontiguousarray((vector / norm).reshape(1, EXPECTED_DIM), dtype=np.float32)
+    if vectors.shape != (len(values), EXPECTED_DIM) or not np.isfinite(vectors).all():
+        raise ValueError(f"embeddings must contain exactly {EXPECTED_DIM} finite float32 values per text")
+    norms = np.linalg.norm(vectors, axis=1)
+    if not np.isfinite(norms).all() or np.any(norms <= 1e-10):
+        raise ValueError("zero-norm or non-finite embeddings are not searchable")
+    return np.ascontiguousarray(vectors / norms[:, None], dtype=np.float32)
+
+
+async def embed_text(value: str) -> np.ndarray:
+    return await embed_text_batch([value])
 
 
 async def process_outbox_once(batch_size: int = 32) -> int:
