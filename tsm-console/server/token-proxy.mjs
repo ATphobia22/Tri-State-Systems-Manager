@@ -218,7 +218,9 @@ const server = http.createServer(async (req, res) => {
       } catch (error) {
         return json(res, error.status || 401, { ok: false, code: error.code || 'AUTHENTICATION_REQUIRED', error: error.message }, requestId);
       }
-      if (url.pathname === '/api/ledger/append' || url.pathname === '/api/v1/telemetry/reconcile') {
+      if (url.pathname === '/api/ledger/append' ||
+          url.pathname === '/api/v1/telemetry/reconcile' ||
+          url.pathname === '/api/v1/telemetry/calibrate') {
         try {
           requireRoles(requestAuth, String(process.env.TSM_REVIEWER_ROLE || 'tsm-reviewer'));
         } catch (error) {
@@ -236,8 +238,9 @@ const server = http.createServer(async (req, res) => {
     const telemetrySearchPath = url.pathname === '/api/v1/telemetry/search/text' || url.pathname === '/api/v1/telemetry/search';
     const telemetrySourcesPath = url.pathname === '/api/v1/telemetry/sources';
     const telemetryReconcilePath = url.pathname === '/api/v1/telemetry/reconcile';
+    const telemetryCalibrationPath = url.pathname === '/api/v1/telemetry/calibrate';
     const telemetryIngestPath = /^\/api\/v1\/ingest\/usgs\/[0-9]{8}$/.test(url.pathname);
-    if (telemetrySearchPath || telemetrySourcesPath || telemetryReconcilePath || telemetryIngestPath) {
+    if (telemetrySearchPath || telemetrySourcesPath || telemetryReconcilePath || telemetryCalibrationPath || telemetryIngestPath) {
       if (telemetrySearchPath && req.headers.authorization) {
         try {
           await authenticateRequest(req);
@@ -274,7 +277,7 @@ const server = http.createServer(async (req, res) => {
       if (telemetryIngestPath) {
         authorizationToken = String(process.env.TSM_TELEMETRY_INGEST_TOKEN || '');
         if (!authorizationToken) return json(res, 503, { ok: false, code: 'TELEMETRY_INGEST_TOKEN_NOT_CONFIGURED' }, requestId);
-      } else if (telemetryReconcilePath) {
+      } else if (telemetryReconcilePath || telemetryCalibrationPath) {
         authorizationToken = String(process.env.TSM_TELEMETRY_ADMIN_TOKEN || '');
         if (!authorizationToken) return json(res, 503, { ok: false, code: 'TELEMETRY_ADMIN_TOKEN_NOT_CONFIGURED' }, requestId);
       }
