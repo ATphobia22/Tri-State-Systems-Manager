@@ -781,9 +781,10 @@ async def ready() -> dict[str, Any]:
             database_ready = True
         except Exception:
             database_ready = False
+    embedding_provider_ready = await check_embedding_provider()
     ready_state = (
         database_ready and vector_index is not None and datum_snapshot is not None
-        and datum_snapshot_sha256 is not None and bool(EMBEDDING_URL and EMBEDDING_MODEL)
+        and datum_snapshot_sha256 is not None and embedding_provider_ready
         and bool(INGEST_TOKEN and ADMIN_TOKEN)
     )
     return {
@@ -791,7 +792,9 @@ async def ready() -> dict[str, Any]:
         "database": database_ready,
         "vector_index": vector_index is not None,
         "datum_gate": datum_snapshot is not None and datum_snapshot_sha256 is not None,
-        "embedding_provider": bool(EMBEDDING_URL and EMBEDDING_MODEL),
+        "embedding_provider_configured": bool(EMBEDDING_URL and EMBEDDING_MODEL),
+        "embedding_provider_ready": embedding_provider_ready,
+        "embedding_provider_error": embedding_probe_state["error"],
         "embedding_config_sha256": EMBEDDING_CONFIG_SHA256,
         "calibration_state": str(vector_index.calibration_state) if vector_index is not None else "unavailable",
         "ingest_authorization": bool(INGEST_TOKEN),
