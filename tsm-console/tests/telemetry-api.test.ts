@@ -8,6 +8,7 @@ describe('TSM telemetry API client', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
       results: [], candidate_count: 0, returned_count: 0,
       index: 'turbovec-idmap',
+      calibration_state: 'uncalibrated',
       filtering: 'postgresql-postgis-allowlist-before-vector-search',
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     const result = await searchTelemetry('https://api.example.test', {
@@ -26,7 +27,7 @@ describe('TSM telemetry API client', () => {
   it('requires HTTPS outside localhost', async () => {
     expect(() => searchTelemetry('http://api.example.test', { query: 'stage' })).toThrow(/HTTPS/);
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
-      results: [], candidate_count: 0, returned_count: 0, index: 'turbovec-idmap', filtering: 'sql',
+      results: [], candidate_count: 0, returned_count: 0, index: 'turbovec-idmap', calibration_state: 'uncalibrated', filtering: 'sql',
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     await expect(searchTelemetry('http://localhost:8000', { query: 'stage' })).resolves.toMatchObject({
       candidate_count: 0,
