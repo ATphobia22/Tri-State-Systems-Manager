@@ -14,16 +14,27 @@ bool FTSMTelemetryClient::Configure(const FString& InBaseUrl, const FString& InB
 
     const bool bHttps = Candidate.StartsWith(TEXT("https://"), ESearchCase::IgnoreCase);
     const bool bLocalHttp =
-        Candidate.StartsWith(TEXT("http://localhost"), ESearchCase::IgnoreCase) ||
-        Candidate.StartsWith(TEXT("http://127.0.0.1"), ESearchCase::IgnoreCase) ||
-        Candidate.StartsWith(TEXT("http://[::1]"), ESearchCase::IgnoreCase);
+        Candidate.Equals(TEXT("http://localhost"), ESearchCase::IgnoreCase) ||
+        Candidate.StartsWith(TEXT("http://localhost:"), ESearchCase::IgnoreCase) ||
+        Candidate.Equals(TEXT("http://127.0.0.1"), ESearchCase::IgnoreCase) ||
+        Candidate.StartsWith(TEXT("http://127.0.0.1:"), ESearchCase::IgnoreCase) ||
+        Candidate.Equals(TEXT("http://[::1]"), ESearchCase::IgnoreCase) ||
+        Candidate.StartsWith(TEXT("http://[::1]:"), ESearchCase::IgnoreCase);
+
+    FString HttpsAuthority;
+    if (bHttps)
+    {
+        Candidate.RightChop(8).Split(TEXT("/"), &HttpsAuthority, nullptr);
+    }
 
     if ((!bHttps && !bLocalHttp) ||
+        (bHttps && HttpsAuthority.IsEmpty()) ||
         Candidate.Contains(TEXT("@")) ||
         Candidate.Contains(TEXT("?")) ||
         Candidate.Contains(TEXT("#")) ||
         Candidate.Contains(TEXT("\\n")) ||
         Candidate.Contains(TEXT("\\r")) ||
+        Candidate.Contains(TEXT("\\t")) ||
         Candidate.Contains(TEXT(" ")))
     {
         BaseUrl.Reset();
@@ -193,10 +204,20 @@ void FTSMTelemetryClient::Search(
                 );
                 return;
             }
-            const FString ResponseBody = Response->GetContentAsString();
-            if (ResponseBody.IsEmpty() || ResponseBody.Len() > 4 * 1024 * 1024)
+            const TArray<uint8>& ResponseBytes = Response->GetContent();
+            if (ResponseBytes.IsEmpty() || ResponseBytes.Num() > 4 * 1024 * 1024)
             {
                 (*CompletionRef)(false, TEXT("TSM telemetry API response size is invalid"));
+                return;
+            }
+            const FString ResponseBody = Response->GetContentAsString();
+            TSharedPtr<FJsonObject> ParsedResponse;
+            const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(ResponseBody);
+            if (!FJsonSerializer::Deserialize(Reader, ParsedResponse) ||
+                !ParsedResponse.IsValid() ||
+                !ParsedResponse->HasField(TEXT("results")))
+            {
+                (*CompletionRef)(false, TEXT("TSM telemetry API response does not match the search contract"));
                 return;
             }
             (*CompletionRef)(true, ResponseBody);
