@@ -139,3 +139,38 @@ def test_checked_in_thirteen_station_snapshot_matches_its_sha256_sidecar():
     ]
     assert any(statuses)
     assert not all(statuses)
+
+
+
+def test_text_search_normalizes_query_and_requires_timezone_aware_filters():
+    from pydantic import ValidationError
+    from services.telemetry_service.main import TextSearchRequest
+
+    with pytest.raises(ValidationError):
+        TextSearchRequest(query="stage", since=datetime(2026, 12, 25, 12, 0, 0))
+    request = TextSearchRequest(
+        query="  stage near floodway  ",
+        since=datetime(2026, 12, 25, 12, 0, 0, tzinfo=timezone.utc),
+        until=datetime(2026, 12, 25, 13, 0, 0, tzinfo=timezone.utc),
+        bbox=[-88.0, 37.0, -87.0, 39.0],
+        spatial_layer="idnr_floodways",
+    )
+    assert request.query == "stage near floodway"
+    assert request.since.utcoffset().total_seconds() == 0
+
+
+def test_telemetry_migration_preserves_existing_hypertable_and_gage_height_semantics():
+    from pathlib import Path
+
+    migration = (
+        Path(__file__).resolve().parents[1]
+        / "db"
+        / "timescale"
+        / "20261225_telemetry_semantic_index.sql"
+    ).read_text(encoding="utf-8")
+    assert "create_hypertable(" in migration
+    assert "migrate_data => TRUE" in migration
+    assert "CREATE UNIQUE INDEX IF NOT EXISTS tsm_gage_observation_vector_time_uq" in migration
+    assert "CREATE TABLE IF NOT EXISTS public.tsm_telemetry_vector_outbox" in migration
+    assert "NULL::DOUBLE PRECISION AS water_surface_elevation_navd88_ft" in migration
+    assert "CASE WHEN parameter_code = '00065' THEN value_ft END AS gage_height_ft" in migration
