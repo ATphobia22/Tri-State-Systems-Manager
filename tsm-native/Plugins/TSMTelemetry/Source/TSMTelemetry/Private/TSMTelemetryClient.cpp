@@ -1,10 +1,23 @@
 #include "TSMTelemetryClient.h"
 
 #include "HttpModule.h"
+#include "Internationalization/Regex.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+
+namespace
+{
+    bool IsTimezoneAwareIso8601(const FString& Value, FDateTime& OutDateTime)
+    {
+        static const FRegexPattern Pattern(
+            TEXT("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$")
+        );
+        FRegexMatcher Matcher(Pattern, Value);
+        return Matcher.FindNext() && FDateTime::ParseIso8601(*Value, OutDateTime);
+    }
+}
 
 bool FTSMTelemetryClient::Configure(const FString& InBaseUrl, const FString& InBearerToken)
 {
@@ -118,6 +131,15 @@ bool FTSMTelemetryClient::ValidateOptions(const FTSMTelemetrySearchOptions& Opti
         {
             return false;
         }
+    }
+
+    FDateTime SinceTime;
+    FDateTime UntilTime;
+    if ((!Options.Since.IsEmpty() && !IsTimezoneAwareIso8601(Options.Since, SinceTime)) ||
+        (!Options.Until.IsEmpty() && !IsTimezoneAwareIso8601(Options.Until, UntilTime)) ||
+        (!Options.Since.IsEmpty() && !Options.Until.IsEmpty() && SinceTime > UntilTime))
+    {
+        return false;
     }
 
     if (!Options.SpatialLayer.IsEmpty() &&
