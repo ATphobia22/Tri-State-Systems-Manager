@@ -19,6 +19,7 @@ export type TelemetrySearchResult = {
   value_raw: number;
   vertical_datum: string | null;
   quality_status: string;
+  quality_code: number;
   datum_gate_status: string;
   datum_snapshot_sha256: string;
   source_content_sha256: string;
