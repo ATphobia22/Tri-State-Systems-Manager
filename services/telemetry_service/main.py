@@ -281,8 +281,11 @@ def parse_usgs_payload(payload: dict[str, Any], gauge_id: str) -> list[dict[str,
         expected_unit = "ft" if code == "00065" else "ft3/s"
         if unit != expected_unit:
             continue
-        approval = str(props.get("approval_status") or "").lower()
-        quality = "APPROVED" if approval == "approved" else "PROVISIONAL"
+        approval = str(props.get("approval_status") or "").strip().lower()
+        if approval not in {"approved", "provisional"}:
+            continue
+        quality = approval.upper()
+        quality_code = 1 if approval == "approved" else 2
         qualifiers = props.get("qualifier") or []
         if isinstance(qualifiers, str):
             qualifiers = [qualifiers]
@@ -295,6 +298,7 @@ def parse_usgs_payload(payload: dict[str, Any], gauge_id: str) -> list[dict[str,
             "unit": unit,
             "observed_at": observed_at.astimezone(timezone.utc),
             "quality_status": quality,
+            "quality_code": quality_code,
             "qualifiers": qualifiers,
             "approval_status": props.get("approval_status"),
             "upstream_last_modified": props.get("last_modified"),
@@ -897,7 +901,7 @@ async def ingest_usgs(
         result = await db.execute(text("""
             INSERT INTO public.tsm_gage_observation
                 (time, site_no, parameter_code, value_ft, value_raw, qualifiers, source,
-                 vertical_datum, ingested_at, quality_status, datum_gate_status,
+                 vertical_datum, ingested_at, quality_status, quality_code, datum_gate_status,
                  datum_snapshot_sha256, source_content_sha256, source_uri, station_geom,
                  retrieval_id, nwps_observed_category, nwps_forecast_category,
                  nwps_flood_categories, nwps_stage_units, nwps_flow_units,
@@ -905,7 +909,7 @@ async def ingest_usgs(
             VALUES
                 (:observed_at, :site_no, :parameter_code,
                  CASE WHEN :parameter_code = '00065' THEN :value ELSE NULL END,
-                 :value, :qualifiers, 'usgs', :vertical_datum, now(), :quality_status,
+                 :value, :qualifiers, 'usgs', :vertical_datum, now(), :quality_status, :quality_code,
                  :datum_gate_status, :datum_snapshot_sha256, :source_content_sha256,
                  :source_uri, ST_SetSRID(ST_MakePoint(:station_lon, :station_lat), 4326),
                  gen_random_uuid(), :nwps_observed_category, :nwps_forecast_category,
@@ -933,6 +937,7 @@ async def ingest_usgs(
                 "value": row["value"], "unit": row["unit"],
                 "observed_at": row["observed_at"].isoformat(),
                 "quality_status": row["quality_status"],
+                "quality_code": row["quality_code"],
                 "datum_gate_status": gate["status"],
                 "vertical_datum": row["vertical_datum"],
                 "datum_snapshot_sha256": datum_snapshot_sha256,
@@ -1044,7 +1049,7 @@ async def hybrid_search(
         await db.execute(
             text("""
                 SELECT vector_id, site_no, parameter_code, time, value_ft, value_raw,
-                       vertical_datum, quality_status, datum_gate_status,
+                       vertical_datum, quality_status, quality_code, datum_gate_status,
                        datum_snapshot_sha256, source_content_sha256, source_uri,
                        nwps_observed_category, nwps_forecast_category, nwps_flood_categories,
                        nwps_stage_units, nwps_flow_units, nwps_content_sha256, nwps_source_uri,
