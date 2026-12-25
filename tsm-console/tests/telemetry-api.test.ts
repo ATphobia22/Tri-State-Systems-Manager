@@ -49,3 +49,34 @@ describe('TSM telemetry API client', () => {
       .rejects.toThrow(/database unavailable/);
   });
 });
+
+
+describe('calibrateTelemetryIndex', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sends a bounded representative sample request through the TSM BFF', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({
+        status: 'CALIBRATED',
+        calibration_state: 'calibrated',
+        sample_size: 1024,
+        sample_sha256: 'a'.repeat(64),
+        embedding_model: 'test-1536',
+        embedding_config_sha256: 'b'.repeat(64),
+        indexed_vector_count: 4096,
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+    const result = await calibrateTelemetryIndex('https://api.example.test', 1024);
+    expect(result.calibration_state).toBe('calibrated');
+    const call = fetchMock.mock.calls[0];
+    expect(String(call?.[0])).toBe('https://api.example.test/api/v1/telemetry/calibrate');
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ sample_size: 1024 });
+  });
+
+  it('rejects calibration samples outside the supported range', () => {
+    expect(() => calibrateTelemetryIndex('https://api.example.test', 512)).toThrow(RangeError);
+    expect(() => calibrateTelemetryIndex('https://api.example.test', 4096)).toThrow(RangeError);
+  });
+});
