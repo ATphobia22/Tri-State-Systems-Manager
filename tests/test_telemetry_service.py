@@ -124,3 +124,18 @@ def test_nwps_missing_or_invalid_categories_remain_unavailable():
         "flood": {"categories": {"major": {"stage": "NaN", "flow": 1}}}
     })
     assert result["categories"] == {"major": {"flow": 1.0}}
+
+
+
+def test_checked_in_thirteen_station_snapshot_matches_its_sha256_sidecar():
+    from services.telemetry_service.main import load_datum_snapshot, validate_station_gate
+
+    snapshot, digest = load_datum_snapshot()
+    assert len(snapshot["stations"]) == 13
+    assert len(digest) == 64
+    statuses = [
+        validate_station_gate(station, digest, snapshot["geoid_model"])["verified"]
+        for station in snapshot["stations"]
+    ]
+    assert any(statuses)
+    assert not all(statuses)
