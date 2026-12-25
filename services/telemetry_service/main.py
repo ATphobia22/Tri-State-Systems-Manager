@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import hmac
 import json
 import logging
 import math
@@ -14,7 +15,7 @@ from typing import Any, AsyncIterator
 
 import httpx
 import numpy as np
-from fastapi import Depends, FastAPI, HTTPException, Path as ApiPath, Query, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Path as ApiPath, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -42,6 +43,9 @@ INDEX_PATH = Path(os.environ.get("TSM_TELEMETRY_INDEX_PATH", "var/telemetry/tele
 EMBEDDING_URL = os.environ.get("TSM_EMBEDDING_URL", "").strip()
 EMBEDDING_MODEL = os.environ.get("TSM_EMBEDDING_MODEL", "").strip()
 DATABASE_URL = os.environ.get("TSM_DATABASE_URL", "").strip()
+INGEST_TOKEN = os.environ.get("TSM_TELEMETRY_INGEST_TOKEN", "")
+ADMIN_TOKEN = os.environ.get("TSM_TELEMETRY_ADMIN_TOKEN", "")
+POLL_INTERVAL_SECONDS = int(os.environ.get("TSM_USGS_POLL_INTERVAL_SECONDS", "900"))
 MAX_QUERY_K = 100
 MAX_ALLOWLIST = 50000
 MAX_UPSTREAM_BYTES = 4 * 1024 * 1024
@@ -255,6 +259,26 @@ async def get_db() -> AsyncIterator[AsyncSession]:
         yield session
 
 
+async def require_ingest_authorization(
+    authorization: str | None = Header(default=None),
+) -> None:
+    if not INGEST_TOKEN:
+        raise HTTPException(status_code=503, detail="telemetry ingestion authorization is not configured")
+    expected = "Bearer " + INGEST_TOKEN
+    if not authorization or not hmac.compare_digest(authorization, expected):
+        raise HTTPException(status_code=401, detail="invalid telemetry ingestion authorization")
+
+
+async def require_admin_authorization(
+    authorization: str | None = Header(default=None),
+) -> None:
+    if not ADMIN_TOKEN:
+        raise HTTPException(status_code=503, detail="telemetry administration authorization is not configured")
+    expected = "Bearer " + ADMIN_TOKEN
+    if not authorization or not hmac.compare_digest(authorization, expected):
+        raise HTTPException(status_code=401, detail="invalid telemetry administration authorization")
+
+
 async def fetch_usgs_observations(gauge_id: str) -> dict[str, Any]:
     if http_client is None:
         raise RuntimeError("HTTP client is not initialized")
@@ -319,7 +343,7 @@ async def embed_text(value: str) -> np.ndarray:
 
 
 async def process_outbox_once(batch_size: int = 32) -> int:
-    if SessionFactory is None or vector_index is None or IdMapIndex is None:
+    if SessionFactory is None or vector_index is None or IdMapIndex is None or not EMBEDDING_URL:
         return 0
     processed = 0
     async with SessionFactory() as session:
@@ -398,10 +422,32 @@ async def outbox_worker() -> None:
             pass
 
 
+async def usgs_poll_worker() -> None:
+    if POLL_INTERVAL_SECONDS < 60:
+        return
+    while not worker_stop.is_set():
+        if SessionFactory is not None and datum_snapshot is not None:
+            for station in datum_snapshot.get("stations", []):
+                if worker_stop.is_set():
+                    break
+                gauge_id = str(station.get("site_no", ""))
+                if not re.fullmatch(r"[0-9]{8}", gauge_id):
+                    continue
+                try:
+                    async with SessionFactory() as session:
+                        await ingest_usgs(gauge_id, session)
+                except Exception:
+                    LOG.exception("scheduled USGS poll failed for station=%s", gauge_id)
+        try:
+            await asyncio.wait_for(worker_stop.wait(), timeout=POLL_INTERVAL_SECONDS)
+        except asyncio.TimeoutError:
+            pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global engine, SessionFactory, vector_index, http_client
-    global datum_snapshot, datum_snapshot_sha256, worker_task
+    global datum_snapshot, datum_snapshot_sha256, worker_task, poll_task
     http_client = httpx.AsyncClient(timeout=httpx.Timeout(20.0), follow_redirects=False)
     try:
         datum_snapshot, datum_snapshot_sha256 = load_datum_snapshot()
@@ -433,6 +479,8 @@ async def lifespan(app: FastAPI):
                 vector_index.prepare()
             worker_stop.clear()
             worker_task = asyncio.create_task(outbox_worker(), name="tsm-telemetry-outbox")
+            if datum_snapshot is not None and POLL_INTERVAL_SECONDS >= 60:
+                poll_task = asyncio.create_task(usgs_poll_worker(), name="tsm-usgs-poller")
         except Exception:
             LOG.exception("telemetry service startup dependency check failed")
     yield
@@ -440,6 +488,9 @@ async def lifespan(app: FastAPI):
     if worker_task is not None:
         await worker_task
         worker_task = None
+    if poll_task is not None:
+        await poll_task
+        poll_task = None
     if vector_index is not None and INDEX_PATH.parent.exists():
         async with index_lock:
             vector_index.write(str(INDEX_PATH))
@@ -500,6 +551,7 @@ async def ready() -> dict[str, Any]:
 async def ingest_usgs(
     gauge_id: str = ApiPath(pattern=r"^[0-9]{8}$"),
     db: AsyncSession = Depends(get_db),
+    _: None = Depends(require_ingest_authorization),
 ) -> IngestResponse:
     if datum_snapshot is None or datum_snapshot_sha256 is None:
         raise HTTPException(status_code=503, detail="verified station datum snapshot unavailable")
@@ -723,14 +775,28 @@ async def hybrid_text_search(
 async def reconcile_index(
     db: AsyncSession = Depends(get_db),
     limit: int = Query(default=1000, ge=1, le=10000),
+    rebuild: bool = Query(default=False),
+    _: None = Depends(require_admin_authorization),
 ) -> dict[str, int]:
-    if vector_index is None:
+    global vector_index
+    if vector_index is None or IdMapIndex is None:
         raise HTTPException(status_code=503, detail="TurboVec index is unavailable")
-    await db.execute(text("""
-        UPDATE public.tsm_telemetry_vector_outbox
-        SET state = 'PENDING', next_attempt_at = now(), updated_at = now()
-        WHERE state = 'FAILED'
-    """))
+    if rebuild:
+        async with index_lock:
+            vector_index = IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
+            if INDEX_PATH.exists() and not INDEX_PATH.is_symlink():
+                INDEX_PATH.unlink()
+        await db.execute(text("""
+            UPDATE public.tsm_telemetry_vector_outbox
+            SET state = 'PENDING', attempts = 0, last_error = NULL,
+                next_attempt_at = now(), updated_at = now()
+        """))
+    else:
+        await db.execute(text("""
+            UPDATE public.tsm_telemetry_vector_outbox
+            SET state = 'PENDING', next_attempt_at = now(), updated_at = now()
+            WHERE state = 'FAILED'
+        """))
     await db.commit()
     pending = (await db.execute(text("""
         SELECT count(*) FROM public.tsm_telemetry_vector_outbox
@@ -752,5 +818,6 @@ async def telemetry_sources() -> dict[str, Any]:
             "snapshot_sha256": datum_snapshot_sha256,
             "available": datum_snapshot is not None,
         },
+        "poll_interval_seconds": POLL_INTERVAL_SECONDS,
         "interpretation": "gage height remains station-relative; station reference verification is not a gage-zero conversion",
     }
