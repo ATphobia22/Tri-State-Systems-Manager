@@ -37,6 +37,7 @@ public struct TSMTelemetrySearchResponse: Decodable, Sendable {
     public let candidateCount: Int
     public let returnedCount: Int
     public let index: String
+    public let calibrationState: String
     public let filtering: String
 }
 
