@@ -353,6 +353,13 @@ async def process_outbox_once(batch_size: int = 32) -> int:
                         updated_at = now()
                     WHERE vector_id = :vector_id
                 """), {"vector_id": vector_id})
+                await session.execute(text("""
+                    UPDATE public.tsm_telemetry_index_metadata
+                    SET indexed_vector_count = (
+                        SELECT count(*) FROM public.tsm_telemetry_vector_outbox WHERE state = 'INDEXED'
+                    ), updated_at = now()
+                    WHERE index_name = 'gage-observations'
+                """))
                 await session.commit()
             processed += 1
         except Exception as exc:
@@ -400,6 +407,13 @@ async def lifespan(app: FastAPI):
         try:
             async with engine.connect() as connection:
                 await connection.execute(text("SELECT 1"))
+            metadata = (await connection.execute(text("""
+                SELECT dimension, bit_width
+                FROM public.tsm_telemetry_index_metadata
+                WHERE index_name = 'gage-observations'
+            """))).first()
+            if metadata is None or int(metadata[0]) != EXPECTED_DIM or int(metadata[1]) != BIT_WIDTH:
+                raise RuntimeError("database TurboVec index metadata does not match service configuration")
             if IdMapIndex is not None:
                 INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
                 vector_index = (
@@ -407,6 +421,8 @@ async def lifespan(app: FastAPI):
                     if INDEX_PATH.is_file()
                     else IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
                 )
+                if vector_index.dim != EXPECTED_DIM or vector_index.bit_width != BIT_WIDTH:
+                    raise RuntimeError("persisted TurboVec index dimensions or bit width do not match configuration")
                 vector_index.prepare()
             worker_stop.clear()
             worker_task = asyncio.create_task(outbox_worker(), name="tsm-telemetry-outbox")
@@ -456,7 +472,10 @@ async def ready() -> dict[str, Any]:
             database_ready = True
         except Exception:
             database_ready = False
-    ready_state = database_ready and vector_index is not None and datum_snapshot is not None
+    ready_state = (
+        database_ready and vector_index is not None and datum_snapshot is not None
+        and datum_snapshot_sha256 is not None and bool(EMBEDDING_URL)
+    )
     return {
         "status": "ready" if ready_state else "not_ready",
         "database": database_ready,
@@ -598,6 +617,8 @@ async def hybrid_search(
     where = [
         "datum_gate_status = 'VERIFIED_NAVD88_STATION_REFERENCE'",
         "quality_status IN ('APPROVED','PROVISIONAL')",
+        "EXISTS (SELECT 1 FROM public.tsm_telemetry_vector_outbox AS indexed "
+        "WHERE indexed.vector_id = telemetry.vector_id AND indexed.state = 'INDEXED')",
     ]
     params: dict[str, Any] = {"limit": request.max_candidates}
     if request.gauge_id:
@@ -615,18 +636,22 @@ async def hybrid_search(
     if request.spatial_layer:
         layer = request.spatial_layer
         column_result = await db.execute(text("""
-            SELECT f_geometry_column
+            SELECT f_geometry_column, srid
             FROM public.geometry_columns
             WHERE f_table_schema = 'public' AND f_table_name = :table_name
             ORDER BY f_geometry_column
             LIMIT 1
         """), {"table_name": layer})
-        geometry_column = column_result.scalar_one_or_none()
-        if not geometry_column or not SAFE_SQL_IDENTIFIER.fullmatch(str(geometry_column)):
-            raise HTTPException(status_code=422, detail=f"spatial layer {layer} is unavailable or has no safe geometry column")
+        geometry_metadata = column_result.first()
+        geometry_column = geometry_metadata[0] if geometry_metadata else None
+        layer_srid = int(geometry_metadata[1]) if geometry_metadata else 0
+        if (not geometry_column or not SAFE_SQL_IDENTIFIER.fullmatch(str(geometry_column))
+                or layer_srid <= 0):
+            raise HTTPException(status_code=422, detail=f"spatial layer {layer} is unavailable or has no known SRID")
         where.append(
             f"EXISTS (SELECT 1 FROM public.{layer} AS spatial "
-            f"WHERE ST_Intersects(spatial.{geometry_column}, telemetry.station_geom))"
+            f"WHERE ST_Intersects(spatial.{geometry_column}, "
+            f"ST_Transform(telemetry.station_geom, {layer_srid})))"
         )
     candidates = (await db.execute(text(f"""
         SELECT vector_id
