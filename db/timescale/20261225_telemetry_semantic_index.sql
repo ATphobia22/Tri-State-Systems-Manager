@@ -19,7 +19,10 @@ ALTER TABLE public.tsm_gage_observation
     ADD COLUMN IF NOT EXISTS nwps_forecast_category TEXT,
     ADD COLUMN IF NOT EXISTS nwps_flood_categories JSONB,
     ADD COLUMN IF NOT EXISTS nwps_stage_units TEXT,
-    ADD COLUMN IF NOT EXISTS nwps_flow_units TEXT;
+    ADD COLUMN IF NOT EXISTS nwps_flow_units TEXT,
+    ADD COLUMN IF NOT EXISTS nwps_content_sha256 CHAR(64),
+    ADD COLUMN IF NOT EXISTS nwps_source_uri TEXT,
+    ADD COLUMN IF NOT EXISTS nwps_retrieved_at TIMESTAMPTZ;
 
 ALTER TABLE public.tsm_gage_observation
     ALTER COLUMN vector_id SET DEFAULT nextval('public.tsm_gage_observation_vector_id_seq');
@@ -106,7 +109,9 @@ BEGIN
                    CASE WHEN parameter_code = '00060' THEN value_raw END AS discharge_cfs,
                    parameter_code, value_raw, quality_status, datum_gate_status,
                    datum_snapshot_sha256, source_content_sha256, station_geom,
-                   nwps_observed_category, nwps_forecast_category, nwps_flood_categories
+                   nwps_observed_category, nwps_forecast_category, nwps_flood_categories,
+                   nwps_stage_units, nwps_flow_units, nwps_content_sha256,
+                   nwps_source_uri, nwps_retrieved_at
             FROM public.tsm_gage_observation
         $view$;
     END IF;
