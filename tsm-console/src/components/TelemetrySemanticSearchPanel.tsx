@@ -26,6 +26,8 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
   const [query, setQuery] = useState('');
   const [gaugeId, setGaugeId] = useState('');
   const [bboxText, setBboxText] = useState('');
+  const [since, setSince] = useState('');
+  const [until, setUntil] = useState('');
   const [spatialLayer, setSpatialLayer] = useState<SpatialLayer>('');
   const [response, setResponse] = useState<TelemetrySearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +44,8 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
         query,
         gauge_id: gaugeId.trim() || undefined,
         bbox: parseBoundingBox(bboxText),
+        since: since ? new Date(since).toISOString() : undefined,
+        until: until ? new Date(until).toISOString() : undefined,
         spatial_layer: spatialLayer || undefined,
         k: 32,
         max_candidates: 50000,
@@ -99,6 +103,24 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
             <option value="idnr_floodways">IDNR floodways</option>
             <option value="parcels">Parcels</option>
           </select>
+        </label>
+        <label style={{ display: 'grid', gap: 5, fontWeight: 600 }}>
+          Since (local time)
+          <input
+            type="datetime-local"
+            value={since}
+            onChange={(event) => setSince(event.currentTarget.value)}
+            style={{ minHeight: 42, border: '1px solid #94a3b8', borderRadius: 7, padding: '8px 10px' }}
+          />
+        </label>
+        <label style={{ display: 'grid', gap: 5, fontWeight: 600 }}>
+          Until (local time)
+          <input
+            type="datetime-local"
+            value={until}
+            onChange={(event) => setUntil(event.currentTarget.value)}
+            style={{ minHeight: 42, border: '1px solid #94a3b8', borderRadius: 7, padding: '8px 10px' }}
+          />
         </label>
         <label style={{ display: 'grid', gap: 5, gridColumn: '1 / -1', fontWeight: 600 }}>
           WGS84 bounding box (optional)
