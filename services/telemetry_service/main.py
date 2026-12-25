@@ -781,7 +781,10 @@ async def ready() -> dict[str, Any]:
             database_ready = True
         except Exception:
             database_ready = False
-    embedding_provider_ready = await check_embedding_provider()
+    embedding_provider_ready = (
+        await check_embedding_provider()
+        if database_ready and vector_index is not None else False
+    )
     ready_state = (
         database_ready and vector_index is not None and datum_snapshot is not None
         and datum_snapshot_sha256 is not None and embedding_provider_ready
