@@ -83,6 +83,7 @@ async function requestJson<T>(url: URL, init: RequestInit): Promise<T> {
     ...init,
     cache: 'no-store',
     credentials: 'include',
+    redirect: 'error',
     headers,
   });
   const body = await response.json().catch(() => null) as unknown;
