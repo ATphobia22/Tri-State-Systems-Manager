@@ -791,6 +791,10 @@ async def ready() -> dict[str, Any]:
         "vector_index": vector_index is not None,
         "datum_gate": datum_snapshot is not None and datum_snapshot_sha256 is not None,
         "embedding_provider": bool(EMBEDDING_URL and EMBEDDING_MODEL),
+        "embedding_config_sha256": EMBEDDING_CONFIG_SHA256,
+        "calibration_state": str(vector_index.calibration_state) if vector_index is not None else "unavailable",
+        "ingest_authorization": bool(INGEST_TOKEN),
+        "admin_authorization": bool(ADMIN_TOKEN),
     }
 
 
@@ -987,7 +991,12 @@ async def hybrid_search(
         [validate_vector_id(int(value)) for value in candidates], dtype=np.uint64
     )
     if allowed_ids.size == 0:
-        return {"results": [], "candidate_count": 0, "index": "turbovec-idmap"}
+        return {
+            "results": [],
+            "candidate_count": 0,
+            "index": "turbovec-idmap",
+            "calibration_state": str(vector_index.calibration_state),
+        }
     async with index_lock:
         try:
             scores, ids = vector_index.search(query, k=request.k, allowlist=allowed_ids)
@@ -1016,6 +1025,7 @@ async def hybrid_search(
         "candidate_count": int(allowed_ids.size),
         "returned_count": len(results),
         "index": "turbovec-idmap",
+        "calibration_state": str(vector_index.calibration_state),
         "filtering": "postgresql-postgis-allowlist-before-vector-search",
     }
 
@@ -1090,6 +1100,115 @@ async def reconcile_index(
     return {"pending_before": int(pending), "processed": processed}
 
 
+@app.post("/api/v1/telemetry/calibrate")
+async def calibrate_index(
+    request: CalibrationRequest,
+    db: AsyncSession = Depends(get_db),
+    _: None = Depends(require_admin_authorization),
+) -> dict[str, Any]:
+    global vector_index
+    if vector_index is None or IdMapIndex is None:
+        raise HTTPException(status_code=503, detail="TurboVec index is unavailable")
+    if EMBEDDING_CONFIG_SHA256 is None:
+        raise HTTPException(status_code=503, detail="embedding model and endpoint must be configured before calibration")
+
+    rows = (await db.execute(text("""
+        SELECT vector_id, embedding_text
+        FROM public.tsm_telemetry_vector_outbox
+        WHERE state = 'INDEXED'
+        ORDER BY random()
+        LIMIT :sample_size
+    """), {"sample_size": request.sample_size})).mappings().all()
+    if len(rows) < request.sample_size:
+        raise HTTPException(
+            status_code=409,
+            detail=f"calibration requires {request.sample_size} indexed observations; only {len(rows)} are available",
+        )
+
+    sample_chunks: list[np.ndarray] = []
+    try:
+        for offset in range(0, request.sample_size, 64):
+            batch = rows[offset:offset + 64]
+            sample_chunks.append(await embed_text_batch([str(row["embedding_text"]) for row in batch]))
+        sample_vectors = np.ascontiguousarray(np.vstack(sample_chunks), dtype=np.float32)
+        if sample_vectors.shape != (request.sample_size, EXPECTED_DIM) or not np.isfinite(sample_vectors).all():
+            raise ValueError("calibration sample does not match the canonical embedding contract")
+        sample_digest = hashlib.sha256()
+        for row in rows:
+            sample_digest.update(int(row["vector_id"]).to_bytes(8, byteorder="big", signed=False))
+        sample_digest.update(sample_vectors.tobytes(order="C"))
+        sample_sha256 = sample_digest.hexdigest()
+    except (httpx.HTTPError, ValueError, OverflowError) as exc:
+        raise HTTPException(status_code=502, detail=f"could not prepare a representative calibration sample: {exc}") from exc
+
+    await db.execute(text("""
+        UPDATE public.tsm_telemetry_index_metadata
+        SET calibration_state = 'calibrating',
+            calibration_sample_size = :sample_size,
+            calibration_sample_sha256 = :sample_sha256,
+            calibrated_at = NULL,
+            embedding_model = :embedding_model,
+            embedding_config_sha256 = :embedding_hash,
+            updated_at = now()
+        WHERE index_name = 'gage-observations'
+    """), {
+        "sample_size": request.sample_size,
+        "sample_sha256": sample_sha256,
+        "embedding_model": EMBEDDING_MODEL,
+        "embedding_hash": EMBEDDING_CONFIG_SHA256,
+    })
+    await db.commit()
+
+    index_committed = False
+    try:
+        assert_safe_index_path()
+        async with index_lock:
+            candidate_index = await asyncio.to_thread(copy.deepcopy, vector_index)
+            await asyncio.to_thread(candidate_index.calibrate, sample_vectors)
+            await asyncio.to_thread(candidate_index.write, str(INDEX_PATH))
+            vector_index = candidate_index
+            index_committed = True
+        await db.execute(text("""
+            UPDATE public.tsm_telemetry_index_metadata
+            SET calibration_state = 'calibrated',
+                calibrated_at = now(),
+                updated_at = now()
+            WHERE index_name = 'gage-observations'
+        """))
+        await db.commit()
+    except Exception as exc:
+        await db.rollback()
+        if not index_committed:
+            try:
+                await db.execute(text("""
+                    UPDATE public.tsm_telemetry_index_metadata
+                    SET calibration_state = 'uncalibrated',
+                        calibration_sample_size = NULL,
+                        calibration_sample_sha256 = NULL,
+                        calibrated_at = NULL,
+                        updated_at = now()
+                    WHERE index_name = 'gage-observations'
+                """))
+                await db.commit()
+            except Exception:
+                await db.rollback()
+                LOG.exception("could not reset calibration metadata after failed calibration")
+            LOG.exception("TurboVec calibration failed; the active index was not replaced")
+            raise HTTPException(status_code=500, detail="TurboVec calibration failed; the previous index remains active") from exc
+        LOG.exception("calibrated index was persisted but metadata commit failed; startup reconciliation will finish the record")
+        raise HTTPException(status_code=503, detail="calibrated index is durable; restart the telemetry service to reconcile metadata") from exc
+
+    return {
+        "status": "CALIBRATED",
+        "calibration_state": str(vector_index.calibration_state),
+        "sample_size": request.sample_size,
+        "sample_sha256": sample_sha256,
+        "embedding_model": EMBEDDING_MODEL,
+        "embedding_config_sha256": EMBEDDING_CONFIG_SHA256,
+        "indexed_vector_count": len(vector_index),
+    }
+
+
 @app.get("/api/v1/telemetry/sources")
 async def telemetry_sources() -> dict[str, Any]:
     return {
@@ -1103,5 +1222,14 @@ async def telemetry_sources() -> dict[str, Any]:
             "available": datum_snapshot is not None,
         },
         "poll_interval_seconds": POLL_INTERVAL_SECONDS,
+        "semantic_index": {
+            "engine": "turbovec-IdMapIndex",
+            "dimension": EXPECTED_DIM,
+            "bit_width": BIT_WIDTH,
+            "calibration_state": str(vector_index.calibration_state) if vector_index is not None else "unavailable",
+            "embedding_model": EMBEDDING_MODEL or None,
+            "embedding_config_sha256": EMBEDDING_CONFIG_SHA256,
+            "calibration_policy": "explicit representative-sample calibration; uncalibrated TurboQuant remains fully functional",
+        },
         "interpretation": "gage height remains station-relative; station reference verification is not a gage-zero conversion",
     }
