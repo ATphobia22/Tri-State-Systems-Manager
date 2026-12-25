@@ -10,7 +10,7 @@ public struct TSMTelemetryFloodThreshold: Codable, Sendable {
 
 public struct TSMTelemetrySearchResult: Decodable, Sendable {
     public let score: Double
-    public let vectorId: Int64
+    public let vectorId: String
     public let siteNo: String
     public let parameterCode: String
     public let time: Date
