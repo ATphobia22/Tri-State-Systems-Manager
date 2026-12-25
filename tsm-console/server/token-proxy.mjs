@@ -136,8 +136,15 @@ const routeLimiters = [
   ['/api/storage/providers', storageProvidersLimiter],
   ['/api/storage/list', storageListLimiter],
   ['/api/storage/copy', storageCopyLimiter],
+  ['/api/v1/telemetry/search/text', telemetrySearchLimiter],
+  ['/api/v1/telemetry/search', telemetrySearchLimiter],
+  ['/api/v1/telemetry/sources', telemetrySearchLimiter],
+  ['/api/v1/telemetry/reconcile', telemetryAdminLimiter],
 ];
-setInterval(() => { for (const [, limiter] of routeLimiters) limiter.prune(); }, 60_000).unref();
+setInterval(() => {
+  for (const [, limiter] of routeLimiters) limiter.prune();
+  telemetryIngestLimiter.prune();
+}, 60_000).unref();
 
 function checkRouteRateLimit(req, res, requestId) {
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
@@ -229,6 +236,13 @@ const server = http.createServer(async (req, res) => {
     const telemetryReconcilePath = url.pathname === '/api/v1/telemetry/reconcile';
     const telemetryIngestPath = /^\/api\/v1\/ingest\/usgs\/[0-9]{8}$/.test(url.pathname);
     if (telemetrySearchPath || telemetrySourcesPath || telemetryReconcilePath || telemetryIngestPath) {
+      if (telemetrySearchPath && req.headers.authorization) {
+        try {
+          await authenticateRequest(req);
+        } catch (error) {
+          return json(res, error.status || 401, { ok: false, code: error.code || 'AUTHENTICATION_REQUIRED', error: error.message }, requestId);
+        }
+      }
       const expectedMethod = telemetrySourcesPath ? 'GET' : 'POST';
       if (req.method !== expectedMethod) {
         res.setHeader('Allow', expectedMethod + ', OPTIONS');
