@@ -777,7 +777,7 @@ async def ready() -> JSONResponse:
     if engine is not None:
         try:
             async with engine.connect() as connection:
-                await connection.execute(text("SELECT 1"))
+                await asyncio.wait_for(connection.execute(text("SELECT 1")), timeout=5.0)
             database_ready = True
         except Exception:
             database_ready = False
