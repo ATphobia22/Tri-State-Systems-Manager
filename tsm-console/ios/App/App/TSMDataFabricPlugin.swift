@@ -84,7 +84,8 @@ private final class TSMTelemetrySearchClient {
         let localDevelopment = scheme == "http" &&
             (host == "localhost" || host == "127.0.0.1" || host == "::1")
         guard scheme == "https" || localDevelopment,
-              base.user == nil, base.password == nil, base.query == nil, base.fragment == nil else {
+              base.user == nil, base.password == nil, base.query == nil, base.fragment == nil,
+              base.path.isEmpty || base.path == "/" else {
             throw NSError(domain: "TSMTelemetry", code: 2,
                           userInfo: [NSLocalizedDescriptionKey: "Telemetry API must use HTTPS and contain no embedded credentials"])
         }
