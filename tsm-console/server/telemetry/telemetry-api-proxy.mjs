@@ -76,7 +76,7 @@ export async function fetchTelemetryUpstream({
 export async function probeTelemetryService({
   serviceOrigin,
   fetchImpl = globalThis.fetch,
-  timeoutMs = 20_000,
+  timeoutMs = 25_000,
 }) {
   if (!serviceOrigin) return { ready: false, status: 0, payload: null };
   const response = await fetchImpl(new URL("/ready", serviceOrigin), {
