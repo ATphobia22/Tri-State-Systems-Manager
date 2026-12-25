@@ -8,14 +8,19 @@ import logging
 import math
 import os
 import re
+import time
+import uuid
+from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, AsyncIterator
+from urllib.parse import urlsplit
 
 import httpx
 import numpy as np
-from fastapi import Depends, FastAPI, Header, HTTPException, Path as ApiPath, Query, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Path as ApiPath, Query, Request, Response, status
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -25,7 +30,29 @@ try:
 except ImportError:
     IdMapIndex = None  # type: ignore[assignment,misc]
 
+class JsonLogFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        payload: dict[str, Any] = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        for field in ("request_id", "method", "route", "status_code", "duration_ms", "gauge_id", "vector_id"):
+            if hasattr(record, field):
+                payload[field] = getattr(record, field)
+        if record.exc_info:
+            payload["exception"] = self.formatException(record.exc_info)
+        return json.dumps(payload, sort_keys=True, default=str)
+
+
+logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
+for _handler in logging.getLogger().handlers:
+    _handler.setFormatter(JsonLogFormatter())
+
 LOG = logging.getLogger("tsm.telemetry")
+REQUEST_METRICS: dict[tuple[str, str, int], int] = defaultdict(int)
+REQUEST_DURATION_SECONDS: dict[tuple[str, str], float] = defaultdict(float)
 ROOT = Path(os.environ.get("TSM_REPO_ROOT", Path(__file__).resolve().parents[2]))
 DATUM_SNAPSHOT = Path(os.environ.get(
     "TSM_DATUM_SNAPSHOT", ROOT / "data/geodesy/tristate-station-datums-verified.json"
@@ -42,6 +69,7 @@ BIT_WIDTH = 4
 INDEX_PATH = Path(os.environ.get("TSM_TELEMETRY_INDEX_PATH", "var/telemetry/telemetry.tvim"))
 EMBEDDING_URL = os.environ.get("TSM_EMBEDDING_URL", "").strip()
 EMBEDDING_MODEL = os.environ.get("TSM_EMBEDDING_MODEL", "").strip()
+EMBEDDING_API_KEY = os.environ.get("TSM_EMBEDDING_API_KEY", "").strip()
 DATABASE_URL = os.environ.get("TSM_DATABASE_URL", "").strip()
 INGEST_TOKEN = os.environ.get("TSM_TELEMETRY_INGEST_TOKEN", "")
 ADMIN_TOKEN = os.environ.get("TSM_TELEMETRY_ADMIN_TOKEN", "")
@@ -100,6 +128,14 @@ class TextSearchRequest(BaseModel):
     spatial_layer: str | None = Field(default=None, pattern=r"^(idnr_floodways|parcels)$")
     k: int = Field(default=32, ge=1, le=MAX_QUERY_K)
     max_candidates: int = Field(default=MAX_ALLOWLIST, ge=1, le=MAX_ALLOWLIST)
+
+    @field_validator("query")
+    @classmethod
+    def normalize_query(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("query must contain non-whitespace characters")
+        return normalized
 
     @field_validator("since", "until")
     @classmethod
@@ -184,8 +220,9 @@ def load_datum_snapshot() -> tuple[dict[str, Any], str]:
             or len(stations) != 13 or snapshot.get("geoid_model") != EXPECTED_GEOID):
         raise RuntimeError("station datum snapshot contract mismatch")
     station_ids = [item.get("site_no") for item in stations if isinstance(item, dict)]
-    if len(station_ids) != 13 or len(set(station_ids)) != 13:
-        raise RuntimeError("station datum snapshot contains missing or duplicate station IDs")
+    if (len(station_ids) != 13 or len(set(station_ids)) != 13
+            or any(not isinstance(site_no, str) or not re.fullmatch(r"[0-9]{8}", site_no) for site_no in station_ids)):
+        raise RuntimeError("station datum snapshot contains missing, invalid, or duplicate station IDs")
     if snapshot.get("vertical_datum_target") != EXPECTED_VERTICAL_DATUM:
         raise RuntimeError("station datum target mismatch")
     return snapshot, actual
@@ -342,13 +379,15 @@ async def fetch_noaa_gauge_metadata(gauge_id: str) -> dict[str, Any] | None:
 
 
 async def embed_text(value: str) -> np.ndarray:
-    if not EMBEDDING_URL:
-        raise RuntimeError("TSM_EMBEDDING_URL is not configured")
+    if not EMBEDDING_URL or not EMBEDDING_MODEL:
+        raise RuntimeError("TSM_EMBEDDING_URL and TSM_EMBEDDING_MODEL are required")
     if http_client is None:
         raise RuntimeError("HTTP client is not initialized")
+    headers = {"Authorization": f"Bearer {EMBEDDING_API_KEY}"} if EMBEDDING_API_KEY else {}
     response = await http_client.post(
         EMBEDDING_URL,
         json={"model": EMBEDDING_MODEL, "input": [value]},
+        headers=headers,
     )
     response.raise_for_status()
     body = response.json()
@@ -449,10 +488,13 @@ async def usgs_poll_worker() -> None:
     if POLL_INTERVAL_SECONDS < 60:
         return
     while not worker_stop.is_set():
-        if SessionFactory is not None and datum_snapshot is not None:
+        if SessionFactory is not None and datum_snapshot is not None and datum_snapshot_sha256 is not None:
             for station in datum_snapshot.get("stations", []):
                 if worker_stop.is_set():
                     break
+                gate = validate_station_gate(station, datum_snapshot_sha256, datum_snapshot.get("geoid_model", ""))
+                if not gate["verified"]:
+                    continue
                 gauge_id = str(station.get("site_no", ""))
                 if not re.fullmatch(r"[0-9]{8}", gauge_id):
                     continue
@@ -478,7 +520,21 @@ async def lifespan(app: FastAPI):
         LOG.exception("datum gate snapshot unavailable; all gauge ingestion is blocked")
         datum_snapshot, datum_snapshot_sha256 = None, None
     if DATABASE_URL:
-        engine = create_async_engine(DATABASE_URL, pool_pre_ping=True, pool_size=5, max_overflow=10)
+        parsed_database_url = urlsplit(DATABASE_URL)
+        if parsed_database_url.scheme == "postgresql":
+            database_url = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+        elif parsed_database_url.scheme == "postgres":
+            database_url = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+        elif parsed_database_url.scheme == "postgresql+asyncpg":
+            database_url = DATABASE_URL
+        else:
+            raise RuntimeError("TSM_DATABASE_URL must use PostgreSQL with the asyncpg driver")
+        if EMBEDDING_URL:
+            parsed_embedding_url = urlsplit(EMBEDDING_URL)
+            local_embedding = parsed_embedding_url.scheme == "http" and parsed_embedding_url.hostname in {"localhost", "127.0.0.1", "::1"}
+            if (parsed_embedding_url.scheme != "https" and not local_embedding) or parsed_embedding_url.username or parsed_embedding_url.password or parsed_embedding_url.query or parsed_embedding_url.fragment:
+                raise RuntimeError("TSM_EMBEDDING_URL must use HTTPS (or localhost) without URL credentials or query parameters")
+        engine = create_async_engine(database_url, pool_pre_ping=True, pool_size=5, max_overflow=10)
         SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
         try:
             async with engine.connect() as connection:
@@ -564,9 +620,54 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def request_observability(request: Request, call_next: Any) -> Response:
+    supplied_id = request.headers.get("x-request-id", "")
+    request_id = supplied_id if re.fullmatch(r"[A-Za-z0-9._-]{1,64}", supplied_id) else uuid.uuid4().hex
+    request.state.request_id = request_id
+    started = time.perf_counter()
+    response = await call_next(request)
+    duration = time.perf_counter() - started
+    route = getattr(request.scope.get("route"), "path", request.url.path)
+    key = (request.method, route)
+    REQUEST_METRICS[(request.method, route, response.status_code)] += 1
+    REQUEST_DURATION_SECONDS[key] += duration
+    response.headers["X-Request-ID"] = request_id
+    LOG.info(
+        "http_request",
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "route": route,
+            "status_code": response.status_code,
+            "duration_ms": round(duration * 1000, 3),
+        },
+    )
+    return response
+
+
+@app.get("/metrics", response_class=PlainTextResponse)
+async def metrics() -> str:
+    lines = [
+        "# HELP tsm_http_requests_total HTTP requests handled by the telemetry service.",
+        "# TYPE tsm_http_requests_total counter",
+    ]
+    for (method, route, code), count in sorted(REQUEST_METRICS.items()):
+        safe_route = route.replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(f'tsm_http_requests_total{{method="{method}",route="{safe_route}",status="{code}"}} {count}')
+    lines.extend([
+        "# HELP tsm_http_request_duration_seconds_sum Total request duration by route.",
+        "# TYPE tsm_http_request_duration_seconds_sum counter",
+    ])
+    for (method, route), duration in sorted(REQUEST_DURATION_SECONDS.items()):
+        safe_route = route.replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(f'tsm_http_request_duration_seconds_sum{{method="{method}",route="{safe_route}"}} {duration:.9f}')
+    return "\n".join(lines) + "\n"
+
+
 @app.get("/health")
 async def health() -> dict[str, Any]:
-    return {"service": "tsm-telemetry-service", "status": "ok", "blocks_system": False}
+    return {"service": "tsm-telemetry-service", "status": "ok"}
 
 
 @app.get("/ready")
@@ -581,14 +682,14 @@ async def ready() -> dict[str, Any]:
             database_ready = False
     ready_state = (
         database_ready and vector_index is not None and datum_snapshot is not None
-        and datum_snapshot_sha256 is not None and bool(EMBEDDING_URL)
+        and datum_snapshot_sha256 is not None and bool(EMBEDDING_URL and EMBEDDING_MODEL)
     )
     return {
         "status": "ready" if ready_state else "not_ready",
         "database": database_ready,
         "vector_index": vector_index is not None,
         "datum_gate": datum_snapshot is not None and datum_snapshot_sha256 is not None,
-        "embedding_provider": bool(EMBEDDING_URL),
+        "embedding_provider": bool(EMBEDDING_URL and EMBEDDING_MODEL),
     }
 
 
