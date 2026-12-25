@@ -311,7 +311,7 @@ def parse_usgs_payload(payload: dict[str, Any], gauge_id: str) -> list[dict[str,
 
 def build_observation_text(row: dict[str, Any]) -> str:
     label = "gage height" if row["parameter_code"] == "00065" else "discharge"
-    datum = row.get("vertical_datum") or "GAGE_DATUM"
+    datum = row.get("vertical_datum") or ("GAGE_DATUM" if row["parameter_code"] == "00065" else "NOT_APPLICABLE")
     warning = (
         "not a NAVD88 water-surface elevation"
         if row["parameter_code"] == "00065"
@@ -414,7 +414,10 @@ async def embed_text_batch(values: list[str]) -> np.ndarray:
         items = body["data"]
         if not isinstance(items, list) or len(items) != len(values):
             raise ValueError("embedding provider returned an unexpected item count")
-        ordered = sorted(items, key=lambda item: int(item["index"]))
+        indices = [int(item["index"]) for item in items]
+        if sorted(indices) != list(range(len(values))):
+            raise ValueError("embedding response indices must be unique and contiguous")
+        ordered = [item for _, item in sorted(zip(indices, items), key=lambda pair: pair[0])]
         vectors = np.asarray([item["embedding"] for item in ordered], dtype=np.float32)
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise ValueError("embedding response must follow the OpenAI embeddings response shape") from exc
@@ -803,8 +806,10 @@ async def ready() -> JSONResponse:
     database_ready = False
     if engine is not None:
         try:
-            async with engine.connect() as connection:
-                await asyncio.wait_for(connection.execute(text("SELECT 1")), timeout=5.0)
+            async def ping_database() -> None:
+                async with engine.connect() as connection:
+                    await connection.execute(text("SELECT 1"))
+            await asyncio.wait_for(ping_database(), timeout=5.0)
             database_ready = True
         except Exception:
             database_ready = False
