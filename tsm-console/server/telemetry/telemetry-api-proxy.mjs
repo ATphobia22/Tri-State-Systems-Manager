@@ -18,7 +18,7 @@ export function resolveTelemetryServiceOrigin(rawValue = "") {
   }
   const host = parsed.hostname.toLowerCase();
   const localHttp = parsed.protocol === "http:" && [
-    "localhost", "127.0.0.1", "::1", "telemetry-api",
+    "localhost", "127.0.0.1", "::1", "[::1]", "telemetry-api",
   ].includes(host);
   const privateHttp = parsed.protocol === "http:" && (
     host.endsWith(".internal") || host.endsWith(".local") || host.endsWith(".svc")
