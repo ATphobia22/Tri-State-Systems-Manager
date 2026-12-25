@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   fetchTelemetryUpstream,
+  probeTelemetryService,
   resolveTelemetryServiceOrigin,
 } from '../server/telemetry/telemetry-api-proxy.mjs';
 
@@ -51,4 +52,22 @@ test('telemetry proxy rejects arbitrary paths and method mismatches', async () =
     method: 'POST',
     fetchImpl: async () => { throw new Error('must not be called'); },
   }), /method is not allowed/);
+});
+
+
+test('telemetry readiness probe requires an HTTP 200 payload with ready=true', async () => {
+  const ready = await probeTelemetryService({
+    serviceOrigin: 'http://127.0.0.1:8086',
+    fetchImpl: async (url, init) => {
+      assert.equal(String(url), 'http://127.0.0.1:8086/ready');
+      assert.equal(init.method, 'GET');
+      return new Response(JSON.stringify({ ready: true }), { status: 200 });
+    },
+  });
+  assert.equal(ready.ready, true);
+  const notReady = await probeTelemetryService({
+    serviceOrigin: 'http://127.0.0.1:8086',
+    fetchImpl: async () => new Response(JSON.stringify({ ready: false }), { status: 503 }),
+  });
+  assert.equal(notReady.ready, false);
 });
