@@ -364,7 +364,7 @@ async def fetch_noaa_gauge_metadata(gauge_id: str) -> dict[str, Any] | None:
         return None
     snapshot_station = station_record(datum_snapshot or {}, gauge_id)
     lid = (snapshot_station or {}).get("nwps_lid")
-    if not isinstance(lid, str) or not lid:
+    if not isinstance(lid, str) or not re.fullmatch(r"[A-Z0-9]{1,10}", lid):
         return None
     response = await http_client.get(f"{NOAA_GAUGE_URL}/{lid}")
     if response.status_code == 404:
@@ -373,8 +373,10 @@ async def fetch_noaa_gauge_metadata(gauge_id: str) -> dict[str, Any] | None:
     if len(response.content) > MAX_UPSTREAM_BYTES or response.url.host != "api.water.noaa.gov":
         raise ValueError("invalid NWPS response")
     data = response.json()
-    if not isinstance(data, dict):
-        raise ValueError("NWPS gauge metadata is not an object")
+    if not isinstance(data, dict) or data.get("lid") != lid:
+        raise ValueError("NWPS gauge metadata identity does not match the requested LID")
+    if data.get("usgsId") and data.get("usgsId") != gauge_id:
+        raise ValueError("NWPS gauge metadata references a different USGS station")
     return data
 
 
@@ -405,7 +407,7 @@ async def embed_text(value: str) -> np.ndarray:
 
 
 async def process_outbox_once(batch_size: int = 32) -> int:
-    if SessionFactory is None or vector_index is None or IdMapIndex is None or not EMBEDDING_URL:
+    if SessionFactory is None or vector_index is None or IdMapIndex is None or not (EMBEDDING_URL and EMBEDDING_MODEL):
         return 0
     processed = 0
     async with SessionFactory() as session:
@@ -712,11 +714,16 @@ async def ingest_usgs(
     try:
         payload = await fetch_usgs_observations(gauge_id)
         rows = parse_usgs_payload(payload, gauge_id)
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=f"USGS telemetry retrieval failed: {exc}") from exc
+    try:
         noaa_metadata = await fetch_noaa_gauge_metadata(gauge_id)
     except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail=f"upstream telemetry retrieval failed: {exc}") from exc
+        LOG.warning("NWPS metadata unavailable for station=%s: %s", gauge_id, str(exc)[:300])
+        noaa_metadata = None
+    rejected = max(0, len(payload.get("features", [])) - len(rows))
     if not rows:
-        return IngestResponse(status="NO_VALID_OBSERVATIONS", gauge_id=gauge_id, inserted=0, rejected=0)
+        return IngestResponse(status="NO_VALID_OBSERVATIONS", gauge_id=gauge_id, inserted=0, rejected=rejected)
     coords = station.get("coordinates_wgs84")
     if not isinstance(coords, list) or len(coords) != 2:
         raise HTTPException(status_code=422, detail="station snapshot lacks validated WGS84 coordinates")
@@ -746,7 +753,7 @@ async def ingest_usgs(
             ).hexdigest() if noaa_metadata is not None else None,
             "nwps_source_uri": (
                 f"{NOAA_GAUGE_URL}/{station.get('nwps_lid')}"
-                if station.get("nwps_lid") else None
+                if noaa_metadata is not None and station.get("nwps_lid") else None
             ),
         })
         embedding_text = build_observation_text(row)
@@ -801,8 +808,12 @@ async def ingest_usgs(
         status="ACCEPTED_INDEX_PENDING" if inserted else "DUPLICATE_OBSERVATIONS",
         gauge_id=gauge_id,
         inserted=inserted,
-        rejected=0,
-        reason="stage remains GAGE_DATUM; no NAVD88 WSE is inferred",
+        rejected=rejected,
+        reason=(
+            "stage remains GAGE_DATUM; no NAVD88 WSE is inferred"
+            if noaa_metadata is not None
+            else "stage remains GAGE_DATUM; no NAVD88 WSE is inferred; NWPS metadata unavailable"
+        ),
     )
 
 
