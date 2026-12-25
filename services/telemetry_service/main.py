@@ -565,7 +565,7 @@ async def lifespan(app: FastAPI):
         SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
         try:
             async with engine.connect() as connection:
-                await connection.execute(text("SELECT 1"))
+                await asyncio.wait_for(connection.execute(text("SELECT 1")), timeout=5.0)
                 metadata = (await connection.execute(text("""
                     SELECT dimension, bit_width, indexed_vector_count,
                            calibration_state, embedding_config_sha256
