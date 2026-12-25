@@ -292,6 +292,7 @@ const server = http.createServer(async (req, res) => {
           body,
           authorizationToken,
           requestId: String(requestId),
+          timeoutMs: telemetryCalibrationPath ? 180_000 : 30_000,
         });
         res.writeHead(upstream.status, {
           'Content-Type': upstream.contentType,
