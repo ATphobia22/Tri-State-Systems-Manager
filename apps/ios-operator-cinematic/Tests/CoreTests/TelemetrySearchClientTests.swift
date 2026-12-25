@@ -49,7 +49,7 @@ final class TelemetrySearchClientTests: XCTestCase {
         {
           "results": [{
             "score": 0.91,
-            "vector_id": 1001,
+            "vector_id": "1001",
             "site_no": "03378500",
             "parameter_code": "00065",
             "time": "2026-12-25T12:00:00.123456Z",
