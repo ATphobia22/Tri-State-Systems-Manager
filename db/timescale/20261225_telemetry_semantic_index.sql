@@ -38,6 +38,10 @@ SET vector_id = nextval('public.tsm_gage_observation_vector_id_seq')
 WHERE vector_id IS NULL;
 
 UPDATE public.tsm_gage_observation
+SET quality_status = 'UNAVAILABLE'
+WHERE quality_status NOT IN ('APPROVED','PROVISIONAL','ESTIMATED','UNAVAILABLE');
+
+UPDATE public.tsm_gage_observation
 SET quality_code = CASE quality_status
     WHEN 'APPROVED' THEN 1
     WHEN 'PROVISIONAL' THEN 2
