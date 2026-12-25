@@ -966,6 +966,11 @@ async def reconcile_index(
             SET state = 'PENDING', attempts = 0, last_error = NULL,
                 next_attempt_at = now(), updated_at = now()
         """))
+        await db.execute(text("""
+            UPDATE public.tsm_telemetry_index_metadata
+            SET indexed_vector_count = 0, updated_at = now()
+            WHERE index_name = 'gage-observations'
+        """))
     else:
         await db.execute(text("""
             UPDATE public.tsm_telemetry_vector_outbox
@@ -977,7 +982,12 @@ async def reconcile_index(
         SELECT count(*) FROM public.tsm_telemetry_vector_outbox
         WHERE state IN ('PENDING','PROCESSING')
     """))).scalar_one()
-    processed = await process_outbox_once(batch_size=min(limit, 32))
+    processed = 0
+    while processed < limit:
+        batch_processed = await process_outbox_once(batch_size=min(limit - processed, 32))
+        if batch_processed == 0:
+            break
+        processed += batch_processed
     return {"pending_before": int(pending), "processed": processed}
 
 
