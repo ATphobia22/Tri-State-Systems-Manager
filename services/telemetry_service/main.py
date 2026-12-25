@@ -995,8 +995,10 @@ async def hybrid_search(
         return {
             "results": [],
             "candidate_count": 0,
+            "returned_count": 0,
             "index": "turbovec-idmap",
             "calibration_state": str(vector_index.calibration_state),
+            "filtering": "postgresql-postgis-allowlist-before-vector-search",
         }
     async with index_lock:
         try:
