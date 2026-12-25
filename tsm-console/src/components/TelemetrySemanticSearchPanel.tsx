@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { searchTelemetry, type TelemetrySearchResponse } from '../lib/telemetry-api';
+import { resolveApiBaseUrl } from '../lib/api-base';
 
 type SpatialLayer = '' | 'idnr_floodways' | 'parcels';
 
@@ -36,7 +37,7 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
     setResponse(null);
     setLoading(true);
     try {
-      const baseUrl = import.meta.env.VITE_TSM_TELEMETRY_API_BASE_URL || window.location.origin;
+      const baseUrl = resolveApiBaseUrl() || window.location.origin;
       const result = await searchTelemetry(baseUrl, {
         query,
         gauge_id: gaugeId.trim() || undefined,
