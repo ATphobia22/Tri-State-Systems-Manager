@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ingestUSGSGauge, searchTelemetry } from '../src/lib/telemetry-api';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { calibrateTelemetryIndex, ingestUSGSGauge, searchTelemetry } from '../src/lib/telemetry-api';
 
 afterEach(() => vi.restoreAllMocks());
 
