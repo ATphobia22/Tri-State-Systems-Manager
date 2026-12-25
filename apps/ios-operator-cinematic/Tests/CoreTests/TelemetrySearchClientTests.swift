@@ -90,3 +90,19 @@ final class TelemetrySearchClientTests: XCTestCase {
     }
 
 }
+
+
+    func testRejectsTimezoneNaiveTelemetryTimeFilters() {
+        XCTAssertThrowsError(try TSMTelemetrySearchRequest(
+            query: "gage height",
+            since: "2026-12-25T12:00:00"
+        ))
+    }
+
+    func testRejectsReversedTelemetryTimeFilters() {
+        XCTAssertThrowsError(try TSMTelemetrySearchRequest(
+            query: "gage height",
+            since: "2026-12-25T13:00:00Z",
+            until: "2026-12-25T12:00:00Z"
+        ))
+    }
