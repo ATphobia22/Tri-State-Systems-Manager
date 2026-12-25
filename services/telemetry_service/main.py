@@ -319,7 +319,7 @@ def build_observation_text(row: dict[str, Any]) -> str:
     )
     return (
         f"USGS gauge {row['site_no']} {label} {row['value']} {row['unit']} "
-        f"observed {row['observed_at'].isoformat()} quality {row['quality_status']} "
+        f"observed {row['observed_at'].isoformat()} quality {row['quality_status']} code {row['quality_code']} "
         f"vertical reference {datum}; {warning}; datum gate "
         f"{row.get('datum_gate_status', 'UNVERIFIED')}; NOAA observed/forecast flood "
         f"categories {row.get('nwps_observed_category')}/{row.get('nwps_forecast_category')}; "
@@ -983,6 +983,7 @@ async def hybrid_search(
     where = [
         "datum_gate_status = 'VERIFIED_NAVD88_STATION_REFERENCE'",
         "quality_status IN ('APPROVED','PROVISIONAL')",
+        "quality_code IN (1,2)",
         "EXISTS (SELECT 1 FROM public.tsm_telemetry_vector_outbox AS indexed "
         "WHERE indexed.vector_id = telemetry.vector_id AND indexed.state = 'INDEXED')",
     ]
