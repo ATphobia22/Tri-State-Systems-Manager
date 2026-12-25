@@ -1,0 +1,120 @@
+export type TelemetrySearchRequest = {
+  query: string;
+  gauge_id?: string;
+  since?: string;
+  until?: string;
+  bbox?: [number, number, number, number];
+  spatial_layer?: 'idnr_floodways' | 'parcels';
+  k?: number;
+  max_candidates?: number;
+};
+
+export type TelemetrySearchResult = {
+  score: number;
+  vector_id: number;
+  site_no: string;
+  parameter_code: '00060' | '00065' | string;
+  time: string;
+  value_ft: number | null;
+  value_raw: number;
+  vertical_datum: string | null;
+  quality_status: string;
+  datum_gate_status: string;
+  datum_snapshot_sha256: string;
+  source_content_sha256: string;
+  source_uri: string;
+  nwps_observed_category: string | null;
+  nwps_forecast_category: string | null;
+  nwps_flood_categories: Record<string, { stage?: number; flow?: number }> | null;
+};
+
+export type TelemetrySearchResponse = {
+  results: TelemetrySearchResult[];
+  candidate_count: number;
+  returned_count: number;
+  index: 'turbovec-idmap' | string;
+  filtering: string;
+};
+
+export type TelemetryIngestResponse = {
+  status: string;
+  gauge_id: string;
+  inserted: number;
+  rejected: number;
+  reason: string | null;
+};
+
+function resolveEndpoint(baseUrl: string, path: string): URL {
+  const base = new URL(baseUrl);
+  const localDevelopment = base.protocol === 'http:' &&
+    (base.hostname === 'localhost' || base.hostname === '127.0.0.1' || base.hostname === '[::1]');
+  if (base.protocol !== 'https:' && !localDevelopment) {
+    throw new TypeError('Telemetry API must use HTTPS outside localhost development');
+  }
+  if (base.username || base.password || base.search || base.hash) {
+    throw new TypeError('Telemetry API base URL may not contain credentials, query, or fragment');
+  }
+  return new URL(path, base.href.endsWith('/') ? base : new URL(base.href + '/'));
+}
+
+async function requestJson<T>(url: URL, init: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...init.headers,
+    },
+  });
+  const body = await response.json().catch(() => null) as unknown;
+  if (!response.ok) {
+    const detail = body && typeof body === 'object' && 'detail' in body
+      ? String((body as { detail: unknown }).detail)
+      : 'HTTP ' + response.status;
+    throw new Error('Telemetry API request failed: ' + detail);
+  }
+  if (!body || typeof body !== 'object') {
+    throw new TypeError('Telemetry API returned a non-object JSON response');
+  }
+  return body as T;
+}
+
+export function searchTelemetry(
+  baseUrl: string,
+  request: TelemetrySearchRequest,
+  signal?: AbortSignal,
+): Promise<TelemetrySearchResponse> {
+  if (!request.query.trim() || request.query.length > 2048) {
+    throw new TypeError('Telemetry search query must contain 1–2048 characters');
+  }
+  if (request.gauge_id && !/^[0-9]{8}$/.test(request.gauge_id)) {
+    throw new TypeError('gauge_id must be an eight-digit USGS station number');
+  }
+  if (request.bbox) {
+    const [west, south, east, north] = request.bbox;
+    if (![west, south, east, north].every(Number.isFinite) ||
+        west < -180 || east > 180 || west >= east ||
+        south < -90 || north > 90 || south >= north) {
+      throw new TypeError('bbox must be a valid EPSG:4326 [west,south,east,north] extent');
+    }
+  }
+  return requestJson<TelemetrySearchResponse>(
+    resolveEndpoint(baseUrl, '/api/v1/telemetry/search/text'),
+    { method: 'POST', body: JSON.stringify(request), signal },
+  );
+}
+
+export function ingestUSGSGauge(
+  baseUrl: string,
+  gaugeId: string,
+  signal?: AbortSignal,
+): Promise<TelemetryIngestResponse> {
+  if (!/^[0-9]{8}$/.test(gaugeId)) {
+    throw new TypeError('gaugeId must be an eight-digit USGS station number');
+  }
+  return requestJson<TelemetryIngestResponse>(
+    resolveEndpoint(baseUrl, '/api/v1/ingest/usgs/' + gaugeId),
+    { method: 'POST', body: '{}', signal },
+  );
+}
