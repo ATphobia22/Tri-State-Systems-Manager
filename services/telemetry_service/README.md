@@ -79,7 +79,7 @@ Production Compose is in `deploy/telemetry/compose.yml`; it binds the service on
 - `POST /api/v1/ingest/usgs/{eight_digit_site_no}`: manual ingest; requires `Authorization: Bearer <TSM_TELEMETRY_INGEST_TOKEN>`.
 - `POST /api/v1/telemetry/search/text`: semantic query plus optional gauge/time/bbox/spatial-layer filters.
 - `POST /api/v1/telemetry/search`: precomputed 1536-dimensional query vector.
-- `POST /api/v1/telemetry/reconcile?rebuild=true`: replay/rebuild index; requires admin bearer token.
+- `POST /api/v1/telemetry/reconcile?rebuild=true`: queue a full outbox replay and reset the semantic index; the continuous worker performs replay asynchronously. Requires the admin bearer token.
 - `POST /api/v1/telemetry/calibrate`: explicitly calibrate TQ+ from a random representative sample of 1024–2048 pending, processing, or indexed observations; requires admin bearer token. The calibration re-encodes existing rows and records the sample SHA-256. Run it as a maintenance operation after sufficient observations have accumulated. Uncalibrated TurboQuant remains searchable. Calibration after a large uncalibrated ingest incurs a second-quantization cost; calibrate early when the representative sample is available.
 
 Bounding boxes use `[west,south,east,north]` in EPSG:4326. Spatial layer names are allowlisted and geometry column/SRID are read from PostGIS metadata; station points are transformed to the layer SRID before intersection.
