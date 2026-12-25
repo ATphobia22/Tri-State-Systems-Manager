@@ -11,7 +11,7 @@ The gateway joins USGS Water Data OGC latest-continuous observations, NOAA NWPS 
 - IDs are generated as positive PostgreSQL signed `BIGINT` values, validated before conversion to NumPy `uint64`. The hypertable unique indexes include the time partition column as required by TimescaleDB.
 - Observation and embedding-outbox rows are committed in one database transaction. The worker persists `.tvim` before marking the outbox row indexed. A crash after index sync but before the DB update is replay-safe because stable IDs are checked before add.
 - Search obtains an indexed-only candidate allowlist from SQL. Optional WGS84 bounding boxes and the allowlisted `idnr_floodways` / `parcels` layers are evaluated in PostGIS before TurboVec search.
-- TurboVec uses `IdMapIndex`, 1536 dimensions, 4-bit encoding, and `.tvim` persistence. The index is uncalibrated unless an operator deliberately supplies a representative calibration sample; calibration is not silently inferred from the first add.
+- TurboVec uses `IdMapIndex`, 1536 dimensions, 4-bit encoding, and `.tvim` persistence. Embeddings are L2-normalized because TurboVec ranks by inner product. The index starts in its fully functional uncalibrated TurboQuant mode; TurboVec 1.1.2 calibration is an explicit operation, not an automatic first-add freeze. The service records the embedding endpoint/model configuration hash and calibration sample digest. A model or endpoint change invalidates the old index and causes an outbox rebuild.
 
 ## Database migration
 
@@ -30,11 +30,12 @@ Use a secret manager or protected deployment environment. Do not commit populate
 | Variable | Required | Purpose |
 |---|---:|---|
 | `TSM_DATABASE_URL` | yes | SQLAlchemy async URL, normally `postgresql+asyncpg://...` |
+| `TSM_DATABASE_URL_PSQL` | migration only | Native PostgreSQL URL for the `psql` client; use `postgresql://...`, not the SQLAlchemy `+asyncpg` scheme |
 | `TSM_EMBEDDING_URL` | yes for readiness/search | Private OpenAI-compatible embeddings endpoint, including its `/embeddings` path |
 | `TSM_EMBEDDING_MODEL` | yes | Model identifier; output must be 1536 finite dimensions |
 | `TSM_EMBEDDING_API_KEY` | no | Optional Bearer credential for a private embedding endpoint |
 | `TSM_TELEMETRY_INGEST_TOKEN` | yes for ingestion | Bearer token for manual ingest requests |
-| `TSM_TELEMETRY_ADMIN_TOKEN` | yes for rebuilds | Separate bearer token for index reconciliation/rebuild |
+| `TSM_TELEMETRY_ADMIN_TOKEN` | yes for admin operations | Separate bearer token for index reconciliation and calibration |
 | `TSM_TELEMETRY_INDEX_PATH` | no | Persistent `.tvim` path; default `var/telemetry/telemetry.tvim` |
 | `TSM_USGS_POLL_INTERVAL_SECONDS` | no | Poll interval; default 900 seconds; values below 60 disable scheduled polling |
 | `TSM_DATUM_SNAPSHOT` | no | Verified station JSON path |
@@ -52,7 +53,6 @@ export TSM_EMBEDDING_MODEL='your-1536-dimension-model'
 export TSM_EMBEDDING_API_KEY='optional-private-provider-key'
 export TSM_TELEMETRY_INGEST_TOKEN='provided-by-secret-manager'
 export TSM_TELEMETRY_ADMIN_TOKEN='separate-secret-from-secret-manager'
-export TSM_TELEMETRY_API_BASE_URL='https://telemetry-api.example.org'
 uvicorn services.telemetry_service.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -67,18 +67,19 @@ Production Compose is in `deploy/telemetry/compose.yml`; it binds the service on
 - `POST /api/v1/telemetry/search/text`: semantic query plus optional gauge/time/bbox/spatial-layer filters.
 - `POST /api/v1/telemetry/search`: precomputed 1536-dimensional query vector.
 - `POST /api/v1/telemetry/reconcile?rebuild=true`: replay/rebuild index; requires admin bearer token.
+- `POST /api/v1/telemetry/calibrate`: explicitly calibrate TQ+ from a random representative sample of 1024–2048 pending, processing, or indexed observations; requires admin bearer token. The calibration re-encodes existing rows and records the sample SHA-256. Run it as a maintenance operation after sufficient observations have accumulated. Uncalibrated TurboQuant remains searchable.
 
 Bounding boxes use `[west,south,east,north]` in EPSG:4326. Spatial layer names are allowlisted and geometry column/SRID are read from PostGIS metadata; station points are transformed to the layer SRID before intersection.
 
 ## Client platforms
 
-The web console uses `tsm-console/src/lib/telemetry-api.ts` and the same-origin Node BFF route. The BFF forwards only allowlisted paths to the private FastAPI service, enforces operator/reviewer roles for writes, injects server-only bearer tokens, and rate-limits search. The Capacitor iOS bridge exposes `TSMDataFabric.searchTelemetry()` and reads `TSM_TELEMETRY_API_BASE_URL` from Info.plist. Debug simulator builds default to `http://127.0.0.1:8086`; release builds must set the base URL to the TSM BFF API origin through the Xcode build setting (do not hardcode a production hostname). The standalone Swift operator core has a typed `TSMTelemetrySearchClient`, and the Unreal plugin has an asynchronous HTTP client for the same REST contract. The API is platform-neutral REST and can be consumed by the Swift operator app and future Android/native clients. This repository currently contains a Capacitor iOS target and a Swift Package operator app; it does not contain a React Native JSI or Android application target, so no nonexistent bridge is represented as implemented.
+The web console uses `tsm-console/src/lib/telemetry-api.ts` and the same-origin Node BFF route. The BFF forwards only allowlisted paths to the private FastAPI service, enforces operator/reviewer roles for ingestion, rebuild, and calibration, injects server-only bearer tokens, probes readiness, and rate-limits search. Configure `TSM_TELEMETRY_SERVICE_URL`, `TSM_TELEMETRY_REQUIRED=true`, and the same two distinct 32-character-or-longer ingest/admin tokens in both BFF and FastAPI deployments. The Capacitor iOS bridge exposes `TSMDataFabric.searchTelemetry()` and reads `TSM_TELEMETRY_API_BASE_URL` from Info.plist. Debug simulator builds default to `http://127.0.0.1:8086`; release builds must set the base URL to the TSM BFF API origin through the Xcode build setting (do not hardcode a production hostname). The standalone Swift operator core has a typed `TSMTelemetrySearchClient`, and the Unreal plugin has an asynchronous HTTP client for the same REST contract. The API is platform-neutral REST and can be consumed by the Swift operator app and future Android/native clients. This repository currently contains a Capacitor iOS target and a Swift Package operator app; it does not contain a React Native JSI or Android application target, so no nonexistent bridge is represented as implemented.
 
 ## Tests
 
 ```sh
 python -m pytest tests/test_telemetry_service.py -q
-cd tsm-console && npx vitest run tests/telemetry-api.test.ts
+cd tsm-console && npm run test:all
 cd ../apps/ios-operator-cinematic && swift test
 ```
 
