@@ -33,7 +33,7 @@ public class TSMDataFabricPlugin: CAPPlugin, CAPBridgedPlugin {
         for key in ["query", "gauge_id", "since", "until", "bbox", "spatial_layer", "k", "max_candidates"] {
             if let value = call.options[key] { options[key] = value }
         }
-        Task {
+        Task { @MainActor in
             do {
                 let result = try await telemetrySearch.search(options: options)
                 call.resolve(result)
@@ -109,7 +109,13 @@ private final class TSMTelemetrySearchClient {
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: options, options: [.sortedKeys])
+        let requestBody = try JSONSerialization.data(withJSONObject: options, options: [.sortedKeys])
+        guard requestBody.count <= 1_048_576 else {
+            throw NSError(domain: "TSMTelemetry", code: 6,
+                          userInfo: [NSLocalizedDescriptionKey: "Telemetry search request exceeds 1 MiB"])
+        }
+        request.httpBody = requestBody
+        request.httpShouldHandleCookies = false
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard data.count <= 4 * 1024 * 1024,
