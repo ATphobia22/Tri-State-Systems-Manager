@@ -464,12 +464,17 @@ const server = http.createServer(async (req, res) => {
           console.error('[TSM readiness] telemetry gateway unavailable', { code: error?.code, message: error?.message });
         }
       }
-      const telemetryReady = telemetryProbe.ready;
+      const telemetryWriteTokensConfigured = Boolean(
+        String(process.env.TSM_TELEMETRY_INGEST_TOKEN || '').length >= 32 &&
+        String(process.env.TSM_TELEMETRY_ADMIN_TOKEN || '').length >= 32 &&
+        process.env.TSM_TELEMETRY_INGEST_TOKEN !== process.env.TSM_TELEMETRY_ADMIN_TOKEN
+      );
+      const telemetryReady = telemetryProbe.ready && telemetryWriteTokensConfigured;
       const ready = authorityRegistryReady && authReady && (!TELEMETRY_REQUIRED || telemetryReady);
       const readinessFailure = !authReady
         ? { code: 'AUTH_CONFIGURATION_INCOMPLETE', note: 'Runtime is healthy for public/read-only routes; authenticated mutations remain resilient until OIDC is configured.' }
         : TELEMETRY_REQUIRED && !telemetryReady
-          ? { code: 'TELEMETRY_GATEWAY_UNAVAILABLE', note: 'The private telemetry gateway must return GET /ready with ready=true before the TSM API is ready.' }
+          ? { code: 'TELEMETRY_GATEWAY_UNAVAILABLE', note: 'The private telemetry gateway must be ready and both distinct 32-character write tokens must be configured before the TSM API is ready.' }
           : null;
       const localMode = ['1', 'true', 'yes'].includes(String(process.env.TSM_LOCAL_MODE || '').toLowerCase());
       return json(res, ready ? 200 : 503, {
@@ -480,6 +485,7 @@ const server = http.createServer(async (req, res) => {
         telemetry_gateway_configured: Boolean(TELEMETRY_SERVICE_ORIGIN),
         telemetry_gateway_ready: telemetryReady,
         telemetry_gateway_status: telemetryProbe.status,
+        telemetry_write_tokens_configured: telemetryWriteTokensConfigured,
         telemetry_required: TELEMETRY_REQUIRED,
         local_mode: localMode,
         bind_host: HOST,
