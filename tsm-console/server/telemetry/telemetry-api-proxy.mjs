@@ -4,6 +4,7 @@ const ALLOWED_PATHS = new Set([
   "/api/v1/telemetry/search",
   "/api/v1/telemetry/sources",
   "/api/v1/telemetry/reconcile",
+  "/api/v1/telemetry/calibrate",
 ]);
 
 export function resolveTelemetryServiceOrigin(rawValue = "") {
