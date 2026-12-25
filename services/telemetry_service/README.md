@@ -32,6 +32,7 @@ Use a secret manager or protected deployment environment. Do not commit populate
 | `TSM_DATABASE_URL` | yes | SQLAlchemy async URL, normally `postgresql+asyncpg://...` |
 | `TSM_EMBEDDING_URL` | yes for readiness/search | Private OpenAI-compatible embeddings endpoint, including its `/embeddings` path |
 | `TSM_EMBEDDING_MODEL` | yes | Model identifier; output must be 1536 finite dimensions |
+| `TSM_EMBEDDING_API_KEY` | no | Optional Bearer credential for a private embedding endpoint |
 | `TSM_TELEMETRY_INGEST_TOKEN` | yes for ingestion | Bearer token for manual ingest requests |
 | `TSM_TELEMETRY_ADMIN_TOKEN` | yes for rebuilds | Separate bearer token for index reconciliation/rebuild |
 | `TSM_TELEMETRY_INDEX_PATH` | no | Persistent `.tvim` path; default `var/telemetry/telemetry.tvim` |
@@ -48,6 +49,7 @@ python -m pip install -r services/telemetry_service/requirements.txt
 export TSM_DATABASE_URL='postgresql+asyncpg://...'
 export TSM_EMBEDDING_URL='https://embedding.internal/v1/embeddings'
 export TSM_EMBEDDING_MODEL='your-1536-dimension-model'
+export TSM_EMBEDDING_API_KEY='optional-private-provider-key'
 export TSM_TELEMETRY_INGEST_TOKEN='provided-by-secret-manager'
 export TSM_TELEMETRY_ADMIN_TOKEN='separate-secret-from-secret-manager'
 export TSM_TELEMETRY_API_BASE_URL='https://telemetry-api.example.org'
