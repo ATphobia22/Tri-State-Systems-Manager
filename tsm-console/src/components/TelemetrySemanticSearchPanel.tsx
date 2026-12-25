@@ -170,7 +170,7 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
                     {displayedValue === null ? 'Unavailable' : displayedValue.toLocaleString()} {unit}
                   </p>
                   <p style={{ margin: '4px 0', fontSize: 12, color: '#475569' }}>
-                    {new Date(item.time).toLocaleString()} · {item.quality_status} · {item.datum_gate_status}
+                    {new Date(item.time).toLocaleString()} · {item.quality_status} (code {item.quality_code}) · {item.datum_gate_status}
                   </p>
                   <p style={{ margin: '4px 0', fontSize: 12, color: '#475569' }}>
                     NOAA observed: {item.nwps_observed_category ?? 'unavailable'} · forecast: {item.nwps_forecast_category ?? 'unavailable'}
