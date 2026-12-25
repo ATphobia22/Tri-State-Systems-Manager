@@ -26,7 +26,7 @@ import { fetchRiverForecasts, fetchRiverNetwork, loadRiverStationRegistry } from
 import { acceptSyslog } from './alerts/syslog.mjs';
 import { detectTelemetrySourceFailures } from './alerts/telemetry-status.mjs';
 import { createRateLimiter } from './reliability/rate-limiter.mjs';
-import { fetchTelemetryUpstream, resolveTelemetryServiceOrigin } from './telemetry/telemetry-api-proxy.mjs';
+import { fetchTelemetryUpstream, probeTelemetryService, resolveTelemetryServiceOrigin } from './telemetry/telemetry-api-proxy.mjs';
 import { routeOsrm } from './routing/osrm-client.mjs';
 import { handleH3QueryRoute } from './geospatial/h3-routes.mjs';
 import { listStorageProviders, listStoragePath, copyStorageFile } from './storage/storage-runtime.mjs';
@@ -456,12 +456,20 @@ const server = http.createServer(async (req, res) => {
         authorityRegistryReady = false;
         console.error('[TSM readiness] authority registry unavailable', { code: error?.code, message: error?.message });
       }
-      const telemetryReady = Boolean(TELEMETRY_SERVICE_ORIGIN);
+      let telemetryProbe = { ready: false, status: 0, payload: null };
+      if (TELEMETRY_SERVICE_ORIGIN) {
+        try {
+          telemetryProbe = await probeTelemetryService({ serviceOrigin: TELEMETRY_SERVICE_ORIGIN });
+        } catch (error) {
+          console.error('[TSM readiness] telemetry gateway unavailable', { code: error?.code, message: error?.message });
+        }
+      }
+      const telemetryReady = telemetryProbe.ready;
       const ready = authorityRegistryReady && authReady && (!TELEMETRY_REQUIRED || telemetryReady);
       const readinessFailure = !authReady
         ? { code: 'AUTH_CONFIGURATION_INCOMPLETE', note: 'Runtime is healthy for public/read-only routes; authenticated mutations remain resilient until OIDC is configured.' }
         : TELEMETRY_REQUIRED && !telemetryReady
-          ? { code: 'TELEMETRY_GATEWAY_UNCONFIGURED', note: 'Set TSM_TELEMETRY_SERVICE_URL before declaring the telemetry plane ready.' }
+          ? { code: 'TELEMETRY_GATEWAY_UNAVAILABLE', note: 'The private telemetry gateway must return GET /ready with ready=true before the TSM API is ready.' }
           : null;
       const localMode = ['1', 'true', 'yes'].includes(String(process.env.TSM_LOCAL_MODE || '').toLowerCase());
       return json(res, ready ? 200 : 503, {
@@ -469,7 +477,9 @@ const server = http.createServer(async (req, res) => {
         ready,
         auth_ready: authReady,
         auth_disabled: AUTH_DISABLED,
-        telemetry_gateway_configured: telemetryReady,
+        telemetry_gateway_configured: Boolean(TELEMETRY_SERVICE_ORIGIN),
+        telemetry_gateway_ready: telemetryReady,
+        telemetry_gateway_status: telemetryProbe.status,
         telemetry_required: TELEMETRY_REQUIRED,
         local_mode: localMode,
         bind_host: HOST,
