@@ -11,7 +11,7 @@ export type TelemetrySearchRequest = {
 
 export type TelemetrySearchResult = {
   score: number;
-  vector_id: number;
+  vector_id: string;
   site_no: string;
   parameter_code: '00060' | '00065' | string;
   time: string;
@@ -68,7 +68,7 @@ function resolveEndpoint(baseUrl: string, path: string): URL {
     throw new TypeError('Telemetry API must use HTTPS outside localhost development');
   }
   if (base.username || base.password || base.search || base.hash || (base.pathname !== '' && base.pathname !== '/')) {
-    throw new TypeError('Telemetry API base URL may not contain credentials, query, or fragment');
+    throw new TypeError('Telemetry API base URL must be an origin without credentials, path, query, or fragment');
   }
   return new URL(path, base.href.endsWith('/') ? base : new URL(base.href + '/'));
 }
