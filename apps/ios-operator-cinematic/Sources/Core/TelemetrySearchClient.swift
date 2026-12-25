@@ -154,17 +154,38 @@ public struct TSMTelemetrySearchClient {
         let (data, response) = try await session.data(for: request)
         guard data.count <= 4 * 1024 * 1024,
               let http = response as? HTTPURLResponse,
-              http.url?.host?.lowercased() == baseURL.host?.lowercased() else {
+              http.url?.host?.lowercased() == baseURL.host?.lowercased(),
+              http.url?.scheme?.lowercased() == baseURL.scheme?.lowercased() else {
             throw TSMTelemetrySearchError.invalidResponse
         }
         guard http.statusCode == 200 else {
             let body = String(data: data.prefix(2048), encoding: .utf8) ?? "non-text error response"
             throw TSMTelemetrySearchError.httpStatus(http.statusCode, body)
         }
+        return try decodeResponse(data)
+    }
+
+    func decodeResponse(_ data: Data) throws -> TSMTelemetrySearchResponse {
         do {
             let decoder = JSONDecoder()
             decoder.keyDecodingStrategy = .convertFromSnakeCase
-            decoder.dateDecodingStrategy = .iso8601
+            decoder.dateDecodingStrategy = .custom { decoder in
+                let container = try decoder.singleValueContainer()
+                let raw = try container.decode(String.self)
+                let formatter = ISO8601DateFormatter()
+                formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+                if let date = formatter.date(from: raw) {
+                    return date
+                }
+                formatter.formatOptions = [.withInternetDateTime]
+                if let date = formatter.date(from: raw) {
+                    return date
+                }
+                throw DecodingError.dataCorruptedError(
+                    in: container,
+                    debugDescription: "Expected an ISO-8601 timestamp with an explicit timezone"
+                )
+            }
             return try decoder.decode(TSMTelemetrySearchResponse.self, from: data)
         } catch {
             throw TSMTelemetrySearchError.invalidResponse
