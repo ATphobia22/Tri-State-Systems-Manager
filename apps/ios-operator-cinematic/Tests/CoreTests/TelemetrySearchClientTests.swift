@@ -42,4 +42,46 @@ final class TelemetrySearchClientTests: XCTestCase {
             try TSMTelemetrySearchClient(baseURL: URL(string: "https://user:pass@api.example.test")!)
         )
     }
+    func testResponseDecoderAcceptsFractionalUtcTimestampsAndPreservesGageDatum() throws {
+        let client = try TSMTelemetrySearchClient(baseURL: URL(string: "https://api.example.test")!)
+        let hash = String(repeating: "a", count: 64)
+        let json = """
+        {
+          "results": [{
+            "score": 0.91,
+            "vector_id": 1001,
+            "site_no": "03378500",
+            "parameter_code": "00065",
+            "time": "2026-12-25T12:00:00.123456Z",
+            "value_ft": 12.7,
+            "value_raw": 12.7,
+            "vertical_datum": "GAGE_DATUM",
+            "quality_status": "PROVISIONAL",
+            "datum_gate_status": "VERIFIED_NAVD88_STATION_REFERENCE",
+            "datum_snapshot_sha256": "\(hash)",
+            "source_content_sha256": "\(hash)",
+            "source_uri": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items",
+            "nwps_observed_category": "minor",
+            "nwps_forecast_category": "moderate",
+            "nwps_flood_categories": {"action": {"stage": 12.0, "flow": 2.0}},
+            "nwps_stage_units": "ft",
+            "nwps_flow_units": "kcfs",
+            "nwps_content_sha256": null,
+            "nwps_source_uri": null,
+            "nwps_retrieved_at": null
+          }],
+          "candidate_count": 1,
+          "returned_count": 1,
+          "index": "turbovec-idmap",
+          "filtering": "postgresql-postgis-allowlist-before-vector-search"
+        }
+        """
+        let response = try client.decodeResponse(Data(json.utf8))
+        XCTAssertEqual(response.results.count, 1)
+        XCTAssertEqual(response.results[0].verticalDatum, "GAGE_DATUM")
+        XCTAssertEqual(response.results[0].nwpsObservedCategory, "minor")
+        XCTAssertEqual(response.results[0].nwpsFloodCategories?["action"]?.stage, 12.0)
+        XCTAssertNotNil(response.results[0].time)
+    }
+
 }
