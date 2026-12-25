@@ -212,3 +212,22 @@ def test_parse_usgs_rejects_unknown_or_missing_approval_status():
         {"properties": base},
     ]}
     assert parse_usgs_payload(payload, "03378500") == []
+
+
+
+def test_discharge_embedding_text_does_not_invent_a_vertical_datum():
+    row = {
+        "site_no": "03378500",
+        "parameter_code": "00060",
+        "value": 4200.0,
+        "unit": "ft3/s",
+        "observed_at": datetime(2026, 12, 25, tzinfo=timezone.utc),
+        "vertical_datum": None,
+        "datum_gate_status": "VERIFIED_NAVD88_STATION_REFERENCE",
+        "quality_status": "APPROVED",
+        "quality_code": 1,
+    }
+    text = build_observation_text(row)
+    assert "vertical reference NOT_APPLICABLE" in text
+    assert "no vertical datum applies" in text
+    assert "vertical reference GAGE_DATUM" not in text
