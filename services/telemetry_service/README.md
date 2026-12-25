@@ -41,7 +41,20 @@ Use a secret manager or protected deployment environment. Do not commit populate
 | `TSM_DATUM_SNAPSHOT` | no | Verified station JSON path |
 | `TSM_DATUM_SHA_FILE` | no | SHA-256 sidecar path |
 
-The embedding provider must return the OpenAI embeddings response shape: `data[0].embedding`. It must use the same model and dimensions for stored observation text and search queries.
+The embedding provider must return the OpenAI embeddings response shape: `data[index].embedding`. The service sends batches of at most 64, validates ordering and dimensions, and L2-normalizes every stored and query vector so TurboVec inner-product ranking has cosine semantics. The endpoint/model/normalization contract is SHA-256 recorded; changing it forces a deterministic outbox re-embedding and index rebuild.
+
+### Node BFF configuration
+
+Set these in the Node BFF environment, not in a browser bundle:
+
+| Variable | Required in production | Purpose |
+|---|---:|---|
+| `TSM_TELEMETRY_SERVICE_URL` | yes | Private FastAPI origin, e.g. `http://127.0.0.1:8086` on a shared host or `http://telemetry-api:8000` on an approved private container network |
+| `TSM_TELEMETRY_REQUIRED` | yes | Set `true`; the BFF readiness probe then requires the FastAPI `/ready` endpoint and both write tokens |
+| `TSM_TELEMETRY_INGEST_TOKEN` | yes | Same 32+ character secret as the FastAPI ingest token |
+| `TSM_TELEMETRY_ADMIN_TOKEN` | yes | Distinct 32+ character secret as the FastAPI admin token |
+
+The BFF accepts only the documented telemetry paths. Search is rate-limited; ingest requires the operator role; reconcile and calibration require the reviewer role and CSRF validation for browser sessions. Internal bearer tokens are injected server-side and are never sent to clients.
 
 ## Run locally
 
@@ -67,7 +80,7 @@ Production Compose is in `deploy/telemetry/compose.yml`; it binds the service on
 - `POST /api/v1/telemetry/search/text`: semantic query plus optional gauge/time/bbox/spatial-layer filters.
 - `POST /api/v1/telemetry/search`: precomputed 1536-dimensional query vector.
 - `POST /api/v1/telemetry/reconcile?rebuild=true`: replay/rebuild index; requires admin bearer token.
-- `POST /api/v1/telemetry/calibrate`: explicitly calibrate TQ+ from a random representative sample of 1024–2048 pending, processing, or indexed observations; requires admin bearer token. The calibration re-encodes existing rows and records the sample SHA-256. Run it as a maintenance operation after sufficient observations have accumulated. Uncalibrated TurboQuant remains searchable.
+- `POST /api/v1/telemetry/calibrate`: explicitly calibrate TQ+ from a random representative sample of 1024–2048 pending, processing, or indexed observations; requires admin bearer token. The calibration re-encodes existing rows and records the sample SHA-256. Run it as a maintenance operation after sufficient observations have accumulated. Uncalibrated TurboQuant remains searchable. Calibration after a large uncalibrated ingest incurs a second-quantization cost; calibrate early when the representative sample is available.
 
 Bounding boxes use `[west,south,east,north]` in EPSG:4326. Spatial layer names are allowlisted and geometry column/SRID are read from PostGIS metadata; station points are transformed to the layer SRID before intersection.
 
