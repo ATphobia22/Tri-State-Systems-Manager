@@ -24,7 +24,11 @@ bool FTSMTelemetryClient::Configure(const FString& InBaseUrl, const FString& InB
     FString HttpsAuthority;
     if (bHttps)
     {
-        Candidate.RightChop(8).Split(TEXT("/"), &HttpsAuthority, nullptr);
+        const FString AuthorityAndPath = Candidate.RightChop(8);
+        if (!AuthorityAndPath.Split(TEXT("/"), &HttpsAuthority, nullptr))
+        {
+            HttpsAuthority = AuthorityAndPath;
+        }
     }
 
     if ((!bHttps && !bLocalHttp) ||
@@ -42,7 +46,11 @@ bool FTSMTelemetryClient::Configure(const FString& InBaseUrl, const FString& InB
         return false;
     }
 
-    if (InBearerToken.Contains(TEXT("\\n")) || InBearerToken.Contains(TEXT("\\r")))
+    if (InBearerToken.Len() > 4096 ||
+        InBearerToken.Contains(TEXT("\\n")) ||
+        InBearerToken.Contains(TEXT("\\r")) ||
+        InBearerToken.Contains(TEXT("\\t")) ||
+        InBearerToken.Contains(TEXT(" ")))
     {
         BaseUrl.Reset();
         BearerToken.Reset();
@@ -121,6 +129,10 @@ void FTSMTelemetryClient::Search(
     TFunction<void(bool, const FString&)> Completion
 ) const
 {
+    if (!Completion)
+    {
+        return;
+    }
     if (!IsConfigured())
     {
         Completion(false, TEXT("TSM telemetry client is not configured"));
