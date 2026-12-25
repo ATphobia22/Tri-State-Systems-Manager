@@ -521,6 +521,12 @@ async def lifespan(app: FastAPI):
     except Exception:
         LOG.exception("datum gate snapshot unavailable; all gauge ingestion is blocked")
         datum_snapshot, datum_snapshot_sha256 = None, None
+    if INGEST_TOKEN and len(INGEST_TOKEN) < 32:
+        raise RuntimeError("TSM_TELEMETRY_INGEST_TOKEN must contain at least 32 characters")
+    if ADMIN_TOKEN and len(ADMIN_TOKEN) < 32:
+        raise RuntimeError("TSM_TELEMETRY_ADMIN_TOKEN must contain at least 32 characters")
+    if INGEST_TOKEN and ADMIN_TOKEN and hmac.compare_digest(INGEST_TOKEN, ADMIN_TOKEN):
+        raise RuntimeError("telemetry ingest and admin tokens must be distinct")
     if DATABASE_URL:
         parsed_database_url = urlsplit(DATABASE_URL)
         if parsed_database_url.scheme == "postgresql":
@@ -685,6 +691,7 @@ async def ready() -> dict[str, Any]:
     ready_state = (
         database_ready and vector_index is not None and datum_snapshot is not None
         and datum_snapshot_sha256 is not None and bool(EMBEDDING_URL and EMBEDDING_MODEL)
+        and bool(INGEST_TOKEN and ADMIN_TOKEN)
     )
     return {
         "status": "ready" if ready_state else "not_ready",
