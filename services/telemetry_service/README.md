@@ -1,0 +1,81 @@
+# TSM telemetry gateway
+
+The gateway joins USGS Water Data OGC latest-continuous observations, NOAA NWPS gauge metadata, the existing TSM TimescaleDB hypertable, PostGIS spatial filters, and a local TurboVec `IdMapIndex`. PostgreSQL remains authoritative. TurboVec is a rebuildable retrieval index only.
+
+## Data invariants
+
+- The datum snapshot and its SHA-256 sidecar are both mandatory. The service checks the digest, exactly 13 unique station IDs, target datum `NAVD88`, and geoid model `GEOID18` before accepting an observation.
+- The station gate verifies the station reference; it does **not** establish a gage-zero offset. USGS 00065 remains `GAGE_DATUM`; the service never converts it into NAVD88 water-surface elevation. A separate verified gage-zero conversion is required for WSE.
+- USGS 00060 and 00065 are retained with source timestamp, unit, approval status, qualifiers, and source-content SHA-256. NOAA `flood.categories` and observed/forecast category fields are stored as NOAA metadata with their source units.
+- The canonical hypertable is `public.tsm_gage_observation`. `public.idnr_gauge_telemetry` is a compatibility view when that name is unused; it does not create a second telemetry source of truth.
+- IDs are generated as positive PostgreSQL signed `BIGINT` values, validated before conversion to NumPy `uint64`. The hypertable unique indexes include the time partition column as required by TimescaleDB.
+- Observation and embedding-outbox rows are committed in one database transaction. The worker persists `.tvim` before marking the outbox row indexed. A crash after index sync but before the DB update is replay-safe because stable IDs are checked before add.
+- Search obtains an indexed-only candidate allowlist from SQL. Optional WGS84 bounding boxes and the allowlisted `idnr_floodways` / `parcels` layers are evaluated in PostGIS before TurboVec search.
+- TurboVec uses `IdMapIndex`, 1536 dimensions, 4-bit encoding, and `.tvim` persistence. The index is uncalibrated unless an operator deliberately supplies a representative calibration sample; calibration is not silently inferred from the first add.
+
+## Database migration
+
+Provision PostgreSQL with both TimescaleDB and PostGIS installed. Review existing duplicates before applying the natural-key unique index; the migration intentionally fails rather than deleting historical records.
+
+```sh
+psql "$TSM_DATABASE_URL" -v ON_ERROR_STOP=1 -f db/timescale/20261225_telemetry_semantic_index.sql
+```
+
+Apply the migration before starting the service. The API does not auto-migrate production databases.
+
+## Configuration
+
+Use a secret manager or protected deployment environment. Do not commit populated values or place credentials in a client bundle.
+
+| Variable | Required | Purpose |
+|---|---:|---|
+| `TSM_DATABASE_URL` | yes | SQLAlchemy async URL, normally `postgresql+asyncpg://...` |
+| `TSM_EMBEDDING_URL` | yes for readiness/search | Private OpenAI-compatible embeddings endpoint, including its `/embeddings` path |
+| `TSM_EMBEDDING_MODEL` | yes | Model identifier; output must be 1536 finite dimensions |
+| `TSM_TELEMETRY_INGEST_TOKEN` | yes for ingestion | Bearer token for manual ingest requests |
+| `TSM_TELEMETRY_ADMIN_TOKEN` | yes for rebuilds | Separate bearer token for index reconciliation/rebuild |
+| `TSM_TELEMETRY_INDEX_PATH` | no | Persistent `.tvim` path; default `var/telemetry/telemetry.tvim` |
+| `TSM_USGS_POLL_INTERVAL_SECONDS` | no | Poll interval; default 900 seconds; values below 60 disable scheduled polling |
+| `TSM_DATUM_SNAPSHOT` | no | Verified station JSON path |
+| `TSM_DATUM_SHA_FILE` | no | SHA-256 sidecar path |
+
+The embedding provider must return the OpenAI embeddings response shape: `data[0].embedding`. It must use the same model and dimensions for stored observation text and search queries.
+
+## Run locally
+
+```sh
+python -m pip install -r services/telemetry_service/requirements.txt
+export TSM_DATABASE_URL='postgresql+asyncpg://...'
+export TSM_EMBEDDING_URL='https://embedding.internal/v1/embeddings'
+export TSM_EMBEDDING_MODEL='your-1536-dimension-model'
+export TSM_TELEMETRY_INGEST_TOKEN='provided-by-secret-manager'
+export TSM_TELEMETRY_ADMIN_TOKEN='separate-secret-from-secret-manager'
+uvicorn services.telemetry_service.main:app --host 127.0.0.1 --port 8000
+```
+
+Production Compose is in `deploy/telemetry/compose.yml`; it binds the service only to loopback so Caddy or another authenticated reverse proxy can be the public ingress. Do not expose port 8000 directly to the internet. The ingestion and index-rebuild operations require distinct bearer tokens. Search access must be controlled by the reverse proxy / TSM identity layer.
+
+## API
+
+- `GET /health`: process liveness only.
+- `GET /ready`: database, index, verified datum snapshot, and embedding-provider readiness.
+- `GET /api/v1/telemetry/sources`: source and datum-gate metadata.
+- `POST /api/v1/ingest/usgs/{eight_digit_site_no}`: manual ingest; requires `Authorization: Bearer <TSM_TELEMETRY_INGEST_TOKEN>`.
+- `POST /api/v1/telemetry/search/text`: semantic query plus optional gauge/time/bbox/spatial-layer filters.
+- `POST /api/v1/telemetry/search`: precomputed 1536-dimensional query vector.
+- `POST /api/v1/telemetry/reconcile?rebuild=true`: replay/rebuild index; requires admin bearer token.
+
+Bounding boxes use `[west,south,east,north]` in EPSG:4326. Spatial layer names are allowlisted and geometry column/SRID are read from PostGIS metadata; station points are transformed to the layer SRID before intersection.
+
+## Client platforms
+
+The web console uses `tsm-console/src/lib/telemetry-api.ts`. The Capacitor iOS bridge exposes `TSMDataFabric.searchTelemetry()` and reads `TSM_TELEMETRY_API_BASE_URL` from Info.plist. The API is platform-neutral REST and can be consumed by the Swift operator app and future Android/native clients. This repository currently contains a Capacitor iOS target and a Swift Package operator app; it does not contain a React Native JSI or Android application target, so no nonexistent bridge is represented as implemented.
+
+## Tests
+
+```sh
+python -m pytest tests/test_telemetry_service.py -q
+cd tsm-console && npx vitest run src/lib/telemetry-api.test.ts
+```
+
+Live USGS/NWPS requests, production database migrations, actual embedding-model quality, and native device execution remain deployment/runtime acceptance checks rather than unit-test fixtures.
