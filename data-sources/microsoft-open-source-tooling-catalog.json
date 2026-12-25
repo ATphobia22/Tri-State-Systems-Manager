@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "source_collection": "https://github.com/orgs/microsoft/repositories?q=sort%3Astars",
+  "repository": "ATphobia22/Tri-State-Systems-Manager",
+  "human_authority_final": true,
+  "github_rest_api_reference": {
+    "latest_version": "2026-03-10",
+    "default_unversioned": "2022-11-28",
+    "docs_url": "https://docs.github.com/en/rest/about-the-rest-api/api-versions?apiVersion=2026-03-10"
+  },
+  "tools": [
+    {
+      "name": "markitdown",
+      "category": "python-utility",
+      "install": "pip install 'markitdown[all]'",
+      "tsm_role": "Convert FEMA/USACE/county PDFs & Office filings to RAG-ready Markdown"
+    },
+    {
+      "name": "playwright-mcp",
+      "category": "mcp-server",
+      "install": "npx @playwright/mcp@latest",
+      "tsm_role": "Accessibility-snapshot browser automation & deployed canvas verification (#705)"
+    },
+    {
+      "name": "playwright",
+      "category": "testing",
+      "install": "npm init playwright@latest",
+      "tsm_role": "Cross-browser visual regression & pixel-ratio acceptance testing"
+    },
+    {
+      "name": "BitNet",
+      "category": "local-llm",
+      "install": "git clone --recursive https://github.com/microsoft/BitNet && python setup_env.py",
+      "tsm_role": "Offline/USB 1-bit local LLM inference reference for edge field kits"
+    },
+    {
+      "name": "graphrag",
+      "category": "rag",
+      "install": "pip install graphrag",
+      "tsm_role": "Entity-graph retrieval over multi-agency statutes, EIS & audit documents"
+    },
+    {
+      "name": "semantic-kernel",
+      "category": "agent-sdk",
+      "install": "pip install semantic-kernel",
+      "tsm_role": "Structured tool-calling orchestration reference with human-approval gates"
+    },
+    {
+      "name": "OmniParser",
+      "category": "gui-vision",
+      "install": "git clone https://github.com/microsoft/OmniParser && pip install -r requirements.txt",
+      "tsm_role": "Vision-based GUI verification reference for native Windows apps (#658)"
+    },
+    {
+      "name": "VibeVoice",
+      "category": "voice-ai",
+      "install": "git clone https://github.com/microsoft/VibeVoice && pip install -e .",
+      "tsm_role": "Accessible open-source voice briefing reference"
+    },
+    {
+      "name": "TypeScript",
+      "category": "language",
+      "install": "npm install -D typescript",
+      "tsm_role": "Strict static typing across tsm-console"
+    },
+    {
+      "name": "vcpkg",
+      "category": "cpp-pkg-mgr",
+      "install": "git clone https://github.com/microsoft/vcpkg && .\\vcpkg\\bootstrap-vcpkg.bat",
+      "tsm_role": "C++ dependency management for native Windows/UE 5.8 tooling"
+    },
+    {
+      "name": "winget-cli",
+      "category": "windows-pkg-mgr",
+      "install": "Built into Windows 11 (App Installer)",
+      "tsm_role": "Reproducible Windows x64 dev & runner bootstrapping"
+    },
+    {
+      "name": "PSScriptAnalyzer",
+      "category": "static-analysis",
+      "install": "Install-PSResource -Name PSScriptAnalyzer -Reinstall",
+      "tsm_role": "Automated linting for scripts/native/*.ps1 via CI workflow"
+    },
+    {
+      "name": "api-guidelines",
+      "category": "standards",
+      "install": "git clone https://github.com/microsoft/api-guidelines",
+      "tsm_role": "REST error, pagination & versioning conventions for FastAPI endpoints"
+    }
+  ]
+}
