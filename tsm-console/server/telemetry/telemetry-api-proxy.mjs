@@ -70,3 +70,24 @@ export async function fetchTelemetryUpstream({
     body: bytes,
   };
 }
+
+
+export async function probeTelemetryService({
+  serviceOrigin,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 3_000,
+}) {
+  if (!serviceOrigin) return { ready: false, status: 0, payload: null };
+  const response = await fetchImpl(new URL("/ready", serviceOrigin), {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  const payload = await response.json().catch(() => null);
+  return {
+    ready: response.ok && payload?.ready === true,
+    status: response.status,
+    payload,
+  };
+}
