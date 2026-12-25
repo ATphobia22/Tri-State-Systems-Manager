@@ -142,8 +142,22 @@ CREATE TABLE IF NOT EXISTS public.tsm_telemetry_index_metadata (
     bit_width INTEGER NOT NULL CHECK (bit_width IN (2,3,4)),
     index_format TEXT NOT NULL CHECK (index_format = 'turbovec-tvim'),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    indexed_vector_count BIGINT NOT NULL DEFAULT 0 CHECK (indexed_vector_count >= 0)
+    indexed_vector_count BIGINT NOT NULL DEFAULT 0 CHECK (indexed_vector_count >= 0),
+    embedding_model TEXT,
+    embedding_config_sha256 CHAR(64),
+    calibration_state TEXT NOT NULL DEFAULT 'uncalibrated',
+    calibration_sample_size INTEGER,
+    calibration_sample_sha256 CHAR(64),
+    calibrated_at TIMESTAMPTZ
 );
+
+ALTER TABLE public.tsm_telemetry_index_metadata
+    ADD COLUMN IF NOT EXISTS embedding_model TEXT,
+    ADD COLUMN IF NOT EXISTS embedding_config_sha256 CHAR(64),
+    ADD COLUMN IF NOT EXISTS calibration_state TEXT NOT NULL DEFAULT 'uncalibrated',
+    ADD COLUMN IF NOT EXISTS calibration_sample_size INTEGER,
+    ADD COLUMN IF NOT EXISTS calibration_sample_sha256 CHAR(64),
+    ADD COLUMN IF NOT EXISTS calibrated_at TIMESTAMPTZ;
 
 INSERT INTO public.tsm_telemetry_index_metadata
     (index_name, dimension, bit_width, index_format)
@@ -187,5 +201,33 @@ $$;
 
 COMMENT ON TABLE public.idnr_gauge_telemetry IS
     'Compatibility surface over tsm_gage_observation. Parameter 00065 is station-relative gage height, never NAVD88 WSE.';
+
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.tsm_telemetry_index_metadata'::regclass
+          AND conname = 'tsm_telemetry_index_calibration_state_check'
+    ) THEN
+        ALTER TABLE public.tsm_telemetry_index_metadata
+            ADD CONSTRAINT tsm_telemetry_index_calibration_state_check
+            CHECK (calibration_state IN ('uncalibrated','calibrating','calibrated'));
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.tsm_telemetry_index_metadata'::regclass
+          AND conname = 'tsm_telemetry_index_calibration_sample_check'
+    ) THEN
+        ALTER TABLE public.tsm_telemetry_index_metadata
+            ADD CONSTRAINT tsm_telemetry_index_calibration_sample_check
+            CHECK (
+                (calibration_sample_size IS NULL OR calibration_sample_size BETWEEN 1024 AND 2048)
+                AND (calibration_sample_sha256 IS NULL OR calibration_sample_sha256 ~ '^[0-9a-f]{64}$')
+                AND (embedding_config_sha256 IS NULL OR embedding_config_sha256 ~ '^[0-9a-f]{64}$')
+            );
+    END IF;
+END
+$$;
 
 COMMIT;
