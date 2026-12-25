@@ -146,7 +146,7 @@ export default function TelemetrySemanticSearchPanel(): JSX.Element {
       {response && (
         <div aria-live="polite" style={{ marginTop: 16 }}>
           <p style={{ color: '#475569', fontSize: 13 }}>
-            {response.returned_count} results from {response.candidate_count} SQL-authorized candidates · {response.index}
+            {response.returned_count} results from {response.candidate_count} SQL-authorized candidates · {response.index} · {response.calibration_state} calibration
           </p>
           {response.results.length === 0 && <p>No indexed observations matched the filters.</p>}
           <div style={{ display: 'grid', gap: 10 }}>
