@@ -53,9 +53,8 @@ const OFFLINE_MODE = ['1', 'true', 'yes'].includes(String(process.env.TSM_OFFLIN
 function authDisabledJson(res, requestId) {
   return json(res, 503, { ok: false, code: 'AUTH_DISABLED', note: 'Login is disabled in this deployment (TSM_AUTH_MODE=disabled).' }, requestId);
 }
-// Owner decision 2026-09-29: live river telemetry is retired. These routes fail
-// closed with 410 Gone regardless of TSM_OFFLINE; no request here may reach
-// USGS/NOAA upstream endpoints.
+// Legacy telemetry routes remain retired. The versioned /api/v1/ telemetry
+// gateway is a separate, datum-gated service with explicit operator controls.
 const RETIRED_TELEMETRY_ROUTES = new Set([
   '/api/hydrologic/alerts',
   '/api/ingest/hydrologic',
@@ -63,7 +62,7 @@ const RETIRED_TELEMETRY_ROUTES = new Set([
   '/api/ingest/nwps',
 ]);
 function retiredTelemetryJson(res, requestId) {
-  return json(res, 410, { ok: false, code: 'RIVER_TELEMETRY_RETIRED', note: 'This alert, community-write, or ingestion route is retired. Read-only snapshots are user-triggered through /api/hydrologic/community; automatic polling is prohibited.' }, requestId);
+  return json(res, 410, { ok: false, code: 'LEGACY_TELEMETRY_ROUTE_RETIRED', note: 'This legacy route is retired. Use the versioned, datum-gated telemetry gateway at /api/v1/ through the TSM BFF.' }, requestId);
 }
 const RUNTIME_BROWSER_METRICS = new Set(['tsm_browser_route_load_seconds', 'tsm_browser_js_chunk_bytes', 'tsm_browser_frame_time_seconds', 'tsm_browser_tile_request_latency_seconds', 'tsm_browser_tile_requests_total', 'tsm_browser_tile_failures_total', 'tsm_browser_memory_pressure_ratio', 'tsm_browser_webgpu_available', 'tsm_browser_webgl_available']);
 const RUNTIME_METRIC_LIMIT = 32;
