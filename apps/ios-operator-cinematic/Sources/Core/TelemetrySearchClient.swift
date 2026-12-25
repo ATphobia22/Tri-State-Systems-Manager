@@ -52,6 +52,17 @@ public struct TSMTelemetrySearchRequest: Encodable, Sendable {
     public let k: Int
     public let maxCandidates: Int
 
+    private static func parseTimezoneAwareTimestamp(_ value: String) -> Date? {
+        guard NSRegularExpression.matches(pattern: "(Z|[+-][0-9]{2}:[0-9]{2})$", in: value) else {
+            return nil
+        }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: value) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: value)
+    }
+
     public init(
         query: String,
         gaugeID: String? = nil,
@@ -68,6 +79,13 @@ public struct TSMTelemetrySearchRequest: Encodable, Sendable {
         }
         if let gaugeID, !NSRegularExpression.matches(pattern: "^[0-9]{8}$", in: gaugeID) {
             throw TSMTelemetrySearchError.invalidGaugeIdentifier
+        }
+        let sinceDate = since.flatMap(Self.parseTimezoneAwareTimestamp)
+        let untilDate = until.flatMap(Self.parseTimezoneAwareTimestamp)
+        if (since != nil && sinceDate == nil) ||
+            (until != nil && untilDate == nil) ||
+            (sinceDate != nil && untilDate != nil && sinceDate! > untilDate!) {
+            throw TSMTelemetrySearchError.invalidTimeRange
         }
         if let bbox {
             guard bbox.count == 4,
@@ -106,6 +124,7 @@ public enum TSMTelemetrySearchError: Error, Equatable {
     case invalidQuery
     case invalidGaugeIdentifier
     case invalidBoundingBox
+    case invalidTimeRange
     case invalidSpatialLayer
     case invalidSearchLimits
     case invalidResponse
