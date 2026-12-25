@@ -22,6 +22,8 @@ describe('TSM telemetry API client', () => {
     expect(String(url)).toBe('https://api.example.test/api/v1/telemetry/search/text');
     expect(JSON.parse(String(init?.body))).toMatchObject({ query: 'gage stage near floodway' });
     expect(init?.cache).toBe('no-store');
+    expect(init?.credentials).toBe('include');
+    expect(new Headers(init?.headers).get('X-TSM-CSRF')).toBe('1');
   });
 
   it('requires HTTPS outside localhost', async () => {
