@@ -115,6 +115,7 @@ private final class TSMTelemetrySearchClient {
               let http = response as? HTTPURLResponse,
               http.statusCode == 200,
               http.url?.host?.lowercased() == host,
+              http.url?.scheme?.lowercased() == scheme,
               let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw NSError(domain: "TSMTelemetry", code: 5,
                           userInfo: [NSLocalizedDescriptionKey: "Telemetry API returned an invalid or unsuccessful response"])
