@@ -16,7 +16,7 @@ from typing import Any, AsyncIterator
 import httpx
 import numpy as np
 from fastapi import Depends, FastAPI, Header, HTTPException, Path as ApiPath, Query, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -37,8 +37,8 @@ USGS_LATEST_URL = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-c
 NOAA_GAUGE_URL = "https://api.water.noaa.gov/nwps/v1/gauges"
 EXPECTED_GEOID = "GEOID18"
 EXPECTED_VERTICAL_DATUM = "NAVD88"
-EXPECTED_DIM = int(os.environ.get("TSM_TELEMETRY_VECTOR_DIM", "1536"))
-BIT_WIDTH = int(os.environ.get("TSM_TELEMETRY_BIT_WIDTH", "4"))
+EXPECTED_DIM = 1536
+BIT_WIDTH = 4
 INDEX_PATH = Path(os.environ.get("TSM_TELEMETRY_INDEX_PATH", "var/telemetry/telemetry.tvim"))
 EMBEDDING_URL = os.environ.get("TSM_EMBEDDING_URL", "").strip()
 EMBEDDING_MODEL = os.environ.get("TSM_EMBEDDING_MODEL", "").strip()
@@ -73,6 +73,13 @@ class SearchRequest(BaseModel):
     k: int = Field(default=32, ge=1, le=MAX_QUERY_K)
     max_candidates: int = Field(default=MAX_ALLOWLIST, ge=1, le=MAX_ALLOWLIST)
 
+    @field_validator("since", "until")
+    @classmethod
+    def require_aware_timestamps(cls, value: datetime | None) -> datetime | None:
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("timestamps must include a timezone offset")
+        return value
+
 
 class IngestResponse(BaseModel):
     status: str
@@ -92,6 +99,13 @@ class TextSearchRequest(BaseModel):
     spatial_layer: str | None = Field(default=None, pattern=r"^(idnr_floodways|parcels)$")
     k: int = Field(default=32, ge=1, le=MAX_QUERY_K)
     max_candidates: int = Field(default=MAX_ALLOWLIST, ge=1, le=MAX_ALLOWLIST)
+
+    @field_validator("since", "until")
+    @classmethod
+    def require_aware_timestamps(cls, value: datetime | None) -> datetime | None:
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("timestamps must include a timezone offset")
+        return value
 
 
 def extract_nwps_flood_categories(metadata: dict[str, Any] | None) -> dict[str, Any]:
@@ -180,6 +194,12 @@ def station_record(snapshot: dict[str, Any], gauge_id: str) -> dict[str, Any] | 
     return next((s for s in snapshot.get("stations", []) if s.get("site_no") == gauge_id), None)
 
 
+def assert_safe_index_path() -> None:
+    for candidate in (INDEX_PATH, *INDEX_PATH.parents):
+        if candidate.is_symlink():
+            raise RuntimeError("TurboVec index path or one of its parent directories is a symlink")
+
+
 def parse_usgs_payload(payload: dict[str, Any], gauge_id: str) -> list[dict[str, Any]]:
     if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
         raise ValueError("USGS payload is not a FeatureCollection")
@@ -248,7 +268,9 @@ def build_observation_text(row: dict[str, Any]) -> str:
         f"USGS gauge {row['site_no']} {label} {row['value']} {row['unit']} "
         f"observed {row['observed_at'].isoformat()} quality {row['quality_status']} "
         f"vertical reference {datum}; {warning}; datum gate "
-        f"{row.get('datum_gate_status', 'UNVERIFIED')}."
+        f"{row.get('datum_gate_status', 'UNVERIFIED')}; NOAA observed/forecast flood "
+        f"categories {row.get('nwps_observed_category')}/{row.get('nwps_forecast_category')}; "
+        f"thresholds {json.dumps(row.get('nwps_flood_categories') or {}, sort_keys=True)}."
     )
 
 
@@ -461,22 +483,48 @@ async def lifespan(app: FastAPI):
             async with engine.connect() as connection:
                 await connection.execute(text("SELECT 1"))
                 metadata = (await connection.execute(text("""
-                    SELECT dimension, bit_width
+                    SELECT dimension, bit_width, indexed_vector_count
                     FROM public.tsm_telemetry_index_metadata
                     WHERE index_name = 'gage-observations'
                 """))).first()
             if metadata is None or int(metadata[0]) != EXPECTED_DIM or int(metadata[1]) != BIT_WIDTH:
                 raise RuntimeError("database TurboVec index metadata does not match service configuration")
-            if IdMapIndex is not None:
-                INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
+            if IdMapIndex is None:
+                raise RuntimeError("turbovec IdMapIndex is not installed")
+            assert_safe_index_path()
+            INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
+            try:
                 vector_index = (
                     IdMapIndex.load(str(INDEX_PATH))
                     if INDEX_PATH.is_file()
                     else IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
                 )
-                if vector_index.dim != EXPECTED_DIM or vector_index.bit_width != BIT_WIDTH:
-                    raise RuntimeError("persisted TurboVec index dimensions or bit width do not match configuration")
-                vector_index.prepare()
+            except Exception:
+                LOG.exception("persisted TurboVec index is corrupt; scheduling deterministic outbox rebuild")
+                vector_index = IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
+            if vector_index.dim != EXPECTED_DIM or vector_index.bit_width != BIT_WIDTH:
+                raise RuntimeError("persisted TurboVec index dimensions or bit width do not match configuration")
+            vector_index.prepare()
+            async with engine.connect() as connection:
+                indexed_rows = int((await connection.execute(text("""
+                    SELECT count(*) FROM public.tsm_telemetry_vector_outbox WHERE state = 'INDEXED'
+                """))).scalar_one())
+            if len(vector_index) != indexed_rows or len(vector_index) != int(metadata[2]):
+                async with index_lock:
+                    vector_index = IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
+                    if INDEX_PATH.is_file() and not INDEX_PATH.is_symlink():
+                        INDEX_PATH.unlink()
+                async with engine.begin() as connection:
+                    await connection.execute(text("""
+                        UPDATE public.tsm_telemetry_vector_outbox
+                        SET state = 'PENDING', attempts = 0, last_error = NULL,
+                            next_attempt_at = now(), updated_at = now()
+                    """))
+                    await connection.execute(text("""
+                        UPDATE public.tsm_telemetry_index_metadata
+                        SET indexed_vector_count = 0, updated_at = now()
+                        WHERE index_name = 'gage-observations'
+                    """))
             worker_stop.clear()
             worker_task = asyncio.create_task(outbox_worker(), name="tsm-telemetry-outbox")
             if datum_snapshot is not None and POLL_INTERVAL_SECONDS >= 60:
@@ -590,7 +638,14 @@ async def ingest_usgs(
             "nwps_forecast_category": flood["forecast"],
             "nwps_flood_categories": flood["categories"],
             "nwps_stage_units": flood["stage_units"],
-            "nwps_flow_units": flood["flow_units"],
+                "nwps_flow_units": flood["flow_units"],
+            "nwps_content_sha256": hashlib.sha256(
+                json.dumps(noaa_metadata, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest() if noaa_metadata is not None else None,
+            "nwps_source_uri": (
+                f"{NOAA_GAUGE_URL}/{station.get('nwps_lid')}"
+                if station.get("nwps_lid") else None
+            ),
         })
         embedding_text = build_observation_text(row)
         result = await db.execute(text("""
@@ -599,7 +654,8 @@ async def ingest_usgs(
                  vertical_datum, ingested_at, quality_status, datum_gate_status,
                  datum_snapshot_sha256, source_content_sha256, source_uri, station_geom,
                  retrieval_id, nwps_observed_category, nwps_forecast_category,
-                 nwps_flood_categories, nwps_stage_units, nwps_flow_units)
+                 nwps_flood_categories, nwps_stage_units, nwps_flow_units,
+                 nwps_content_sha256, nwps_source_uri, nwps_retrieved_at)
             VALUES
                 (:observed_at, :site_no, :parameter_code,
                  CASE WHEN :parameter_code = '00065' THEN :value ELSE NULL END,
@@ -607,7 +663,9 @@ async def ingest_usgs(
                  :datum_gate_status, :datum_snapshot_sha256, :source_content_sha256,
                  :source_uri, ST_SetSRID(ST_MakePoint(:station_lon, :station_lat), 4326),
                  gen_random_uuid(), :nwps_observed_category, :nwps_forecast_category,
-                 CAST(:nwps_flood_categories AS JSONB), :nwps_stage_units, :nwps_flow_units)
+                 CAST(:nwps_flood_categories AS JSONB), :nwps_stage_units, :nwps_flow_units,
+                 :nwps_content_sha256, :nwps_source_uri,
+                 CASE WHEN :nwps_content_sha256 IS NULL THEN NULL ELSE now() END)
             ON CONFLICT (site_no, parameter_code, time) DO NOTHING
             RETURNING vector_id
         """), {**row, "qualifiers": ",".join(row["qualifiers"])})
@@ -730,7 +788,8 @@ async def hybrid_search(
                qualifiers, vertical_datum, quality_status, datum_gate_status,
                datum_snapshot_sha256, source_content_sha256, source_uri,
                nwps_observed_category, nwps_forecast_category, nwps_flood_categories,
-               nwps_stage_units, nwps_flow_units
+               nwps_stage_units, nwps_flow_units, nwps_content_sha256,
+               nwps_source_uri, nwps_retrieved_at
         FROM public.tsm_gage_observation
         WHERE vector_id = ANY(CAST(:ids AS BIGINT[]))
     """), {"ids": matched_ids})).mappings().all()
@@ -782,10 +841,13 @@ async def reconcile_index(
     if vector_index is None or IdMapIndex is None:
         raise HTTPException(status_code=503, detail="TurboVec index is unavailable")
     if rebuild:
+        assert_safe_index_path()
         async with index_lock:
             vector_index = IdMapIndex(dim=EXPECTED_DIM, bit_width=BIT_WIDTH)
             if INDEX_PATH.exists() and not INDEX_PATH.is_symlink():
                 INDEX_PATH.unlink()
+            elif INDEX_PATH.is_symlink():
+                raise HTTPException(status_code=409, detail="refusing to rebuild through a symlinked index path")
         await db.execute(text("""
             UPDATE public.tsm_telemetry_vector_outbox
             SET state = 'PENDING', attempts = 0, last_error = NULL,
