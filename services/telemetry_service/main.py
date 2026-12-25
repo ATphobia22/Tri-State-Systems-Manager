@@ -56,6 +56,7 @@ SessionFactory: async_sessionmaker[AsyncSession] | None = None
 vector_index: Any = None
 index_lock = asyncio.Lock()
 worker_task: asyncio.Task[None] | None = None
+poll_task: asyncio.Task[None] | None = None
 worker_stop = asyncio.Event()
 http_client: httpx.AsyncClient | None = None
 datum_snapshot: dict[str, Any] | None = None
@@ -638,7 +639,7 @@ async def ingest_usgs(
             "nwps_forecast_category": flood["forecast"],
             "nwps_flood_categories": flood["categories"],
             "nwps_stage_units": flood["stage_units"],
-                "nwps_flow_units": flood["flow_units"],
+            "nwps_flow_units": flood["flow_units"],
             "nwps_content_sha256": hashlib.sha256(
                 json.dumps(noaa_metadata, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest() if noaa_metadata is not None else None,
