@@ -20,10 +20,28 @@ public class TSMDataFabricPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "TSMDataFabricPlugin"
     public let jsName = "TSMDataFabric"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "fetchGauges", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "fetchGauges", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "searchTelemetry", returnType: CAPPluginReturnPromise)
     ]
 
     private let service = TSMMapDataFabricService()
+    private let telemetrySearch = TSMTelemetrySearchClient()
+
+    /// Executes SQL-authorized semantic telemetry search through the TSM API.
+    @objc func searchTelemetry(_ call: CAPPluginCall) {
+        var options: [String: Any] = [:]
+        for key in ["query", "gauge_id", "since", "until", "bbox", "spatial_layer", "k", "max_candidates"] {
+            if let value = call.options[key] { options[key] = value }
+        }
+        Task {
+            do {
+                let result = try await telemetrySearch.search(options: options)
+                call.resolve(result)
+            } catch {
+                call.reject("Telemetry search failed: " + error.localizedDescription)
+            }
+        }
+    }
 
     /// Fetches community river gauges via the native data-fabric service and
     /// resolves with the decoded stations as JSON. On network failure the
@@ -47,5 +65,60 @@ public class TSMDataFabricPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("Failed to encode gauge stations: \(error.localizedDescription)")
             }
         }
+    }
+}
+
+
+/// HTTPS-only Capacitor transport for the shared TSM telemetry search API.
+/// Configure TSM_TELEMETRY_API_BASE_URL in the iOS Info.plist; no API host or
+/// credentials are embedded in the application bundle.
+private final class TSMTelemetrySearchClient {
+    func search(options: [String: Any]) async throws -> [String: Any] {
+        guard let configured = Bundle.main.object(forInfoDictionaryKey: "TSM_TELEMETRY_API_BASE_URL") as? String,
+              let base = URL(string: configured),
+              let scheme = base.scheme?.lowercased(),
+              let host = base.host?.lowercased() else {
+            throw NSError(domain: "TSMTelemetry", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "TSM_TELEMETRY_API_BASE_URL is not configured"])
+        }
+        let localDevelopment = scheme == "http" &&
+            (host == "localhost" || host == "127.0.0.1" || host == "::1")
+        guard scheme == "https" || localDevelopment,
+              base.user == nil, base.password == nil, base.query == nil, base.fragment == nil else {
+            throw NSError(domain: "TSMTelemetry", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "Telemetry API must use HTTPS and contain no embedded credentials"])
+        }
+        guard let query = options["query"] as? String,
+              !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              query.count <= 2048 else {
+            throw NSError(domain: "TSMTelemetry", code: 3,
+                          userInfo: [NSLocalizedDescriptionKey: "Telemetry query must contain 1–2048 characters"])
+        }
+
+        var components = URLComponents(url: base, resolvingAgainstBaseURL: false)
+        components?.path = "/api/v1/telemetry/search/text"
+        components?.query = nil
+        components?.fragment = nil
+        guard let endpoint = components?.url else {
+            throw NSError(domain: "TSMTelemetry", code: 4,
+                          userInfo: [NSLocalizedDescriptionKey: "Telemetry API endpoint is invalid"])
+        }
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: options, options: [.sortedKeys])
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard data.count <= 4 * 1024 * 1024,
+              let http = response as? HTTPURLResponse,
+              http.statusCode == 200,
+              http.url?.host?.lowercased() == host,
+              let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw NSError(domain: "TSMTelemetry", code: 5,
+                          userInfo: [NSLocalizedDescriptionKey: "Telemetry API returned an invalid or unsuccessful response"])
+        }
+        return object
     }
 }
