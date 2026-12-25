@@ -54,7 +54,8 @@ SELECT setval(
     'public.tsm_gage_observation_vector_id_seq',
     GREATEST(
         COALESCE((SELECT MAX(vector_id) FROM public.tsm_gage_observation), 1000) + 1,
-        (SELECT last_value + 1 FROM public.tsm_gage_observation_vector_id_seq)
+        (SELECT last_value + CASE WHEN is_called THEN 1 ELSE 0 END
+         FROM public.tsm_gage_observation_vector_id_seq)
     ),
     false
 );
