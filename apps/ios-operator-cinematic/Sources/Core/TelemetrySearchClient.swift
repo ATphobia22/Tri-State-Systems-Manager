@@ -124,7 +124,8 @@ public struct TSMTelemetrySearchClient {
             ["localhost", "127.0.0.1", "::1"].contains(host)
         guard scheme == "https" || localDevelopment,
               baseURL.user == nil, baseURL.password == nil,
-              baseURL.query == nil, baseURL.fragment == nil else {
+              baseURL.query == nil, baseURL.fragment == nil,
+              baseURL.path.isEmpty || baseURL.path == "/" else {
             throw TSMTelemetrySearchError.invalidBaseURL
         }
         self.baseURL = baseURL
