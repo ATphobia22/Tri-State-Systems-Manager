@@ -5,6 +5,7 @@ COPY services/telemetry_service/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir --requirement /app/requirements.txt
 COPY services/telemetry_service /app/services/telemetry_service
 COPY data/geodesy /app/data/geodesy
+COPY backend/geodesy /app/backend/geodesy
 RUN useradd --create-home --uid 10001 tsm && mkdir -p /var/lib/tsm/telemetry && chown -R tsm:tsm /var/lib/tsm
 USER tsm
 EXPOSE 8000
