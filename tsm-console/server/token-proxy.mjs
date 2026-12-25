@@ -48,6 +48,7 @@ if (ALLOWED_ORIGIN === '*') throw new Error('CORS_ORIGIN must be an exact truste
 const AUTH_DISABLED = String(process.env.TSM_AUTH_MODE || 'disabled').toLowerCase() === 'disabled';
 const API_READ_ONLY = ['1', 'true', 'yes'].includes(String(process.env.TSM_API_READ_ONLY || '').toLowerCase());
 const TELEMETRY_SERVICE_ORIGIN = resolveTelemetryServiceOrigin(process.env.TSM_TELEMETRY_SERVICE_URL || '');
+const TELEMETRY_REQUIRED = ['1', 'true', 'yes'].includes(String(process.env.TSM_TELEMETRY_REQUIRED || '').toLowerCase());
 const OFFLINE_MODE = ['1', 'true', 'yes'].includes(String(process.env.TSM_OFFLINE || '').toLowerCase());
 function authDisabledJson(res, requestId) {
   return json(res, 503, { ok: false, code: 'AUTH_DISABLED', note: 'Login is disabled in this deployment (TSM_AUTH_MODE=disabled).' }, requestId);
@@ -175,7 +176,8 @@ function readBodyFixed(req) {
     req.on('error', reject);
   });
 }
-const healthBody = () => ({ ok: true, service: 'tsm-api', build_sha: BUILD_SHA, node: process.version, uptime_s: Math.round(process.uptime()), planes: ['EVIDENCE', 'GOVERNANCE', 'ENGINEERING', 'GEOSPATIAL', 'DATA_FABRIC'] });
+const healthBody = () => ({ ok: true, service: 'tsm-api', build_sha: BUILD_SHA, node: process.version, uptime_s: Math.round(process.uptime()), planes: ['EVIDENCE', 'GOVERNANCE', 'ENGINEERING', 'GEOSPATIAL', 'DATA_FABRIC', 'TELEMETRY'],
+  telemetry_gateway_configured: Boolean(TELEMETRY_SERVICE_ORIGIN) });
 const acceptedTelemetryEvents = new Map();
 function hasTelemetryEvent(eventId) { return acceptedTelemetryEvents.has(eventId); }
 function rememberTelemetryEvent(eventId, now = Date.now()) {
@@ -454,23 +456,33 @@ const server = http.createServer(async (req, res) => {
         authorityRegistryReady = false;
         console.error('[TSM readiness] authority registry unavailable', { code: error?.code, message: error?.message });
       }
-      const ready = authorityRegistryReady && authReady;
+      const telemetryReady = Boolean(TELEMETRY_SERVICE_ORIGIN);
+      const ready = authorityRegistryReady && authReady && (!TELEMETRY_REQUIRED || telemetryReady);
+      const readinessFailure = !authReady
+        ? { code: 'AUTH_CONFIGURATION_INCOMPLETE', note: 'Runtime is healthy for public/read-only routes; authenticated mutations remain resilient until OIDC is configured.' }
+        : TELEMETRY_REQUIRED && !telemetryReady
+          ? { code: 'TELEMETRY_GATEWAY_UNCONFIGURED', note: 'Set TSM_TELEMETRY_SERVICE_URL before declaring the telemetry plane ready.' }
+          : null;
       const localMode = ['1', 'true', 'yes'].includes(String(process.env.TSM_LOCAL_MODE || '').toLowerCase());
       return json(res, ready ? 200 : 503, {
         ...healthBody(),
         ready,
         auth_ready: authReady,
         auth_disabled: AUTH_DISABLED,
+        telemetry_gateway_configured: telemetryReady,
+        telemetry_required: TELEMETRY_REQUIRED,
         local_mode: localMode,
         bind_host: HOST,
         offline_mode: OFFLINE_MODE,
         api_read_only: API_READ_ONLY,
         write_mode: API_READ_ONLY ? 'read-only' : 'enabled',
-        required_internal_dependencies: { authority_registry: authorityRegistryReady, evidence_store: true, oidc: oidcConfigured },
-        ...(authReady ? {} : {
-          code: 'AUTH_CONFIGURATION_INCOMPLETE',
-          note: 'Runtime is healthy for public/read-only routes; authenticated mutations remain resilient until OIDC is configured.',
-        }),
+        required_internal_dependencies: {
+          authority_registry: authorityRegistryReady,
+          evidence_store: true,
+          oidc: oidcConfigured,
+          telemetry_gateway: TELEMETRY_REQUIRED ? telemetryReady : 'optional',
+        },
+        ...(readinessFailure || {}),
       }, requestId);
     }
     if (req.method === 'POST' && url.pathname === '/api/runtime/metrics') {
