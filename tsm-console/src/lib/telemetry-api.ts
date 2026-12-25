@@ -26,6 +26,11 @@ export type TelemetrySearchResult = {
   nwps_observed_category: string | null;
   nwps_forecast_category: string | null;
   nwps_flood_categories: Record<string, { stage?: number; flow?: number }> | null;
+  nwps_stage_units?: string | null;
+  nwps_flow_units?: string | null;
+  nwps_content_sha256?: string | null;
+  nwps_source_uri?: string | null;
+  nwps_retrieved_at?: string | null;
 };
 
 export type TelemetrySearchResponse = {
@@ -33,7 +38,18 @@ export type TelemetrySearchResponse = {
   candidate_count: number;
   returned_count: number;
   index: 'turbovec-idmap' | string;
+  calibration_state: 'uncalibrated' | 'calibrated' | string;
   filtering: string;
+};
+
+export type TelemetryCalibrationResponse = {
+  status: 'CALIBRATED' | string;
+  calibration_state: 'calibrated' | string;
+  sample_size: number;
+  sample_sha256: string;
+  embedding_model: string;
+  embedding_config_sha256: string;
+  indexed_vector_count: number;
 };
 
 export type TelemetryIngestResponse = {
@@ -115,5 +131,19 @@ export function ingestUSGSGauge(
   return requestJson<TelemetryIngestResponse>(
     resolveEndpoint(baseUrl, '/api/v1/ingest/usgs/' + gaugeId),
     { method: 'POST', body: '{}', signal },
+  );
+}
+
+export function calibrateTelemetryIndex(
+  baseUrl: string,
+  sampleSize = 1024,
+  signal?: AbortSignal,
+): Promise<TelemetryCalibrationResponse> {
+  if (!Number.isInteger(sampleSize) || sampleSize < 1024 || sampleSize > 2048) {
+    throw new RangeError('Calibration sample size must be an integer from 1024 through 2048');
+  }
+  return requestJson<TelemetryCalibrationResponse>(
+    resolveEndpoint(baseUrl, '/api/v1/telemetry/calibrate'),
+    { method: 'POST', body: JSON.stringify({ sample_size: sampleSize }), signal },
   );
 }
