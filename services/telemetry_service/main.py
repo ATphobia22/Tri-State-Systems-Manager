@@ -160,8 +160,13 @@ def load_datum_snapshot() -> tuple[dict[str, Any], str]:
     if not re.fullmatch(r"[0-9a-f]{64}", expected) or actual != expected:
         raise RuntimeError("station datum snapshot SHA-256 mismatch")
     snapshot = json.loads(raw)
-    if snapshot.get("station_count") != 13 or snapshot.get("geoid_model") != EXPECTED_GEOID:
+    stations = snapshot.get("stations")
+    if (snapshot.get("station_count") != 13 or not isinstance(stations, list)
+            or len(stations) != 13 or snapshot.get("geoid_model") != EXPECTED_GEOID):
         raise RuntimeError("station datum snapshot contract mismatch")
+    station_ids = [item.get("site_no") for item in stations if isinstance(item, dict)]
+    if len(station_ids) != 13 or len(set(station_ids)) != 13:
+        raise RuntimeError("station datum snapshot contains missing or duplicate station IDs")
     if snapshot.get("vertical_datum_target") != EXPECTED_VERTICAL_DATUM:
         raise RuntimeError("station datum target mismatch")
     return snapshot, actual
@@ -407,11 +412,11 @@ async def lifespan(app: FastAPI):
         try:
             async with engine.connect() as connection:
                 await connection.execute(text("SELECT 1"))
-            metadata = (await connection.execute(text("""
-                SELECT dimension, bit_width
-                FROM public.tsm_telemetry_index_metadata
-                WHERE index_name = 'gage-observations'
-            """))).first()
+                metadata = (await connection.execute(text("""
+                    SELECT dimension, bit_width
+                    FROM public.tsm_telemetry_index_metadata
+                    WHERE index_name = 'gage-observations'
+                """))).first()
             if metadata is None or int(metadata[0]) != EXPECTED_DIM or int(metadata[1]) != BIT_WIDTH:
                 raise RuntimeError("database TurboVec index metadata does not match service configuration")
             if IdMapIndex is not None:
