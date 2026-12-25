@@ -18,7 +18,7 @@ The gateway joins USGS Water Data OGC latest-continuous observations, NOAA NWPS 
 Provision PostgreSQL with both TimescaleDB and PostGIS installed. Review existing duplicates before applying the natural-key unique index; the migration intentionally fails rather than deleting historical records.
 
 ```sh
-psql "$TSM_DATABASE_URL" -v ON_ERROR_STOP=1 -f db/timescale/20261225_telemetry_semantic_index.sql
+psql "$TSM_DATABASE_URL_PSQL" -v ON_ERROR_STOP=1 -f db/timescale/20261225_telemetry_semantic_index.sql
 ```
 
 Apply the migration before starting the service. The API does not auto-migrate production databases.
@@ -50,6 +50,7 @@ export TSM_EMBEDDING_URL='https://embedding.internal/v1/embeddings'
 export TSM_EMBEDDING_MODEL='your-1536-dimension-model'
 export TSM_TELEMETRY_INGEST_TOKEN='provided-by-secret-manager'
 export TSM_TELEMETRY_ADMIN_TOKEN='separate-secret-from-secret-manager'
+export TSM_TELEMETRY_API_BASE_URL='https://telemetry-api.example.org'
 uvicorn services.telemetry_service.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -69,13 +70,14 @@ Bounding boxes use `[west,south,east,north]` in EPSG:4326. Spatial layer names a
 
 ## Client platforms
 
-The web console uses `tsm-console/src/lib/telemetry-api.ts`. The Capacitor iOS bridge exposes `TSMDataFabric.searchTelemetry()` and reads `TSM_TELEMETRY_API_BASE_URL` from Info.plist. The API is platform-neutral REST and can be consumed by the Swift operator app and future Android/native clients. This repository currently contains a Capacitor iOS target and a Swift Package operator app; it does not contain a React Native JSI or Android application target, so no nonexistent bridge is represented as implemented.
+The web console uses `tsm-console/src/lib/telemetry-api.ts`. The Capacitor iOS bridge exposes `TSMDataFabric.searchTelemetry()` and reads `TSM_TELEMETRY_API_BASE_URL` from Info.plist. Debug simulator builds default to `http://127.0.0.1:8086`; release builds must set the base URL through the Xcode build setting (do not hardcode a production hostname). The standalone Swift operator core also has a typed `TSMTelemetrySearchClient`. The API is platform-neutral REST and can be consumed by the Swift operator app and future Android/native clients. This repository currently contains a Capacitor iOS target and a Swift Package operator app; it does not contain a React Native JSI or Android application target, so no nonexistent bridge is represented as implemented.
 
 ## Tests
 
 ```sh
 python -m pytest tests/test_telemetry_service.py -q
-cd tsm-console && npx vitest run src/lib/telemetry-api.test.ts
+cd tsm-console && npx vitest run tests/telemetry-api.test.ts
+cd ../apps/ios-operator-cinematic && swift test
 ```
 
 Live USGS/NWPS requests, production database migrations, actual embedding-model quality, and native device execution remain deployment/runtime acceptance checks rather than unit-test fixtures.
