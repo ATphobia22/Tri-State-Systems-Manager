@@ -172,5 +172,21 @@ def test_telemetry_migration_preserves_existing_hypertable_and_gage_height_seman
     assert "migrate_data => TRUE" in migration
     assert "CREATE UNIQUE INDEX IF NOT EXISTS tsm_gage_observation_vector_time_uq" in migration
     assert "CREATE TABLE IF NOT EXISTS public.tsm_telemetry_vector_outbox" in migration
+    assert "calibration_sample_sha256 CHAR(64)" in migration
+    assert "embedding_config_sha256 CHAR(64)" in migration
+    assert "calibration_state TEXT NOT NULL DEFAULT 'uncalibrated'" in migration
     assert "NULL::DOUBLE PRECISION AS water_surface_elevation_navd88_ft" in migration
     assert "CASE WHEN parameter_code = '00065' THEN value_ft END AS gage_height_ft" in migration
+
+
+
+def test_calibration_request_enforces_representative_sample_bounds():
+    from pydantic import ValidationError
+    from services.telemetry_service.main import CalibrationRequest
+
+    assert CalibrationRequest(sample_size=1024).sample_size == 1024
+    assert CalibrationRequest(sample_size=2048).sample_size == 2048
+    with pytest.raises(ValidationError):
+        CalibrationRequest(sample_size=512)
+    with pytest.raises(ValidationError):
+        CalibrationRequest(sample_size=4096)
