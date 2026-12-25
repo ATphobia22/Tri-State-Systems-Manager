@@ -26,6 +26,7 @@ import { fetchRiverForecasts, fetchRiverNetwork, loadRiverStationRegistry } from
 import { acceptSyslog } from './alerts/syslog.mjs';
 import { detectTelemetrySourceFailures } from './alerts/telemetry-status.mjs';
 import { createRateLimiter } from './reliability/rate-limiter.mjs';
+import { fetchTelemetryUpstream, resolveTelemetryServiceOrigin } from './telemetry/telemetry-api-proxy.mjs';
 import { routeOsrm } from './routing/osrm-client.mjs';
 import { handleH3QueryRoute } from './geospatial/h3-routes.mjs';
 import { listStorageProviders, listStoragePath, copyStorageFile } from './storage/storage-runtime.mjs';
@@ -46,6 +47,7 @@ if (ALLOWED_ORIGIN === '*') throw new Error('CORS_ORIGIN must be an exact truste
 // to resilient OFFLINE_MODE instead of attempting network access.
 const AUTH_DISABLED = String(process.env.TSM_AUTH_MODE || 'disabled').toLowerCase() === 'disabled';
 const API_READ_ONLY = ['1', 'true', 'yes'].includes(String(process.env.TSM_API_READ_ONLY || '').toLowerCase());
+const TELEMETRY_SERVICE_ORIGIN = resolveTelemetryServiceOrigin(process.env.TSM_TELEMETRY_SERVICE_URL || '');
 const OFFLINE_MODE = ['1', 'true', 'yes'].includes(String(process.env.TSM_OFFLINE || '').toLowerCase());
 function authDisabledJson(res, requestId) {
   return json(res, 503, { ok: false, code: 'AUTH_DISABLED', note: 'Login is disabled in this deployment (TSM_AUTH_MODE=disabled).' }, requestId);
@@ -78,6 +80,7 @@ function metricRoute(pathname) {
   if (pathname.startsWith('/api/geospatial') || pathname.startsWith('/api/v1/geodesy')) return 'geospatial';
   if (pathname.startsWith('/api/v1/engineering') || pathname.startsWith('/api/v1/solvers') || pathname.startsWith('/api/engineering') || pathname.startsWith('/api/ingest')) return 'engineering';
   if (pathname.startsWith('/api/evidence') || pathname.startsWith('/api/ledger')) return 'evidence';
+  if (pathname.startsWith('/api/v1/telemetry') || pathname.startsWith('/api/v1/ingest/usgs')) return 'telemetry';
   if (pathname.startsWith('/api/hydrologic')) return 'hydrologic';
   if (pathname.startsWith('/api/data-sources')) return 'data_fabric';
   if (pathname.startsWith('/api/runtime')) return 'runtime';
@@ -120,6 +123,9 @@ const osrmRouteLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 }
 const storageProvidersLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 const storageListLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 60 });
 const storageCopyLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 10 });
+const telemetrySearchLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30 });
+const telemetryIngestLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 6 });
+const telemetryAdminLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 2 });
 const routeLimiters = [
   ['/api/data-sources/fetch', dataSourcesFetchLimiter],
   ['/api/hydrologic/live', hydrologicLiveLimiter],
@@ -203,7 +209,7 @@ const server = http.createServer(async (req, res) => {
       } catch (error) {
         return json(res, error.status || 401, { ok: false, code: error.code || 'AUTHENTICATION_REQUIRED', error: error.message }, requestId);
       }
-      if (url.pathname === '/api/ledger/append') {
+      if (url.pathname === '/api/ledger/append' || url.pathname === '/api/v1/telemetry/reconcile') {
         try {
           requireRoles(requestAuth, String(process.env.TSM_REVIEWER_ROLE || 'tsm-reviewer'));
         } catch (error) {
@@ -217,6 +223,71 @@ const server = http.createServer(async (req, res) => {
         }
       }
       if (API_READ_ONLY) return json(res, 503, { ok: false, code: 'API_READ_ONLY', error: 'Authenticated mutations are disabled until durable production storage is configured.' }, requestId);
+    }
+    const telemetrySearchPath = url.pathname === '/api/v1/telemetry/search/text' || url.pathname === '/api/v1/telemetry/search';
+    const telemetrySourcesPath = url.pathname === '/api/v1/telemetry/sources';
+    const telemetryReconcilePath = url.pathname === '/api/v1/telemetry/reconcile';
+    const telemetryIngestPath = /^\/api\/v1\/ingest\/usgs\/[0-9]{8}$/.test(url.pathname);
+    if (telemetrySearchPath || telemetrySourcesPath || telemetryReconcilePath || telemetryIngestPath) {
+      const expectedMethod = telemetrySourcesPath ? 'GET' : 'POST';
+      if (req.method !== expectedMethod) {
+        res.setHeader('Allow', expectedMethod + ', OPTIONS');
+        return json(res, 405, { ok: false, code: 'TELEMETRY_METHOD_NOT_ALLOWED' }, requestId);
+      }
+      if (!TELEMETRY_SERVICE_ORIGIN) {
+        return json(res, 503, { ok: false, code: 'TELEMETRY_SERVICE_NOT_CONFIGURED', error: 'Set TSM_TELEMETRY_SERVICE_URL to the private telemetry gateway origin.' }, requestId);
+      }
+      const limiter = telemetrySearchPath ? telemetrySearchLimiter : telemetryIngestPath ? telemetryIngestLimiter : telemetryAdminLimiter;
+      const limiterName = telemetrySearchPath ? 'telemetry-search' : telemetryIngestPath ? 'telemetry-ingest' : telemetrySourcesPath ? 'telemetry-sources' : 'telemetry-admin';
+      const decision = limiter.consume(limiterName + ':' + String(req.socket?.remoteAddress || 'anonymous'));
+      if (!decision.allowed) {
+        const retryAfter = Math.max(1, Math.ceil(decision.retryAfterMs / 1000));
+        incrementTelemetryCounter('tsm_http_rate_limited_total', { route: 'telemetry' });
+        res.setHeader('Retry-After', String(retryAfter));
+        return json(res, 429, { ok: false, code: 'RATE_LIMITED', retry_after_seconds: retryAfter }, requestId);
+      }
+      let body = null;
+      if (req.method === 'POST') {
+        try {
+          body = await readBodyFixed(req);
+        } catch (error) {
+          return json(res, 400, { ok: false, code: 'TELEMETRY_REQUEST_INVALID', error: error.message }, requestId);
+        }
+      }
+      let authorizationToken = '';
+      if (telemetryIngestPath) {
+        authorizationToken = String(process.env.TSM_TELEMETRY_INGEST_TOKEN || '');
+        if (!authorizationToken) return json(res, 503, { ok: false, code: 'TELEMETRY_INGEST_TOKEN_NOT_CONFIGURED' }, requestId);
+      } else if (telemetryReconcilePath) {
+        authorizationToken = String(process.env.TSM_TELEMETRY_ADMIN_TOKEN || '');
+        if (!authorizationToken) return json(res, 503, { ok: false, code: 'TELEMETRY_ADMIN_TOKEN_NOT_CONFIGURED' }, requestId);
+      }
+      try {
+        const upstream = await fetchTelemetryUpstream({
+          serviceOrigin: TELEMETRY_SERVICE_ORIGIN,
+          pathname: url.pathname,
+          search: url.search,
+          method: req.method,
+          body,
+          authorizationToken,
+          requestId: String(requestId),
+        });
+        res.writeHead(upstream.status, {
+          'Content-Type': upstream.contentType,
+          'Cache-Control': 'no-store',
+          'X-TSM-Request-ID': requestId,
+          'X-Content-Type-Options': 'nosniff',
+          'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+          'Access-Control-Allow-Credentials': 'true',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-TSM-Request-ID, X-TSM-CSRF',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Vary': 'Origin',
+          ...(String(process.env.CORS_ORIGIN || '').startsWith('https://') ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
+        });
+        return res.end(upstream.body);
+      } catch (error) {
+        return json(res, 502, { ok: false, code: 'TELEMETRY_UPSTREAM_FAILED', error: error.message }, requestId);
+      }
     }
     if (['/api/hydrologic/community', '/api/hydrologic/live'].includes(url.pathname)) {
       if (req.method !== 'GET') {
