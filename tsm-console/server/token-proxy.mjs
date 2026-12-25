@@ -202,6 +202,9 @@ const server = http.createServer(async (req, res) => {
       url.pathname === '/api/autonomy/evaluate' ||
       url.pathname === '/api/hydraulic/transfer' ||
       url.pathname === '/api/storage/copy' ||
+      url.pathname === '/api/v1/telemetry/reconcile' ||
+      url.pathname === '/api/v1/telemetry/calibrate' ||
+      /^\/api\/v1\/ingest\/usgs\/[0-9]{8}$/.test(url.pathname) ||
       url.pathname.startsWith('/api/autonomy/proposals/')
     );
     let requestAuth = null;
