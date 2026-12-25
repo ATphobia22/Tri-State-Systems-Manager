@@ -183,8 +183,10 @@ def parse_usgs_payload(payload: dict[str, Any], gauge_id: str) -> list[dict[str,
         raise ValueError("USGS response exceeds feature limit")
     found: dict[str, dict[str, Any]] = {}
     for feature in payload["features"]:
-        props = (feature or {}).get("properties") or {}
-        if props.get("monitoring_location_id") != f"USGS-{gauge_id}":
+        if not isinstance(feature, dict):
+            continue
+        props = feature.get("properties") or {}
+        if not isinstance(props, dict) or props.get("monitoring_location_id") != f"USGS-{gauge_id}":
             continue
         code = str(props.get("parameter_code") or "")
         if code not in {"00060", "00065"}:
@@ -530,14 +532,8 @@ async def ingest_usgs(
                 json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest(),
             "source_uri": USGS_LATEST_URL,
-            "nwps_observed_category": row["nwps_observed_category"],
-            "nwps_forecast_category": row["nwps_forecast_category"],
-            "nwps_flood_categories": json.dumps(row["nwps_flood_categories"]) if row["nwps_flood_categories"] is not None else None,
-            "nwps_stage_units": row["nwps_stage_units"],
-            "nwps_flow_units": row["nwps_flow_units"],
             "station_lon": lon,
             "station_lat": lat,
-            "noaa_metadata": noaa_metadata,
             "nwps_observed_category": flood["observed"],
             "nwps_forecast_category": flood["forecast"],
             "nwps_flood_categories": flood["categories"],
@@ -730,9 +726,15 @@ async def reconcile_index(
 ) -> dict[str, int]:
     if vector_index is None:
         raise HTTPException(status_code=503, detail="TurboVec index is unavailable")
+    await db.execute(text("""
+        UPDATE public.tsm_telemetry_vector_outbox
+        SET state = 'PENDING', next_attempt_at = now(), updated_at = now()
+        WHERE state = 'FAILED'
+    """))
+    await db.commit()
     pending = (await db.execute(text("""
         SELECT count(*) FROM public.tsm_telemetry_vector_outbox
-        WHERE state IN ('PENDING','PROCESSING','FAILED')
+        WHERE state IN ('PENDING','PROCESSING')
     """))).scalar_one()
     processed = await process_outbox_once(batch_size=min(limit, 32))
     return {"pending_before": int(pending), "processed": processed}
