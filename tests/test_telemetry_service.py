@@ -36,6 +36,8 @@ def test_parse_usgs_latest_continuous_extracts_only_00060_and_00065():
     assert rows[1]["value"] == 12.7
     assert rows[1]["qualifiers"] == ["Ice"]
     assert rows[1]["quality_status"] == "PROVISIONAL"
+    assert rows[1]["quality_code"] == 2
+    assert rows[0]["quality_code"] == 1
 
 
 def test_parse_usgs_rejects_nonfinite_invalid_time_and_unknown_units():
@@ -85,6 +87,7 @@ def test_observation_embedding_text_preserves_measurement_semantics():
         "vertical_datum": "GAGE_DATUM",
         "datum_gate_status": "VERIFIED_NAVD88_STATION_REFERENCE",
         "quality_status": "PROVISIONAL",
+        "quality_code": 2,
     }
     text = build_observation_text(row)
     assert "03378500" in text
@@ -171,6 +174,9 @@ def test_telemetry_migration_preserves_existing_hypertable_and_gage_height_seman
     assert "create_hypertable(" in migration
     assert "migrate_data => TRUE" in migration
     assert "CREATE UNIQUE INDEX IF NOT EXISTS tsm_gage_observation_vector_time_uq" in migration
+    assert "ADD COLUMN IF NOT EXISTS quality_code INTEGER" in migration
+    assert "quality_code IN (0,1,2,3)" in migration
+    assert "quality_code," in migration
     assert "CREATE TABLE IF NOT EXISTS public.tsm_telemetry_vector_outbox" in migration
     assert "calibration_sample_sha256 CHAR(64)" in migration
     assert "embedding_config_sha256 CHAR(64)" in migration
@@ -190,3 +196,19 @@ def test_calibration_request_enforces_representative_sample_bounds():
         CalibrationRequest(sample_size=512)
     with pytest.raises(ValidationError):
         CalibrationRequest(sample_size=4096)
+
+
+
+def test_parse_usgs_rejects_unknown_or_missing_approval_status():
+    base = {
+        "monitoring_location_id": "USGS-03378500",
+        "parameter_code": "00065",
+        "value": "12.7",
+        "unit_of_measure": "ft",
+        "time": "2026-12-25T12:00:00Z",
+    }
+    payload = {"features": [
+        {"properties": {**base, "approval_status": "estimated"}},
+        {"properties": base},
+    ]}
+    assert parse_usgs_payload(payload, "03378500") == []
