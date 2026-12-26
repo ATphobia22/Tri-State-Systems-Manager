@@ -95,6 +95,7 @@ jobs:
           node --test scripts/native/native-map-pipeline.test.mjs
           node --test scripts/native/windows11-runner-preflight.test.mjs
           node --test scripts/native/native-data-manifest.test.mjs
+          node --test tsm-native/Plugins/TSMTelemetry/tests/contract.test.mjs
 
   architecture-contracts:
     runs-on: ubuntu-24.04

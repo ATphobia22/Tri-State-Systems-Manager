@@ -55,3 +55,7 @@ jsonschema>=4.23,<5
 
 # Verify external Ed25519 signatures only; no signing keys are stored here.
 cryptography>=51.0.1,<52
+
+# Telemetry gateway async PostgreSQL persistence (shared companion-service test/runtime contracts).
+SQLAlchemy==2.0.59
+asyncpg==0.31.0

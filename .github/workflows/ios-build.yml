@@ -27,6 +27,12 @@
 name: tsm-ios-build
 
 on:
+  pull_request:
+    paths:
+      - "tsm-console/ios/**"
+      - "tsm-console/src/lib/telemetry-*.ts"
+      - "tsm-console/tests/telemetry-api.test.ts"
+      - ".github/workflows/ios-build.yml"
   workflow_dispatch:
     inputs:
       export_method:
@@ -48,8 +54,43 @@ env:
   APP_BUNDLE_ID: org.tristate.tsm.ios
 
 jobs:
+  ios-simulator-build:
+    name: Unsigned Capacitor iOS simulator compile
+    if: github.event_name == 'pull_request'
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: tsm-console
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tsm-console/package-lock.json
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Type-check and build web client
+        run: |
+          npm run check:type
+          npm run build
+      - name: Sync Capacitor iOS project
+        run: npx --no-install cap sync ios
+      - name: Compile iOS simulator target without signing
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            TSM_TELEMETRY_API_BASE_URL=http://127.0.0.1:8086 \
+            CODE_SIGNING_ALLOWED=NO build
+
   build-ipa:
     name: Build signed .ipa
+    if: github.event_name != 'pull_request'
     runs-on: macos-15
     defaults:
       run:
@@ -145,7 +186,18 @@ jobs:
           EOF
           echo "Export method: $METHOD"
 
+      - name: Verify telemetry endpoint build variable
+        run: |
+          if [ -z "$TSM_TELEMETRY_API_BASE_URL" ]; then
+            echo "::error::Set the TSM_TELEMETRY_API_BASE_URL Actions variable to the production HTTPS API base URL."
+            exit 1
+          fi
+        env:
+          TSM_TELEMETRY_API_BASE_URL: ${{ vars.TSM_TELEMETRY_API_BASE_URL }}
+
       - name: Archive with xcodebuild
+        env:
+          TSM_TELEMETRY_API_BASE_URL: ${{ vars.TSM_TELEMETRY_API_BASE_URL }}
         run: |
           set -euo pipefail
           xcodebuild -project ios/App/App.xcodeproj \
@@ -153,6 +205,7 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/TSM.xcarchive" \
+            TSM_TELEMETRY_API_BASE_URL="$TSM_TELEMETRY_API_BASE_URL" \
             archive
 
       - name: Export signed .ipa
