@@ -24,7 +24,8 @@ def read_catalog(path: Path = REGISTRY_PATH) -> dict[str, Any]:
     if (not isinstance(catalog, dict)
             or catalog.get("schema") != "tsm.geospatial-upstream-discovery.v1"
             or not isinstance(catalog.get("officialDiscoverySources"), list)
-            or not isinstance(catalog.get("candidates"), list)):
+            or not isinstance(catalog.get("candidates"), list)
+            or not isinstance(catalog.get("platformContracts"), dict)):
         raise ValueError("source-discovery registry shape invalid")
     sources = catalog["officialDiscoverySources"]
     if len(sources) > 50 or any(not isinstance(x, dict) or
@@ -40,7 +41,8 @@ def read_catalog(path: Path = REGISTRY_PATH) -> dict[str, Any]:
             "modelOrRegulatoryValidation": False,
             "officialSources": sources,
             "upstreamCandidates": catalog["candidates"],
-            "forkPins": catalog.get("forks", [])}
+            "forkPins": catalog.get("forks", []),
+            "platformContracts": catalog["platformContracts"]}
 
 
 @router.get("")
