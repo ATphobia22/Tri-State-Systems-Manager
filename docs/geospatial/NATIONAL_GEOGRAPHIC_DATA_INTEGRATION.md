@@ -57,7 +57,7 @@ All platforms consume the same versioned catalog at `/api/geospatial/source-disc
 
 | Platform | Consumer contract |
 |---|---|
-| Web console | Mapbox GL JS; GeoJSON/vector tiles; URL-restricted public token; visible source/vintage/attribution |
+| Web console | Existing MapLibre GL JS offline-first renderer; GeoJSON/vector tiles; visible source/vintage/attribution. Mapbox remains an optional display adapter |
 | iOS operator | HTTPS JSON catalog and telemetry APIs; URLSession; versioned, checksummed offline bundles |
 | Android | HTTPS JSON catalog; Mapbox Maps SDK; explicit CRS and attribution |
 | Unity | Validate receipt and SHA-256 before import; preserve source metadata; explicit coordinate transform |
