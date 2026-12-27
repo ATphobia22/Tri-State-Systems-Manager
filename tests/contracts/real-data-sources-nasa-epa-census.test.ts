@@ -511,6 +511,7 @@ test('Census ACS 2024 five-year adapter preserves estimate, MOE, GEOID and vinta
   assert.equal(result.result.records.length, 1);
   assert.equal(result.result.records[0].geoid, '18129950100');
   assert.equal(result.result.records[0].vintage, 2024);
+  assert.equal(result.result.variableMetadataUrl, 'https://api.census.gov/data/2024/acs/acs5/variables.json');
   assert.deepEqual(result.result.records[0].estimates['B01003_001'], {
     estimate: 1234,
     marginOfError: 56,
