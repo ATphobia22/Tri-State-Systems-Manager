@@ -556,3 +556,36 @@ test('Census ACS reports an unavailable empty or malformed response without inve
   assert.equal(empty.result.unavailable.length, 1);
   assert.deepEqual(validateEvidenceEnvelope(empty), []);
 });
+
+
+test('Census ACS place GEOID and suppressed estimate sentinels are handled losslessly', async () => {
+  const adapter = new CensusAcsAdapter();
+  let captured = '';
+  const result = await adapter.getEstimates({
+    dataset: 'acs5',
+    year: 2024,
+    geography: 'place',
+    stateFips: '18',
+    geographyCode: '12345',
+    variables: ['B01003_001'],
+  }, {
+    fetcher: (async (input: unknown) => {
+      captured = String(input);
+      return jsonResponse([
+        ['NAME', 'B01003_001E', 'B01003_001M', 'state', 'place'],
+        ['Example city, Indiana', '-666666666', '-888888888', '18', '12345'],
+      ]);
+    }) as typeof fetch,
+  });
+  const url = new URL(captured);
+  assert.equal(url.searchParams.get('for'), 'place:12345');
+  assert.deepEqual(url.searchParams.getAll('in'), []);
+  assert.equal(result.result.records[0].geoid, '1812345');
+  assert.deepEqual(result.result.records[0].estimates['B01003_001'], {
+    estimate: null,
+    marginOfError: null,
+    rawEstimate: '-666666666',
+    rawMarginOfError: '-888888888',
+  });
+  assert.deepEqual(validateEvidenceEnvelope(result), []);
+});
