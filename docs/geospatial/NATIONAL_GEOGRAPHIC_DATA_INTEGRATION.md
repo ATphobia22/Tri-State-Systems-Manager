@@ -53,7 +53,7 @@ Use the evidence states `DISCOVERY_ONLY`, `ACQUIRED_UNVERIFIED`, `VALIDATED`, `S
 
 ## 4. Cross-platform consumption
 
-All platforms consume the same versioned catalog at `/api/geospatial/source-discovery` and follow `platformContracts` in the response.
+The API publishes one versioned catalog at `/api/geospatial/source-discovery`; `platformContracts` specifies how each client is expected to consume it. The contract is available now, but a published consumer specification does not prove that every native application has a live client wired to it.
 
 | Platform | Consumer contract |
 |---|---|
@@ -83,7 +83,7 @@ The Mapbox account currently exposes only an unrestricted default public token, 
 ## 6. Current implementation and remaining gates
 
 **Implemented in this branch:**
-- 16 new official source records added to the shared registry (26 total);
+- 14 new official source records added to the shared registry (26 total);
 - a versioned platform-consumer contract added to the registry;
 - FastAPI source-discovery response now exposes the same `platformContracts` object to web/native/desktop consumers;
 - typed `CensusAcsAdapter` added for published 2025 ACS 1-Year and 2020-2024 ACS 5-Year tables, preserving estimate/MOE pairs and GEOID/vintage identity;
@@ -96,6 +96,7 @@ The Mapbox account currently exposes only an unrestricted default public token, 
 - full ACS variable ingestion and statistical MOE-aware dashboards;
 - a nationwide parcel fabric (Census TIGER is not a parcel source);
 - production Mapbox token rotation/restriction;
+- web/iOS/Android/Unity/Unreal runtime clients consuming the new catalog endpoint (the shared API contract is published, but not every client is wired);
 - native Unity/Unreal/Twinmotion/Blender/Natron runtime round-trip evidence;
 - agency boundary submissions, regulatory determinations or professional engineering acceptance.
 
