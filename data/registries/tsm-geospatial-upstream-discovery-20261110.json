@@ -856,7 +856,7 @@
     {
       "id": "census-acs-2025-1year",
       "name": "2025 American Community Survey 1-Year Estimates",
-      "url": "https://www.census.gov/programs-surveys/acs/news/updates/2026.html",
+      "url": "https://www.census.gov/data/developers/data-sets/acs-1year.2025.html",
       "authority": "OFFICIAL_STATISTICAL_DATA",
       "geometry": "nation, states, counties and places with population 65,000 or more, plus published metro and congressional geographies",
       "horizontalCrs": null,
