@@ -85,7 +85,8 @@ function validateRequest(input: CensusAcsRequest): void {
   if (input.dataset === 'acs1' && !['state', 'county', 'place'].includes(input.geography)) {
     throw new Error('CENSUS_ACS_ONE_YEAR_GEOGRAPHY_UNSUPPORTED');
   }
-  if (input.geography !== 'state' && !FIPS_RE.test(input.stateFips ?? '')) {
+  if ((input.geography !== 'state' || input.stateFips !== undefined) &&
+      !FIPS_RE.test(input.stateFips ?? '')) {
     throw new Error('CENSUS_ACS_GEOGRAPHY_INVALID:stateFips');
   }
   if (['tract', 'block group'].includes(input.geography) &&
@@ -112,7 +113,9 @@ function buildQueryUrl(input: CensusAcsRequest): URL {
   url.searchParams.set('get', variables.join(','));
   const requestedCode = input.geographyCode ?? (input.geography === 'state' && input.stateFips ? input.stateFips : '*');
   url.searchParams.set('for', `${GEOGRAPHY_API_NAME[input.geography]}:${requestedCode}`);
-  if (input.stateFips) url.searchParams.append('in', `state:${input.stateFips}`);
+  if (input.stateFips && input.geography !== 'state') {
+    url.searchParams.append('in', `state:${input.stateFips}`);
+  }
   if (input.countyFips) url.searchParams.append('in', `county:${input.countyFips}`);
   if (input.tractCode) url.searchParams.append('in', `tract:${input.tractCode}`);
   return url;
