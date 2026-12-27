@@ -83,9 +83,11 @@ The Mapbox account currently exposes only an unrestricted default public token, 
 ## 6. Current implementation and remaining gates
 
 **Implemented in this branch:**
-- 15 new official source records added to the shared registry (25 total);
+- 16 new official source records added to the shared registry (26 total);
 - a versioned platform-consumer contract added to the registry;
 - FastAPI source-discovery response now exposes the same `platformContracts` object to web/native/desktop consumers;
+- typed `CensusAcsAdapter` added for published 2025 ACS 1-Year and 2020-2024 ACS 5-Year tables, preserving estimate/MOE pairs and GEOID/vintage identity;
+- the UACF government source capability exposes bounded `census.acs:estimates` lookups;
 - regression tests assert current Census vintages, ACS release schedule, USGS 3DHP migration, FEMA authority class and platform contracts;
 - existing Census TIGER 2026 acquisition workflows remain intact and independent.
 
