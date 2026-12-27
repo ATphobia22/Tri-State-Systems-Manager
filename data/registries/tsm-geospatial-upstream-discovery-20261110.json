@@ -984,6 +984,20 @@
       "acquisitionDate": null,
       "license": "FEDERAL_PROGRAM_TERMS_REVIEW",
       "usage": "GUPS Web supports local government boundary imports and submissions; TSM must not submit or alter official boundaries without authorized government participants."
+    },
+    {
+      "id": "census-acs-2024-5year",
+      "name": "2020-2024 American Community Survey 5-Year Estimates",
+      "url": "https://www.census.gov/data/developers/data-sets/acs-5year.html",
+      "authority": "OFFICIAL_STATISTICAL_DATA",
+      "geometry": "all published geographies including counties, places, ZIP Code Tabulation Areas, census tracts and block groups",
+      "horizontalCrs": null,
+      "verticalDatum": null,
+      "acquisitionDate": "2026-01-29",
+      "vintage": "2020-2024 ACS 5-year",
+      "availability": "RELEASED_2026-01-29",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Current published five-year small-area baseline until the 2021-2025 ACS 5-year estimates are released; preserve estimates, margins of error and universe."
     }
   ],
   "platformContracts": {
@@ -1055,7 +1069,10 @@
         "NHDPlus HR"
       ],
       "femaEffectiveFirmIsRegulatoryReference": true,
-      "floodForecastsMustBeSeparatedFromObservations": true
+      "floodForecastsMustBeSeparatedFromObservations": true,
+      "latestPublishedAcsFiveYearVintage": "2020-2024",
+      "nextAcsFiveYearVintage": "2021-2025",
+      "nextAcsFiveYearReleaseDate": "2027-01-21"
     },
     "consumers": {
       "web": {
