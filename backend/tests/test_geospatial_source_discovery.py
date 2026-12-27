@@ -21,7 +21,28 @@ def test_registry_catalog_is_discovery_not_ingestion():
     assert result["status"] == "DISCOVERY_METADATA_ONLY_NO_FETCH"
     assert result["checkedAt"] is None
     assert result["modelOrRegulatoryValidation"] is False
-    assert len(result["officialSources"]) >= 10
+    assert len(result["officialSources"]) >= 20
+    official_by_id = {source["id"]: source for source in result["officialSources"]}
+    assert {
+        "census-tiger-line-2026",
+        "census-tigerweb",
+        "census-data-api",
+        "census-geocoder",
+        "usgs-3dhp",
+        "usgs-3dep",
+        "fema-nfhl",
+        "noaa-nwps",
+        "usda-ssurgo",
+        "usfws-nwi",
+        "epa-enviroatlas",
+        "usdot-ntad",
+    }.issubset(official_by_id)
+    assert official_by_id["census-tiger-line-2026"]["vintage"] == "2026"
+    assert official_by_id["census-tiger-line-2026"]["legalBoundaryAsOf"] == "2026-01-01"
+    assert official_by_id["census-acs-2025-5year"]["availability"] == "SCHEDULED_2027-01-21"
+    assert official_by_id["usgs-3dhp"]["replaces"] == ["NHD", "WBD", "NHDPlus HR"]
+    assert official_by_id["fema-nfhl"]["authority"] == "REGULATORY_DISPLAY"
+    assert official_by_id["usgs-3dep"]["verticalDatum"] == "REQUIRE_PER_TILE_OR_DATASET_METADATA"
     assert len(result["upstreamCandidates"]) >= 60
     assert all(x["decision"] and not x["codeCopied"] and not x["bundled"]
                for x in result["upstreamCandidates"])
