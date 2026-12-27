@@ -985,5 +985,147 @@
       "license": "FEDERAL_PROGRAM_TERMS_REVIEW",
       "usage": "GUPS Web supports local government boundary imports and submissions; TSM must not submit or alter official boundaries without authorized government participants."
     }
-  ]
+  ],
+  "platformContracts": {
+    "schema": "tsm.national-geography-platform-contract.v1",
+    "canonicalGeographyKey": "GEOID",
+    "catalogEndpoint": "/api/geospatial/source-discovery",
+    "coordinateContract": {
+      "displayCrs": "OGC:CRS84",
+      "geojsonAxisOrder": "longitude-latitude",
+      "sourceCrs": "Preserve exact source CRS from each dataset/service layer",
+      "transformation": "Explicit PROJ pipeline and grid-file provenance required for any transformation",
+      "verticalDatum": "Never inferred from horizontal CRS; preserve per-dataset/per-tile metadata",
+      "mapboxRule": "Transform to WGS84 only at the display adapter boundary; never overwrite canonical geometry"
+    },
+    "identityContract": {
+      "geographyKey": "GEOID",
+      "requiredDimensions": [
+        "geography_type",
+        "geoid",
+        "state_fips",
+        "county_fips",
+        "place_fips",
+        "vintage",
+        "source_id"
+      ],
+      "stableIdentity": "(geography_type, geoid, vintage, source_id)",
+      "temporalRule": "Never join statistics across incompatible geography vintages without an explicit crosswalk and documented method"
+    },
+    "evidenceContract": {
+      "required": [
+        "source_url",
+        "retrieved_at_utc",
+        "source_vintage",
+        "source_sha256",
+        "source_crs",
+        "license_review_status",
+        "provider_authority_class"
+      ],
+      "statistics": [
+        "estimate",
+        "margin_of_error",
+        "universe",
+        "variable_id",
+        "variable_label",
+        "period"
+      ],
+      "statuses": [
+        "DISCOVERY_ONLY",
+        "ACQUIRED_UNVERIFIED",
+        "VALIDATED",
+        "STALE",
+        "UNAVAILABLE"
+      ],
+      "noFabrication": "No empty/partial upstream response may be represented as complete coverage"
+    },
+    "authorityRules": {
+      "tigerLineIsParcelBoundary": false,
+      "tigerWebIsDynamicVintage": true,
+      "acsRequiresMarginOfError": true,
+      "acsOneYearPopulationThreshold": 65000,
+      "acsFiveYearSmallAreaCoverage": true,
+      "geocoderIsRooftopSurvey": false,
+      "nwiIsJurisdictionalDetermination": false,
+      "ssurgoIsSiteSpecificGeotechnicalCertification": false,
+      "threeDepIsBathymetry": false,
+      "threeDhpReplaces": [
+        "NHD",
+        "WBD",
+        "NHDPlus HR"
+      ],
+      "femaEffectiveFirmIsRegulatoryReference": true,
+      "floodForecastsMustBeSeparatedFromObservations": true
+    },
+    "consumers": {
+      "web": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "renderer": "Mapbox GL JS",
+        "format": "GeoJSON/vector tiles",
+        "tokenEnv": "VITE_MAPBOX_ACCESS_TOKEN",
+        "rule": "Use URL-restricted public token; never embed secret tokens; retain Census attribution and vintage."
+      },
+      "ios": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "format": "GeoJSON/PMTiles/offline bundle",
+        "rule": "Use URLSession; cache versioned catalog and checksummed offline bundles; keep source vintage and attribution visible."
+      },
+      "android": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "renderer": "Mapbox Maps SDK for Android",
+        "format": "GeoJSON/vector tiles",
+        "rule": "Use URL-restricted public token; retain CRS, source vintage, and attribution."
+      },
+      "unity": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "renderer": "Unity GIS scene adapter",
+        "format": "GeoJSON/GeoTIFF/PMTiles",
+        "rule": "Validate CRS and SHA-256 before import; convert coordinates only with explicit transform receipt."
+      },
+      "unreal": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "renderer": "Unreal GIS/engineering adapter",
+        "format": "GeoJSON/GeoTIFF/3D Tiles",
+        "rule": "Preserve canonical model identity and metadata; do not silently reproject or infer vertical datum."
+      },
+      "blender": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API or offline package",
+        "renderer": "Blender geospatial import adapter",
+        "format": "GeoJSON/GeoTIFF/GLB",
+        "rule": "Keep raw source assets immutable and attach source manifest to scene."
+      },
+      "twinmotion": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API or offline package",
+        "renderer": "Datasmith interchange",
+        "format": "GeoJSON-derived scene/terrain and Datasmith",
+        "rule": "Visual context only unless native round-trip receipt proves metadata preservation."
+      },
+      "natron": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "Offline package",
+        "renderer": "Compositing/presentation adapter",
+        "format": "Rendered imagery and EXR",
+        "rule": "Presentation only; not canonical GIS geometry or engineering model authority."
+      },
+      "mapbox": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "renderer": "Mapbox GL JS and native Maps SDKs",
+        "format": "GeoJSON/vector tiles",
+        "rule": "Display adapter only; source CRS and axis-order checks must pass before adding data."
+      },
+      "backend": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "FastAPI and PostgreSQL/PostGIS",
+        "format": "PostGIS geometry plus normalized metadata",
+        "rule": "Persist source_id, GEOID, geography type, vintage, CRS, hashes, retrieval time, license review, and quality status."
+      }
+    }
+  }
 }
