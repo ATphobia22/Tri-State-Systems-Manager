@@ -1060,10 +1060,10 @@
     "consumers": {
       "web": {
         "catalogEndpoint": "/api/geospatial/source-discovery",
-        "renderer": "Mapbox GL JS",
+        "renderer": "MapLibre GL JS (existing offline-first renderer)",
         "format": "GeoJSON/vector tiles",
         "tokenEnv": "VITE_MAPBOX_ACCESS_TOKEN",
-        "rule": "Use URL-restricted public token; never embed secret tokens; retain Census attribution and vintage."
+        "rule": "Keep MapLibre as the default vendor-neutral/offline renderer; use the Mapbox adapter only where Mapbox services are explicitly selected. Preserve URL-restricted token rules for Mapbox-backed deployments and visible source vintage/attribution."
       },
       "ios": {
         "catalogEndpoint": "/api/geospatial/source-discovery",
@@ -1118,7 +1118,7 @@
         "transport": "HTTPS JSON API",
         "renderer": "Mapbox GL JS and native Maps SDKs",
         "format": "GeoJSON/vector tiles",
-        "rule": "Display adapter only; source CRS and axis-order checks must pass before adding data."
+        "rule": "Optional Mapbox display adapter; transform to WGS84/longitude-latitude only at the adapter boundary; canonical geometry is never overwritten. Use URL-restricted public tokens for client-side Mapbox services."
       },
       "backend": {
         "catalogEndpoint": "/api/geospatial/source-discovery",
