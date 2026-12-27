@@ -151,7 +151,10 @@ function parsePayload(
         !rawRow.every(value => typeof value === 'string')) return null;
     const row = Object.fromEntries(headers.map((header, index) => [header, rawRow[index] as string]));
     const geoid = geographyColumns.map(column => row[column]).join('');
-    if (!/^\d{2}(?:\d{3})?(?:\d{6})?(?:\d)?$/.test(geoid)) return null;
+    const expectedGeoidLength: Record<CensusAcsGeography, number> = {
+      state: 2, county: 5, place: 7, tract: 11, 'block group': 12,
+    };
+    if (!/^\d+$/.test(geoid) || geoid.length !== expectedGeoidLength[input.geography]) return null;
     const estimates: Record<string, CensusAcsEstimate> = {};
     for (const variable of input.variables) {
       const rawEstimate = row[variable + 'E'];
