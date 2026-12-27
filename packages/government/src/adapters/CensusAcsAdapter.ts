@@ -36,6 +36,7 @@ export interface CensusAcsResult {
   readonly geography: CensusAcsGeography;
   readonly variables: readonly string[];
   readonly queryUrl: string;
+  readonly variableMetadataUrl: string;
   readonly records: readonly CensusAcsRecord[];
   readonly unavailable: readonly { readonly reason: string }[];
 }
@@ -180,6 +181,7 @@ function parsePayload(
     geography: input.geography,
     variables: input.variables,
     queryUrl,
+    variableMetadataUrl: `${BASE_ENDPOINT}/${input.year}/acs/${input.dataset}/variables.json`,
     records,
     unavailable: [],
   };
@@ -239,6 +241,7 @@ export class CensusAcsAdapter {
       geography: input.geography,
       variables: input.variables,
       queryUrl,
+      variableMetadataUrl: `${BASE_ENDPOINT}/${input.year}/acs/${input.dataset}/variables.json`,
       records: [],
       unavailable: [],
     };
