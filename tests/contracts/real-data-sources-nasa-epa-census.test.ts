@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { NasaPowerAdapter } from '../../packages/government/src/adapters/NasaPowerAdapter.ts';
 import { EchoAdapter } from '../../packages/government/src/adapters/EchoAdapter.ts';
 import { TigerwebAdapter, TIGERWEB_SERVICES } from '../../packages/government/src/adapters/TigerwebAdapter.ts';
+import { CensusAcsAdapter } from '../../packages/government/src/adapters/CensusAcsAdapter.ts';
 import { getGovernmentSource, validateEvidenceEnvelope } from '../../packages/government/src/index.ts';
 
 function jsonResponse(payload: unknown, status = 200, contentType = 'application/json'): Response {
@@ -474,4 +475,84 @@ test('LIVE tigerweb State_County metadata returns HTTP 200', async () => {
   assert.ok(meta.result.layers.some((l) => l.name === 'Counties'));
   assert.deepEqual(validateEvidenceEnvelope(meta), []);
   console.log('LIVE tigerweb state_county evidence sha256=' + meta.evidence[0].sha256 + ' output sha256=' + meta.hash);
+});
+
+
+// ---------------------------------------------------------------------------
+// Census American Community Survey (ACS)
+// ---------------------------------------------------------------------------
+
+test('Census ACS 2024 five-year adapter preserves estimate, MOE, GEOID and vintage', async () => {
+  const adapter = new CensusAcsAdapter();
+  let captured = '';
+  const payload = [
+    ['NAME', 'B01003_001E', 'B01003_001M', 'state', 'county', 'tract'],
+    ['Census Tract 9501, Posey County, Indiana', '1234', '56', '18', '129', '950100'],
+  ];
+  const result = await adapter.getEstimates({
+    dataset: 'acs5',
+    year: 2024,
+    geography: 'tract',
+    stateFips: '18',
+    countyFips: '129',
+    variables: ['B01003_001'],
+  }, {
+    fetcher: (async (input: unknown) => {
+      captured = String(input);
+      return jsonResponse(payload);
+    }) as typeof fetch,
+  });
+  const url = new URL(captured);
+  assert.equal(url.origin + url.pathname, 'https://api.census.gov/data/2024/acs/acs5');
+  assert.equal(url.searchParams.get('get'), 'NAME,B01003_001E,B01003_001M');
+  assert.equal(url.searchParams.get('for'), 'tract:*');
+  assert.equal(url.searchParams.getAll('in').join(','), 'state:18,county:129');
+  assert.equal(result.provenance.status, 'UNVERIFIED');
+  assert.equal(result.result.records.length, 1);
+  assert.equal(result.result.records[0].geoid, '18129950100');
+  assert.equal(result.result.records[0].vintage, 2024);
+  assert.deepEqual(result.result.records[0].estimates['B01003_001'], {
+    estimate: 1234,
+    marginOfError: 56,
+    rawEstimate: '1234',
+    rawMarginOfError: '56',
+  });
+  assert.deepEqual(validateEvidenceEnvelope(result), []);
+});
+
+test('Census ACS rejects unpublished five-year vintage and invalid geography before fetch', async () => {
+  const adapter = new CensusAcsAdapter();
+  let called = false;
+  const never: typeof fetch = (async () => {
+    called = true;
+    return jsonResponse([]);
+  }) as typeof fetch;
+  await assert.rejects(() => adapter.getEstimates({
+    dataset: 'acs5', year: 2025, geography: 'tract', stateFips: '18',
+    countyFips: '129', variables: ['B01003_001'],
+  }, { fetcher: never }), /CENSUS_ACS_VINTAGE_NOT_PUBLISHED/);
+  await assert.rejects(() => adapter.getEstimates({
+    dataset: 'acs5', year: 2024, geography: 'tract', stateFips: '18',
+    countyFips: '12A', variables: ['B01003_001'],
+  }, { fetcher: never }), /CENSUS_ACS_GEOGRAPHY_INVALID/);
+  await assert.rejects(() => adapter.getEstimates({
+    dataset: 'acs5', year: 2024, geography: 'tract', stateFips: '18',
+    countyFips: '129', variables: ['B01003_001E'],
+  }, { fetcher: never }), /CENSUS_ACS_VARIABLE_INVALID/);
+  assert.equal(called, false);
+});
+
+test('Census ACS reports an unavailable empty or malformed response without inventing records', async () => {
+  const adapter = new CensusAcsAdapter();
+  const request = {
+    dataset: 'acs5' as const, year: 2024 as const, geography: 'county' as const,
+    stateFips: '18', variables: ['B01003_001'],
+  };
+  const empty = await adapter.getEstimates(request, {
+    fetcher: (async () => jsonResponse([['NAME', 'B01003_001E', 'B01003_001M', 'state', 'county']])) as typeof fetch,
+  });
+  assert.equal(empty.provenance.status, 'UNAVAILABLE');
+  assert.equal(empty.result.records.length, 0);
+  assert.equal(empty.result.unavailable.length, 1);
+  assert.deepEqual(validateEvidenceEnvelope(empty), []);
 });
