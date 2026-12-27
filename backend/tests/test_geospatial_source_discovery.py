@@ -65,7 +65,7 @@ def test_registry_api_wired():
     r = TestClient(app).get("/api/geospatial/source-discovery")
     assert r.status_code == 200
     assert r.json()["status"] == "DISCOVERY_METADATA_ONLY_NO_FETCH"
-    assert r.json()["platformContracts"]["consumers"]["web"]["renderer"] == "Mapbox GL JS"
+    assert r.json()["platformContracts"]["consumers"]["web"]["renderer"] == "MapLibre GL JS (existing offline-first renderer)"
     assert r.json()["platformContracts"]["consumers"]["ios"]["transport"] == "HTTPS JSON API"
 
 
