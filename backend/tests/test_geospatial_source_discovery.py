@@ -48,12 +48,25 @@ def test_registry_catalog_is_discovery_not_ingestion():
                for x in result["upstreamCandidates"])
     assert all(x["url"].startswith("https://") for x in result["officialSources"])
     assert len(result["recordSha256"]) == 64
+    contracts = result["platformContracts"]
+    assert contracts["canonicalGeographyKey"] == "GEOID"
+    assert contracts["coordinateContract"]["geojsonAxisOrder"] == "longitude-latitude"
+    assert contracts["coordinateContract"]["displayCrs"] == "OGC:CRS84"
+    assert {"web", "ios", "android", "unity", "unreal", "blender", "twinmotion", "natron", "mapbox"}.issubset(
+        contracts["consumers"]
+    )
+    assert contracts["consumers"]["unity"]["catalogEndpoint"] == "/api/geospatial/source-discovery"
+    assert contracts["consumers"]["unreal"]["catalogEndpoint"] == "/api/geospatial/source-discovery"
+    assert contracts["authorityRules"]["tigerLineIsParcelBoundary"] is False
+    assert contracts["authorityRules"]["acsRequiresMarginOfError"] is True
 
 
 def test_registry_api_wired():
     r = TestClient(app).get("/api/geospatial/source-discovery")
     assert r.status_code == 200
     assert r.json()["status"] == "DISCOVERY_METADATA_ONLY_NO_FETCH"
+    assert r.json()["platformContracts"]["consumers"]["web"]["renderer"] == "Mapbox GL JS"
+    assert r.json()["platformContracts"]["consumers"]["ios"]["transport"] == "HTTPS JSON API"
 
 
 def test_staging_cli_requires_review_and_preserves_offline_evidence(tmp_path):
