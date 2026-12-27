@@ -13,3 +13,18 @@ Source families: Census API, TIGER/Line, places, blocks, tracts, and counties. S
 - Census boundaries are statistical/governmental reference geometry, not parcel boundaries or legal surveys.
 
 The cross-platform catalog and source authority rules are exposed at `GET /api/geospatial/source-discovery`; see [National Geographic Data Integration](../../../docs/geospatial/NATIONAL_GEOGRAPHIC_DATA_INTEGRATION.md).
+
+
+## ACS estimates adapter
+
+`CensusAcsAdapter` is an on-demand read-only adapter for the currently published datasets:
+
+- 2025 ACS 1-Year: state, county and place geographies where Census publishes the 65,000 population-threshold product.
+- 2020-2024 ACS 5-Year: state, county, place, tract and block-group geographies.
+- Requests specify table variable stems; the adapter fetches both estimate (`E`) and margin-of-error (`M`) columns.
+- Each result includes `geographyType`, a concatenated Census GEOID, dataset vintage, name, raw estimate/MOE strings and normalized numeric estimate/MOE.
+- Unpublished 2021-2025 ACS 5-Year requests are rejected until Census releases the product scheduled for 2027-01-21.
+- Keyless requests may be rate-limited or unavailable; the adapter returns an explicit `UNAVAILABLE` evidence envelope instead of inventing records. Census API keys, if configured for higher request rates, must remain server-side.
+- UACF capability: `source.lookup` with `sourceId=census.acs`, `action=estimates`, plus dataset/year/geography/variables and required FIPS selectors.
+
+Example input for Posey County tract estimates: `dataset=acs5`, `year=2024`, `geography=tract`, `stateFips=18`, `countyFips=129`, `variables=[B01003_001]`.
