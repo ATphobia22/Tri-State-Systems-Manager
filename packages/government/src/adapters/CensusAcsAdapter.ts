@@ -185,19 +185,22 @@ function parsePayload(
 function buildFailureEnvelope(
   result: CensusAcsResult,
   reason: string,
+  observed?: EvidenceEnvelope<unknown>,
 ): EvidenceEnvelope<CensusAcsResult> {
   const retrievedAt = new Date().toISOString();
   const sourceId = SOURCE_BY_DATASET[result.dataset];
   const failedResult: CensusAcsResult = { ...result, unavailable: [{ reason }] };
-  const traceId = randomUUID();
+  const traceId = observed?.traceId ?? randomUUID();
   const outputHash = sha256(failedResult);
-  const inputHash = sha256({ sourceId, queryUrl: result.queryUrl });
+  const inputHash = observed?.hashes.input ?? sha256({ sourceId, queryUrl: result.queryUrl });
   return {
     result: failedResult,
     traceId,
     hash: outputHash,
-    citations: [{ url: result.queryUrl, title: 'Census ACS API (attempted)', retrievedAt }],
-    evidence: [{
+    citations: observed?.citations ?? [
+      { url: result.queryUrl, title: 'Census ACS API (attempted)', retrievedAt },
+    ],
+    evidence: observed?.evidence ?? [{
       sourceId,
       authority: 'CENSUS',
       retrievedAt,
@@ -207,8 +210,8 @@ function buildFailureEnvelope(
     provenance: {
       traceId,
       provider: sourceId,
-      providerVersion: '1',
-      generatedAt: retrievedAt,
+      providerVersion: observed?.provenance.providerVersion ?? '1',
+      generatedAt: observed?.provenance.generatedAt ?? retrievedAt,
       inputHash,
       outputHash,
       status: 'UNAVAILABLE',
@@ -218,7 +221,7 @@ function buildFailureEnvelope(
 }
 
 export class CensusAcsAdapter {
-  readonly sourceId = 'census-acs';
+  readonly sourceIds = Object.freeze(Object.values(SOURCE_BY_DATASET));
   readonly endpoint = BASE_ENDPOINT;
 
   async getEstimates(
@@ -245,6 +248,7 @@ export class CensusAcsAdapter {
           emptyResult,
           parsed ? 'Census returned no records for the requested geography and vintage'
             : 'Census response did not match the requested estimate/MOE schema',
+          envelope,
         );
       }
       const outputHash = sha256(parsed);
