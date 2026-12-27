@@ -27,7 +27,9 @@ export class GovernmentSourceCapabilityProvider implements CapabilityProvider {
  async supports(capability:CapabilityId,input:unknown){const definition=definitions.find(x=>x.id===capability);if(!definition)return{supported:false,reason:'Capability is not implemented; source.ingest and source.publish require durable storage adapters.'};try{const value=objectInput(input);if(capability==='source.lookup'){
    if(typeof value.sourceId!=='string'||typeof value.action!=='string')throw new Error('SOURCE_LOOKUP_ARGUMENTS_REQUIRED');
    if(value.sourceId==='census.acs'&&value.action==='estimates'){
-    if(!['acs1','acs5'].includes(String(value.dataset))||!Number.isInteger(Number(value.year))||
+    if(!['acs1','acs5'].includes(String(value.dataset))||
+       (value.dataset==='acs1'&&Number(value.year)!==2025)||
+       (value.dataset==='acs5'&&Number(value.year)!==2024)||
        typeof value.geography!=='string'||!Array.isArray(value.variables)||
        !value.variables.every(variable=>typeof variable==='string'))throw new Error('CENSUS_ACS_ARGUMENTS_INVALID');
    }
