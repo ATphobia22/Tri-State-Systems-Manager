@@ -154,9 +154,6 @@ function parsePayload(
     const expectedGeoidLength: Record<CensusAcsGeography, number> = {
       state: 2, county: 5, place: 7, tract: 11, 'block group': 12,
     };
-    const expectedGeoidLength: Record<CensusAcsGeography, number> = {
-      state: 2, county: 5, place: 7, tract: 11, 'block group': 12,
-    };
     if (!/^\d+$/.test(geoid) || geoid.length !== expectedGeoidLength[input.geography]) return null;
     const estimates: Record<string, CensusAcsEstimate> = {};
     for (const variable of input.variables) {
