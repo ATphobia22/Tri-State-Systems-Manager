@@ -579,7 +579,7 @@ test('Census ACS place GEOID and suppressed estimate sentinels are handled lossl
   });
   const url = new URL(captured);
   assert.equal(url.searchParams.get('for'), 'place:12345');
-  assert.deepEqual(url.searchParams.getAll('in'), []);
+  assert.deepEqual(url.searchParams.getAll('in'), ['state:18']);
   assert.equal(result.result.records[0].geoid, '1812345');
   assert.deepEqual(result.result.records[0].estimates['B01003_001'], {
     estimate: null,
