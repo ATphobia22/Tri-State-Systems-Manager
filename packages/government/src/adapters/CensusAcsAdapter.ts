@@ -52,7 +52,7 @@ const FIPS_RE = /^[0-9]{2}$/;
 const COUNTY_RE = /^[0-9]{3}$/;
 const TRACT_RE = /^[0-9]{6}$/;
 const PLACE_RE = /^[0-9]{5}$/;
-const MAX_VARIABLES = 25;
+const MAX_VARIABLES = 24;
 const SOURCE_BY_DATASET: Record<CensusAcsDataset, string> = {
   acs1: 'census-acs-2025-1year',
   acs5: 'census-acs-2024-5year',
@@ -110,7 +110,7 @@ function buildQueryUrl(input: CensusAcsRequest): URL {
   const url = new URL(`${BASE_ENDPOINT}/${input.year}/acs/${input.dataset}`);
   const variables = ['NAME', ...input.variables.flatMap(variable => [variable + 'E', variable + 'M'])];
   url.searchParams.set('get', variables.join(','));
-  const requestedCode = input.geographyCode ?? '*';
+  const requestedCode = input.geographyCode ?? (input.geography === 'state' && input.stateFips ? input.stateFips : '*');
   url.searchParams.set('for', `${GEOGRAPHY_API_NAME[input.geography]}:${requestedCode}`);
   if (input.stateFips) url.searchParams.append('in', `state:${input.stateFips}`);
   if (input.countyFips) url.searchParams.append('in', `county:${input.countyFips}`);
@@ -119,7 +119,8 @@ function buildQueryUrl(input: CensusAcsRequest): URL {
 }
 
 function numericOrNull(raw: string | undefined): number | null {
-  if (raw === undefined || raw === '' || raw === '-' || raw === '*****') return null;
+  if (raw === undefined || raw === '' ||
+      ['-', '*****', '-666666666', '-888888888', '-999999999'].includes(raw)) return null;
   const value = Number(raw);
   return Number.isFinite(value) ? value : null;
 }
