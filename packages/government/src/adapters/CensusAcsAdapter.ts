@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { queryGovernmentJson, sha256, type EvidenceEnvelope } from '../index.ts';
 
 export type CensusAcsDataset = 'acs1' | 'acs5';
@@ -183,11 +184,13 @@ function buildFailureEnvelope(
 ): EvidenceEnvelope<CensusAcsResult> {
   const retrievedAt = new Date().toISOString();
   const sourceId = SOURCE_BY_DATASET[result.dataset];
-  const outputHash = sha256(result);
+  const failedResult: CensusAcsResult = { ...result, unavailable: [{ reason }] };
+  const traceId = randomUUID();
+  const outputHash = sha256(failedResult);
   const inputHash = sha256({ sourceId, queryUrl: result.queryUrl });
   return {
-    result: { ...result, unavailable: [{ reason }] },
-    traceId: crypto.randomUUID(),
+    result: failedResult,
+    traceId,
     hash: outputHash,
     citations: [{ url: result.queryUrl, title: 'Census ACS API (attempted)', retrievedAt }],
     evidence: [{
@@ -198,7 +201,7 @@ function buildFailureEnvelope(
       mediaType: 'application/json',
     }],
     provenance: {
-      traceId: '',
+      traceId,
       provider: sourceId,
       providerVersion: '1',
       generatedAt: retrievedAt,
