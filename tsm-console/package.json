@@ -109,7 +109,7 @@
     "@capacitor/cli": "8.6.2",
     "@capacitor/core": "8.6.2",
     "@capacitor/ios": "8.6.2",
-    "@deck.gl/aggregation-layers": "^9.4.2",
+    "@deck.gl/aggregation-layers": "^10.0.0",
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",
     "@deck.gl/maplibre": "^9.4.2",
