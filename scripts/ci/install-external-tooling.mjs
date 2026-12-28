@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -54,8 +54,16 @@ if (!succeeded) {
   installedMode = 'isolated';
   mkdirSync(isolatedDir, { recursive: true });
   const pkgJsonPath = join(isolatedDir, 'package.json');
-  if (!existsSync(pkgJsonPath)) {
-    writeFileSync(pkgJsonPath, JSON.stringify({ name: 'tsm-external-tooling', private: true }, null, 2));
+  try {
+    writeFileSync(
+      pkgJsonPath,
+      JSON.stringify({ name: 'tsm-external-tooling', private: true }, null, 2),
+      { flag: 'wx' },
+    );
+  } catch (err) {
+    if (err?.code !== 'EEXIST') {
+      throw err;
+    }
   }
   const isoRes = runInstall(isolatedDir, [
     'install',
