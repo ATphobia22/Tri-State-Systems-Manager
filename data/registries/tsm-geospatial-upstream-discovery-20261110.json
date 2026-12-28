@@ -811,6 +811,338 @@
       "acquisitionDate": null,
       "license": "ODbL_REVIEW_REQUIRED",
       "usage": "OSM attribution and database obligations apply"
+    },
+    {
+      "id": "census-tiger-line-2026",
+      "name": "U.S. Census Bureau TIGER/Line 2026",
+      "url": "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
+      "authority": "GOVERNMENT_GEOGRAPHY",
+      "geometry": "national legal and statistical geography, counties, places, tracts, blocks, roads, hydrography",
+      "horizontalCrs": "NAD83 source CRS; preserve source metadata and transform explicitly",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "vintage": "2026",
+      "legalBoundaryAsOf": "2026-01-01",
+      "releaseDate": "2026-10-14",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Canonical Census geographic identifiers and geometry; not parcel boundaries, not cadastral survey, and not demographic measures."
+    },
+    {
+      "id": "census-tigerweb",
+      "name": "U.S. Census Bureau TIGERweb REST Services",
+      "url": "https://tigerweb.geo.census.gov/tigerwebmain/TIGERweb_restmapservice.html",
+      "authority": "GOVERNMENT_GEOGRAPHY",
+      "geometry": "live feature and map services for boundaries, tracts, blocks, hydrography, transportation, school districts and places",
+      "horizontalCrs": "Service-layer metadata required",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "vintage": "Current service vintage; resolve at query time",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "On-demand map and feature queries; record service layer ID, vintage, query parameters, response hash and retrieval time."
+    },
+    {
+      "id": "census-data-api",
+      "name": "U.S. Census Bureau Data API",
+      "url": "https://www.census.gov/data/developers/guidance/api-user-guide.html",
+      "authority": "OFFICIAL_STATISTICAL_DATA",
+      "geometry": "statistical measures keyed by Census geography and data vintage",
+      "horizontalCrs": null,
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "vintage": "Dataset-specific",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Join measures to TIGER geography by GEOID and dataset vintage; retain variable labels, estimates, margins of error and universe."
+    },
+    {
+      "id": "census-acs-2025-1year",
+      "name": "2025 American Community Survey 1-Year Estimates",
+      "url": "https://www.census.gov/data/developers/data-sets/acs-1year.2025.html",
+      "authority": "OFFICIAL_STATISTICAL_DATA",
+      "geometry": "nation, states, counties and places with population 65,000 or more, plus published metro and congressional geographies",
+      "horizontalCrs": null,
+      "verticalDatum": null,
+      "acquisitionDate": "2026-10-29",
+      "vintage": "2025 ACS 1-year",
+      "availability": "RELEASED_2026-10-29",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Latest 1-year social, economic, housing and demographic estimates; geography availability threshold applies; show margins of error."
+    },
+    {
+      "id": "census-acs-2025-5year",
+      "name": "2021-2025 American Community Survey 5-Year Estimates",
+      "url": "https://www.census.gov/programs-surveys/acs/news/data-releases/2025/release.html",
+      "authority": "OFFICIAL_STATISTICAL_DATA",
+      "geometry": "all published geographic areas including tracts, block groups and ZCTAs",
+      "horizontalCrs": null,
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "vintage": "2021-2025 ACS 5-year",
+      "availability": "SCHEDULED_2027-01-21",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Future release at 2026-12-27; do not query or label as available before publication."
+    },
+    {
+      "id": "census-geocoder",
+      "name": "U.S. Census Geocoder API",
+      "url": "https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html",
+      "authority": "ADDRESS_TO_CENSUS_GEOGRAPHY",
+      "geometry": "address ranges, interpolated coordinates and containing Census geographies",
+      "horizontalCrs": "WGS84 output; preserve benchmark and vintage",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Single and batch geocoding; results are address-range interpolations, not rooftop or parcel survey coordinates."
+    },
+    {
+      "id": "census-geography-info",
+      "name": "Census Geography Information (GEOINFO)",
+      "url": "https://www.census.gov/data/developers/data-sets.html",
+      "authority": "OFFICIAL_GEOGRAPHY_METADATA",
+      "geometry": "geographies disseminated by Census programs by calendar year",
+      "horizontalCrs": null,
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "vintage": "Calendar-year dataset",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Use to validate available geography types and codes for a selected Census data vintage."
+    },
+    {
+      "id": "usgs-3dhp",
+      "name": "USGS 3D Hydrography Program",
+      "url": "https://www.usgs.gov/3d-hydrography-program/access-3dhp-data-products",
+      "authority": "OBSERVATION_GEOGRAPHY",
+      "geometry": "elevation-derived hydrography, streams, waterbodies and network attributes",
+      "horizontalCrs": "Product metadata required",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "updateCadence": "Web services updated quarterly; downloadable product updated early each fiscal year",
+      "replaces": [
+        "NHD",
+        "WBD",
+        "NHDPlus HR"
+      ],
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Preferred modern USGS hydrography program; legacy NHD/WBD/NHDPlus HR production ceased in 2024; preserve product version and lineage."
+    },
+    {
+      "id": "usda-ssurgo",
+      "name": "USDA NRCS Soil Survey Geographic Database (SSURGO)",
+      "url": "https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo",
+      "authority": "GOVERNMENT_SOILS",
+      "geometry": "soil map units and tabular soil attributes",
+      "horizontalCrs": "Dataset metadata required",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Soil characteristics and hydrologic soil groups are screening/context inputs; not site-specific geotechnical certification."
+    },
+    {
+      "id": "usfws-nwi",
+      "name": "U.S. Fish and Wildlife Service National Wetlands Inventory",
+      "url": "https://www.fws.gov/program/national-wetlands-inventory/data-download",
+      "authority": "GOVERNMENT_WETLANDS",
+      "geometry": "wetland and deepwater habitat polygons",
+      "horizontalCrs": "Service/product metadata required",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "updateCadence": "Published data updated biannually, typically May and October",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Use WMS for current visualization and state/watershed downloads for analysis; mapped wetlands are not a jurisdictional determination."
+    },
+    {
+      "id": "epa-enviroatlas",
+      "name": "U.S. EPA EnviroAtlas",
+      "url": "https://www.epa.gov/enviroatlas/data-download",
+      "authority": "GOVERNMENT_ENVIRONMENTAL_CONTEXT",
+      "geometry": "national and community environmental metrics and geospatial layers",
+      "horizontalCrs": "Per-layer metadata required",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Use current national data catalog and its dated layer inventory; do not assume individual layer downloads are available."
+    },
+    {
+      "id": "usdot-ntad",
+      "name": "U.S. DOT Bureau of Transportation Statistics National Transportation Atlas Database",
+      "url": "https://www.bts.gov/ntad",
+      "authority": "GOVERNMENT_INFRASTRUCTURE",
+      "geometry": "transportation networks, facilities and infrastructure assets",
+      "horizontalCrs": "Per-product metadata required",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Infrastructure context and planning; verify publication year, feature completeness and source-specific limitations."
+    },
+    {
+      "id": "census-bas-mapping-tools",
+      "name": "Census Boundary and Annexation Survey Mapping Tools",
+      "url": "https://www.census.gov/programs-surveys/bas/geographies/map-tools.html",
+      "authority": "GOVERNMENT_BOUNDARY_MAINTENANCE",
+      "geometry": "governmental boundary review and update workflows",
+      "horizontalCrs": "Per-submission metadata required",
+      "verticalDatum": null,
+      "acquisitionDate": null,
+      "license": "FEDERAL_PROGRAM_TERMS_REVIEW",
+      "usage": "GUPS Web supports local government boundary imports and submissions; TSM must not submit or alter official boundaries without authorized government participants."
+    },
+    {
+      "id": "census-acs-2024-5year",
+      "name": "2020-2024 American Community Survey 5-Year Estimates",
+      "url": "https://www.census.gov/data/developers/data-sets/acs-5year.html",
+      "authority": "OFFICIAL_STATISTICAL_DATA",
+      "geometry": "all published geographies including counties, places, ZIP Code Tabulation Areas, census tracts and block groups",
+      "horizontalCrs": null,
+      "verticalDatum": null,
+      "acquisitionDate": "2026-01-29",
+      "vintage": "2020-2024 ACS 5-year",
+      "availability": "RELEASED_2026-01-29",
+      "license": "FEDERAL_SOURCE_RIGHTS_VERIFY",
+      "usage": "Current published five-year small-area baseline until the 2021-2025 ACS 5-year estimates are released; preserve estimates, margins of error and universe."
     }
-  ]
+  ],
+  "platformContracts": {
+    "schema": "tsm.national-geography-platform-contract.v1",
+    "canonicalGeographyKey": "GEOID",
+    "catalogEndpoint": "/api/geospatial/source-discovery",
+    "coordinateContract": {
+      "displayCrs": "OGC:CRS84",
+      "geojsonAxisOrder": "longitude-latitude",
+      "sourceCrs": "Preserve exact source CRS from each dataset/service layer",
+      "transformation": "Explicit PROJ pipeline and grid-file provenance required for any transformation",
+      "verticalDatum": "Never inferred from horizontal CRS; preserve per-dataset/per-tile metadata",
+      "mapboxRule": "Transform to WGS84 only at the display adapter boundary; never overwrite canonical geometry"
+    },
+    "identityContract": {
+      "geographyKey": "GEOID",
+      "requiredDimensions": [
+        "geography_type",
+        "geoid",
+        "state_fips",
+        "county_fips",
+        "place_fips",
+        "vintage",
+        "source_id"
+      ],
+      "stableIdentity": "(geography_type, geoid, vintage, source_id)",
+      "temporalRule": "Never join statistics across incompatible geography vintages without an explicit crosswalk and documented method"
+    },
+    "evidenceContract": {
+      "required": [
+        "source_url",
+        "retrieved_at_utc",
+        "source_vintage",
+        "source_sha256",
+        "source_crs",
+        "license_review_status",
+        "provider_authority_class"
+      ],
+      "statistics": [
+        "estimate",
+        "margin_of_error",
+        "universe",
+        "variable_id",
+        "variable_label",
+        "period"
+      ],
+      "statuses": [
+        "DISCOVERY_ONLY",
+        "ACQUIRED_UNVERIFIED",
+        "VALIDATED",
+        "STALE",
+        "UNAVAILABLE"
+      ],
+      "noFabrication": "No empty/partial upstream response may be represented as complete coverage"
+    },
+    "authorityRules": {
+      "tigerLineIsParcelBoundary": false,
+      "tigerWebIsDynamicVintage": true,
+      "acsRequiresMarginOfError": true,
+      "acsOneYearPopulationThreshold": 65000,
+      "acsFiveYearSmallAreaCoverage": true,
+      "geocoderIsRooftopSurvey": false,
+      "nwiIsJurisdictionalDetermination": false,
+      "ssurgoIsSiteSpecificGeotechnicalCertification": false,
+      "threeDepIsBathymetry": false,
+      "threeDhpReplaces": [
+        "NHD",
+        "WBD",
+        "NHDPlus HR"
+      ],
+      "femaEffectiveFirmIsRegulatoryReference": true,
+      "floodForecastsMustBeSeparatedFromObservations": true,
+      "latestPublishedAcsFiveYearVintage": "2020-2024",
+      "nextAcsFiveYearVintage": "2021-2025",
+      "nextAcsFiveYearReleaseDate": "2027-01-21"
+    },
+    "consumers": {
+      "web": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "renderer": "MapLibre GL JS (existing offline-first renderer)",
+        "format": "GeoJSON/vector tiles",
+        "tokenEnv": "VITE_MAPBOX_ACCESS_TOKEN",
+        "rule": "Keep MapLibre as the default vendor-neutral/offline renderer; use the Mapbox adapter only where Mapbox services are explicitly selected. Preserve URL-restricted token rules for Mapbox-backed deployments and visible source vintage/attribution."
+      },
+      "ios": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "format": "GeoJSON/PMTiles/offline bundle",
+        "rule": "Use URLSession; cache versioned catalog and checksummed offline bundles; keep source vintage and attribution visible."
+      },
+      "android": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "renderer": "Mapbox Maps SDK for Android",
+        "format": "GeoJSON/vector tiles",
+        "rule": "Use URL-restricted public token; retain CRS, source vintage, and attribution."
+      },
+      "unity": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "renderer": "Unity GIS scene adapter",
+        "format": "GeoJSON/GeoTIFF/PMTiles",
+        "rule": "Validate CRS and SHA-256 before import; convert coordinates only with explicit transform receipt."
+      },
+      "unreal": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "renderer": "Unreal GIS/engineering adapter",
+        "format": "GeoJSON/GeoTIFF/3D Tiles",
+        "rule": "Preserve canonical model identity and metadata; do not silently reproject or infer vertical datum."
+      },
+      "blender": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API or offline package",
+        "renderer": "Blender geospatial import adapter",
+        "format": "GeoJSON/GeoTIFF/GLB",
+        "rule": "Keep raw source assets immutable and attach source manifest to scene."
+      },
+      "twinmotion": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API or offline package",
+        "renderer": "Datasmith interchange",
+        "format": "GeoJSON-derived scene/terrain and Datasmith",
+        "rule": "Visual context only unless native round-trip receipt proves metadata preservation."
+      },
+      "natron": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "Offline package",
+        "renderer": "Compositing/presentation adapter",
+        "format": "Rendered imagery and EXR",
+        "rule": "Presentation only; not canonical GIS geometry or engineering model authority."
+      },
+      "mapbox": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "HTTPS JSON API",
+        "renderer": "Mapbox GL JS and native Maps SDKs",
+        "format": "GeoJSON/vector tiles",
+        "rule": "Optional Mapbox display adapter; transform to WGS84/longitude-latitude only at the adapter boundary; canonical geometry is never overwritten. Use URL-restricted public tokens for client-side Mapbox services."
+      },
+      "backend": {
+        "catalogEndpoint": "/api/geospatial/source-discovery",
+        "transport": "FastAPI and PostgreSQL/PostGIS",
+        "format": "PostGIS geometry plus normalized metadata",
+        "rule": "Persist source_id, GEOID, geography type, vintage, CRS, hashes, retrieval time, license review, and quality status."
+      }
+    }
+  }
 }

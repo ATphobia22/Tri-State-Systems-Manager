@@ -1,0 +1,43 @@
+services:
+  telemetry-api:
+    build:
+      context: ../..
+      dockerfile: services/telemetry_service/Dockerfile
+    image: tsm-telemetry-service:1.0.0
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TSM_DATABASE_URL: ${TSM_DATABASE_URL:?Set TSM_DATABASE_URL to the private async PostgreSQL connection string}
+      TSM_EMBEDDING_URL: ${TSM_EMBEDDING_URL:?Set the private OpenAI-compatible embeddings endpoint}
+      TSM_EMBEDDING_MODEL: ${TSM_EMBEDDING_MODEL:?Set the 1536-dimension embedding model name}
+      TSM_EMBEDDING_API_KEY: ${TSM_EMBEDDING_API_KEY:-}
+      TSM_TELEMETRY_INGEST_TOKEN: ${TSM_TELEMETRY_INGEST_TOKEN:?Set a high-entropy ingestion token}
+      TSM_TELEMETRY_ADMIN_TOKEN: ${TSM_TELEMETRY_ADMIN_TOKEN:?Set a separate high-entropy admin token}
+      TSM_DATUM_SNAPSHOT: /app/data/geodesy/tristate-station-datums-verified.json
+      TSM_DATUM_SHA_FILE: /app/data/geodesy/tristate-station-datums-verified.json.sha256
+      TSM_TELEMETRY_INDEX_PATH: /var/lib/tsm/telemetry/telemetry.tvim
+      TSM_USGS_POLL_INTERVAL_SECONDS: ${TSM_USGS_POLL_INTERVAL_SECONDS:-900}
+    volumes:
+      - telemetry-index:/var/lib/tsm/telemetry
+    ports:
+      - "127.0.0.1:${TSM_TELEMETRY_PORT:-8086}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=18)"
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  telemetry-index:

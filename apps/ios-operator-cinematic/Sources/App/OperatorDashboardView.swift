@@ -380,6 +380,7 @@ struct OperatorDashboardView: View {
                     }
                 }
             }
+            TelemetrySearchView()
             GlassPanel {
                 VStack(alignment: .leading, spacing: 7) {
                     sectionTitle("GEODETIC SAFETY", icon: "checkmark.shield")

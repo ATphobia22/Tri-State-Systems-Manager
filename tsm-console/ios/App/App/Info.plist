@@ -6,6 +6,8 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>TSM_API_BASE_URL</key>
 	<string>https://tsm.tristate.org/api/hydrologic/community</string>
+	<key>TSM_TELEMETRY_API_BASE_URL</key>
+	<string>$(TSM_TELEMETRY_API_BASE_URL)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>

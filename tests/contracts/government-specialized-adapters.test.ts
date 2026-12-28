@@ -29,5 +29,8 @@ test('canonical provider exposes supported bounded source.lookups',async()=>{
  const p=new GovernmentSourceCapabilityProvider();
  assert.equal((await p.supports('source.lookup',{sourceId:'usda.ssurgo',action:'point'})).supported,true);
  assert.equal((await p.supports('source.lookup',{sourceId:'fema.loma',action:'case'})).supported,true);
+ assert.equal((await p.supports('source.lookup',{sourceId:'census.acs',action:'estimates',dataset:'acs5',year:2024,geography:'tract',stateFips:'18',countyFips:'129',variables:['B01003_001']})).supported,true);
+ assert.equal((await p.supports('source.lookup',{sourceId:'census.acs',action:'estimates',dataset:'acs1',year:2025,geography:'county',stateFips:'18',variables:['B01003_001']})).supported,true);
+ assert.equal((await p.supports('source.lookup',{sourceId:'census.acs',action:'estimates',dataset:'acs5',year:2025,geography:'tract',stateFips:'18',countyFips:'129',variables:['B01003_001']})).supported,false);
  assert.equal((await p.supports('source.lookup',{sourceId:'unknown',action:'anything'})).supported,false);
 });
