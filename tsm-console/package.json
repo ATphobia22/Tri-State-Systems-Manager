@@ -112,7 +112,7 @@
     "@deck.gl/aggregation-layers": "^9.4.2",
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",
-    "@deck.gl/maplibre": "^9.4.2",
+    "@deck.gl/maplibre": "^10.0.0",
     "@dvt3d/maplibre-three-plugin": "^1.7.1",
     "@esri/arcgis-rest-feature-service": "^5.1.0",
     "@esri/arcgis-rest-geocoding": "^5.1.0",
