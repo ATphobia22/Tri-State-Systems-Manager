@@ -9,8 +9,28 @@ $ErrorActionPreference = "Stop"
 $base = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query"
 $service = "State_County"
 $layerId = 1
-$sourceVintage = "Current"
-$boundaryAnnexationSurvey = "2027 BAS"
+$serviceVintage = "Current"
+$currentServiceContext = "Current service catalog reflects boundaries in effect for the 2027 Boundary and Annexation Survey (BAS)"
+$layerMetadataUrl = $base -replace '/query$', ''
+$layerMetadata = Invoke-RestMethod -Uri ($layerMetadataUrl + "?f=pjson") -Method Get
+if ($null -ne $layerMetadata.error) {
+  throw "TIGERweb layer metadata query failed: $($layerMetadata.error.message)"
+}
+if ([int]$layerMetadata.id -ne $layerId -or [string]$layerMetadata.name -ne "Counties" -or [string]$layerMetadata.geometryType -ne "esriGeometryPolygon") {
+  throw "TIGERweb layer identity or geometry contract changed"
+}
+$fieldNames = @($layerMetadata.fields | ForEach-Object { [string]$_.name })
+foreach ($requiredField in @("GEOID","NAME","STATE","COUNTY")) {
+  if ($fieldNames -notcontains $requiredField) {
+    throw "TIGERweb Counties layer is missing required field $requiredField"
+  }
+}
+if ([string]::IsNullOrWhiteSpace([string]$layerMetadata.objectIdField) -or $fieldNames -notcontains [string]$layerMetadata.objectIdField) {
+  throw "TIGERweb Counties layer has no valid object ID field"
+}
+$layerDescription = [string]$layerMetadata.description
+$vintageMatch = [regex]::Match($layerDescription, '(?<vintage>[^;]+?)\s+vintage\.?$')
+$layerDataVintage = if ($vintageMatch.Success) { $vintageMatch.Groups["vintage"].Value.Trim() } else { "NOT_DECLARED" }
 
 $counties = @(
   @{state="IN";fips="18129";geoid="18129";name="posey"},
@@ -32,7 +52,7 @@ $counties = @($counties | Where-Object { $_.fips -in $scopeFips })
 if ($counties.Count -ne $scopeFips.Count) {
   throw "County scope selection is incomplete"
 }
-Write-Host "TIGERWEB_SOURCE=$service layer=$layerId vintage=$sourceVintage BAS=$boundaryAnnexationSurvey scope=$Scope counties=$($counties.Count)"
+Write-Host "TIGERWEB_SOURCE=$service layer=$layerId serviceVintage=$serviceVintage layerDataVintage=$layerDataVintage scope=$Scope counties=$($counties.Count)"
 
 New-Item -ItemType Directory -Force -Path $OutRoot | Out-Null
 foreach ($county in $counties) {
@@ -75,8 +95,11 @@ foreach ($county in $counties) {
     service = $service
     layer_id = $layerId
     layer_name = "Counties"
-    source_vintage = $sourceVintage
-    boundary_annexation_survey = $boundaryAnnexationSurvey
+    service_vintage = $serviceVintage
+    layer_data_vintage = $layerDataVintage
+    layer_description = $layerDescription
+    layer_metadata_url = $layerMetadataUrl
+    current_service_context = $currentServiceContext
     source_url = $base
     query = @{ where = $where; outFields = "*"; returnGeometry = $true; outSR = 4326; format = "geojson" }
     retrieved_utc = $retrievedUtc
@@ -96,5 +119,5 @@ foreach ($county in $counties) {
   if ((Get-Item -LiteralPath $receiptPath).Length -le 0) {
     throw "Zero-byte source receipt: $receiptPath"
   }
-  Write-Host "Exact TIGERweb Current boundary acquired: $($county.state) $($county.geoid) SHA256 $sha256"
+  Write-Host "TIGERweb Current boundary acquired: $($county.state) $($county.geoid) layerVintage=$layerDataVintage SHA256 $sha256"
 }
