@@ -16,6 +16,7 @@ const layerMetadata = {
   name: 'Census Tracts',
   type: 'Feature Layer',
   geometryType: 'esriGeometryPolygon',
+  description: 'Census Tracts; January 1, 2026 vintage',
   objectIdField: 'OBJECTID',
   maxRecordCount: 2,
   fields: [
@@ -85,6 +86,7 @@ test('TIGERweb hierarchy query resolves all tract features by object IDs in boun
   assert.equal(result.provenance.status, 'UNVERIFIED');
   assert.equal(result.result.geographyType, 'tract');
   assert.equal(result.result.serviceVintage, 'Current');
+  assert.equal(result.result.layerDataVintage, 'January 1, 2026');
   assert.equal(result.result.geographies.length, 3);
   assert.deepEqual(result.result.geographies.map((item) => item.geoid), [
     '18129000100',
@@ -318,4 +320,30 @@ test('government source capability executes the TIGERweb geography adapter befor
   if (result.success) throw new Error('Invalid TIGERweb scope must not execute');
   assert.equal(result.error.code, 'INVALID_INPUT');
   assert.equal(result.error.message, 'TIGERWEB_STATE_FIPS_INVALID');
+});
+
+
+test('TIGERweb records service Current context separately from the layer-declared geography vintage', async () => {
+  const result = await new TigerwebGeographyAdapter().queryGeographies(
+    { geographyType: 'county', stateFips: '18', includeGeometry: false },
+    { fetcher: (async (input: unknown) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/MapServer/1')) {
+        return jsonResponse({
+          ...layerMetadata,
+          id: 1,
+          name: 'Counties',
+          description: 'Counties (or statistically equivalent entities); January 1, 2026 vintage',
+        });
+      }
+      if (url.searchParams.get('returnIdsOnly') === 'true') {
+        return jsonResponse({ objectIdFieldName: 'OBJECTID', objectIds: [] });
+      }
+      return jsonResponse({ features: [], exceededTransferLimit: false });
+    }) as typeof fetch },
+  );
+
+  assert.equal(result.result.serviceVintage, 'Current');
+  assert.equal(result.result.layerDataVintage, 'January 1, 2026');
+  assert.match(result.result.boundaryContext, /2027 Boundary and Annexation Survey/);
 });
