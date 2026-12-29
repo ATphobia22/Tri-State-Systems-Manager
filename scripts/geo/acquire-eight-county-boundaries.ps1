@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [string]$OutRoot=".\\data\\regional\\boundaries",
+  [string]$OutRoot=".dataegionaloundaries",
   [ValidateSet("community-six","engineering-eight","combined-nine")]
   [string]$Scope="engineering-eight"
 )
