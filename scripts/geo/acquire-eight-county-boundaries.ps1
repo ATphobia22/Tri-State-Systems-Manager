@@ -80,7 +80,9 @@ foreach ($county in $counties) {
     source_url = $base
     query = @{ where = $where; outFields = "*"; returnGeometry = $true; outSR = 4326; format = "geojson" }
     retrieved_utc = $retrievedUtc
-    state_fips = $county.state
+    state_abbreviation = $county.state
+    state_fips = $county.geoid.Substring(0,2)
+    county_fips = $county.geoid.Substring(2,3)
     county_geoid = $county.geoid
     output_crs = "EPSG:4326"
     media_type = "application/geo+json"
