@@ -27,8 +27,8 @@ describe('4D workstation source contracts', () => {
     expect(mapSource).toContain("window.removeEventListener('resize', resizeMap)");
   });
 
-  it('pins the county boundary source to Census TIGERweb ACS2026 layer 82', () => {
-    expect(TIGERWEB_COUNTY_QUERY).toBe('https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2026/MapServer/82/query');
+  it('uses the TIGERweb Current States and Counties service county polygon layer', () => {
+    expect(TIGERWEB_COUNTY_QUERY).toBe('https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query');
   });
 
   it('validates the public USGS station registry and restricts external links to official station URLs', () => {
