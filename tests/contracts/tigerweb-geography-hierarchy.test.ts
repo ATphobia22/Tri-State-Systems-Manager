@@ -232,3 +232,18 @@ test('government source capability advertises TIGERweb geography querying and re
   assert.equal(unsupported.supported, false);
   assert.equal(unsupported.reason, 'TIGERWEB_GEOGRAPHY_TYPE_INVALID');
 });
+
+test('TIGERweb query rejects a truncated object-ID response rather than returning partial geography', async () => {
+  const adapter = new TigerwebGeographyAdapter();
+  const result = await adapter.queryGeographies(
+    { geographyType: 'tract', stateFips: '18', countyFips: '129' },
+    { fetcher: (async (input: unknown) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/MapServer/0')) return jsonResponse(layerMetadata);
+      return jsonResponse({ objectIdFieldName: 'OBJECTID', objectIds: [101], exceededTransferLimit: true });
+    }) as typeof fetch },
+  );
+  assert.equal(result.provenance.status, 'UNAVAILABLE');
+  assert.deepEqual(result.result.geographies, []);
+  assert.ok(result.result.unavailable[0].reason.includes('object ID response was truncated'));
+});
