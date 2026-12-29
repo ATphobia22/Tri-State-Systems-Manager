@@ -295,3 +295,27 @@ test('TIGERweb ArcGIS rings preserve multipart exteriors and interior holes as G
   assert.equal(geometry.coordinates[1].length, 1);
   assert.deepEqual(validateEvidenceEnvelope(result), []);
 });
+
+
+test('government source capability executes the TIGERweb geography adapter before any live request for invalid scope', async () => {
+  const provider = new GovernmentSourceCapabilityProvider();
+  const result = await provider.execute({
+    capability: 'source.lookup',
+    input: {
+      sourceId: 'census.tiger',
+      action: 'geography',
+      geographyType: 'tract',
+      stateFips: 'XX',
+      countyFips: '129',
+    },
+    context: {
+      requestId: 'tigerweb-invalid-scope-test',
+      permissions: { allow: ['tsm:government-data'] },
+    },
+  });
+
+  assert.equal(result.success, false);
+  if (result.success) throw new Error('Invalid TIGERweb scope must not execute');
+  assert.equal(result.error.code, 'INVALID_INPUT');
+  assert.equal(result.error.message, 'TIGERWEB_STATE_FIPS_INVALID');
+});
