@@ -32,9 +32,9 @@ function polygon(offset: number) {
   return {
     rings: [[
       [-87.9 + offset, 37.8],
-      [-87.8 + offset, 37.8],
-      [-87.8 + offset, 37.9],
       [-87.9 + offset, 37.9],
+      [-87.8 + offset, 37.9],
+      [-87.8 + offset, 37.8],
       [-87.9 + offset, 37.8],
     ]],
     spatialReference: { wkid: 4326 },
@@ -246,4 +246,52 @@ test('TIGERweb query rejects a truncated object-ID response rather than returnin
   assert.equal(result.provenance.status, 'UNAVAILABLE');
   assert.deepEqual(result.result.geographies, []);
   assert.ok(result.result.unavailable[0].reason.includes('object ID response was truncated'));
+});
+
+
+test('TIGERweb ArcGIS rings preserve multipart exteriors and interior holes as GeoJSON MultiPolygon', async () => {
+  const adapter = new TigerwebGeographyAdapter();
+  const result = await adapter.queryGeographies(
+    { geographyType: 'tract', stateFips: '18', countyFips: '129' },
+    { fetcher: (async (input: unknown) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/MapServer/0')) return jsonResponse(layerMetadata);
+      if (url.searchParams.get('returnIdsOnly') === 'true') {
+        return jsonResponse({ objectIdFieldName: 'OBJECTID', objectIds: [101] });
+      }
+      return jsonResponse({
+        features: [{
+          attributes: {
+            OBJECTID: 101,
+            GEOID: '18129000100',
+            NAME: 'Census Tract 000100',
+            STATE: '18',
+            COUNTY: '129',
+            TRACT: '000100',
+          },
+          geometry: {
+            rings: [
+              [[-88, 37], [-88, 38], [-87, 38], [-87, 37], [-88, 37]],
+              [[-87.8, 37.2], [-87.2, 37.2], [-87.2, 37.8], [-87.8, 37.8], [-87.8, 37.2]],
+              [[-86, 37], [-86, 38], [-85, 38], [-85, 37], [-86, 37]],
+            ],
+            spatialReference: { wkid: 4326 },
+          },
+        }],
+        exceededTransferLimit: false,
+      });
+    }) as typeof fetch },
+  );
+
+  assert.equal(result.provenance.status, 'UNVERIFIED');
+  assert.equal(result.result.geographies.length, 1);
+  const geometry = result.result.geographies[0].geometry as unknown as {
+    type: string;
+    coordinates: number[][][][] | number[][][];
+  };
+  assert.equal(geometry.type, 'MultiPolygon');
+  assert.equal(geometry.coordinates.length, 2);
+  assert.equal(geometry.coordinates[0].length, 2);
+  assert.equal(geometry.coordinates[1].length, 1);
+  assert.deepEqual(validateEvidenceEnvelope(result), []);
 });
