@@ -457,7 +457,7 @@ export default function FourDWorkstationView(): JSX.Element {
             <p>Changes presentation lighting only. It does not advance USGS observations, historical events, rainfall, forecasts, or hydraulic simulations.</p>
           </section>
           <section className="tsm-workstation-panel tsm-workstation-county" aria-labelledby="tsm-workstation-county-title">
-            <span className="tsm-workstation-eyebrow">BOUNDARY CONTRACT · TIGERWEB ACS2026</span>
+            <span className="tsm-workstation-eyebrow">BOUNDARY CONTRACT · TIGERWEB CURRENT / LAYER VINTAGE</span>
             <h3 id="tsm-workstation-county-title">Eight-county engineering scope</h3>
             <ul>
               {EIGHT_COUNTY_SCOPE.map((county) => (

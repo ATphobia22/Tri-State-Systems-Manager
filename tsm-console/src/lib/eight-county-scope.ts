@@ -17,7 +17,7 @@ export const EIGHT_COUNTY_SCOPE: readonly EngineeringCounty[] = [
 ] as const;
 
 export const TIGERWEB_COUNTY_QUERY =
-  'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2026/MapServer/82/query';
+  'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
