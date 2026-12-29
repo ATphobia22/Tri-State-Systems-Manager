@@ -213,7 +213,7 @@ function parseLayerMetadata(payload: unknown, definition: LayerDefinition): ArcG
   const name = typeof root.name === 'string' ? root.name : '';
   const geometryType = typeof root.geometryType === 'string' ? root.geometryType : '';
   const description = typeof root.description === 'string' ? root.description : '';
-  const vintageMatch = description.match(/([^;]+?)\\s+vintage\\.?$/i);
+  const vintageMatch = description.match(/([^;]+?)\s+vintage\.?$/i);
   const layerDataVintage = vintageMatch?.[1]?.trim() || 'NOT_DECLARED';
 
   if (id !== definition.layerId || name !== definition.layerName) {
