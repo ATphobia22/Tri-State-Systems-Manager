@@ -284,7 +284,14 @@ function makeEnvelope(
   const traceId = randomUUID();
   const generatedAt = new Date().toISOString();
   const outputHash = sha256(result);
-  const inputHash = sha256({ sourceId: 'census-tigerweb', input, queryUrls: result.queryUrls });
+  const normalizedInput = {
+    geographyType: input.geographyType,
+    ...(input.stateFips !== undefined ? { stateFips: input.stateFips } : {}),
+    ...(input.countyFips !== undefined ? { countyFips: input.countyFips } : {}),
+    ...(input.includeGeometry !== undefined ? { includeGeometry: input.includeGeometry } : {}),
+    ...(input.maxFeatures !== undefined ? { maxFeatures: input.maxFeatures } : {}),
+  };
+  const inputHash = sha256({ sourceId: 'census-tigerweb', input: normalizedInput, queryUrls: result.queryUrls });
   return {
     result,
     traceId,
@@ -431,7 +438,7 @@ export class TigerwebGeographyAdapter {
       if (idsError) throw new Error(idsError);
       const idPayload = asRecord(idsEnvelope.result);
       const objectIds = idPayload?.objectIds;
-      if (!Array.isArray(objectIds) || !objectIds.every((id) => Number.isInteger(id))) {
+      if (!Array.isArray(objectIds) || !objectIds.every((id) => typeof id === 'number' && Number.isInteger(id))) {
         throw new Error('TIGERWEB_OBJECT_IDS_INVALID: query did not return an integer objectIds array');
       }
       if (objectIds.length > maxFeatures) {
@@ -466,6 +473,7 @@ export class TigerwebGeographyAdapter {
           await fetchBatch(ids.slice(midpoint));
           return;
         }
+        const requestedIds = new Set(ids);
         const pageFeatures = page.features.map((feature) => {
           const item = asRecord(feature);
           const attributes = asRecord(item?.attributes);
@@ -474,6 +482,7 @@ export class TigerwebGeographyAdapter {
           if (typeof oid !== 'number' || !Number.isInteger(oid)) {
             throw new Error('TIGERWEB_FEATURE_OBJECT_ID_INVALID');
           }
+          if (!requestedIds.has(oid)) throw new Error('TIGERWEB_FEATURE_OBJECT_ID_UNEXPECTED');
           if (seenObjectIds.has(oid)) throw new Error('TIGERWEB_FEATURE_OBJECT_ID_DUPLICATE');
           seenObjectIds.add(oid);
           return { attributes, geometry: item?.geometry } satisfies ArcGisFeature;
