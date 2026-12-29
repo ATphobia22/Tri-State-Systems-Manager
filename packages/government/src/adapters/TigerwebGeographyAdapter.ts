@@ -63,6 +63,7 @@ export interface TigerwebGeographyResult {
   readonly layerId: number;
   readonly layerName: string;
   readonly serviceVintage: 'Current';
+  readonly layerDataVintage: string;
   readonly boundaryContext: string;
   readonly stateFips: string | null;
   readonly countyFips: string | null;
@@ -93,6 +94,8 @@ interface ArcGisLayerMetadata {
   readonly id: number;
   readonly name: string;
   readonly geometryType: string;
+  readonly description: string;
+  readonly layerDataVintage: string;
   readonly objectIdField: string;
   readonly maxRecordCount: number;
   readonly fields: readonly ArcGisField[];
@@ -150,7 +153,7 @@ const MAX_FEATURES = 20_000;
 const DEFAULT_FEATURES = 5_000;
 const MAX_BATCH_SIZE = 100;
 const VINTAGE_CONTEXT =
-  'TIGERweb Current service. The Census Bureau states that current legal boundaries reflect the 2027 Boundary and Annexation Survey; statistical geographies retain their own applicable Census vintage.';
+  'TIGERweb REST catalog Current context reflects boundaries in effect for the 2027 Boundary and Annexation Survey. Each layer metadata description is authoritative for its published geography vintage; the Current State_County Counties layer (layer 1) currently declares January 1, 2026. Service release context and layer data vintage are recorded separately.';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -209,6 +212,9 @@ function parseLayerMetadata(payload: unknown, definition: LayerDefinition): ArcG
   const id = typeof root.id === 'number' ? root.id : -1;
   const name = typeof root.name === 'string' ? root.name : '';
   const geometryType = typeof root.geometryType === 'string' ? root.geometryType : '';
+  const description = typeof root.description === 'string' ? root.description : '';
+  const vintageMatch = description.match(/([^;]+?)\\s+vintage\\.?$/i);
+  const layerDataVintage = vintageMatch?.[1]?.trim() || 'NOT_DECLARED';
 
   if (id !== definition.layerId || name !== definition.layerName) {
     throw new Error('TIGERWEB_LAYER_IDENTITY_MISMATCH: expected ' + definition.layerName + ' layer ' + definition.layerId);
@@ -232,7 +238,7 @@ function parseLayerMetadata(payload: unknown, definition: LayerDefinition): ArcG
     throw new Error('TIGERWEB_LAYER_SCHEMA_INVALID: maxRecordCount is required');
   }
 
-  return { id, name, geometryType, objectIdField, maxRecordCount, fields };
+  return { id, name, geometryType, description, layerDataVintage, objectIdField, maxRecordCount, fields };
 }
 
 function getAttribute(attributes: Readonly<Record<string, unknown>>, fieldName: string): unknown {
@@ -394,6 +400,7 @@ function makeUnavailableEnvelope(
     layerId: definition.layerId,
     layerName: definition.layerName,
     serviceVintage: 'Current',
+    layerDataVintage: 'NOT_AVAILABLE',
     boundaryContext: VINTAGE_CONTEXT,
     stateFips: input.stateFips ?? null,
     countyFips: input.countyFips ?? null,
@@ -599,6 +606,7 @@ export class TigerwebGeographyAdapter {
         layerId: definition.layerId,
         layerName: definition.layerName,
         serviceVintage: 'Current',
+        layerDataVintage: metadata.layerDataVintage,
         boundaryContext: VINTAGE_CONTEXT,
         stateFips: normalizedInput.stateFips ?? null,
         countyFips: normalizedInput.countyFips ?? null,
