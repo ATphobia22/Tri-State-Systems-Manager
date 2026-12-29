@@ -566,6 +566,18 @@ def health() -> dict:
     }
 
 
+@app.get("/ready")
+def ready() -> dict:
+    """Lightweight readiness probe for orchestrated container deployments."""
+    return {
+        "status": "ready",
+        "ready": True,
+        "service": "tsm-companion-api",
+        "version": "1.0.0",
+        "disclaimer": DISCLAIMER,
+    }
+
+
 @app.post("/api/evidence/push", status_code=202)
 def push_evidence(request: EvidencePushRequest) -> dict:
     """Accept an evidence packet into the local outbox.
