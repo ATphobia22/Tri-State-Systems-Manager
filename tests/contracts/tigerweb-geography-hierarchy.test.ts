@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TigerwebGeographyAdapter } from '../../packages/government/src/adapters/TigerwebGeographyAdapter.ts';
 import { validateEvidenceEnvelope } from '../../packages/government/src/index.ts';
+import { GovernmentSourceCapabilityProvider } from '../../packages/government/src/GovernmentSourceCapabilityProvider.ts';
 
 function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
@@ -208,4 +209,26 @@ test('TIGERweb geometry validation rejects coordinates outside WGS84 longitude a
   assert.equal(result.provenance.status, 'UNAVAILABLE');
   assert.equal(result.result.geographies.length, 0);
   assert.ok(result.result.unavailable[0].reason.includes('WGS84'));
+});
+
+test('government source capability advertises TIGERweb geography querying and rejects unknown geography types', async () => {
+  const provider = new GovernmentSourceCapabilityProvider();
+  const supported = await provider.supports('source.lookup', {
+    sourceId: 'census.tiger',
+    action: 'geography',
+    geographyType: 'tract',
+    stateFips: '18',
+    countyFips: '129',
+    includeGeometry: true,
+  });
+  assert.equal(supported.supported, true);
+
+  const unsupported = await provider.supports('source.lookup', {
+    sourceId: 'census.tiger',
+    action: 'geography',
+    geographyType: 'postalTownship',
+    stateFips: '18',
+  });
+  assert.equal(unsupported.supported, false);
+  assert.equal(unsupported.reason, 'TIGERWEB_GEOGRAPHY_TYPE_INVALID');
 });
