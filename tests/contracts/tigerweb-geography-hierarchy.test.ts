@@ -285,11 +285,11 @@ test('TIGERweb ArcGIS rings preserve multipart exteriors and interior holes as G
 
   assert.equal(result.provenance.status, 'UNVERIFIED');
   assert.equal(result.result.geographies.length, 1);
-  const geometry = result.result.geographies[0].geometry as unknown as {
-    type: string;
-    coordinates: number[][][][] | number[][][];
-  };
-  assert.equal(geometry.type, 'MultiPolygon');
+  const geometry = result.result.geographies[0].geometry;
+  assert.ok(geometry);
+  if (geometry.type !== 'MultiPolygon') {
+    throw new Error('Expected multipart boundary geometry to be encoded as MultiPolygon');
+  }
   assert.equal(geometry.coordinates.length, 2);
   assert.equal(geometry.coordinates[0].length, 2);
   assert.equal(geometry.coordinates[1].length, 1);
