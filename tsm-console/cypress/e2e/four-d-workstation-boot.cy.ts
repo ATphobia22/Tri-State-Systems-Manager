@@ -65,7 +65,7 @@ describe('Public 4D workstation production boot', () => {
   it('renders the eight-county boundary layer deterministically from browser fixtures', () => {
     const geoids = ['18129', '18163', '18051', '18173', '17193', '17059', '21101', '21225'];
     const received = new Set<string>();
-    cy.intercept({ method: 'GET', url: '**/TIGERweb/tigerWMS_ACS2026/MapServer/82/query*' }, (request) => {
+    cy.intercept({ method: 'GET', url: '**/TIGERweb/State_County/MapServer/1/query*' }, (request) => {
       const params = new URL(request.url).searchParams;
       const match = params.get('where')?.match(/GEOID='([0-9]{5})'/);
       expect(params.get('outSR')).to.equal('4326');
