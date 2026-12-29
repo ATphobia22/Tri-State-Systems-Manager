@@ -148,7 +148,7 @@ const VALID_STATE_FIPS = new Set([
 
 const MAX_FEATURES = 20_000;
 const DEFAULT_FEATURES = 5_000;
-const MAX_BATCH_SIZE = 500;
+const MAX_BATCH_SIZE = 100;
 const VINTAGE_CONTEXT =
   'TIGERweb Current service. The Census Bureau states that current legal boundaries reflect the 2027 Boundary and Annexation Survey; statistical geographies retain their own applicable Census vintage.';
 
@@ -323,7 +323,7 @@ function arcGisPolygonToGeoJson(value: unknown): TigerwebGeoJsonGeometry {
       throw new Error('TIGERWEB_GEOMETRY_INVALID: an interior ring is not contained by an exterior ring');
     }
     // GeoJSON requires exterior rings counter-clockwise and interior rings clockwise.
-    parent.holes.push(hole.ring.reverse());
+    parent.holes.push(hole.ring);
   }
 
   const polygons = exteriors.map((exterior) => [exterior.ring, ...exterior.holes]);
