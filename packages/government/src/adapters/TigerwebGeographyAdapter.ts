@@ -41,13 +41,20 @@ export interface TigerwebGeoJsonPolygon {
   readonly coordinates: readonly (readonly (readonly [number, number])[])[];
 }
 
+export interface TigerwebGeoJsonMultiPolygon {
+  readonly type: 'MultiPolygon';
+  readonly coordinates: readonly (readonly (readonly (readonly [number, number])[])[])[];
+}
+
+export type TigerwebGeoJsonGeometry = TigerwebGeoJsonPolygon | TigerwebGeoJsonMultiPolygon;
+
 export interface TigerwebGeography {
   readonly geoid: string;
   readonly name: string;
   readonly geographyType: TigerwebGeographyType;
   readonly parentGeoid: string | null;
   readonly attributes: Readonly<Record<string, unknown>>;
-  readonly geometry?: TigerwebGeoJsonPolygon;
+  readonly geometry?: TigerwebGeoJsonGeometry;
 }
 
 export interface TigerwebGeographyResult {
@@ -231,7 +238,32 @@ function getAttribute(attributes: Readonly<Record<string, unknown>>, fieldName: 
   return actual ? attributes[actual] : undefined;
 }
 
-function arcGisPolygonToGeoJson(value: unknown): TigerwebGeoJsonPolygon {
+function signedRingArea(ring: readonly (readonly [number, number])[]): number {
+  let area = 0;
+  for (let index = 0; index < ring.length - 1; index += 1) {
+    const current = ring[index];
+    const next = ring[index + 1];
+    area += current[0] * next[1] - next[0] * current[1];
+  }
+  return area / 2;
+}
+
+function pointInRing(point: readonly [number, number], ring: readonly (readonly [number, number])[]): boolean {
+  const [x, y] = point;
+  let inside = false;
+  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index, index += 1) {
+    const xi = ring[index][0];
+    const yi = ring[index][1];
+    const xj = ring[previous][0];
+    const yj = ring[previous][1];
+    const crosses = (yi > y) !== (yj > y)
+      && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+function arcGisPolygonToGeoJson(value: unknown): TigerwebGeoJsonGeometry {
   const geometry = asRecord(value);
   const spatialReference = asRecord(geometry?.spatialReference);
   const wkid = typeof spatialReference?.wkid === 'number' ? spatialReference.wkid : null;
@@ -243,7 +275,9 @@ function arcGisPolygonToGeoJson(value: unknown): TigerwebGeoJsonPolygon {
     throw new Error('TIGERWEB_GEOMETRY_INVALID: polygon rings are missing');
   }
 
-  const coordinates = geometry.rings.map((ringValue, ringIndex) => {
+  const exteriors: { ring: [number, number][]; holes: [number, number][][]; area: number }[] = [];
+  const holes: { ring: [number, number][]; area: number }[] = [];
+  geometry.rings.forEach((ringValue, ringIndex) => {
     if (!Array.isArray(ringValue) || ringValue.length < 4) {
       throw new Error('TIGERWEB_GEOMETRY_INVALID: ring ' + ringIndex + ' has fewer than four positions');
     }
@@ -264,10 +298,39 @@ function arcGisPolygonToGeoJson(value: unknown): TigerwebGeoJsonPolygon {
     if (first[0] !== last[0] || first[1] !== last[1]) {
       throw new Error('TIGERWEB_GEOMETRY_INVALID: polygon ring is not closed');
     }
-    return ring.reverse();
+    const area = signedRingArea(ring);
+    if (!Number.isFinite(area) || area === 0) {
+      throw new Error('TIGERWEB_GEOMETRY_INVALID: ring has zero or invalid area');
+    }
+    // ArcGIS polygon rings use clockwise exterior rings and counter-clockwise holes.
+    if (area < 0) {
+      exteriors.push({ ring: ring.reverse(), holes: [], area: Math.abs(area) });
+    } else {
+      holes.push({ ring: ring.reverse(), area: Math.abs(area) });
+    }
   });
 
-  return { type: 'Polygon', coordinates };
+  if (exteriors.length === 0) {
+    throw new Error('TIGERWEB_GEOMETRY_INVALID: no clockwise exterior ring was returned');
+  }
+
+  for (const hole of holes) {
+    const containers = exteriors
+      .filter((exterior) => pointInRing(hole.ring[0], exterior.ring))
+      .sort((left, right) => left.area - right.area);
+    const parent = containers[0];
+    if (!parent) {
+      throw new Error('TIGERWEB_GEOMETRY_INVALID: an interior ring is not contained by an exterior ring');
+    }
+    // GeoJSON requires exterior rings counter-clockwise and interior rings clockwise.
+    parent.holes.push(hole.ring.reverse());
+  }
+
+  const polygons = exteriors.map((exterior) => [exterior.ring, ...exterior.holes]);
+  if (polygons.length === 1) {
+    return { type: 'Polygon', coordinates: polygons[0] };
+  }
+  return { type: 'MultiPolygon', coordinates: polygons };
 }
 
 function deriveParentGeoid(geoid: string, definition: LayerDefinition): string | null {
