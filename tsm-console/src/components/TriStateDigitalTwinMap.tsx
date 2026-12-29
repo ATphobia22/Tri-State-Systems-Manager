@@ -900,7 +900,7 @@ export default function TriStateDigitalTwinMap(props: TriStateDigitalTwinMapProp
         map.addSource(EIGHT_COUNTY_SOURCE_ID, {
           type: 'geojson',
           data,
-          attribution: 'U.S. Census Bureau TIGERweb Current County Boundaries (2027 BAS legal-boundary vintage)',
+          attribution: 'U.S. Census Bureau TIGERweb Current Counties layer (January 1, 2026 published layer vintage; Current service context reflects 2027 BAS)',
         });
         map.addLayer({
           id: EIGHT_COUNTY_LAYER_ID,
