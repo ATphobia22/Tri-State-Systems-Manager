@@ -46,3 +46,34 @@ The RealWorldTwinMap has an opt-in government tiles layer via `VITE_TSM_GOVERNME
 Execute `npm run build:uacf`, `npm run test:government-fabric`, `npm --prefix tsm-console run check:type`, and the main CI workflow after checkout. Passing CI alone does not verify agency service access, PostGIS deployment, 3D Tiles, Windows native packaging, or regulatory decisions.
 
 Relevant primary documentation: https://sdmdataaccess.nrcs.usda.gov/webservicehelp.aspx ; https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer ; https://nld.sec.usace.army.mil/data-services/services/ ; https://tigerweb.geo.census.gov/tigerwebmain/TIGERweb_restmapservice.html ; https://docs.protomaps.com/pmtiles/create .
+
+
+## TIGERweb geography hierarchy and polygon retrieval
+
+The canonical `GovernmentSourceCapabilityProvider` now exposes the TIGERweb geography path through `source.lookup`:
+
+```json
+{
+  "sourceId": "census.tiger",
+  "action": "geography",
+  "geographyType": "tract",
+  "stateFips": "18",
+  "countyFips": "129",
+  "includeGeometry": true,
+  "maxFeatures": 5000
+}
+```
+
+Supported `geographyType` values are `state`, `county`, `countySubdivision`, `place`, `censusDesignatedPlace`, `tract`, `blockGroup`, and `block`. State and county filters are strict FIPS strings; the adapter does not accept caller-supplied SQL `where` clauses. County is required for tract, block-group, and block queries. Place and Census-designated-place queries are state-scoped because a Census place can cross county boundaries; passing a county filter for those types is rejected instead of silently omitting cross-county portions.
+
+The adapter uses the published TIGERweb `State_County`, `Places_CouSub_ConCity_SubMCD`, and `Tracts_Blocks` MapServer layers. It reads the selected layer's live metadata first and checks its layer identity, polygon geometry type, object-ID field, GEOID and NAME fields, required state/county filters, and `maxRecordCount`. It then requests all qualifying object IDs and downloads the features in bounded object-ID batches. If a service response sets `exceededTransferLimit`, the batch is recursively split. Any ArcGIS error, missing feature, unexpected/duplicate object ID, invalid GEOID, or invalid geometry returns an `UNAVAILABLE` envelope with an empty feature set; partial results are never returned as a complete boundary set.
+
+Geometry is requested in EPSG:4326 and converted from ArcGIS polygon rings to GeoJSON Polygon coordinates. The full returned attribute set is retained, including Census class, functional-status, and national-standard-code fields where the layer provides them. Every feature has a canonical GEOID, the layer's geography type, and a parent GEOID derived from the documented code hierarchy. Outputs remain `UNVERIFIED`; they require the existing dataset/geometry validation and explicit promotion workflow before durable publication.
+
+The TIGERweb `Current` service is recorded as `serviceVintage: "Current"`. The Census Bureau currently describes its Current legal boundaries as reflecting the 2027 Boundary and Annexation Survey. This does not mean every statistical geography was redefined for that release: for example, the selected block layer is explicitly named `2020 Census Blocks`. TSM retains the layer identity and explanatory vintage context, and does not treat Census statistical boundaries as parcel boundaries, legal surveys, or hydrologic model boundaries.
+
+County subdivisions are Census geography entities; where the Census classifies townships as county subdivisions, those records can provide township context. Incorporated places and Census-designated places are separate geography types and are not forced into a township hierarchy. A place name, ZIP/ZCTA, city label, or Census place polygon is not a postal address boundary or parcel geometry.
+
+The TIGERweb nation-based tabular files provide the same attribute data as the Map Services and are useful for attribute cross-checks and accessible tabular workflows. They are not a substitute for retrieving the MapServer polygon geometry. Use the Geography Attribute Glossary to interpret fields such as `GEOID` (fully concatenated geographic identifier), `STATE`, `COUNTY`, `COUSUB`, `PLACE`, `NAME`, `MTFCC`, `FUNCSTAT`, `LSADC`, and land/water area attributes.
+
+Run `npm run test:government-fabric` to execute the adapter, hierarchy, pagination, provenance, geometry, and capability-dispatch contracts.
