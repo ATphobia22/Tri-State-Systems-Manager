@@ -2541,6 +2541,27 @@
         }
       }
     },
+    "/ready": {
+      "get": {
+        "summary": "Ready",
+        "description": "Lightweight readiness probe for orchestrated container deployments.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ready Ready Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/evidence/push": {
       "post": {
         "summary": "Push Evidence",
