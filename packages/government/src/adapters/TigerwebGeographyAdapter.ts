@@ -434,6 +434,9 @@ export class TigerwebGeographyAdapter {
       const idsError = isErrorPayload(idsEnvelope.result);
       if (idsError) throw new Error(idsError);
       const idPayload = asRecord(idsEnvelope.result);
+      if (idPayload?.exceededTransferLimit === true) {
+        throw new Error('TIGERWEB_OBJECT_ID_TRANSFER_LIMIT: object ID response was truncated');
+      }
       const objectIds = idPayload?.objectIds;
       if (!Array.isArray(objectIds) || !objectIds.every((id) => typeof id === 'number' && Number.isInteger(id))) {
         throw new Error('TIGERWEB_OBJECT_IDS_INVALID: query did not return an integer objectIds array');
