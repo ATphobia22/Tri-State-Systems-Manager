@@ -192,13 +192,15 @@ function parseLayerMetadata(payload: unknown, definition: LayerDefinition): ArcG
   if (serviceError) throw new Error(serviceError);
   if (!root) throw new Error('TIGERWEB_LAYER_METADATA_INVALID: response is not an object');
 
-  const fields = Array.isArray(root.fields)
-    ? root.fields.map((field) => {
+  const fields: ArcGisField[] = Array.isArray(root.fields)
+    ? root.fields.flatMap((field): ArcGisField[] => {
       const item = asRecord(field);
-      return item && typeof item.name === 'string'
-        ? { name: item.name, type: typeof item.type === 'string' ? item.type : undefined }
-        : null;
-    }).filter((field): field is ArcGisField => field !== null)
+      if (!item || typeof item.name !== 'string') return [];
+      return [{
+        name: item.name,
+        ...(typeof item.type === 'string' ? { type: item.type } : {}),
+      }];
+    })
     : [];
   const objectIdField = typeof root.objectIdField === 'string'
     ? root.objectIdField
@@ -405,7 +407,7 @@ function makeUnavailableEnvelope(
     ...priorEvidence,
     {
       sourceId: 'census-tigerweb',
-      authority: 'CENSUS',
+      authority: 'CENSUS' as const,
       retrievedAt,
       sha256: sha256({ sourceId: 'census-tigerweb', failureUrl, reason }),
       mediaType: 'application/json',
@@ -442,8 +444,8 @@ function validateInput(input: TigerwebGeographyInput): { definition: LayerDefini
   }
   const normalizedInput: TigerwebGeographyInput = {
     ...input,
-    stateFips,
-    countyFips,
+    ...(stateFips ? { stateFips } : {}),
+    ...(countyFips ? { countyFips } : {}),
   };
   return {
     definition,
@@ -465,8 +467,8 @@ export class TigerwebGeographyAdapter {
     const validated = validateInput(input);
     const { definition, input: normalizedInput, where, maxFeatures, includeGeometry } = validated;
     const queryUrls: string[] = [];
-    const evidence: EvidenceEnvelope<unknown>['evidence'] = [];
-    const citations: EvidenceEnvelope<unknown>['citations'] = [];
+    const evidence: Array<EvidenceEnvelope<unknown>['evidence'][number]> = [];
+    const citations: Array<EvidenceEnvelope<unknown>['citations'][number]> = [];
 
     const addEnvelope = (envelope: EvidenceEnvelope<unknown>) => {
       evidence.push(...envelope.evidence);
@@ -516,7 +518,7 @@ export class TigerwebGeographyAdapter {
           this.endpoint + '/' + definition.service + '/MapServer/' + definition.layerId + '/query',
         );
         featureUrl.searchParams.set('objectIds', ids.join(','));
-        featureUrl.searchParams.set('outFields', outFields.join(','));
+        featureUrl.searchParams.set('outFields', outFields);
         featureUrl.searchParams.set('returnGeometry', String(includeGeometry));
         if (includeGeometry) featureUrl.searchParams.set('outSR', '4326');
         featureUrl.searchParams.set('f', 'json');
