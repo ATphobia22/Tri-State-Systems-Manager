@@ -355,7 +355,7 @@ function makeUnavailableEnvelope(
   return makeEnvelope(result, evidence, citations, input, 'UNAVAILABLE');
 }
 
-function validateInput(input: TigerwebGeographyInput): { definition: LayerDefinition; where: string; maxFeatures: number; includeGeometry: boolean } {
+function validateInput(input: TigerwebGeographyInput): { definition: LayerDefinition; input: TigerwebGeographyInput; where: string; maxFeatures: number; includeGeometry: boolean } {
   if (!input || typeof input !== 'object' || !TIGERWEB_GEOGRAPHY_TYPES.includes(input.geographyType)) {
     throw new Error('TIGERWEB_GEOGRAPHY_TYPE_INVALID');
   }
@@ -384,6 +384,7 @@ function validateInput(input: TigerwebGeographyInput): { definition: LayerDefini
   };
   return {
     definition,
+    input: normalizedInput,
     where: resolveWhere(normalizedInput, definition),
     maxFeatures,
     includeGeometry: input.includeGeometry !== false,
@@ -399,7 +400,7 @@ export class TigerwebGeographyAdapter {
     options: TigerwebGeographyAdapterOptions = {},
   ): Promise<EvidenceEnvelope<TigerwebGeographyResult>> {
     const validated = validateInput(input);
-    const { definition, where, maxFeatures, includeGeometry } = validated;
+    const { definition, input: normalizedInput, where, maxFeatures, includeGeometry } = validated;
     const queryUrls: string[] = [];
     const evidence: EvidenceEnvelope<unknown>['evidence'] = [];
     const citations: EvidenceEnvelope<unknown>['citations'] = [];
@@ -419,11 +420,7 @@ export class TigerwebGeographyAdapter {
       addEnvelope(metadataEnvelope);
       const metadata = parseLayerMetadata(metadataEnvelope.result, definition);
 
-      const outFields = metadata.fields
-        .filter((field) => field.name.toUpperCase() === metadata.objectIdField.toUpperCase()
-          || ['GEOID', 'NAME', 'STATE', 'COUNTY', 'COUSUB', 'PLACE', 'TRACT', 'BLKGRP', 'BLOCK',
-            'MTFCC', 'AREALAND', 'AREAWATER'].includes(field.name.toUpperCase()))
-        .map((field) => field.name);
+      const outFields = '*';
       const idsUrl = new URL(
         this.endpoint + '/' + definition.service + '/MapServer/' + definition.layerId + '/query',
       );
@@ -507,11 +504,11 @@ export class TigerwebGeographyAdapter {
         if (typeof geoidValue !== 'string' || geoidValue.length !== definition.geoidLength || !/^\d+$/.test(geoidValue)) {
           throw new Error('TIGERWEB_GEOID_INVALID: geography identifier does not match expected length ' + definition.geoidLength);
         }
-        if (input.stateFips && !geoidValue.startsWith(input.stateFips)) {
+        if (normalizedInput.stateFips && !geoidValue.startsWith(normalizedInput.stateFips)) {
           throw new Error('TIGERWEB_GEOID_STATE_MISMATCH: GEOID is outside requested state');
         }
-        if (input.countyFips && definition.parentLength >= 5
-          && !geoidValue.startsWith(input.stateFips + input.countyFips)) {
+        if (normalizedInput.countyFips && (definition.parentLength >= 5 || normalizedInput.geographyType === 'county')
+          && !geoidValue.startsWith(normalizedInput.stateFips + normalizedInput.countyFips)) {
           throw new Error('TIGERWEB_GEOID_COUNTY_MISMATCH: GEOID is outside requested county');
         }
         if (typeof nameValue !== 'string' || !nameValue.trim()) {
@@ -521,7 +518,7 @@ export class TigerwebGeographyAdapter {
         return {
           geoid: geoidValue,
           name: nameValue,
-          geographyType: input.geographyType,
+          geographyType: normalizedInput.geographyType,
           parentGeoid: deriveParentGeoid(geoidValue, definition),
           attributes: feature.attributes,
           ...(geometry ? { geometry } : {}),
@@ -529,24 +526,24 @@ export class TigerwebGeographyAdapter {
       });
 
       const result: TigerwebGeographyResult = {
-        geographyType: input.geographyType,
+        geographyType: normalizedInput.geographyType,
         service: definition.service,
         layerId: definition.layerId,
         layerName: definition.layerName,
         serviceVintage: 'Current',
         boundaryContext: VINTAGE_CONTEXT,
-        stateFips: input.stateFips ?? null,
-        countyFips: input.countyFips ?? null,
+        stateFips: normalizedInput.stateFips ?? null,
+        countyFips: normalizedInput.countyFips ?? null,
         where,
         count: geographies.length,
         geographies,
         queryUrls,
         unavailable: [],
       };
-      return makeEnvelope(result, evidence, citations, input, 'UNVERIFIED');
+      return makeEnvelope(result, evidence, citations, normalizedInput, 'UNVERIFIED');
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      return makeUnavailableEnvelope(input, definition, where, queryUrls, reason, evidence, citations);
+      return makeUnavailableEnvelope(normalizedInput, definition, where, queryUrls, reason, evidence, citations);
     }
   }
 }
