@@ -44,7 +44,7 @@ sqlparse==0.6.1  # trusted migration transaction-wrapper handling
 reportlab==5.1.0
 
 # Companion FastAPI service (backend/app) — separate process from the Node API
-fastapi>=0.141.1,<1
+fastapi>=0.170.3,<1
 uvicorn>=0.54.0,<1
 httpx>=0.29.0,<1  # TestClient support for backend/tests/test_api.py
 pytest>=9.2.0,<10  # Backend test modules import pytest; required by run-backend-tests.sh
